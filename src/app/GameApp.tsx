@@ -162,7 +162,12 @@ export function GameApp({ data, network, edition, picker, turnMomentBoundary, in
     [network, uiPresentation],
   );
   const config = edition.config;
-  const app = useGameApp(network, storage, config, edition.saveKey);
+  const { settings: { speedId, follow, presentationLevel }, cycleSpeed, cyclePresentation, toggleFollow, stopFollowing, beginAdjustmentPreview, endAdjustmentPreview } = useGameSettings(storage);
+  const requiredIds = useMemo(
+    () => new Set(targetSegmentIds(edition.config, network)),
+    [edition.config, network],
+  );
+  const app = useGameApp(network, storage, config, edition.saveKey, { settings: { speedId, follow, presentationLevel }, requiredIds });
   const existingSaveObserved = useRef(false);
   const guideStartedInMemory = useRef(false);
   const [firstPlayGuideSession, setFirstPlayGuideSession] = useState<FirstPlayGuideSession | null>(null);
@@ -200,7 +205,6 @@ export function GameApp({ data, network, edition, picker, turnMomentBoundary, in
   }), []);
   const turnMomentTargets = useMemo(() => ({ ride: rideTarget, direction: directionTarget,
     slots: [inventorySlot0Target, inventorySlot1Target, inventorySlot2Target], inventoryHeader: inventoryHeaderTarget }), []);
-  const { settings: { speedId, follow, presentationLevel }, cycleSpeed, cyclePresentation, toggleFollow, stopFollowing, beginAdjustmentPreview, endAdjustmentPreview } = useGameSettings(storage);
   const [confirm, setConfirm] = useState<PendingConfirm>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [firstTurnNoticeAnnouncement, setFirstTurnNoticeAnnouncement] = useState<NoticeAnnouncementCopy | null>(null);
@@ -214,10 +218,6 @@ export function GameApp({ data, network, edition, picker, turnMomentBoundary, in
   const geometry = useMemo(
     () => buildGeometryIndex(data.geometry.ok ? data.geometry.value : undefined),
     [data],
-  );
-  const requiredIds = useMemo(
-    () => new Set(targetSegmentIds(edition.config, network)),
-    [edition.config, network],
   );
   const rulesModel = useMemo(() => buildRulesGuide(edition.config, {
     targetSegmentCount: requiredIds.size,
