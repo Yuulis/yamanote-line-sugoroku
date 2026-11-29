@@ -303,3 +303,39 @@ git diff --check
 ```
 
 Plus the common rules above.
+
+## Step 2.4 — implement
+
+Objective: implement the code-and-copy part of Step 2.4 of
+`.claude/docs/plans/analytics-loading-reliability-plan.md` (section "Step 2.4 — Privacy page,
+manual mirror, PR2 DESIGN record (docs)"), so the privacy policy discloses exactly what PR2 sends.
+
+Scope:
+- IN: `public/privacy.html`, `docs/manual/public-launch/analytics-and-credits.md`,
+  `tests/unit/launch-metadata.test.ts`.
+  - `privacy.html` (around line 21, the measured-events sentence): add, in natural Japanese
+    matching the page's existing tone, (1) progress in steps — completed turns reaching
+    10/25/50/100/150 and cleared target segments reaching 10/20/25/29 —, (2) on resume, the step
+    of segments already cleared, (3) at game start, the speed, follow and presentation settings.
+    Keep stating that save data, seeds, routes and move history are not sent. Update the
+    端末内保存 sentence: settings are stored on the device, and the three setting values are
+    included in the start measurement. Add `改定日: 2026年11月29日` under 制定日, in the same
+    format as 制定日.
+  - Mirror the same facts in `docs/manual/public-launch/analytics-and-credits.md` (Japanese).
+  - `launch-metadata.test.ts` privacy case: assert the new progress/settings wording and the
+    改定日 line; keep the share / image-save / error assertions; update the exact substring
+    near `:191` to the new enumeration rather than removing it.
+- OUT: DESIGN.md (the lead records it), any src/ change, README.
+- Hard constraints: do not describe anything the code does not send (check
+  `src/features/analytics/analytics.ts` EVENT_KEYS/EVENT_VALUES and
+  `src/features/analytics/gameAnalytics.ts`). No raw numbers beyond the thresholds.
+
+Acceptance checks:
+```bash
+npm run typecheck
+npx vitest run tests/unit/launch-metadata.test.ts
+npm run build
+git diff --check
+```
+
+Plus the common rules above.
