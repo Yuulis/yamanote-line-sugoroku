@@ -70,3 +70,52 @@ test "$(wc -l < src/features/map/RailwayMap.tsx)" -le 800
 ```
 
 Plus the common rules above.
+
+## Step 1.2 — implement
+
+Objective: implement Step 1.2 of `.claude/docs/plans/analytics-loading-reliability-plan.md`
+(section "Step 1.2 — F remove the green loop placeholder; cream title backdrop (visible)"):
+remove the green SVG loop placeholder (`TitleMapPlaceholder`) everywhere and give the title a
+plain cream backdrop.
+
+Scope:
+- IN: exactly that section plus the F rows of section 5 "Intentional test changes".
+  - Delete `src/features/map/components/TitleMapPlaceholder.tsx`.
+  - `src/app/EditionApp.tsx`: remove the import and the loading-branch fragment.
+  - `src/features/map/RailwayMap.tsx`: remove the import, `showTitlePlaceholder`, and the
+    paint-gating state named in plan section 2 (`paintedAttempt`, `schedulePaintedState` —
+    the definition and every call, including the one in `style.load` and the one in the
+    `load` handler). Keep `layersReady` and the E2E `map-first-paint` metric. Keep the Step 1.1
+    startup-failure logic (`startupBasemapFailed`, `sawBasemapTile`, `clearBasemapFailure`, the
+    `sourcedata` handler) unchanged.
+  - `src/styles.css`: delete every `.title-map-placeholder*` rule, including the phone media
+    block; add `#root:has(.title-screen) { background-color: var(--color-cream); }`.
+  - Tests: write the "placeholder absent + title visible" assertions first and confirm the
+    loading case fails on the current DOM, then change the code. Update exactly the files in
+    the F rows of section 5 (`tests/unit/edition-title-states.test.ts`,
+    `tests/unit/title-map-mode.test.ts`, `tests/e2e/title-map.spec.ts`,
+    `tests/e2e/rules-guide.spec.ts`). Keep every unrelated assertion listed there (attribution,
+    disabled start, target count, focus, navigation mode, 再試行 recovery, 3 style requests,
+    stale-callback isolation).
+- OUT: every other step (no loaders, no slow notice/timeout/再読み込み — Step 1.4 adds those),
+  no README/DESIGN edits, no other styling changes.
+- Hard constraints: gameplay without a map must look the same as today (the backdrop applies
+  only while `.title-screen` is present). `RailwayMap.tsx` must stay ≤ 800 lines.
+
+Inputs: the plan sections 2 ("Module structure", "Interfaces"), Step 1.2 and 5;
+`.claude/docs/research/feature-analytics-loading-reliability-codebase.md` item F.
+
+Acceptance checks:
+```bash
+npm run typecheck
+npx vitest run tests/unit/title-map-mode.test.ts tests/unit/edition-title-states.test.ts
+npm run build
+! grep -rn "TitleMapPlaceholder\|title-map-placeholder" src
+npx playwright test tests/e2e/title-map.spec.ts tests/e2e/rules-guide.spec.ts --project=desktop-chromium
+npx playwright test tests/e2e/title-map.spec.ts tests/e2e/rules-guide.spec.ts --project=phone-chromium --grep @layout
+git diff --check
+test "$(wc -l < src/features/map/RailwayMap.tsx)" -le 800
+```
+Do not take the screenshots; the lead does.
+
+Plus the common rules above.

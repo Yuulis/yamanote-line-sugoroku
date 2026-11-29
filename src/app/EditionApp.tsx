@@ -5,7 +5,6 @@ import { TitleScreen } from "../features/game/components/TitleScreen";
 import { networkFromData } from "../features/game/networkFromData";
 import { buildRulesGuide } from "../features/game/rulesGuide";
 import { RailwayMap } from "../features/map/RailwayMap";
-import { TitleMapPlaceholder } from "../features/map/components/TitleMapPlaceholder";
 import { DataErrorBanner } from "./DataErrorBanner";
 import { GameApp } from "./GameApp";
 import { trackException } from "../features/analytics/analytics";
@@ -89,10 +88,7 @@ export function EditionApp({
       onResume={noop}
       onDeleteSave={noop}
     />;
-    return editions.length === 1 ? <>
-      <TitleMapPlaceholder />
-      {loadingTitle}
-    </> : loadingTitle;
+    return loadingTitle;
   }
 
   if (!networkResult?.ok) {

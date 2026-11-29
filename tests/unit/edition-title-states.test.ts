@@ -10,8 +10,7 @@ vi.mock("../../src/features/map/RailwayMap", () => ({
   RailwayMap: (props: { mode?: string }) => createElement("div", {
     "data-testid": "railway-map",
     "data-mode": props.mode ?? "game",
-  }, createElement("div", { className: "title-map-placeholder" }),
-  createElement("div", { className: "maplibregl-ctrl-attrib" }, "Map attribution")),
+  }, createElement("div", { className: "maplibregl-ctrl-attrib" }, "Map attribution")),
 }));
 
 const RESPONSES = fixtureFileResponses("edition-title-states");
@@ -91,11 +90,11 @@ describe("EditionApp title states", () => {
     await flushReact();
 
     expect(mounted!.container.querySelector(".title-screen")).not.toBeNull();
+    expect(mounted!.container.querySelectorAll(".title-map-placeholder")).toHaveLength(0);
     expect(mounted!.container.textContent).toContain("読み込み中…");
     expect(button("はじめから")).toBeNull();
     expect(button("つづきから")).toBeNull();
     expect(button("遊び方")).not.toBeNull();
-    expect(mounted!.container.querySelectorAll(".title-map-placeholder")).toHaveLength(1);
   });
 
   it("network failure preserves rules, attribution, and the error presentation", async () => {
@@ -105,7 +104,8 @@ describe("EditionApp title states", () => {
     await flushReact();
 
     expect(mounted!.container.querySelector("[data-testid='railway-map']")?.getAttribute("data-mode")).toBe("title");
-    expect(mounted!.container.querySelectorAll(".title-map-placeholder")).toHaveLength(1);
+    expect(mounted!.container.querySelectorAll(".title-map-placeholder")).toHaveLength(0);
+    expect(mounted!.container.querySelector(".title-screen")).not.toBeNull();
     expect(mounted!.container.querySelector(".maplibregl-ctrl-attrib")?.textContent).toBe("Map attribution");
     expect(mounted!.container.textContent).toContain("ゲームを開始できません");
     expect(mounted!.container.textContent).toContain("データの読み込みに失敗しました");
@@ -144,7 +144,8 @@ describe("EditionApp title states", () => {
 
     expect(mounted!.container.querySelector(".title-screen__rules-screen")).not.toBeNull();
     expect(mounted!.container.querySelector("#title-rules-goal")?.textContent).not.toMatch(/全\d+区間/);
-    expect(mounted!.container.querySelectorAll(".title-map-placeholder")).toHaveLength(1);
+    expect(mounted!.container.querySelectorAll(".title-map-placeholder")).toHaveLength(0);
+    expect(mounted!.container.querySelector(".title-screen__rules-screen h1")).not.toBeNull();
     closeRulesWithEscape();
     await flushReact();
 

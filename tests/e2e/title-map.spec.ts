@@ -58,7 +58,7 @@ async function expectTargetLoopVisible(page: Page, bundle: RailwayBundle, paddin
   }).toBe(true);
 }
 
-test("network failure keeps decorative title and disabled play", { tag: "@layout" }, async ({ page, mapStub }, testInfo) => {
+test("network failure keeps the title and disabled play", { tag: "@layout" }, async ({ page, mapStub }, testInfo) => {
   mapStub.failStyle = true;
   await page.route("**/data/stations.json", (route) => route.fulfill({ status: 500, body: "" }));
   await page.setViewportSize(testInfo.project.name === "desktop-chromium" ? DESKTOP_VIEWPORT : PHONE_VIEWPORT);
@@ -67,7 +67,7 @@ test("network failure keeps decorative title and disabled play", { tag: "@layout
   await expect(titleScreen(page)).toBeVisible();
   await expect(titleScreen(page).getByRole("button", { name: "はじめから", exact: true })).toBeDisabled();
   await expect(titleScreen(page).getByRole("button", { name: "遊び方", exact: true })).toBeVisible();
-  await expect(page.locator(".title-map-placeholder")).toHaveCount(1);
+  await expect(page.locator(".title-map-placeholder")).toHaveCount(0);
   await expect(page.locator(".maplibregl-ctrl-attrib")).toBeVisible();
   await expect(page.getByText("ゲームを開始できません", { exact: false })).toBeVisible();
   await expect(page.getByText("データの読み込みに失敗しました", { exact: false })).toBeVisible();
@@ -92,7 +92,7 @@ test("map navigation follows title game and clear modes", { tag: "@layout" }, as
   await expect(page.getByRole("button", { name: "Zoom in", exact: true })).toHaveCount(0);
   await expect(page.locator(".maplibregl-ctrl-attrib")).toBeVisible();
   await expect.poll(async () => (await readMap(page))?.styleLoaded).toBe(true);
-  await expect(page.locator(".title-map-placeholder")).toBeHidden();
+  await expect(page.locator(".title-map-placeholder")).toHaveCount(0);
   await screenshot12b(page, "title-desktop");
 
   await page.setViewportSize(PHONE_VIEWPORT);
@@ -146,7 +146,7 @@ test("title refits target loop on return and resize", { tag: "@layout" }, async 
   await screenshot(page, "title-320x568");
 });
 
-test("title placeholder survives delayed paint and failure", { tag: "@layout" }, async ({ page }) => {
+test("title stays readable through delayed paint and map failure", { tag: "@layout" }, async ({ page }) => {
   mkdirSync(SCREENSHOT_DIRECTORY, { recursive: true });
   let releaseFirstStyle: () => void = () => undefined;
   const firstStyleGate = new Promise<void>((resolve) => { releaseFirstStyle = resolve; });
@@ -165,31 +165,31 @@ test("title placeholder survives delayed paint and failure", { tag: "@layout" },
   await page.goto("/");
   const placeholder = page.locator(".title-map-placeholder");
   await expect(titleScreen(page)).toBeVisible();
-  await expect(placeholder).toBeVisible();
-  await expect(placeholder).toHaveAttribute("aria-hidden", "true");
-  await expect(placeholder.locator("svg")).toHaveAttribute("focusable", "false");
-  await expect(placeholder.locator("button, a, [tabindex]")).toHaveCount(0);
-  expect(await placeholder.evaluate((element) => getComputedStyle(element).pointerEvents)).toBe("none");
-  await page.screenshot({ path: resolve(SCREENSHOT_DIRECTORY, "rgts-12a-placeholder-desktop.png") });
+  await expect(placeholder).toHaveCount(0);
+  await page.screenshot({ path: resolve(SCREENSHOT_DIRECTORY, "rgts-12a-title-readable-desktop.png") });
 
   await page.setViewportSize(PHONE_VIEWPORT);
-  await expect(placeholder).toBeVisible();
-  await page.screenshot({ path: resolve(SCREENSHOT_DIRECTORY, "rgts-12a-placeholder-320x568.png") });
+  await expect(titleScreen(page)).toBeVisible();
+  await expect(placeholder).toHaveCount(0);
+  await page.screenshot({ path: resolve(SCREENSHOT_DIRECTORY, "rgts-12a-title-readable-320x568.png") });
 
   releaseFirstStyle();
   await expect.poll(async () => (await readMap(page))?.styleLoaded).toBe(true);
-  await expect(placeholder).toBeHidden();
+  await expect(titleScreen(page)).toBeVisible();
+  await expect(placeholder).toHaveCount(0);
 
   await page.setViewportSize(DESKTOP_VIEWPORT);
   await page.reload();
   const errorBanner = page.getByRole("alert").filter({ hasText: "地図の読み込みに失敗しました。" });
   await expect(errorBanner).toBeVisible();
-  await expect(placeholder).toBeVisible();
-  await page.screenshot({ path: resolve(SCREENSHOT_DIRECTORY, "rgts-12a-failure-desktop.png") });
+  await expect(titleScreen(page)).toBeVisible();
+  await expect(placeholder).toHaveCount(0);
+  await page.screenshot({ path: resolve(SCREENSHOT_DIRECTORY, "rgts-12a-title-readable-failure-desktop.png") });
 
   await errorBanner.getByRole("button", { name: "再試行" }).click();
   await expect(errorBanner).toBeHidden();
   await expect.poll(async () => (await readMap(page))?.styleLoaded).toBe(true);
-  await expect(placeholder).toBeHidden();
+  await expect(titleScreen(page)).toBeVisible();
+  await expect(placeholder).toHaveCount(0);
   expect(styleRequests).toBe(3);
 });

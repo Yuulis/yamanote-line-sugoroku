@@ -492,99 +492,36 @@ describe("title map camera", () => {
     expect(mapState.instances).toHaveLength(1);
   });
 
-  it("placeholder waits for load layers and a subsequent rendered frame", () => {
-    const scheduledFrames = new Map<number, FrameRequestCallback>();
-    let nextFrameId = 0;
-    Object.defineProperty(window, "requestAnimationFrame", {
-      configurable: true,
-      value: (callback: FrameRequestCallback): number => {
-        nextFrameId += 1;
-        scheduledFrames.set(nextFrameId, callback);
-        return nextFrameId;
-      },
-    });
-    Object.defineProperty(window, "cancelAnimationFrame", {
-      configurable: true,
-      value: (frameId: number): void => { scheduledFrames.delete(frameId); },
-    });
-
+  it("keeps the map container without a title placeholder before and after paint", () => {
     render("title");
     const map = mapFromState();
-    const placeholder = (): HTMLElement | null => document.querySelector(".title-map-placeholder");
-    expect(placeholder()).not.toBeNull();
-    expect(placeholder()?.getAttribute("aria-hidden")).toBe("true");
-    expect(placeholder()?.querySelector("svg")?.getAttribute("focusable")).toBe("false");
+    const mapContainer = document.querySelector(".map-container");
+    expect(mapContainer).not.toBeNull();
+    expect(document.querySelector(".title-map-placeholder")).toBeNull();
 
     act(() => map.emit("style.load"));
-    expect(placeholder()).not.toBeNull();
+    expect(document.querySelector(".title-map-placeholder")).toBeNull();
     act(() => map.emit("render"));
-    expect(scheduledFrames.size).toBe(0);
     act(() => map.emit("load"));
-    expect(placeholder()).not.toBeNull();
     act(() => map.emit("render"));
-    expect(placeholder()).not.toBeNull();
-    expect(scheduledFrames.size).toBe(1);
-
-    act(() => {
-      for (const [frameId, callback] of scheduledFrames) {
-        scheduledFrames.delete(frameId);
-        callback(0);
-      }
-    });
-    expect(placeholder()).toBeNull();
+    expect(document.querySelector(".title-map-placeholder")).toBeNull();
+    expect(document.querySelector(".map-container")).toBe(mapContainer);
   });
 
-  it("retry resets readiness and cancels stale callbacks", () => {
-    const scheduledFrames = new Map<number, FrameRequestCallback>();
-    const allFrames: FrameRequestCallback[] = [];
-    const cancelledFrames: number[] = [];
-    let nextFrameId = 0;
-    Object.defineProperty(window, "requestAnimationFrame", {
-      configurable: true,
-      value: (callback: FrameRequestCallback): number => {
-        nextFrameId += 1;
-        scheduledFrames.set(nextFrameId, callback);
-        allFrames.push(callback);
-        return nextFrameId;
-      },
-    });
-    Object.defineProperty(window, "cancelAnimationFrame", {
-      configurable: true,
-      value: (frameId: number): void => {
-        cancelledFrames.push(frameId);
-        scheduledFrames.delete(frameId);
-      },
-    });
-
+  it("retry isolates stale map callbacks without rendering a title placeholder", () => {
     render("title");
     const firstMap = mapFromState();
-    act(() => {
-      firstMap.emit("style.load");
-      firstMap.emit("load");
-      firstMap.emit("render");
-    });
-    const staleFrame = allFrames[0];
-    expect(staleFrame).toBeDefined();
-    render("title", { minZoom: 7 });
-    expect(cancelledFrames).toContain(1);
-    expect(document.querySelector(".title-map-placeholder")).not.toBeNull();
-    act(() => staleFrame?.(0));
-    expect(document.querySelector(".title-map-placeholder")).not.toBeNull();
-
-    const failureMap = mapFromState(1);
-    act(() => failureMap.emit("error", { sourceId: "basemap" }));
+    act(() => firstMap.emit("error", { sourceId: "basemap" }));
     const retryButton = [...document.querySelectorAll("button")].find((button) => button.textContent === "再試行");
     expect(retryButton).toBeDefined();
     act(() => retryButton?.dispatchEvent(new MouseEvent("click", { bubbles: true })));
 
-    expect(document.querySelector(".title-map-placeholder")).not.toBeNull();
-
-    const retryMap = mapFromState(2);
+    const retryMap = mapFromState(1);
     act(() => retryMap.emit("error", { sourceId: "basemap" }));
     expect(document.querySelector(".map-error")).not.toBeNull();
     act(() => {
-      failureMap.emit("sourcedata", { sourceId: "basemap", tile: { state: "loaded" } });
-      failureMap.emit("load");
+      firstMap.emit("sourcedata", { sourceId: "basemap", tile: { state: "loaded" } });
+      firstMap.emit("load");
     });
     expect(document.querySelector(".map-error")).not.toBeNull();
 
@@ -594,21 +531,16 @@ describe("title map camera", () => {
       retryMap.emit("load");
       retryMap.emit("render");
     });
-    const retryFrameId = [...scheduledFrames.keys()][0];
-    const retryFrame = scheduledFrames.get(retryFrameId ?? -1);
-    expect(retryFrame).toBeDefined();
-    act(() => {
-      if (retryFrameId !== undefined) scheduledFrames.delete(retryFrameId);
-      retryFrame?.(0);
-    });
+    expect(document.querySelector(".map-error")).toBeNull();
+    expect(document.querySelector(".map-container")).not.toBeNull();
     expect(document.querySelector(".title-map-placeholder")).toBeNull();
   });
 
-  it("webgl unsupported shows the placeholder only in title mode", () => {
+  it("webgl unsupported shows its notice without a title placeholder", () => {
     mapState.failConstruction = true;
     render("title");
 
-    expect(document.querySelector(".title-map-placeholder")).not.toBeNull();
+    expect(document.querySelector(".title-map-placeholder")).toBeNull();
     expect(document.querySelector(".map-error[role='status']")).not.toBeNull();
 
     render("game");
@@ -618,7 +550,7 @@ describe("title map camera", () => {
     expect(document.querySelector(".title-map-placeholder")).toBeNull();
 
     render("title");
-    expect(document.querySelector(".title-map-placeholder")).not.toBeNull();
+    expect(document.querySelector(".title-map-placeholder")).toBeNull();
   });
 
   it("keeps the unsupported notice visible on the clear screen without a second live region", () => {
@@ -634,12 +566,13 @@ describe("title map camera", () => {
     expect(document.querySelector(".map-error[role='status']")).not.toBeNull();
   });
 
-  it("style failure shows the placeholder only in title mode", () => {
+  it("style failure shows its alert without a title placeholder", () => {
     render("title");
     const map = mapFromState();
     act(() => map.emit("error", { sourceId: "basemap" }));
 
-    expect(document.querySelector(".title-map-placeholder")).not.toBeNull();
+    expect(document.querySelector(".title-map-placeholder")).toBeNull();
+    expect(document.querySelector(".map-error[role='alert']")).not.toBeNull();
 
     render("game");
     expect(document.querySelector(".title-map-placeholder")).toBeNull();
@@ -648,7 +581,8 @@ describe("title map camera", () => {
     expect(document.querySelector(".title-map-placeholder")).toBeNull();
 
     render("title");
-    expect(document.querySelector(".title-map-placeholder")).not.toBeNull();
+    expect(document.querySelector(".title-map-placeholder")).toBeNull();
+    expect(document.querySelector(".map-error[role='alert']")).not.toBeNull();
   });
 
   it("title padding is symmetric and clamped", () => {
