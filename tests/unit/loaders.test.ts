@@ -66,6 +66,20 @@ describe("loadRailwayData", () => {
     expect(listFailures(data)).toEqual([]);
   });
 
+  it("passes the same abort signal to all five requests", async () => {
+    const controller = new AbortController();
+    const receivedSignals: (AbortSignal | undefined)[] = [];
+    const fetchJson = async (url: string, signal?: AbortSignal) => {
+      receivedSignals.push(signal);
+      return allFiles[url];
+    };
+
+    await loadRailwayData(BASE, fetchJson, { signal: controller.signal });
+
+    expect(receivedSignals).toHaveLength(5);
+    expect(receivedSignals).toEqual(Array(5).fill(controller.signal));
+  });
+
   it("loads optional presentation metadata and keeps old bundles valid", async () => {
     const oldBundle = await loadRailwayData(BASE, fetcherFor(allFiles));
     const newBundle = await loadRailwayData(BASE, fetcherFor({

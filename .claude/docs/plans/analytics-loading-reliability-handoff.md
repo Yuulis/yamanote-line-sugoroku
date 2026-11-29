@@ -28,7 +28,7 @@ Resume point for Claude or Codex sessions. Update this file after every step.
 |---|---|---|---|
 | 1.1 | done | (this commit) | Overlay clears only after `load` AND a loaded basemap tile (`sourcedata` with `tile.state === "loaded"`): MapLibre fires `load` even when every tile errored (codex-debugger evidence, `.claude/logs/loading-reliability/step1.1-overlay-e2e.log`). Lead: typecheck, vitest 2882 pass, build, map-failure desktop 5/5, phone @layout 5/5, diff check; Sol low review NEEDS_CHANGES fixed (tile-count recovery proof, focus flag consumed). RailwayMap.tsx 797 lines |
 | 1.2 | done | (this commit) | TitleMapPlaceholder deleted, paint gating removed (incl. `triggerRepaint` in `load`), `#root:has(.title-screen)` cream backdrop. Lead: typecheck, vitest 2882 pass, build, src grep clean, diff check, phone @layout 8/8, desktop title-map 4/4; Sol low review PASS. Screenshots `.claude/logs/screenshots/issue73-s12-*.png` (backdrop reads grey-beige under the existing 35% title dim). RailwayMap.tsx 770 lines |
-| 1.3 | pending | | B abort signal through the loaders (TDD) |
+| 1.3 | done | (this commit) | `JsonFetcher(url, signal?)`, `loadRailwayData(..., { signal })`; RED then GREEN. Lead: typecheck, vitest 2883 pass, build, diff check, verify_delegation clean; no review (15-line mechanical diff read by the lead) |
 | 1.4 | pending | | B slow notice, 20 s timeout, 「再読み込み」 |
 | 1.5 | pending | | D/E/F docs and PR1 DESIGN records (update_design.py pr1 input) |
 | PR1 | pending | | PR to develop, full CI matrix |

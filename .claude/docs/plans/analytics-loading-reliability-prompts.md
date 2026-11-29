@@ -119,3 +119,36 @@ test "$(wc -l < src/features/map/RailwayMap.tsx)" -le 800
 Do not take the screenshots; the lead does.
 
 Plus the common rules above.
+
+## Step 1.3 — implement
+
+Objective: implement Step 1.3 of `.claude/docs/plans/analytics-loading-reliability-plan.md`
+(section "Step 1.3 — B abort signal through the loaders (TDD)"): thread an optional
+`AbortSignal` through the railway data loaders so a later step can abort hung requests.
+
+Scope:
+- IN: exactly that section. Files: `src/data/loaders.ts` and `tests/unit/loaders.test.ts`.
+  - Write the new test "passes the same abort signal to all five requests" first and confirm
+    it fails (or does not compile) on the current code; then implement.
+  - `export type JsonFetcher = (url: string, signal?: AbortSignal) => Promise<unknown>`;
+    `defaultJsonFetcher` passes `{ signal }` to `fetch`; `loadFile` forwards the signal;
+    `loadRailwayData(..., options?: { signal?: AbortSignal })` (see the plan's "Interfaces"
+    section for the exact signature).
+- OUT: every other step. No timers, no timeout, no UI, no `EditionApp.tsx` changes (Step 1.4).
+- Hard constraints: existing one-argument fetchers keep working unchanged; per-file failure
+  aggregation and the existing missing / invalid test cases stay exactly as they are; callers
+  that pass no options behave exactly as today.
+
+Inputs: the plan's "Interfaces" and "Error handling" sections and Step 1.3;
+`.claude/docs/research/feature-analytics-loading-reliability-codebase.md` item B.
+
+Acceptance checks:
+```bash
+npm run typecheck
+npx vitest run tests/unit/loaders.test.ts
+npm run build
+git diff --check
+```
+No Playwright run is needed for this step.
+
+Plus the common rules above.
