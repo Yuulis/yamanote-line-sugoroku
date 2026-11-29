@@ -95,6 +95,42 @@ describe("analytics safeguards", () => {
     }
   });
 
+  it("queues game progress milestones and the extended game start snapshot", () => {
+    const { instance } = analytics({ measurementId: "G-ABCD1234" });
+    instance.initAnalytics();
+    instance.trackEvent("game_progress", { milestone: "turn_10" });
+    instance.trackEvent("game_start", {
+      mode: "resume",
+      speed: "very-fast",
+      follow: "off",
+      presentation: "important",
+      segments_bucket: "29",
+    });
+
+    expect(queued()).toContainEqual(["event", "game_progress", { milestone: "turn_10" }]);
+    expect(queued()).toContainEqual(["event", "game_start", {
+      mode: "resume",
+      speed: "very-fast",
+      follow: "off",
+      presentation: "important",
+      segments_bucket: "29",
+    }]);
+  });
+
+  it("rejects raw progress numbers, unknown values, and extra keys", () => {
+    const { instance } = analytics({ measurementId: "G-ABCD1234" });
+    instance.initAnalytics();
+    const before = queued().length;
+    instance.trackEvent("game_progress", { milestone: 10 });
+    instance.trackEvent("game_progress", { milestone: "turn_11" });
+    instance.trackEvent("game_progress", { milestone: "segments_10", turn: 10 });
+    instance.trackEvent("game_start", { mode: "resume", segments_bucket: 12 });
+    instance.trackEvent("game_start", { mode: "resume", segments_bucket: "30" });
+    instance.trackEvent("game_start", { mode: "new", seed: "secret" });
+
+    expect(queued()).toHaveLength(before);
+  });
+
   it("rejects unknown result_share values, the raw shared outcome, and any extra attribute", () => {
     const { instance } = analytics({ measurementId: "G-ABCD1234" });
     instance.initAnalytics();
