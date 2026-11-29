@@ -1,0 +1,44 @@
+# Issue #73 handoff: loading reliability and progress analytics
+
+Resume point for Claude or Codex sessions. Update this file after every step.
+
+- Plan: `.claude/docs/plans/analytics-loading-reliability-plan.md`. It has 9 steps over 2 PRs.
+  Codex Sol low validated it PASS in round 2 (2026-11-29). Approved by the user on 2026-11-29 (cream backdrop and 改定日 line accepted).
+- Research: `.claude/docs/research/feature-analytics-loading-reliability-brief.md` and
+  `.claude/docs/research/feature-analytics-loading-reliability-codebase.md`
+- DESIGN.md inputs (dry-run only, not applied):
+  `.claude/logs/design-input-analytics-loading-reliability-pr1.json` (Step 1.5),
+  `.claude/logs/design-input-analytics-loading-reliability-pr2.json` (Step 2.4).
+- Pacing: stop after every step (user 2026-11-29): verify, commit, push, check CI, update this file, report, wait.
+- Executor: Codex Luna xhigh implements, with fast mode (`--config service_tier=fast`) as needed;
+  Sol low reviews (user 2026-11-29). Prompts: `.claude/docs/plans/analytics-loading-reliability-prompts.md`.
+- Lead re-verification per step: typecheck, touched vitest, full vitest, build, the diff check,
+  and phone `@layout`. Desktop E2E is left to branch CI. Check branch CI after every push.
+
+## Branches
+
+| PR | Branch | Base | Status |
+|---|---|---|---|
+| PR1 | `feature/loading-reliability` | develop `2cab8a0` | pending |
+| PR2 | `feature/progress-analytics` | develop after PR1 merge | pending |
+
+## Step status
+
+| Step | Status | Commit | Evidence |
+|---|---|---|---|
+| 1.1 | pending | | C map overlay clears after a later `load` (TDD; RED first) |
+| 1.2 | pending | | F remove the green loop placeholder; cream title backdrop |
+| 1.3 | pending | | B abort signal through the loaders (TDD) |
+| 1.4 | pending | | B slow notice, 20 s timeout, 「再読み込み」 |
+| 1.5 | pending | | D/E/F docs and PR1 DESIGN records (update_design.py pr1 input) |
+| PR1 | pending | | PR to develop, full CI matrix |
+| 2.1 | pending | | Pure progress/bucket helpers and the whitelist (TDD) |
+| 2.2 | pending | | Settings snapshot and resume segments bucket on `game_start` |
+| 2.3 | pending | | Session progress events; `game_clear` moved into the hook |
+| 2.4 | pending | | Privacy page, manual mirror, PR2 DESIGN record (update_design.py pr2 input) |
+| PR2 | pending | | PR to develop, full CI matrix |
+
+## Next action
+
+Present the plan to the user for approval (and the pacing choice). On approval, cut
+`feature/loading-reliability` from `develop` and start Step 1.1.

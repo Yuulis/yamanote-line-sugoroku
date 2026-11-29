@@ -375,3 +375,29 @@ Rolling progress summary (latest 5 checkpoints): [PROGRESS.md](../PROGRESS.md)
 - Defaults changed by user 2026-11-26: focus not on title map; 前 from done selects first turn; seek/step keep playing; strip history trigger on desktop only.
 - Pacing: stop after every step; Codex Luna xhigh implements, Sol low reviews (user 2026-11-26).
 - DESIGN.md rows R1-R5 recorded at each PR's docs step (1.10, 2.7, 3.6).
+
+---
+
+## Current Feature: Issue #73: loading reliability and progress analytics
+<!-- orchestra:block-id: issue-73-loading-reliability-and-progress-analytics -->
+
+### Context
+
+- Goal: PR1 = map failure overlay clears after a later load, remove the green TitleMapPlaceholder everywhere (cream title backdrop), abortable loaders with 3 s slow notice / 20 s timeout / 再読み込み (location.reload), stale README/manual/DESIGN numbers; PR2 = game_progress milestones, game_start settings snapshot + resume segments_bucket, privacy page.
+- Plan/handoff: .claude/docs/plans/analytics-loading-reliability-plan.md (PR1 steps 1.1-1.5, PR2 steps 2.1-2.4); .claude/docs/plans/analytics-loading-reliability-handoff.md; prompts .claude/docs/plans/analytics-loading-reliability-prompts.md
+- Research: .claude/docs/research/feature-analytics-loading-reliability-{brief,codebase}.md
+- Branches: PR1 feature/loading-reliability, PR2 feature/progress-analytics
+- Dependencies: none new
+- Complexity: COMPLEX (9 steps, 2 PRs)
+
+### Architecture
+
+- EditionApp owns one AbortController and two named-constant timers per load run; late or partial results after the timeout are discarded; reloadPage() in its own module.
+- RailwayMap error/load handlers guarded by the current attempt; a later load clears styleFailed.
+- Title backdrop: #root:has(.title-screen) uses --color-cream; paintedAttempt/schedulePaintedState removed.
+- game_progress {milestone: turn_10..turn_150 | segments_10..segments_29} from committed session.game; first observation per session is a baseline; logic in useGameAnalytics.ts, GameApp.tsx must not grow.
+
+### Decisions
+
+- Scope and product choices (user 2026-11-29): 2 PRs; progress + resume + settings events; reload = full page reload; green loop removed everywhere; deferred start out of scope; sim not re-run (2026-11-26 baseline used).
+- Pacing: stop after every step; Codex Luna xhigh implements (fast mode as needed), Sol low reviews (user 2026-11-29).
