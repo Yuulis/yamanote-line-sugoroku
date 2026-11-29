@@ -189,6 +189,12 @@ describe("privacy policy", () => {
     expect(privacy).toContain("x.com");
     expect(privacy).toContain("利用者が押したときに限り");
     expect(privacy).toContain("共有・画像保存・エラーの件数");
-    expect(privacy).toContain("共有する文面、画像、経路、乱数の種、移動履歴は送信しません");
+    expect(privacy).toContain("完了ターン数の段階（10/25/50/100/150）");
+    expect(privacy).toContain("クリアした対象区間数の段階（10/20/25/29）");
+    expect(privacy).toContain("再開時には、すでにクリアした対象区間数も10未満または10/20/25/29の段階で計測します");
+    expect(privacy).toContain("新規開始・再開の別と速度・追従・演出の設定値を計測します");
+    expect(privacy).toContain("速度・追従・演出の設定値はゲーム開始時の計測に含まれます");
+    expect(privacy).toContain("共有する文面、画像、セーブデータ、乱数の種、経路、移動履歴は送信しません");
+    expect(privacy).toContain("改定日: 2026-11-29");
   });
 });

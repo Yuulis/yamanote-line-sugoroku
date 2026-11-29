@@ -33,6 +33,7 @@ import {
   PHONE_MEDIA_QUERY,
   SOURCE_IDS,
   isBasemapError,
+  isLoadedBasemapTile,
 } from "./mapConfig";
 import {
   addRailwayLayers,
@@ -70,7 +71,6 @@ import {
 import { bindStationInteractions } from "./stationInteraction";
 import { createStationPopupContent } from "./stationPopup";
 import { trackException } from "../analytics/analytics";
-import { TitleMapPlaceholder } from "./components/TitleMapPlaceholder";
 import type { ClearRoute } from "../game/clearResult";
 import type { ClearReplayStore } from "../game/clearReplayStore";
 import type { HistoryRow } from "../game/historyRows";
@@ -240,7 +240,6 @@ export function RailwayMap({ data, mode = "game", presentation, progress, marker
   const [attempt, setAttempt] = useState(0);
   // The map instance once its layers exist, so progress can be applied to it.
   const [loadedMap, setLoadedMap] = useState<MapLibreMap | null>(null);
-  const [paintedAttempt, setPaintedAttempt] = useState<number | null>(null);
   const attemptRef = useRef(attempt);
   attemptRef.current = attempt;
   const modeRef = useRef(mode);
@@ -287,7 +286,6 @@ export function RailwayMap({ data, mode = "game", presentation, progress, marker
       : undefined;
     const map = createMap(container, minZoom);
     if (!map) {
-      setPaintedAttempt(null);
       setUnsupported(true);
       trackException("webgl2_unavailable", false);
       return;
@@ -315,7 +313,6 @@ export function RailwayMap({ data, mode = "game", presentation, progress, marker
       corridorBlobUrl = null;
       URL.revokeObjectURL(url);
     };
-    setPaintedAttempt(null);
     setUnsupported(false);
     // On phones and short landscape the control panel covers the bottom edge,
     // so the attribution goes to the top where it stays readable (spec 6.2) and
@@ -347,45 +344,52 @@ export function RailwayMap({ data, mode = "game", presentation, progress, marker
       watchAttribution(atTop);
     };
     for (const query of attributionQueries) query.addEventListener("change", onAttributionQueryChange);
-    // Fatal until the basemap has rendered completely once ("load"): a failed
-    // style, or tiles failing so that never happens. Later tile errors are tolerated.
+    // A failed style or startup tile error is fatal until "load" AND a loaded basemap
+    // tile: "load" also fires when every tile errored. Later tile errors are tolerated.
     let basemapLoaded = false;
+    let startupBasemapFailed = false;
+    let sawBasemapTile = false;
     let layersReady = false;
-    let sawLoad = false;
-    let sawRenderAfterLoad = false;
-    let paintFrame: number | null = null;
     let active = true;
     const effectAttempt = attempt;
-    const schedulePaintedState = (): void => {
-      if (!active || attemptRef.current !== effectAttempt || !layersReady || !sawLoad || !sawRenderAfterLoad || paintFrame !== null) return;
-      paintFrame = window.requestAnimationFrame(() => {
-        paintFrame = null;
-        if (active && attemptRef.current === effectAttempt && layersReady && sawLoad && sawRenderAfterLoad) {
-          setPaintedAttempt(effectAttempt);
-        }
-      });
-    };
     map.on("error", (event) => {
+      if (!active || attemptRef.current !== effectAttempt) return;
       if (!basemapLoaded && isBasemapError(event)) {
+        startupBasemapFailed = true;
         restoreFocusAfterMapFailureRef.current ||= navigationControlsContainFocus(containerRef.current);
         setStyleFailed(true);
         trackException("map_style_or_tile_failure", false);
       }
     });
+    const clearBasemapFailure = (): void => {
+      if (!startupBasemapFailed || !basemapLoaded || !sawBasemapTile) return;
+      startupBasemapFailed = false;
+      restoreFocusAfterMapFailureRef.current = false;
+      setStyleFailed(false);
+      const retryButton = document.querySelector<HTMLButtonElement>(".map-error[role='alert'] button");
+      if (retryButton && document.activeElement === retryButton) {
+        const panel = document.querySelector<HTMLElement>(".game-panel");
+        if (panel) {
+          if (!panel.hasAttribute("tabindex")) panel.tabIndex = -1;
+          panel.focus();
+        }
+      }
+    };
+    map.on("sourcedata", (event) => {
+      if (!active || attemptRef.current !== effectAttempt || sawBasemapTile || !isLoadedBasemapTile(event)) return;
+      sawBasemapTile = true;
+      clearBasemapFailure();
+    });
     map.once("load", () => {
+      if (!active || attemptRef.current !== effectAttempt) return;
       basemapLoaded = true;
-      sawLoad = true;
-      map.triggerRepaint();
-      schedulePaintedState();
+      clearBasemapFailure();
     });
     map.on("render", () => {
       if (E2E_METRICS_ENABLED && layersReady && firstMapPaintAt === null) {
         firstMapPaintAt = performance.now();
         performance.mark("map-first-paint");
       }
-      if (!sawLoad) return;
-      sawRenderAfterLoad = true;
-      schedulePaintedState();
     });
     // The railway layers need only the parsed style, not the basemap tiles, so
     // they are added on "style.load" while the basemap is still loading.
@@ -440,7 +444,6 @@ export function RailwayMap({ data, mode = "game", presentation, progress, marker
       }
       initialised = true;
       layersReady = true;
-      schedulePaintedState();
       attachStationPopup(map, () => modeRef.current === "clear", stationPopupRef);
       for (const type of USER_CAMERA_EVENTS) {
         map.on(type, (event: { originalEvent?: unknown }) => {
@@ -459,7 +462,6 @@ export function RailwayMap({ data, mode = "game", presentation, progress, marker
       active = false;
       styleLifetime.abort();
       corridorOffsetLoader.dispose();
-      if (paintFrame !== null) window.cancelAnimationFrame(paintFrame);
       for (const query of attributionQueries) query.removeEventListener("change", onAttributionQueryChange);
       watchAttribution(false);
       exposeMapForE2E(null);
@@ -695,12 +697,10 @@ export function RailwayMap({ data, mode = "game", presentation, progress, marker
 
   const retry = () => {
     setStyleFailed(false);
-    setPaintedAttempt(null);
     setAttempt((count) => count + 1);
   };
 
   const showNavigationControls = mode === "game" && loadedMap !== null && !styleFailed && !unsupported;
-  const showTitlePlaceholder = mode === "title" && (paintedAttempt !== attempt || styleFailed || unsupported);
   useEffect(() => {
     if (!loadedMap || !showNavigationControls) return;
     const navigationControl = new NavigationControl({ showCompass: false });
@@ -748,7 +748,6 @@ export function RailwayMap({ data, mode = "game", presentation, progress, marker
       {mode === "clear" && clearRoute && clearReplayStore && (
         <ClearReplayMapCaption store={clearReplayStore} rows={clearHistoryRows} />
       )}
-      {showTitlePlaceholder && <TitleMapPlaceholder />}
       {unsupported && (
         // The clear screen owns the only polite live region, so the notice stays visible there without one.
         <div ref={setCoachTarget} className="map-error" role={mode === "clear" ? undefined : "status"}>

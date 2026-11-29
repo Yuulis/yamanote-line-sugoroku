@@ -1,9 +1,13 @@
+import { ANIMATION_SPEEDS } from "../game/gameConfig";
+import { PRESENTATION_LEVELS } from "../game/gameSettings";
+import { SEGMENT_PROGRESS_THRESHOLDS, TURN_PROGRESS_THRESHOLDS } from "./gameAnalytics";
+
 export const ANALYTICS_OPT_OUT_KEY = "yamanote-line-sugoroku:analytics-opt-out";
 const GA_SCRIPT_BASE_URL = "https://www.googletagmanager.com/gtag/js?id=";
 const MEASUREMENT_ID_PATTERN = /^G-[A-Z0-9]{4,}$/;
 const MAX_ERROR_NAME_LENGTH = 100;
 
-type EventName = "game_start" | "game_clear" | "result_share";
+type EventName = "game_start" | "game_progress" | "game_clear" | "result_share";
 type EventParams = Record<string, string | number>;
 type Gtag = (...args: unknown[]) => void;
 
@@ -24,12 +28,21 @@ interface Analytics {
 }
 
 const EVENT_KEYS: Record<EventName, readonly string[]> = {
-  game_start: ["mode"],
+  game_start: ["mode", "speed", "follow", "presentation", "segments_bucket"],
+  game_progress: ["milestone"],
   game_clear: ["turns", "moves", "transfers"],
   result_share: ["method", "outcome"],
 };
 const EVENT_VALUES: Record<string, readonly string[]> = {
   mode: ["new", "resume"],
+  speed: ANIMATION_SPEEDS.map((speed) => speed.id),
+  follow: ["on", "off"],
+  presentation: PRESENTATION_LEVELS.map((level) => level.id),
+  segments_bucket: ["0", ...SEGMENT_PROGRESS_THRESHOLDS.map(String)],
+  milestone: [
+    ...TURN_PROGRESS_THRESHOLDS.map((threshold) => `turn_${threshold}`),
+    ...SEGMENT_PROGRESS_THRESHOLDS.map((threshold) => `segments_${threshold}`),
+  ],
   method: ["copy", "share", "x", "save"],
   outcome: ["success", "failed", "cancelled"],
 };
