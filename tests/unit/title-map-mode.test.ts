@@ -415,6 +415,56 @@ describe("title map camera", () => {
     expect(document.activeElement).toBe(otherButton);
   });
 
+  it("keeps a basemap error through a bare load and recovers once a basemap tile loads", () => {
+    const panel = document.createElement("main");
+    panel.className = "game-panel";
+    panel.tabIndex = -1;
+    document.body.append(panel);
+    const coachTargetRef = { current: null as HTMLElement | null };
+    const map = ready("game", { coachTargetRef });
+
+    act(() => map.emit("error", { sourceId: "basemap" }));
+
+    expect(document.querySelector(".map-error")).not.toBeNull();
+    expect(document.querySelector(".map-overview")).toBeNull();
+    expect(navigationControlCount(map)).toBe(0);
+
+    const retryButton = [...document.querySelectorAll<HTMLButtonElement>(".map-error[role='alert'] button")]
+      .find((button) => button.textContent === "再試行");
+    expect(retryButton).toBeDefined();
+    retryButton?.focus();
+
+    // Every tile errored, yet MapLibre still fires "load": the failure stays.
+    act(() => map.emit("load"));
+    expect(document.querySelector(".map-error")).not.toBeNull();
+    expect(document.activeElement).toBe(retryButton);
+    act(() => map.emit("sourcedata", { sourceId: SOURCE_IDS.segments, tile: { state: "loaded" } }));
+    expect(document.querySelector(".map-error")).not.toBeNull();
+
+    act(() => map.emit("sourcedata", { sourceId: "basemap", tile: { state: "loaded" } }));
+
+    expect(document.querySelector(".map-error")).toBeNull();
+    expect(document.querySelector(".map-overview")).not.toBeNull();
+    expect(navigationControlCount(map)).toBe(1);
+    expect(coachTargetRef.current).toBe(document.querySelector(".map-container"));
+    expect(document.activeElement).toBe(panel);
+  });
+
+  it("clears a startup basemap error at load when a basemap tile loaded before the error", () => {
+    const map = ready("game");
+
+    act(() => {
+      map.emit("sourcedata", { sourceId: "basemap", tile: { state: "loaded" } });
+      map.emit("error", { sourceId: "basemap" });
+    });
+    expect(document.querySelector(".map-error")).not.toBeNull();
+
+    act(() => map.emit("load"));
+
+    expect(document.querySelector(".map-error")).toBeNull();
+    expect(navigationControlCount(map)).toBe(1);
+  });
+
   it("navigation is hidden outside ready playable game mode", () => {
     render("game");
     const map = mapFromState();
@@ -530,8 +580,17 @@ describe("title map camera", () => {
     expect(document.querySelector(".title-map-placeholder")).not.toBeNull();
 
     const retryMap = mapFromState(2);
+    act(() => retryMap.emit("error", { sourceId: "basemap" }));
+    expect(document.querySelector(".map-error")).not.toBeNull();
+    act(() => {
+      failureMap.emit("sourcedata", { sourceId: "basemap", tile: { state: "loaded" } });
+      failureMap.emit("load");
+    });
+    expect(document.querySelector(".map-error")).not.toBeNull();
+
     act(() => {
       retryMap.emit("style.load");
+      retryMap.emit("sourcedata", { sourceId: "basemap", tile: { state: "loaded" } });
       retryMap.emit("load");
       retryMap.emit("render");
     });

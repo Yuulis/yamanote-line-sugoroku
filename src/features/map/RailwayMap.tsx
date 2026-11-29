@@ -33,6 +33,7 @@ import {
   PHONE_MEDIA_QUERY,
   SOURCE_IDS,
   isBasemapError,
+  isLoadedBasemapTile,
 } from "./mapConfig";
 import {
   addRailwayLayers,
@@ -347,9 +348,11 @@ export function RailwayMap({ data, mode = "game", presentation, progress, marker
       watchAttribution(atTop);
     };
     for (const query of attributionQueries) query.addEventListener("change", onAttributionQueryChange);
-    // Fatal until the basemap has rendered completely once ("load"): a failed
-    // style, or tiles failing so that never happens. Later tile errors are tolerated.
+    // A failed style or startup tile error is fatal until "load" AND a loaded basemap
+    // tile: "load" also fires when every tile errored. Later tile errors are tolerated.
     let basemapLoaded = false;
+    let startupBasemapFailed = false;
+    let sawBasemapTile = false;
     let layersReady = false;
     let sawLoad = false;
     let sawRenderAfterLoad = false;
@@ -366,15 +369,38 @@ export function RailwayMap({ data, mode = "game", presentation, progress, marker
       });
     };
     map.on("error", (event) => {
+      if (!active || attemptRef.current !== effectAttempt) return;
       if (!basemapLoaded && isBasemapError(event)) {
+        startupBasemapFailed = true;
         restoreFocusAfterMapFailureRef.current ||= navigationControlsContainFocus(containerRef.current);
         setStyleFailed(true);
         trackException("map_style_or_tile_failure", false);
       }
     });
+    const clearBasemapFailure = (): void => {
+      if (!startupBasemapFailed || !basemapLoaded || !sawBasemapTile) return;
+      startupBasemapFailed = false;
+      restoreFocusAfterMapFailureRef.current = false;
+      setStyleFailed(false);
+      const retryButton = document.querySelector<HTMLButtonElement>(".map-error[role='alert'] button");
+      if (retryButton && document.activeElement === retryButton) {
+        const panel = document.querySelector<HTMLElement>(".game-panel");
+        if (panel) {
+          if (!panel.hasAttribute("tabindex")) panel.tabIndex = -1;
+          panel.focus();
+        }
+      }
+    };
+    map.on("sourcedata", (event) => {
+      if (!active || attemptRef.current !== effectAttempt || sawBasemapTile || !isLoadedBasemapTile(event)) return;
+      sawBasemapTile = true;
+      clearBasemapFailure();
+    });
     map.once("load", () => {
+      if (!active || attemptRef.current !== effectAttempt) return;
       basemapLoaded = true;
       sawLoad = true;
+      clearBasemapFailure();
       map.triggerRepaint();
       schedulePaintedState();
     });

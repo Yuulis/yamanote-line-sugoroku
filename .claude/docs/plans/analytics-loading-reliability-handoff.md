@@ -26,7 +26,7 @@ Resume point for Claude or Codex sessions. Update this file after every step.
 
 | Step | Status | Commit | Evidence |
 |---|---|---|---|
-| 1.1 | pending | | C map overlay clears after a later `load` (TDD; RED first) |
+| 1.1 | done | (this commit) | Overlay clears only after `load` AND a loaded basemap tile (`sourcedata` with `tile.state === "loaded"`): MapLibre fires `load` even when every tile errored (codex-debugger evidence, `.claude/logs/loading-reliability/step1.1-overlay-e2e.log`). Lead: typecheck, vitest 2882 pass, build, map-failure desktop 5/5, phone @layout 5/5, diff check; Sol low review NEEDS_CHANGES fixed (tile-count recovery proof, focus flag consumed). RailwayMap.tsx 797 lines |
 | 1.2 | pending | | F remove the green loop placeholder; cream title backdrop |
 | 1.3 | pending | | B abort signal through the loaders (TDD) |
 | 1.4 | pending | | B slow notice, 20 s timeout, 「再読み込み」 |

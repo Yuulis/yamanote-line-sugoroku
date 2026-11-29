@@ -87,8 +87,8 @@ test("[8.3-6] tiles failing before the map loads: retry message, game kept, retr
   railwayBundle,
   mapStub,
 }) => {
-  // MapLibre does not repaint after a network tile error, so with every tile
-  // failing the map never fires "load"; the app reports it like a style failure.
+  // With every tile failing MapLibre still fires "load" (errored tiles count as
+  // loaded), but no tile loads, so the app keeps reporting it like a style failure.
   mapStub.failTiles = true;
   await openTitle(page);
   const banner = page.getByRole("alert").filter({ hasText: MAP_ERROR_TEXT });
@@ -102,10 +102,19 @@ test("[8.3-6] tiles failing before the map loads: retry message, game kept, retr
   if (!save) throw new Error("no save after two rolls");
   expect(save.turn).toBe(2);
   await expect(panelStat(page, "ターン数")).toHaveText("2");
+  // "load" has long fired by now (#73): the message must survive it while every tile fails.
+  await expect(banner).toBeVisible();
 
   mapStub.failTiles = false;
-  await banner.getByRole("button", { name: "再試行" }).click();
-  await expect(banner).toBeHidden();
+  const tilesBeforeRecovery = mapStub.counts.tiles;
+  // Recovery comes either from a tile that now loads, which clears the message by
+  // itself (#73), or from 再試行 while the message is still shown.
+  await expect(async () => {
+    if (await banner.isVisible()) await banner.getByRole("button", { name: "再試行" }).click({ timeout: 1_000 });
+    await expect(banner).toBeHidden({ timeout: 1_000 });
+  }).toPass();
+  // Every tile requested after failTiles=false is served, so new requests prove the basemap recovered.
+  await expect.poll(() => mapStub.counts.tiles).toBeGreaterThan(tilesBeforeRecovery);
   await expect.poll(async () => (await readMap(page))?.marker).toEqual(markerPosition(railwayBundle, save));
   await expect
     .poll(async () => [...((await readMap(page))?.completedFilterIds ?? [])].sort())

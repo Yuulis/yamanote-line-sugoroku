@@ -8,7 +8,7 @@ PATH="$HOME/.nvm/versions/node/v24.21.0/bin:$PATH" python3 .claude/skills/_share
   --prompt-file <extracted prompt> --model "${CODEX_MODEL_LUNA:-gpt-6-luna}" \
   --config model_reasoning_effort=xhigh --config service_tier=fast \
   --sandbox danger-full-access --timeout 2400 \
-  --label issue73-s<step> --caller claude-main
+  --label issue73-s<step-with-dashes, e.g. 1-1> --caller claude-main
 ```
 
 Reviews use Sol low:
