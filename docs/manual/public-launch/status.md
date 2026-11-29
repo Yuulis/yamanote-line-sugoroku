@@ -2,7 +2,7 @@
 
 更新日：2026-11-29。進め方と判断の根拠は[提案](proposal.md)にあります。
 
-## v0.23.0（読み込みの信頼性と進捗の計測）として公開準備中
+## v0.23.0（読み込みの信頼性と進捗の計測）として本番公開済み（2026-11-29、PR #148）
 
 | 項目 | 内容 | PR |
 |---|---|---|
@@ -13,8 +13,16 @@
 | 進捗と設定の計測（Issue #73） | `game_progress`（ターン数・区間数の段階）、`game_start` の設定と再開時の区間数の段階。プライバシーポリシーを改定 | #146 |
 
 - ルール、セーブ形式、`dataVersion` は変わらない。大型更新には当たらない。アプリの版はマイナー番号で上げる（0.22.0 → 0.23.0）。
-- 公開時の本文は[リリースノート](release-notes-0.23.0.md)にある。
-- 公開後の作業：GA4 のカスタムディメンション（`milestone`、`speed`、`follow`、`presentation`、`segments_bucket`）の登録（作者）。
+- 公開時の本文は [GitHub Releases の v0.23.0](https://github.com/Yuulis/yamanote-line-sugoroku/releases/tag/v0.23.0) に載せた（文面は[リリースノート](release-notes-0.23.0.md)）。
+- 公開後に次を確認した。
+  - 本番の JS に v0.23.0 とコミット `4529c05` が入っている。
+  - 新しいコード（「大きなデータを読み込んでいます」、「再読み込み」、`game_progress`、`segments_bucket`）が含まれている。
+  - E2E 専用の切り替え（`__sugorokuE2E`）と、削除した緑の輪（`title-map-placeholder`）が含まれていない。
+  - `/assets/*` が1年の immutable、HTML と `/data/*.json` が `max-age=0, must-revalidate` になっている。
+  - 本番の `privacy.html` に「改定日: 2026-11-29」が入っている。
+- Issue #73 は、リリース PR #148 の `Closes` で自動的に閉じた。
+- 公開後の作業（未完了）：GA4 のカスタムディメンション（`milestone`、`speed`、`follow`、`presentation`、`segments_bucket`）の登録（作者）。
+- 未確認（実機）：回線が遅い端末での3秒後の表示と20秒後の「再読み込み」、無地のタイトル背景の見え方、スマホでの「再読み込み」ボタンの押しやすさ。
 
 ## v0.22.0（地図の見やすさと軌跡の再生の改善）として本番公開済み（2026-11-28、PR #143）
 
