@@ -10,6 +10,8 @@ import {
 } from "../../src/features/analytics/gameAnalytics";
 import type { GameSettings } from "../../src/features/game/gameSettings";
 import { useGameApp, type GameAppControls } from "../../src/features/game/useGameApp";
+import { useGameAnalytics, type UseGameAnalyticsInput } from "../../src/features/game/useGameAnalytics";
+import type { GameSession } from "../../src/features/game/gameSession";
 import { multiConfig, multiServiceInput } from "./fixtures/multiService";
 import { mountReact, type MountedReact } from "./helpers/reactDom";
 
@@ -25,6 +27,47 @@ const mounted: MountedReact[] = [];
 interface HookRecorder {
   app: () => GameAppControls;
   setSettings: (settings: GameSettings) => void;
+}
+
+interface AnalyticsHookRecorder {
+  setInput: (input: UseGameAnalyticsInput) => void;
+  rerender: () => void;
+}
+
+const progressSegmentIds = Array.from({ length: 30 }, (_, index) => `target-${index + 1}`);
+
+function progressGame(turn: number, completedCount: number): SavedGameState {
+  return {
+    ...createGame(config, "game-analytics-progress-seed", network),
+    turn,
+    completedSegmentIds: progressSegmentIds.slice(0, completedCount),
+  };
+}
+
+function progressSession(sessionId: number, game: SavedGameState): GameSession {
+  return { sessionId, game, phase: "idle", lastMove: null, animation: null };
+}
+
+function mountGameAnalyticsHook(initialInput: UseGameAnalyticsInput): AnalyticsHookRecorder {
+  let updateInput: (input: UseGameAnalyticsInput) => void;
+  let forceRerender: () => void;
+
+  function Harness(): null {
+    const [input, setInput] = useState(initialInput);
+    const [, setRenderRevision] = useState(0);
+    useGameAnalytics(input);
+    useLayoutEffect(() => {
+      updateInput = setInput;
+      forceRerender = () => setRenderRevision((revision) => revision + 1);
+    });
+    return null;
+  }
+
+  mounted.push(mountReact(createElement(Harness)));
+  return {
+    setInput: (input) => act(() => updateInput(input)),
+    rerender: () => act(() => forceRerender()),
+  };
 }
 
 function mountGameAppHook(
@@ -153,5 +196,123 @@ describe("game start analytics", () => {
     act(() => recorder.app().newGame());
 
     expect(trackEventMock).toHaveBeenCalledWith("game_start", { mode: "new" });
+  });
+});
+
+describe("game progress analytics", () => {
+  const requiredIds = new Set(progressSegmentIds);
+
+  it("uses the resumed session as a baseline, then sends each newly crossed threshold once", () => {
+    const recorder = mountGameAnalyticsHook({
+      session: progressSession(70, progressGame(60, 21)),
+      requiredIds,
+      clearVisible: false,
+      presentation: undefined,
+    });
+
+    expect(trackEventMock).not.toHaveBeenCalledWith("game_progress", expect.anything());
+
+    recorder.setInput({
+      session: progressSession(70, progressGame(100, 25)),
+      requiredIds,
+      clearVisible: false,
+      presentation: undefined,
+    });
+
+    const progressEvents = trackEventMock.mock.calls.filter(([name]) => name === "game_progress");
+    expect(progressEvents).toEqual([
+      ["game_progress", { milestone: "turn_100" }],
+      ["game_progress", { milestone: "segments_25" }],
+    ]);
+  });
+
+  it("ignores pending discard progress, re-renders and reversals, then starts a fresh baseline for a new session", () => {
+    const recorder = mountGameAnalyticsHook({
+      session: progressSession(80, progressGame(9, 9)),
+      requiredIds,
+      clearVisible: false,
+      presentation: undefined,
+    });
+    const provisional = progressGame(25, 25);
+    const committed = progressGame(9, 9);
+    const pendingDiscardGame = {
+      ...committed,
+      pending: { kind: "discard", position: provisional },
+    } as unknown as SavedGameState;
+
+    recorder.setInput({
+      session: progressSession(80, pendingDiscardGame),
+      requiredIds,
+      clearVisible: false,
+      presentation: undefined,
+    });
+    recorder.rerender();
+    expect(trackEventMock.mock.calls.filter(([name]) => name === "game_progress")).toEqual([]);
+
+    recorder.setInput({
+      session: progressSession(80, progressGame(10, 10)),
+      requiredIds,
+      clearVisible: false,
+      presentation: undefined,
+    });
+    recorder.setInput({
+      session: progressSession(80, progressGame(8, 8)),
+      requiredIds,
+      clearVisible: false,
+      presentation: undefined,
+    });
+    recorder.setInput({
+      session: progressSession(80, progressGame(15, 15)),
+      requiredIds,
+      clearVisible: false,
+      presentation: undefined,
+    });
+    expect(trackEventMock.mock.calls.filter(([name]) => name === "game_progress")).toEqual([
+      ["game_progress", { milestone: "turn_10" }],
+      ["game_progress", { milestone: "segments_10" }],
+    ]);
+
+    recorder.setInput({
+      session: progressSession(81, progressGame(24, 24)),
+      requiredIds,
+      clearVisible: false,
+      presentation: undefined,
+    });
+    recorder.setInput({
+      session: progressSession(81, progressGame(25, 25)),
+      requiredIds,
+      clearVisible: false,
+      presentation: undefined,
+    });
+    expect(trackEventMock.mock.calls.filter(([name]) => name === "game_progress")).toEqual([
+      ["game_progress", { milestone: "turn_10" }],
+      ["game_progress", { milestone: "segments_10" }],
+      ["game_progress", { milestone: "turn_25" }],
+      ["game_progress", { milestone: "segments_25" }],
+    ]);
+  });
+});
+
+describe("game clear analytics", () => {
+  it("sends the committed game summary once when clear becomes visible", () => {
+    const game = { ...progressGame(23, 30), status: "completed" } as SavedGameState;
+    const recorder = mountGameAnalyticsHook({
+      session: progressSession(90, game),
+      requiredIds: new Set(progressSegmentIds),
+      clearVisible: true,
+      presentation: undefined,
+    });
+
+    recorder.rerender();
+    recorder.setInput({
+      session: progressSession(90, { ...game }),
+      requiredIds: new Set(progressSegmentIds),
+      clearVisible: true,
+      presentation: undefined,
+    });
+
+    expect(trackEventMock.mock.calls.filter(([name]) => name === "game_clear")).toEqual([
+      ["game_clear", { turns: 23, moves: 0, transfers: 0 }],
+    ]);
   });
 });

@@ -19,6 +19,7 @@ import type { Edition } from "../features/editions/types";
 import type { EditionId, EditionRegistry } from "../features/editions/types";
 import { getBrowserStorage } from "../features/game/store/browserStorage";
 import { useGameApp } from "../features/game/useGameApp";
+import { useGameAnalytics } from "../features/game/useGameAnalytics";
 import { usePublishedClearResult } from "../features/game/usePublishedClearResult";
 import { useGameSettings } from "../features/game/useGameSettings";
 import { usePrefersReducedMotion } from "../features/game/usePrefersReducedMotion";
@@ -51,11 +52,9 @@ import { type MapFollow, type RailwayMapMode, RailwayMap } from "../features/map
 import { CC_BY_LICENSE_NAME, CC_BY_URL } from "../features/map/attribution";
 import type { MapProgress } from "../features/map/railwayLayers";
 import type { GameState, ItemRollAdjustment, ItemTurnCommand, LineMetadata } from "../types/network";
-import { trackEvent } from "../features/analytics/analytics";
 import { readSave, type SaveLookup } from "../features/game/store/persistence";
 import { hasGameProgress } from "../features/game/gameSession";
 import { overwriteProgressText } from "../features/game/resumePresentation";
-import { summarizeGame } from "../features/game/gameSummary";
 import { ToastHost } from "../features/game/components/ToastHost";
 import type { ToastInput } from "../features/game/toastQueue";
 import { useFirstTurnNotice } from "../features/game/useFirstTurnNotice";
@@ -538,6 +537,7 @@ export function GameApp({ data, network, edition, picker, turnMomentBoundary, in
   }, [showTitleScreen]);
 
   const showClear = turnDisplay?.showClear ?? false;
+  useGameAnalytics({ session, requiredIds, clearVisible: showClear, presentation });
   const railwayCredit = useMemo(() => {
     if (!data.manifest.ok) return null;
     const { attribution, license } = data.manifest.value.source;
@@ -673,14 +673,6 @@ export function GameApp({ data, network, edition, picker, turnMomentBoundary, in
   useEffect(() => {
     if (!panelShown) setRulesRequest(null);
   }, [panelShown]);
-  const reportedClear = useRef(-1);
-  useEffect(() => {
-    if (!showClear || !session || !presentationGame || reportedClear.current === session.sessionId) return;
-    reportedClear.current = session.sessionId;
-    const summary = summarizeGame(session.game, presentation);
-    trackEvent("game_clear", { turns: summary.turns, moves: summary.moves, transfers: summary.transfers });
-  }, [showClear, session, presentationGame, presentation]);
-
   return (
     <>
       {app.state.screen === "title" && (

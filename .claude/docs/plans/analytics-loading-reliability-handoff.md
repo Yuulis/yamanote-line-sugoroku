@@ -34,7 +34,7 @@ Resume point for Claude or Codex sessions. Update this file after every step.
 | PR1 | done | #145 (merge `5eb95d9`) | full CI matrix green (chromium, firefox, webkit 3 shards, phone) |
 | 2.1 | done | (see git log) | `gameAnalytics.ts` thresholds, buckets, milestones, `settingsParams`; whitelist adds `game_progress` and the `game_start` snapshot keys. Lead change: speed/presentation allowed values derived from `ANIMATION_SPEEDS`/`PRESENTATION_LEVELS` instead of retyped. Lead: typecheck, vitest 2893 pass, build, diff check |
 | 2.2 | done | (see git log) | `useGameApp` optional 5th arg; `game_start` new/resume carry speed/follow/presentation, resume adds `segments_bucket`; `useGameSettings` and `requiredIds` moved above `useGameApp`. GameApp.tsx 843 lines. Lead: typecheck, vitest 2896 pass, build, diff check; Codex: resume + game-settings desktop 11/11 |
-| 2.3 | pending | | Session progress events; `game_clear` moved into the hook |
+| 2.3 | done | (see git log) | new `useGameAnalytics.ts`: per-session baseline, per-axis maximum, `game_progress` milestones; `game_clear` moved unchanged (the dropped `presentationGame` guard is implied by `session`). GameApp.tsx 835 lines. Lead: typecheck, vitest pass, build, diff check; Codex: clear-image-share + resume desktop 20 pass / 1 skip |
 | 2.4 | pending | | Privacy page, manual mirror, PR2 DESIGN record (update_design.py pr2 input) |
 | PR2 | pending | | PR to develop, full CI matrix |
 
