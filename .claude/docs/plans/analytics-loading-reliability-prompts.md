@@ -152,3 +152,53 @@ git diff --check
 No Playwright run is needed for this step.
 
 Plus the common rules above.
+
+## Step 1.4 — implement
+
+Objective: implement Step 1.4 of `.claude/docs/plans/analytics-loading-reliability-plan.md`
+(section "Step 1.4 — B slow notice, 20 s timeout, 「再読み込み」 (visible)"), so a slow or
+hung data load tells the player what is happening and offers a full page reload.
+
+Scope:
+- IN: exactly that section. Files: `src/app/EditionApp.tsx`,
+  `src/features/game/components/TitleScreen.tsx`, new `src/app/reloadPage.ts`
+  (`export function reloadPage(): void { window.location.reload(); }`, its own module so tests
+  can mock it), `src/styles.css` only if the button needs layout,
+  `tests/unit/edition-title-states.test.ts`, `tests/e2e/title-map.spec.ts`.
+  - `EditionApp` owns one `AbortController` and two timers per load-effect run, with named
+    constants (3,000 ms slow notice, 20,000 ms timeout — no magic numbers). It passes
+    `{ signal }` to `loadRailwayData` (Step 1.3 added the option). On the deadline: finish the
+    run, clear timers, then abort; a late or partial result after the deadline is discarded.
+    Effect cleanup uses the same order. The timed-out state takes precedence over the existing
+    `!data` loading branch once the rules view is closed; while the rules view is open at the
+    deadline nothing changes until it closes, and then focus goes to 遊び方 via the existing
+    `initialTitleFocus` mechanism.
+  - `TitleScreen`: `slowLoading?` swaps the role=status text to 「大きなデータを読み込んでいます…」;
+    `onReload?` renders a 「再読み込み」 button next to the 「ゲームを開始できません」 alert,
+    for both the timeout and the existing required-data failure.
+  - Tests first (fake timers), the five cases listed in the plan; then the E2E rename/update
+    from section 5: 「再読み込み」 is visible on network failure and clicking it re-requests
+    `stations.json`.
+- OUT: every other step, README/DESIGN, analytics, deferred start (geometry-only pending), any
+  change to the loaders beyond using the Step 1.3 option.
+- Hard constraints: no state leak across edition changes or React StrictMode double effects
+  (each run cleans up its own controller and timers). Keep existing title states, attribution,
+  disabled start and focus behaviour. `TitleScreen.tsx` and `EditionApp.tsx` follow the
+  800-line cap.
+
+Inputs: the plan's "Interfaces", "Data flow", "Error handling", Step 1.4 and section 5;
+`.claude/docs/research/feature-analytics-loading-reliability-codebase.md` item B.
+
+Acceptance checks:
+```bash
+npm run typecheck
+npx vitest run tests/unit/edition-title-states.test.ts tests/unit/loaders.test.ts
+npm run build
+npx playwright test tests/e2e/title-map.spec.ts tests/e2e/rules-guide.spec.ts --project=desktop-chromium --grep 'network failure|loading title'
+npx playwright test tests/e2e/accessibility.spec.ts --project=desktop-chromium
+npx playwright test tests/e2e/title-map.spec.ts tests/e2e/rules-guide.spec.ts --project=phone-chromium --grep @layout
+git diff --check
+```
+Do not take the screenshots; the lead does.
+
+Plus the common rules above.

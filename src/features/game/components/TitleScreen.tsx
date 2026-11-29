@@ -31,6 +31,10 @@ interface TitleScreenProps {
   focusPicker?: boolean;
   onPickerFocusRestored?: () => void;
   loading?: boolean;
+  /** Show a longer loading message when the initial data request is slow. */
+  slowLoading?: boolean;
+  /** Reload the page after a load timeout or required-data failure. */
+  onReload?: () => void;
   /** Shared rules body; the 遊び方 button is not rendered without it. */
   rulesModel?: RulesGuideModel;
   /** Keep the loading host mounted while the title rules are open. */
@@ -265,7 +269,11 @@ export function TitleScreen(props: TitleScreenProps): React.JSX.Element {
             onFocusRestored={props.onPickerFocusRestored}
           />
         )}
-        {props.loading && <p className="title-screen__loading" role="status">読み込み中…</p>}
+        {props.loading && (
+          <p className="title-screen__loading" role="status">
+            {props.slowLoading ? "大きなデータを読み込んでいます…" : "読み込み中…"}
+          </p>
+        )}
         {!props.loading && display.ruleParagraphs.map((paragraph, paragraphIndex) => (
           <p key={paragraphIndex} className="title-screen__rule">
             {paragraph.map((part, partIndex) => typeof part === "string"
@@ -274,9 +282,14 @@ export function TitleScreen(props: TitleScreenProps): React.JSX.Element {
           </p>
         ))}
         {unavailableReason && (
-          <p className="title-screen__notice title-screen__notice--error" role="alert">
-            ゲームを開始できません: {unavailableReason}
-          </p>
+          <div className="title-screen__notice title-screen__notice--error">
+            <p role="alert">ゲームを開始できません: {unavailableReason}</p>
+            {props.onReload && (
+              <button type="button" onClick={props.onReload}>
+                再読み込み
+              </button>
+            )}
+          </div>
         )}
         {notice && (
           <p className="title-screen__notice" role="status">
