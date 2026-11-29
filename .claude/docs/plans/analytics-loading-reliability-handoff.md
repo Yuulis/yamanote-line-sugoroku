@@ -20,7 +20,7 @@ Resume point for Claude or Codex sessions. Update this file after every step.
 | PR | Branch | Base | Status |
 |---|---|---|---|
 | PR1 | `feature/loading-reliability` | develop `2cab8a0` | merged as #145 (2026-11-29), full CI matrix green |
-| PR2 | `feature/progress-analytics` | develop after PR1 merge | in progress |
+| PR2 | `feature/progress-analytics` | develop after PR1 merge | merged as #146 (2026-11-29), full CI matrix green |
 
 ## Step status
 
@@ -32,12 +32,12 @@ Resume point for Claude or Codex sessions. Update this file after every step.
 | 1.4 | done | `1fb4bb4` | 3 s 「大きなデータを読み込んでいます…」, 20 s timeout title with 「再読み込み」 (`reloadPage`), same button on required-data failure. Sol low NEEDS_CHANGES (test could not prove late-result discard) fixed by the lead: pass-through spies on `loadRailwayData`/`networkFromData`, mutation check (removing the guard fails the test). Lead: typecheck, vitest 2887 pass, build, diff check, phone @layout 8/8; Codex: desktop network-failure/loading + accessibility 31/31. Screenshots `issue73-s14-{slow,timeout,failure}-{desktop,phone}.png` |
 | 1.5 | done | `8a0f11b` | README.md:3 and :7 (released in v0.10.0, save v5), implementation-status.md:3; DESIGN.md 3 rows + 背景・目的 'Current product' paragraph applied via update_design.py (overlay row corrected to load + loaded basemap tile). Figures cross-checked against code and the sim doc. Docs-only: diff check + stale grep; full gates not re-run (no code change since 1.4, whose CI passed) |
 | PR1 | done | #145 (merge `5eb95d9`) | full CI matrix green (chromium, firefox, webkit 3 shards, phone) |
-| 2.1 | done | (see git log) | `gameAnalytics.ts` thresholds, buckets, milestones, `settingsParams`; whitelist adds `game_progress` and the `game_start` snapshot keys. Lead change: speed/presentation allowed values derived from `ANIMATION_SPEEDS`/`PRESENTATION_LEVELS` instead of retyped. Lead: typecheck, vitest 2893 pass, build, diff check |
-| 2.2 | done | (see git log) | `useGameApp` optional 5th arg; `game_start` new/resume carry speed/follow/presentation, resume adds `segments_bucket`; `useGameSettings` and `requiredIds` moved above `useGameApp`. GameApp.tsx 843 lines. Lead: typecheck, vitest 2896 pass, build, diff check; Codex: resume + game-settings desktop 11/11 |
-| 2.3 | done | (see git log) | new `useGameAnalytics.ts`: per-session baseline, per-axis maximum, `game_progress` milestones; `game_clear` moved unchanged (the dropped `presentationGame` guard is implied by `session`). GameApp.tsx 835 lines. Lead: typecheck, vitest pass, build, diff check; Codex: clear-image-share + resume desktop 20 pass / 1 skip |
-| 2.4 | done | (see git log) | privacy.html measured-events sentence (progress steps, resume step, start settings), 端末内保存 keeps 'no server' plus the settings caveat, `改定日: 2026-11-29` (same format as 制定日; lead fixed Codex's 年月日 form); manual mirror; launch-metadata test; DESIGN row A1 applied. Lead: typecheck, full vitest, build, diff check. Phone @layout not re-run (static page only; PR CI runs phone) |
-| PR2 | pending | | PR to develop, full CI matrix |
+| 2.1 | done | `5412b90` | `gameAnalytics.ts` thresholds, buckets, milestones, `settingsParams`; whitelist adds `game_progress` and the `game_start` snapshot keys. Lead change: speed/presentation allowed values derived from `ANIMATION_SPEEDS`/`PRESENTATION_LEVELS` instead of retyped. Lead: typecheck, vitest 2893 pass, build, diff check |
+| 2.2 | done | `7ba1184` | `useGameApp` optional 5th arg; `game_start` new/resume carry speed/follow/presentation, resume adds `segments_bucket`; `useGameSettings` and `requiredIds` moved above `useGameApp`. GameApp.tsx 843 lines. Lead: typecheck, vitest 2896 pass, build, diff check; Codex: resume + game-settings desktop 11/11 |
+| 2.3 | done | `f542922` | new `useGameAnalytics.ts`: per-session baseline, per-axis maximum, `game_progress` milestones; `game_clear` moved unchanged (the dropped `presentationGame` guard is implied by `session`). GameApp.tsx 835 lines. Lead: typecheck, vitest pass, build, diff check; Codex: clear-image-share + resume desktop 20 pass / 1 skip |
+| 2.4 | done | `537bb0d` | privacy.html measured-events sentence (progress steps, resume step, start settings), 端末内保存 keeps 'no server' plus the settings caveat, `改定日: 2026-11-29` (same format as 制定日; lead fixed Codex's 年月日 form); manual mirror; launch-metadata test; DESIGN row A1 applied. Lead: typecheck, full vitest, build, diff check. Phone @layout not re-run (static page only; PR CI runs phone) |
+| PR2 | done | #146 (merge `f2b19c9`) | full CI matrix green (chromium, firefox, webkit 3 shards, phone) |
 
 ## Next action
 
-Open PR2 (`feature/progress-analytics` → develop), merge on green CI. After the merge: GA4 custom dimensions for `milestone`, `speed`, `follow`, `presentation`, `segments_bucket` must be registered by the user in the GA4 admin.
+Released as v0.23.0 (chore/release-0.23.0). Remaining: GA4 custom dimensions (user, GA4 admin).
