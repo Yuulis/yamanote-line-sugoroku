@@ -46,6 +46,16 @@ export function isBasemapError(event: object): boolean {
   return typeof sourceId !== "string" || !RAILWAY_SOURCE_IDS.has(sourceId);
 }
 
+/**
+ * Whether a map "sourcedata" event reports a basemap tile that loaded. MapLibre
+ * fires it with a tile only on success; an errored tile fires "error" instead,
+ * yet still counts as loaded for "load" and isSourceLoaded.
+ */
+export function isLoadedBasemapTile(event: object): boolean {
+  const { sourceId, tile } = event as { sourceId?: unknown; tile?: { state?: unknown } };
+  return typeof sourceId === "string" && !RAILWAY_SOURCE_IDS.has(sourceId) && tile?.state === "loaded";
+}
+
 export const LAYER_IDS = {
   services: "railway-services",
   base: "railway-base",

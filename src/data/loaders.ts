@@ -23,7 +23,7 @@ export type LoadResult<T> =
   | { ok: true; value: T }
   | { ok: false; file: DataFileName; reason: string };
 
-export type JsonFetcher = (url: string) => Promise<unknown>;
+export type JsonFetcher = (url: string, signal?: AbortSignal) => Promise<unknown>;
 
 export interface RailwayData {
   stations: LoadResult<Station[]>;
@@ -46,8 +46,8 @@ export function validateData<T>(
   return { ok: false, file, reason };
 }
 
-export const defaultJsonFetcher: JsonFetcher = async (url) => {
-  const response = await fetch(url);
+export const defaultJsonFetcher: JsonFetcher = async (url, signal) => {
+  const response = await fetch(url, { signal });
   if (!response.ok) throw new Error(`HTTP ${response.status}`);
   return response.json();
 };
@@ -57,9 +57,10 @@ async function loadFile<T>(
   file: DataFileName,
   guard: (value: unknown) => value is T,
   fetchJson: JsonFetcher,
+  signal?: AbortSignal,
 ): Promise<LoadResult<T>> {
   try {
-    const json = await fetchJson(`${baseUrl}${file}`);
+    const json = await fetchJson(`${baseUrl}${file}`, signal);
     return validateData(file, json, guard);
   } catch (error) {
     const reason = error instanceof Error ? error.message : "fetch failed";
@@ -71,13 +72,15 @@ async function loadFile<T>(
 export async function loadRailwayData(
   baseUrl: string,
   fetchJson: JsonFetcher = defaultJsonFetcher,
+  options?: { signal?: AbortSignal },
 ): Promise<RailwayData> {
+  const { signal } = options ?? {};
   const [stations, services, segments, geometry, manifest] = await Promise.all([
-    loadFile(baseUrl, DATA_FILES.stations, isStationList, fetchJson),
-    loadFile(baseUrl, DATA_FILES.services, isServicesData, fetchJson),
-    loadFile(baseUrl, DATA_FILES.segments, isSegmentList, fetchJson),
-    loadFile(baseUrl, DATA_FILES.geometry, isSegmentFeatureCollection, fetchJson),
-    loadFile(baseUrl, DATA_FILES.manifest, isManifest, fetchJson),
+    loadFile(baseUrl, DATA_FILES.stations, isStationList, fetchJson, signal),
+    loadFile(baseUrl, DATA_FILES.services, isServicesData, fetchJson, signal),
+    loadFile(baseUrl, DATA_FILES.segments, isSegmentList, fetchJson, signal),
+    loadFile(baseUrl, DATA_FILES.geometry, isSegmentFeatureCollection, fetchJson, signal),
+    loadFile(baseUrl, DATA_FILES.manifest, isManifest, fetchJson, signal),
   ]);
 
   if (

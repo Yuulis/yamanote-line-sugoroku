@@ -2,6 +2,9 @@
 import { act, createElement } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { EditionApp } from "../../src/app/EditionApp";
+import { reloadPage } from "../../src/app/reloadPage";
+import { loadRailwayData } from "../../src/data/loaders";
+import { networkFromData } from "../../src/features/game/networkFromData";
 import type { EditionRegistry } from "../../src/features/editions/types";
 import { FIXTURE_EDITION_A, fixtureFileResponses } from "./fixtures/editions";
 import { dispatchReactEvent, flushReact, mountReact, type MountedReact } from "./helpers/reactDom";
@@ -10,9 +13,18 @@ vi.mock("../../src/features/map/RailwayMap", () => ({
   RailwayMap: (props: { mode?: string }) => createElement("div", {
     "data-testid": "railway-map",
     "data-mode": props.mode ?? "game",
-  }, createElement("div", { className: "title-map-placeholder" }),
-  createElement("div", { className: "maplibregl-ctrl-attrib" }, "Map attribution")),
+  }, createElement("div", { className: "maplibregl-ctrl-attrib" }, "Map attribution")),
 }));
+vi.mock("../../src/app/reloadPage", () => ({ reloadPage: vi.fn() }));
+// Pass-through spies: the timeout case awaits the real load and proves its late result is never used.
+vi.mock("../../src/data/loaders", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../../src/data/loaders")>();
+  return { ...actual, loadRailwayData: vi.fn(actual.loadRailwayData) };
+});
+vi.mock("../../src/features/game/networkFromData", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../../src/features/game/networkFromData")>();
+  return { ...actual, networkFromData: vi.fn(actual.networkFromData) };
+});
 
 const RESPONSES = fixtureFileResponses("edition-title-states");
 const EDITIONS: EditionRegistry = [FIXTURE_EDITION_A];
@@ -33,8 +45,9 @@ function response(body: unknown, status = 200): Response {
 }
 
 function installFetch(stations?: Promise<Response>): void {
-  vi.stubGlobal("fetch", async (input: RequestInfo | URL): Promise<Response> => {
+  vi.stubGlobal("fetch", async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
     const file = String(input).split("/").at(-1) ?? "";
+    if (file === "stations.json") stationSignal = init?.signal ?? undefined;
     if (file === "stations.json" && stations) return stations;
     if (file === "stations.json" && stations === undefined && failedStations) return response({}, 500);
     const body = RESPONSES[file];
@@ -45,6 +58,7 @@ function installFetch(stations?: Promise<Response>): void {
 
 let mounted: MountedReact | null = null;
 let failedStations = false;
+let stationSignal: AbortSignal | undefined;
 
 function renderEditionApp(): void {
   mounted = mountReact(createElement(EditionApp, {
@@ -73,12 +87,15 @@ function closeRulesWithEscape(): void {
 
 beforeEach(() => {
   failedStations = false;
+  stationSignal = undefined;
   localStorage.clear();
+  vi.mocked(reloadPage).mockClear();
 });
 
 afterEach(() => {
   mounted?.cleanup();
   mounted = null;
+  vi.useRealTimers();
   vi.unstubAllGlobals();
   localStorage.clear();
 });
@@ -91,11 +108,69 @@ describe("EditionApp title states", () => {
     await flushReact();
 
     expect(mounted!.container.querySelector(".title-screen")).not.toBeNull();
+    expect(mounted!.container.querySelectorAll(".title-map-placeholder")).toHaveLength(0);
     expect(mounted!.container.textContent).toContain("読み込み中…");
     expect(button("はじめから")).toBeNull();
     expect(button("つづきから")).toBeNull();
     expect(button("遊び方")).not.toBeNull();
-    expect(mounted!.container.querySelectorAll(".title-map-placeholder")).toHaveLength(1);
+  });
+
+  it("shows the slow-load notice at 3 seconds", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    const stationResponse = deferred<Response>();
+    installFetch(stationResponse.promise);
+    renderEditionApp();
+    await flushReact();
+
+    act(() => vi.advanceTimersByTime(2_999));
+    expect(mounted!.container.querySelector('[role="status"]')?.textContent).toBe("読み込み中…");
+
+    act(() => vi.advanceTimersByTime(1));
+    expect(mounted!.container.querySelector('[role="status"]')?.textContent)
+      .toBe("大きなデータを読み込んでいます…");
+  });
+
+  it("times out at 20 seconds, aborts the fetch, and discards a late result", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    const stationResponse = deferred<Response>();
+    installFetch(stationResponse.promise);
+    renderEditionApp();
+    await flushReact();
+
+    act(() => vi.advanceTimersByTime(19_999));
+    expect(mounted!.container.querySelector('[role="status"]')?.textContent)
+      .toBe("大きなデータを読み込んでいます…");
+    expect(mounted!.container.textContent).not.toContain("データの読み込みがタイムアウトしました");
+    expect(button("再読み込み")).toBeNull();
+
+    act(() => vi.advanceTimersByTime(1));
+    expect(mounted!.container.querySelector('[role="alert"]')?.textContent)
+      .toContain("データの読み込みがタイムアウトしました");
+    expect(button("再読み込み")).not.toBeNull();
+    expect(stationSignal?.aborted).toBe(true);
+
+    vi.mocked(networkFromData).mockClear();
+    stationResponse.resolve(response(RESPONSES["stations.json"]));
+    const lateLoad = vi.mocked(loadRailwayData).mock.results.at(-1)?.value as Promise<unknown>;
+    await act(async () => { await lateLoad; });
+    await flushReact();
+    expect(networkFromData).not.toHaveBeenCalled();
+    expect(mounted!.container.querySelector('[role="alert"]')?.textContent)
+      .toContain("データの読み込みがタイムアウトしました");
+    expect(mounted!.container.querySelector("[data-testid='railway-map']")).toBeNull();
+  });
+
+  it("calls reloadPage when the timeout reload button is activated", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    const stationResponse = deferred<Response>();
+    installFetch(stationResponse.promise);
+    renderEditionApp();
+    await flushReact();
+    act(() => vi.advanceTimersByTime(20_000));
+
+    expect(button("再読み込み")).not.toBeNull();
+    dispatchReactEvent(button("再読み込み")!, new MouseEvent("click", { bubbles: true }));
+    expect(reloadPage).toHaveBeenCalledOnce();
   });
 
   it("network failure preserves rules, attribution, and the error presentation", async () => {
@@ -105,10 +180,12 @@ describe("EditionApp title states", () => {
     await flushReact();
 
     expect(mounted!.container.querySelector("[data-testid='railway-map']")?.getAttribute("data-mode")).toBe("title");
-    expect(mounted!.container.querySelectorAll(".title-map-placeholder")).toHaveLength(1);
+    expect(mounted!.container.querySelectorAll(".title-map-placeholder")).toHaveLength(0);
+    expect(mounted!.container.querySelector(".title-screen")).not.toBeNull();
     expect(mounted!.container.querySelector(".maplibregl-ctrl-attrib")?.textContent).toBe("Map attribution");
     expect(mounted!.container.textContent).toContain("ゲームを開始できません");
     expect(mounted!.container.textContent).toContain("データの読み込みに失敗しました");
+    expect(button("再読み込み")).not.toBeNull();
     expect(button("遊び方")).not.toBeNull();
     expect(button("はじめから")?.disabled).toBe(true);
   });
@@ -144,11 +221,31 @@ describe("EditionApp title states", () => {
 
     expect(mounted!.container.querySelector(".title-screen__rules-screen")).not.toBeNull();
     expect(mounted!.container.querySelector("#title-rules-goal")?.textContent).not.toMatch(/全\d+区間/);
-    expect(mounted!.container.querySelectorAll(".title-map-placeholder")).toHaveLength(1);
+    expect(mounted!.container.querySelectorAll(".title-map-placeholder")).toHaveLength(0);
+    expect(mounted!.container.querySelector(".title-screen__rules-screen h1")).not.toBeNull();
     closeRulesWithEscape();
     await flushReact();
 
     expect(mounted!.container.querySelector(".title-screen")).not.toBeNull();
+    expect(document.activeElement?.textContent).toBe("遊び方");
+  });
+
+  it("defers the timeout title until loading rules close and restores focus", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    const stationResponse = deferred<Response>();
+    installFetch(stationResponse.promise);
+    renderEditionApp();
+    await flushReact();
+    openRules();
+
+    act(() => vi.advanceTimersByTime(20_000));
+    expect(mounted!.container.querySelector(".title-screen__rules-screen")).not.toBeNull();
+    expect(mounted!.container.textContent).not.toContain("データの読み込みがタイムアウトしました");
+
+    closeRulesWithEscape();
+    await flushReact();
+    expect(mounted!.container.querySelector('[role="alert"]')?.textContent ?? "")
+      .toContain("データの読み込みがタイムアウトしました");
     expect(document.activeElement?.textContent).toBe("遊び方");
   });
 });

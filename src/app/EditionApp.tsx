@@ -2,10 +2,10 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { listFailures, loadRailwayData, type RailwayData } from "../data/loaders";
 import { type EditionId, type EditionRegistry, type Edition } from "../features/editions/types";
 import { TitleScreen } from "../features/game/components/TitleScreen";
+import { reloadPage } from "./reloadPage";
 import { networkFromData } from "../features/game/networkFromData";
 import { buildRulesGuide } from "../features/game/rulesGuide";
 import { RailwayMap } from "../features/map/RailwayMap";
-import { TitleMapPlaceholder } from "../features/map/components/TitleMapPlaceholder";
 import { DataErrorBanner } from "./DataErrorBanner";
 import { GameApp } from "./GameApp";
 import { trackException } from "../features/analytics/analytics";
@@ -20,6 +20,10 @@ interface EditionAppProps {
 
 function noop(): void {}
 
+const SLOW_LOAD_NOTICE_MS = 3_000;
+const LOAD_TIMEOUT_MS = 20_000;
+const LOAD_TIMEOUT_REASON = "データの読み込みがタイムアウトしました";
+
 export function EditionApp({
   edition,
   editions,
@@ -28,19 +32,42 @@ export function EditionApp({
   onPickerFocusRestored,
 }: EditionAppProps): React.JSX.Element {
   const [data, setData] = useState<RailwayData | null>(null);
+  const [slowLoading, setSlowLoading] = useState(false);
+  const [timedOut, setTimedOut] = useState(false);
   const [loadingRulesOpen, setLoadingRulesOpen] = useState(false);
   const [initialTitleFocus, setInitialTitleFocus] = useState<"rules-trigger" | undefined>();
   const reportedFailures = useRef<string>("");
   useEffect(() => {
-    let cancelled = false;
+    const controller = new AbortController();
+    let finished = false;
+    const slowTimer = window.setTimeout(() => {
+      if (!finished) setSlowLoading(true);
+    }, SLOW_LOAD_NOTICE_MS);
+    const timeoutTimer = window.setTimeout(() => {
+      if (finished) return;
+      finished = true;
+      window.clearTimeout(slowTimer);
+      window.clearTimeout(timeoutTimer);
+      controller.abort();
+      setTimedOut(true);
+    }, LOAD_TIMEOUT_MS);
     setData(null);
+    setSlowLoading(false);
+    setTimedOut(false);
     setLoadingRulesOpen(false);
     setInitialTitleFocus(undefined);
-    loadRailwayData(edition.dataBaseUrl).then((loaded) => {
-      if (!cancelled) setData(loaded);
+    loadRailwayData(edition.dataBaseUrl, undefined, { signal: controller.signal }).then((loaded) => {
+      if (finished) return;
+      finished = true;
+      window.clearTimeout(slowTimer);
+      window.clearTimeout(timeoutTimer);
+      setData(loaded);
     });
     return () => {
-      cancelled = true;
+      finished = true;
+      window.clearTimeout(slowTimer);
+      window.clearTimeout(timeoutTimer);
+      controller.abort();
     };
   }, [edition]);
 
@@ -62,9 +89,12 @@ export function EditionApp({
   // Without a loaded network there is no target count or display names; the model keeps its generic wording.
   const rulesModel = useMemo(() => buildRulesGuide(edition.config), [edition.config]);
   const onLoadingRulesViewChange = useCallback((open: boolean): void => {
-    if (!open && loadingRulesOpen && networkResult?.ok) setInitialTitleFocus("rules-trigger");
+    if (!open && loadingRulesOpen && (networkResult?.ok || timedOut)) setInitialTitleFocus("rules-trigger");
     setLoadingRulesOpen(open);
-  }, [loadingRulesOpen, networkResult]);
+  }, [loadingRulesOpen, networkResult, timedOut]);
+  const onInitialTitleFocusApplied = useCallback((): void => {
+    setInitialTitleFocus(undefined);
+  }, []);
   const pickerProps = {
     editions,
     editionId: edition.id,
@@ -72,6 +102,26 @@ export function EditionApp({
     focusPicker,
     onPickerFocusRestored,
   };
+
+  if (timedOut && !(editions.length === 1 && loadingRulesOpen)) {
+    return <TitleScreen
+      manifest={null}
+      network={null}
+      display={edition.display}
+      saveLookup={null}
+      unavailableReason={LOAD_TIMEOUT_REASON}
+      notice={null}
+      rulesModel={rulesModel}
+      initialTitleFocus={initialTitleFocus}
+      onInitialTitleFocusApplied={onInitialTitleFocusApplied}
+      onReload={reloadPage}
+      onRulesViewChange={editions.length === 1 ? onLoadingRulesViewChange : undefined}
+      {...pickerProps}
+      onNewGame={noop}
+      onResume={noop}
+      onDeleteSave={noop}
+    />;
+  }
 
   if (!data || (editions.length === 1 && loadingRulesOpen)) {
     const loadingTitle = <TitleScreen
@@ -82,6 +132,7 @@ export function EditionApp({
       unavailableReason={null}
       notice={null}
       loading
+      slowLoading={slowLoading}
       rulesModel={rulesModel}
       onRulesViewChange={editions.length === 1 ? onLoadingRulesViewChange : undefined}
       {...pickerProps}
@@ -89,10 +140,7 @@ export function EditionApp({
       onResume={noop}
       onDeleteSave={noop}
     />;
-    return editions.length === 1 ? <>
-      <TitleMapPlaceholder />
-      {loadingTitle}
-    </> : loadingTitle;
+    return loadingTitle;
   }
 
   if (!networkResult?.ok) {
@@ -105,6 +153,7 @@ export function EditionApp({
         display={edition.display}
         saveLookup={null}
         unavailableReason={reason}
+        onReload={reloadPage}
         notice={null}
         rulesModel={rulesModel}
         {...pickerProps}

@@ -112,7 +112,7 @@ test("loading title keeps rules available without a target count", { tag: "@layo
   await expect(titleScreen(page).getByRole("button", { name: RULES_BUTTON_NAME, exact: true })).toBeVisible();
   await expect(titleScreen(page).getByRole("button", { name: "はじめから", exact: true })).toHaveCount(0);
   await expect(titleScreen(page).getByRole("button", { name: /つづきから/ })).toHaveCount(0);
-  await expect(page.locator(".title-map-placeholder")).toHaveCount(1);
+  await expect(page.locator(".title-map-placeholder")).toHaveCount(0);
   if (testInfo.project.name === "desktop-chromium") await capture(page, "loading-desktop", "13");
 
   await page.setViewportSize(NARROW_VIEWPORT);
@@ -124,7 +124,7 @@ test("loading title keeps rules available without a target count", { tag: "@layo
   await expect(goal).toContainText("目標路線");
   await expect(goal).toContainText("出発駅");
   await expect(goal).not.toContainText(/全\d+区間/);
-  await expect(page.locator(".title-map-placeholder")).toHaveCount(1);
+  await expect(page.locator(".title-map-placeholder")).toHaveCount(0);
   if (testInfo.project.name === "desktop-chromium") await capture(page, "loading-rules-320x568", "13");
 
   const stationsResponse = page.waitForResponse((response) =>
@@ -154,7 +154,7 @@ test("rules and title remain readable at compact viewports", { tag: "@layout" },
   await page.setViewportSize(DESKTOP_VIEWPORT);
   await page.goto("/");
   await expect(titleScreen(page)).toBeVisible();
-  await expect(page.locator(".title-map-placeholder")).toHaveCount(1);
+  await expect(page.locator(".title-map-placeholder")).toHaveCount(0);
   await captureStep14(page, "loading-title", "desktop");
   await page.setViewportSize(NARROW_VIEWPORT);
   await expect(titleScreen(page)).toBeVisible();
