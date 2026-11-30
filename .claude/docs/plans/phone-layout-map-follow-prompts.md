@@ -6,7 +6,7 @@ Plan: `.claude/docs/plans/phone-layout-map-follow-plan.md` (authoritative). Hand
 ```bash
 PATH="$HOME/.nvm/versions/node/v24.21.0/bin:$PATH" python3 .claude/skills/_shared/codex_consult.py \
   --prompt-file <this section saved to .claude/logs/codex/prompt-plmf-s<step>.md> \
-  --label plmf-s<step> --model "${CODEX_MODEL_LUNA:-gpt-6-luna}" \
+  --label plmf-s<step-with-dashes, e.g. 1-1> --model "${CODEX_MODEL_LUNA:-gpt-6-luna}" \
   --config model_reasoning_effort=xhigh --sandbox danger-full-access --timeout 2400 \
   --caller lead
 ```

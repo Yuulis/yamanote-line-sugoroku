@@ -30,7 +30,8 @@ import {
   MAP_MIN_ZOOM,
   MAP_STYLE_URL,
   MAP_ZOOM,
-  PHONE_MEDIA_QUERY,
+  PHONE_PORTRAIT_MEDIA_QUERY,
+  SHORT_SIDE_PANEL_MEDIA_QUERY,
   SOURCE_IDS,
   isBasemapError,
   isLoadedBasemapTile,
@@ -55,12 +56,10 @@ import {
 import { createHeadingMarker, type HeadingMarkerController } from "./headingMarker";
 import {
   cameraLayoutKey,
-  COMPACT_VIEWPORT_QUERY,
   fitAdjustmentPreview,
   fitNetworkOverview,
   fitTitleService,
   recentre,
-  usesBottomPanelCameraPadding,
   useCameraLayoutObserver,
   ZERO_MAP_PADDING,
 } from "./railwayMapCamera";
@@ -159,7 +158,8 @@ function attributionPosition(atTop: boolean): "top-left" | "bottom-right" {
  * and centre), so the attribution goes top-left and starts collapsed.
  */
 function usesCompactAttribution(): boolean {
-  return usesBottomPanelCameraPadding();
+  return typeof window !== "undefined" && typeof window.matchMedia === "function" &&
+    (window.matchMedia(PHONE_PORTRAIT_MEDIA_QUERY).matches || window.matchMedia(SHORT_SIDE_PANEL_MEDIA_QUERY).matches);
 }
 
 function attachStationPopup(
@@ -332,7 +332,7 @@ export function RailwayMap({ data, mode = "game", presentation, progress, marker
     map.addControl(attributionControl, attributionPosition(attributionAtTop));
     watchAttribution(attributionAtTop);
     const attributionQueries = typeof window.matchMedia === "function"
-      ? [window.matchMedia(PHONE_MEDIA_QUERY), window.matchMedia(COMPACT_VIEWPORT_QUERY)]
+      ? [window.matchMedia(PHONE_PORTRAIT_MEDIA_QUERY), window.matchMedia(SHORT_SIDE_PANEL_MEDIA_QUERY)]
       : [];
     const onAttributionQueryChange = () => {
       const atTop = usesCompactAttribution();

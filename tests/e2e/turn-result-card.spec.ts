@@ -60,7 +60,7 @@ const PREVIEW_PANEL_RESIZE_PX = 24;
 const FOLLOW_NORMAL_TURN_COUNT = 3;
 const PILL_POSITION_CHANGE_TOLERANCE_PX = 1;
 const MARKER_HALF_SIZE_PX = CURRENT_POSITION_RADIUS + CURRENT_POSITION_STROKE_WIDTH;
-const PREVIEW_VIEWPORTS = [{ width: 320, height: 568 }, { width: 568, height: 320 }] as const;
+const PREVIEW_VIEWPORTS = [{ width: 320, height: 568 }] as const;
 const FOLLOW_VIEWPORTS = [
   { width: 320, height: 568 }, { width: 375, height: 667 },
   { width: 320, height: 480 }, { width: 568, height: 320 },
@@ -461,7 +461,7 @@ test("phone pill follows measured panel", { tag: "@layout" }, async ({ page, rai
   const pill = page.locator(".turn-result__pill");
   const viewports = [
     { width: 320, height: 568 }, { width: 390, height: 844 },
-    { width: 320, height: 480 }, { width: 568, height: 320 },
+    { width: 320, height: 480 },
   ];
   for (const viewport of viewports) {
     await page.setViewportSize(viewport);
@@ -871,6 +871,14 @@ interface MarkerPillMeasurement {
   readonly intersects: boolean;
 }
 
+interface MarkerPanelMeasurement {
+  readonly marker: LayoutRect;
+  readonly panel: LayoutRect;
+  readonly lateralClearancePx: number;
+}
+
+const MIN_MARKER_PANEL_CLEARANCE_PX = 8;
+
 function rectGap(a: LayoutRect, b: LayoutRect): number {
   const horizontal = Math.max(0, b.left - a.right, a.left - b.right);
   const vertical = Math.max(0, b.top - a.bottom, a.top - b.bottom);
@@ -1092,12 +1100,45 @@ async function readMarkerPillMeasurement(page: Page): Promise<MarkerPillMeasurem
   }, { marker: mapSnapshot.marker, markerHalfSize: MARKER_HALF_SIZE_PX });
 }
 
+async function readMarkerPanelMeasurement(page: Page): Promise<MarkerPanelMeasurement> {
+  const mapSnapshot = await readMap(page);
+  if (!mapSnapshot?.marker) throw new Error("The current-position marker was not available");
+  return page.evaluate(({ marker, markerHalfSize }) => {
+    interface MarkerMap {
+      getContainer(): HTMLElement;
+      project(position: [number, number]): { readonly x: number; readonly y: number };
+    }
+    const map = (window as Window & { __sugorokuE2E?: { map?: MarkerMap | null } }).__sugorokuE2E?.map;
+    const panel = document.querySelector<HTMLElement>(".game-panel");
+    if (!map || !panel) throw new Error("The map hook or game panel was missing");
+    const mapRect = map.getContainer().getBoundingClientRect();
+    const panelBounds = panel.getBoundingClientRect();
+    const projected = map.project(marker);
+    const centerX = mapRect.left + projected.x;
+    const centerY = mapRect.top + projected.y;
+    const markerRect = {
+      left: centerX - markerHalfSize,
+      top: centerY - markerHalfSize,
+      right: centerX + markerHalfSize,
+      bottom: centerY + markerHalfSize,
+    };
+    const panelRect = { left: panelBounds.left, top: panelBounds.top, right: panelBounds.right, bottom: panelBounds.bottom };
+    return { marker: markerRect, panel: panelRect, lateralClearancePx: markerRect.left - panelRect.right };
+  }, { marker: mapSnapshot.marker, markerHalfSize: MARKER_HALF_SIZE_PX });
+}
+
 test("follow camera keeps marker clear of result pill", { tag: "@layout" }, async ({ page, railwayBundle }, testInfo) => {
   for (const viewport of FOLLOW_VIEWPORTS) {
     await page.setViewportSize(viewport);
-    await prepareR1(page, railwayBundle);
+    const { panel } = await prepareR1(page, railwayBundle);
+    const narrowLandscape = viewport.width === 568 && viewport.height === 320;
     const pill = page.locator(".turn-result__pill");
-    await expect(pill).toBeVisible();
+    if (narrowLandscape) {
+      await expect(panel.locator(".turn-result__compact")).toBeVisible();
+      await expect(pill).toBeHidden();
+    } else {
+      await expect(pill).toBeVisible();
+    }
     for (let turnIndex = 0; turnIndex < FOLLOW_NORMAL_TURN_COUNT; turnIndex += 1) {
       const turnBefore = (await readSave(page))?.turn;
       if (turnBefore === undefined) throw new Error("R1 save was not available before a normal turn");
@@ -1116,15 +1157,24 @@ test("follow camera keeps marker clear of result pill", { tag: "@layout" }, asyn
         const map = (window as Window & { __sugorokuE2E?: { map?: { isMoving(): boolean } | null } }).__sugorokuE2E?.map;
         return map !== undefined && map !== null && !map.isMoving();
       })).toBe(true);
-      const measurement = await readMarkerPillMeasurement(page);
-      testInfo.annotations.push({
-        type: "follow-marker-pill-clearance",
-        description: `turn ${saved.turn} ${JSON.stringify(measurement)}`,
-      });
-      console.info("follow camera marker vs result pill", { turn: saved.turn, ...measurement });
-      expect(measurement.intersects,
-        `turn ${saved.turn} marker ${JSON.stringify(measurement.marker)} overlaps pill ${JSON.stringify(measurement.pill)}`)
-        .toBe(false);
+      if (narrowLandscape) {
+        const measurement = await readMarkerPanelMeasurement(page);
+        testInfo.annotations.push({ type: "follow-marker-panel-clearance", description: `turn ${saved.turn} ${JSON.stringify(measurement)}` });
+        console.info("follow camera marker vs side panel", { turn: saved.turn, ...measurement });
+        expect(measurement.lateralClearancePx,
+          `turn ${saved.turn} marker ${JSON.stringify(measurement.marker)} must clear panel ${JSON.stringify(measurement.panel)}`)
+          .toBeGreaterThan(MIN_MARKER_PANEL_CLEARANCE_PX);
+      } else {
+        const measurement = await readMarkerPillMeasurement(page);
+        testInfo.annotations.push({
+          type: "follow-marker-pill-clearance",
+          description: `turn ${saved.turn} ${JSON.stringify(measurement)}`,
+        });
+        console.info("follow camera marker vs result pill", { turn: saved.turn, ...measurement });
+        expect(measurement.intersects,
+          `turn ${saved.turn} marker ${JSON.stringify(measurement.marker)} overlaps pill ${JSON.stringify(measurement.pill)}`)
+          .toBe(false);
+      }
     }
   }
 });

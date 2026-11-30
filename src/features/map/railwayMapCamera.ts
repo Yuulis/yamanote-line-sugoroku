@@ -8,9 +8,13 @@ import {
   CURRENT_POSITION_STROKE_WIDTH,
   FOLLOW_EASE_MS,
   MAP_ZOOM,
+  NARROW_LANDSCAPE_MEDIA_QUERY,
+  NARROW_LANDSCAPE_PANEL_GUTTER_PX,
+  NARROW_LANDSCAPE_RIGHT_CLEARANCE_PX,
   NETWORK_FIT_PADDING_DESKTOP,
   NETWORK_FIT_PADDING_PHONE,
   NETWORK_FIT_PANEL_GAP,
+  PHONE_PORTRAIT_MEDIA_QUERY,
   isPhoneWidth,
 } from "./mapConfig";
 import {
@@ -262,6 +266,35 @@ export function fitAdjustmentPreview(
 export const COMPACT_VIEWPORT_QUERY = "(max-height: 500px)";
 const IMMEDIATE_CAMERA_DURATION_MS = 0;
 
+function matchesMediaQuery(query: string): boolean {
+  return typeof window !== "undefined" && typeof window.matchMedia === "function" && window.matchMedia(query).matches;
+}
+
+function usesNarrowLandscapeSidePanel(): boolean {
+  return matchesMediaQuery(NARROW_LANDSCAPE_MEDIA_QUERY);
+}
+
+function narrowLandscapeHorizontalPadding(map: MapLibreMap): Pick<typeof ZERO_MAP_PADDING, "left" | "right"> {
+  const containerBounds = map.getContainer().getBoundingClientRect();
+  const panel = typeof document === "undefined" ? null : document.querySelector<HTMLElement>(".game-panel");
+  const panelRight = panel
+    ? Math.max(0, panel.getBoundingClientRect().right - containerBounds.left)
+    : NETWORK_FIT_PADDING_DESKTOP.left;
+  return {
+    left: panelRight + NARROW_LANDSCAPE_PANEL_GUTTER_PX,
+    right: NARROW_LANDSCAPE_RIGHT_CLEARANCE_PX,
+  };
+}
+
+function followCameraPadding(map: MapLibreMap): typeof ZERO_MAP_PADDING {
+  if (usesNarrowLandscapeSidePanel()) {
+    return { top: 0, bottom: 0, ...narrowLandscapeHorizontalPadding(map) };
+  }
+  return usesBottomPanelCameraPadding()
+    ? { top: 0, right: 0, bottom: phonePanelBottomPadding(map), left: 0 }
+    : ZERO_MAP_PADDING;
+}
+
 /** Fit all service platforms above/beside the panel without retaining camera padding. */
 export function fitNetworkOverview(map: MapLibreMap, services: readonly ServicePattern[]): void {
   const points = services.flatMap((service) => Object.values(service.platformCoordinates));
@@ -272,12 +305,11 @@ export function fitNetworkOverview(map: MapLibreMap, services: readonly ServiceP
     [Math.min(...longitudes), Math.min(...latitudes)],
     [Math.max(...longitudes), Math.max(...latitudes)],
   ];
-  const padding = isPhoneWidth()
-    ? {
-        ...NETWORK_FIT_PADDING_PHONE,
-        bottom: phonePanelBottomPadding(map),
-      }
-    : NETWORK_FIT_PADDING_DESKTOP;
+  const padding = usesNarrowLandscapeSidePanel()
+    ? { ...NETWORK_FIT_PADDING_DESKTOP, ...narrowLandscapeHorizontalPadding(map) }
+    : isPhoneWidth()
+      ? { ...NETWORK_FIT_PADDING_PHONE, bottom: phonePanelBottomPadding(map) }
+      : NETWORK_FIT_PADDING_DESKTOP;
   // Clear follow padding before solving the fit: MapLibre combines retained
   // padding with fit padding, which can exceed the viewport on item panels.
   map.setPadding(ZERO_MAP_PADDING);
@@ -308,11 +340,8 @@ export function phonePanelBottomPadding(map: MapLibreMap): number {
 }
 
 export function usesBottomPanelCameraPadding(): boolean {
-  return isPhoneWidth() || (
-    typeof window !== "undefined" &&
-    typeof window.matchMedia === "function" &&
-    window.matchMedia(COMPACT_VIEWPORT_QUERY).matches
-  );
+  return matchesMediaQuery(PHONE_PORTRAIT_MEDIA_QUERY) ||
+    (!usesNarrowLandscapeSidePanel() && matchesMediaQuery(COMPACT_VIEWPORT_QUERY));
 }
 
 /**
@@ -322,17 +351,15 @@ export function usesBottomPanelCameraPadding(): boolean {
  */
 export function cameraLayoutKey(map: MapLibreMap): string {
   const container = map.getContainer();
-  const bottom = usesBottomPanelCameraPadding() ? phonePanelBottomPadding(map) : 0;
-  return `${container.clientWidth}x${container.clientHeight}:${bottom}`;
+  const { top, right, bottom, left } = followCameraPadding(map);
+  return `${container.clientWidth}x${container.clientHeight}:${top},${right},${bottom},${left}`;
 }
 
 /** Centre the camera on `position` without touching the zoom; true if it moved. */
 export function recentre(map: MapLibreMap, position: Position, immediate: boolean, force = false): boolean {
   const { lng, lat } = map.getCenter();
   if (!force && !needsRecentre([lng, lat], position)) return false;
-  const padding = usesBottomPanelCameraPadding()
-    ? { top: 0, right: 0, bottom: phonePanelBottomPadding(map), left: 0 }
-    : ZERO_MAP_PADDING;
+  const padding = followCameraPadding(map);
   const camera = { center: position, padding };
   if (immediate) map.jumpTo(camera);
   else map.easeTo({ ...camera, duration: FOLLOW_EASE_MS });
