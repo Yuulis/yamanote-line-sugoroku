@@ -401,3 +401,21 @@ Rolling progress summary (latest 5 checkpoints): [PROGRESS.md](../PROGRESS.md)
 
 - Scope and product choices (user 2026-11-29): 2 PRs; progress + resume + settings events; reload = full page reload; green loop removed everywhere; deferred start out of scope; sim not re-run (2026-11-26 baseline used).
 - Pacing: stop after every step; Codex Luna xhigh implements (fast mode as needed), Sol low reviews (user 2026-11-29).
+
+---
+
+## Current Feature: Issue #71 phone layout, map follow, item dialogs
+<!-- orchestra:block-id: issue-71-phone-layout-map-follow-item-dialogs -->
+
+### Context
+
+- Goal: 現在地 button (desktop+phone, resumes stored follow), smaller fixed phone portrait panel (min(312px,45%), 3-row stats, collapsed empty inventory), discard select→confirm, narrow landscape side panel, 56px short-side slots, readable short-side lottery, 560px PC choice dialogs. UI only; engine/RNG/save/public data unchanged.
+- Plan: .claude/docs/plans/phone-layout-map-follow-plan.md; handoff: phone-layout-map-follow-handoff.md; prompts: phone-layout-map-follow-prompts.md
+- Research: .claude/docs/research/feature-phone-layout-and-map-follow-{brief,codebase}.md
+- Dependencies: none new
+- Complexity: COMPLEX (4 PRs, 9 steps)
+
+### Decisions
+
+- Scope, panel 312px, trend line hidden on phone portrait, 568x320 → landscape layout, 現在地 sets stored follow ON, menu toggle kept, no 追尾OFF badge: user 2026-11-30.
+- Pause after every step; Codex Luna xhigh implements (fast as needed), Sol low reviews: user 2026-11-30.
