@@ -213,13 +213,14 @@ body {
   }
 }
 
-/* Short landscape: the panel rises to 75vh on the left with the dice in its
-   top-right column, so a top-centre stack would cover it. Use the map column
-   right of the panel (same width formula as .game-panel), below the zoom
-   controls. The attribution sits top-left above the panel here (see
-   RailwayMap), clear of this column. A second or third toast may pass over the
-   overview buttons for its reading time; toasts never take pointer events. */
+/* Short landscape: keep transient content in the map column right of the panel,
+   below the zoom controls and left of the 84px overview reservation. */
 @media (min-width: 601px) and (max-height: 500px), (max-width: 600px) and (max-height: 500px) and (orientation: landscape) {
+  .maplibregl-ctrl-top-right .maplibregl-ctrl-group button {
+    width: 44px;
+    height: 44px;
+  }
+
   .maplibregl-ctrl-top-left .maplibregl-ctrl-attrib {
     box-sizing: border-box;
     max-width: calc(100vw - 72px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px));
@@ -229,7 +230,7 @@ body {
     /* Below the zoom group (10px margin + two buttons 44px tall through the
        global button min-height) plus an 8px gap. */
     top: calc(106px + env(safe-area-inset-top, 0px));
-    right: calc(8px + env(safe-area-inset-right, 0px));
+    right: calc(84px + env(safe-area-inset-right, 0px));
     left: calc(12px + env(safe-area-inset-left, 0px) + min(440px, calc(100vw - 224px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px))) + 8px);
     width: auto;
     transform: none;
@@ -2823,13 +2824,16 @@ button[aria-disabled="true"] {
 .map-overview {
   position: fixed;
   z-index: var(--layer-panel);
-  top: calc(156px + env(safe-area-inset-top, 0px));
+  top: calc(106px + env(safe-area-inset-top, 0px));
   right: calc(10px + env(safe-area-inset-right, 0px));
   display: grid;
+  width: 70px;
   gap: 4px;
 }
 
 .map-overview button {
+  height: 44px;
+  box-sizing: border-box;
   background: #ffffff;
   border: 1px solid #aaaaaa;
   border-radius: 4px;
@@ -3100,7 +3104,7 @@ button[aria-disabled="true"] {
 
   .item-slot__button,
   .item-slot--empty {
-    height: 48px;
+    height: 56px;
   }
 
   .item-inventory {

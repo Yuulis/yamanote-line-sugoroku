@@ -53,3 +53,27 @@ Implement plan Step 1.1 exactly ("### Step 1.1 — Narrow landscape uses the sid
   capture the same to `issue71-s1.1-after-<viewport>.png` (scratch capture script outside
   `tests/`, e.g. in `.claude/logs/`).
 - Acceptance: the Step 1.1 bash block of the plan (with `step_gate` defined as in section 3).
+
+## Step 1.2 — Slots and map controls
+
+Implement plan Step 1.2 exactly ("### Step 1.2 — Slots and map controls" and the "Side panel
+(PR1)" / "Map controls (PR1)" rows of section 2). Step 1.1 is committed (`e2a4fc7`): the three
+gameplay media queries live in `src/features/map/mapConfig.ts` and `src/styles.css`; reuse them.
+
+- `src/styles.css` only (plus tests): short-side slots `.item-slot__button, .item-slot--empty
+  { height: 56px }` so the 出目調整 / 方向指定 / 路線指定 labels are no longer clipped at
+  667x375 / 640x360 (icon 28px and 14.4px label kept); compact zoom group = two 44px targets;
+  `.map-overview` 70px wide, 44px buttons, 4px gap, `top: calc(106px + safe-top)` on every layout
+  so a future third button ends at y≈246; 84px right reservation also applied to compact
+  toasts/hints.
+- Do not add the third button (PR3) and do not touch `TurnMomentHost` / lottery (Step 1.3).
+- Tests: `tests/e2e/text-wrapping.spec.ts` landscape cases — slot label `clientHeight >=
+  scrollHeight` at 640x360 and 667x375; no idle panel overflow at 568x320; overview bottom + 48px
+  (future third button) clear of zoom and panel at 568x320 / 640x360 / 667x375 and 390x844,
+  computed from the measured column (no placeholder DOM). Update any existing assertion that
+  pinned the old 156px overview top only if it is listed in plan section 7; otherwise report it.
+- Screenshots: before implementing capture 568x320, 640x360, 667x375, 390x844 and 1280x800
+  (turn 0, and one with an item in a slot if the existing E2E fixtures make that cheap) to
+  `.claude/logs/screenshots/issue71-s1.2-before-<viewport>.png`; after implementing the same to
+  `issue71-s1.2-after-<viewport>.png` (scratch capture script under `.claude/logs/`).
+- Acceptance: the Step 1.2 bash block of the plan (with `step_gate` defined as in section 3).

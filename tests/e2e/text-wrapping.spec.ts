@@ -43,6 +43,16 @@ const NARROW_PHONE_VIEWPORT = { width: 320, height: 568 } as const;
 const TALL_PHONE_VIEWPORT = { width: 412, height: 839 } as const;
 const LONGEST_TEXT_VIEWPORTS = [NARROW_PHONE_VIEWPORT, TALL_PHONE_VIEWPORT, DESKTOP_TEXT_VIEWPORT] as const;
 const SHORT_LANDSCAPE_VIEWPORT = { width: 667, height: 375 } as const;
+const SLOT_LABEL_LANDSCAPE_VIEWPORTS = [
+  { width: 640, height: 360 },
+  SHORT_LANDSCAPE_VIEWPORT,
+] as const;
+const IDLE_SHORT_LANDSCAPE_VIEWPORT = { width: 568, height: 320 } as const;
+const OVERVIEW_FOOTPRINT_VIEWPORTS = [
+  IDLE_SHORT_LANDSCAPE_VIEWPORT,
+  ...SLOT_LABEL_LANDSCAPE_VIEWPORTS,
+  FALLBACK_TEXT_VIEWPORT,
+] as const;
 const DIALOG_VIEWPORTS = [
   { width: 320, height: 568 },
   { width: 1280, height: 800 },
@@ -71,6 +81,12 @@ const SHORT_LANDSCAPE_STATS_ROWS = Array.from(
   { length: 3 },
   () => `${SHORT_LANDSCAPE_HUD_ROW_HEIGHT_PX}px`,
 );
+const SHORT_SIDE_SLOT_HEIGHT_PX = 56;
+const MAP_CONTROL_TARGET_SIZE_PX = 44;
+const MAP_OVERVIEW_WIDTH_PX = 70;
+const MAP_OVERVIEW_TOP_PX = 106;
+const MAP_OVERVIEW_GAP_PX = 4;
+const FUTURE_OVERVIEW_BUTTON_FOOTPRINT_PX = 48;
 
 function fixedHeight(heightPx: number) {
   const height: string = `${heightPx}px`;
@@ -319,6 +335,97 @@ test("layout measurement", { tag: "@layout" }, async ({ page }, testInfo) => {
   expect(clipped.partiallyVisibleGlyphRectCount).toBeGreaterThan(0);
   expect(clipped.fullyContainedGlyphRectCount).toBeGreaterThan(0);
   expect(clipped.visibleGlyphRectCount).toBeLessThan(clipped.glyphRectCount);
+});
+
+test("short-side slots and overview controls", { tag: "@layout" }, async ({ page, railwayBundle }) => {
+  const slotCases: ReadonlyArray<{ game: ItemGameState; expectedLabel: string; expectedSlotCount?: number }> = [
+    { game: itemScenario("adjust-wide", railwayBundle.network), expectedLabel: "調整", expectedSlotCount: HUD_INVENTORY_SLOT_COUNT },
+    { game: itemScenario("direction", railwayBundle.network), expectedLabel: "方向指定" },
+    { game: itemScenario("route", railwayBundle.network), expectedLabel: "路線指定" },
+  ];
+  for (const viewport of SLOT_LABEL_LANDSCAPE_VIEWPORTS) {
+    for (const slotCase of slotCases) {
+      await page.setViewportSize(viewport);
+      await restoreGame(page, slotCase.game);
+      const slotLabels = page.locator(".item-slot__short");
+      if (slotCase.expectedSlotCount !== undefined) await expect(slotLabels).toHaveCount(slotCase.expectedSlotCount);
+      const measurements = await slotLabels.evaluateAll((elements) => elements.map((element) => {
+        const label = element as HTMLElement;
+        const slot = label.closest<HTMLElement>(".item-slot");
+        if (!slot) throw new Error("An item label is missing its slot container");
+        return {
+          text: label.textContent?.trim() ?? "",
+          clientHeight: label.clientHeight,
+          scrollHeight: label.scrollHeight,
+          slotHeight: slot.getBoundingClientRect().height,
+        };
+      }));
+      const labelTexts = measurements.map(({ text }) => text);
+      expect(labelTexts.some((text) => text.includes(slotCase.expectedLabel)), `${slotCase.expectedLabel} label exists`)
+        .toBe(true);
+      for (const measurement of measurements) {
+        expect(measurement.clientHeight, `${viewport.width}x${viewport.height} ${measurement.text}`)
+          .toBeGreaterThanOrEqual(measurement.scrollHeight);
+        expect(measurement.slotHeight, `${viewport.width}x${viewport.height} ${measurement.text} slot`)
+          .toBe(SHORT_SIDE_SLOT_HEIGHT_PX);
+      }
+    }
+  }
+
+  const idleGame = createProductGame(ITEM_GAME_CONFIG, PRODUCT_HISTORY_GAME_SEED, railwayBundle.network);
+  await page.setViewportSize(IDLE_SHORT_LANDSCAPE_VIEWPORT);
+  await restoreGame(page, idleGame);
+  const idlePanel = await gamePanel(page).evaluate((element) => ({
+    clientHeight: element.clientHeight,
+    scrollHeight: element.scrollHeight,
+  }));
+  expect(idlePanel.scrollHeight, `${IDLE_SHORT_LANDSCAPE_VIEWPORT.width}x${IDLE_SHORT_LANDSCAPE_VIEWPORT.height} idle panel`)
+    .toBeLessThanOrEqual(idlePanel.clientHeight);
+
+  for (const viewport of OVERVIEW_FOOTPRINT_VIEWPORTS) {
+    await page.setViewportSize(viewport);
+    const overview = page.locator(".map-overview");
+    const zoomGroup = page.locator(".maplibregl-ctrl-top-right .maplibregl-ctrl-group");
+    await expect(overview).toBeVisible();
+    await expect(zoomGroup).toBeVisible();
+    const layout = await page.evaluate(() => {
+      const overviewElement = document.querySelector<HTMLElement>(".map-overview");
+      const zoomElement = document.querySelector<HTMLElement>(".maplibregl-ctrl-top-right .maplibregl-ctrl-group");
+      const panelElement = document.querySelector<HTMLElement>(".game-panel");
+      if (!overviewElement || !zoomElement || !panelElement) throw new Error("Map control layout targets are missing");
+      const box = (element: Element) => {
+        const { left, top, right, bottom, width, height } = element.getBoundingClientRect();
+        return { left, top, right, bottom, width, height };
+      };
+      return {
+        overview: box(overviewElement),
+        overviewGap: getComputedStyle(overviewElement).rowGap,
+        overviewButtons: Array.from(overviewElement.querySelectorAll("button"), box),
+        zoom: box(zoomElement),
+        zoomButtons: Array.from(zoomElement.querySelectorAll("button"), box),
+        panel: box(panelElement),
+      };
+    });
+    const details = `${viewport.width}x${viewport.height}: ${JSON.stringify(layout)}`;
+    expect(layout.overview.top, details).toBe(MAP_OVERVIEW_TOP_PX);
+    expect(layout.overview.width, details).toBe(MAP_OVERVIEW_WIDTH_PX);
+    expect(layout.overviewGap, details).toBe(`${MAP_OVERVIEW_GAP_PX}px`);
+    expect(layout.overviewButtons).toHaveLength(2);
+    expect(layout.overviewButtons.every((button) => button.width === MAP_OVERVIEW_WIDTH_PX
+      && button.height === MAP_CONTROL_TARGET_SIZE_PX), details).toBe(true);
+    expect(layout.zoomButtons).toHaveLength(2);
+    expect(layout.zoomButtons.every((button) => button.width === MAP_CONTROL_TARGET_SIZE_PX
+      && button.height === MAP_CONTROL_TARGET_SIZE_PX), details).toBe(true);
+
+    const futureOverview = {
+      ...layout.overview,
+      bottom: layout.overview.bottom + FUTURE_OVERVIEW_BUTTON_FOOTPRINT_PX,
+    };
+    const intersects = (first: typeof futureOverview, second: typeof layout.zoom): boolean =>
+      first.left < second.right && first.right > second.left && first.top < second.bottom && first.bottom > second.top;
+    expect(intersects(futureOverview, layout.zoom), `${details}; future third button clears zoom`).toBe(false);
+    expect(intersects(futureOverview, layout.panel), `${details}; future third button clears panel`).toBe(false);
+  }
 });
 
 test("phone HUD budget", { tag: "@layout" }, async ({ page, railwayBundle }) => {
