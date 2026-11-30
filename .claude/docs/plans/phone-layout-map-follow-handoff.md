@@ -28,7 +28,7 @@ Resume point for Claude or Codex sessions. Update this file after every step.
 | Step | Title | Status | Commit | Evidence |
 |---|---|---|---|---|
 | 1.1 | Narrow landscape uses the side panel | done | see git log | Luna xhigh; lead: typecheck, vitest 2900 pass/1 skip, build, diff check, phone @layout 131 pass/6 skip; screenshots issue71-s1.1-* |
-| 1.2 | 56px short-side slots; zoom/overview with 3-button footprint | pending | — | — |
+| 1.2 | 56px short-side slots; zoom/overview with 3-button footprint | done | a7080bf + fix | Luna xhigh; fix commit: `--short-side-panel-width` (601px+ keeps `100vw - 192px`, fixes CI map-visual 30-of-30 at 601x375; 640x360 stays 440px) and tighter open-log turn-facts (accessibility 667x375 lottery, codex-debugger). Lead: typecheck, vitest 2900/1 skip, build, desktop accessibility+map-visual @layout 18 pass, phone @layout 132 pass/6 skip |
 | 1.3 | Short-side lottery board (≥ 0.8, 14px floor) | pending | — | — |
 | 2.1 | Empty inventory 「持ち物 0/3」, hidden measurable slot 0 | pending | — | — |
 | 2.2 | Fixed `min(312px, 45%)` panel, 3-row stats | pending | — | — |
@@ -39,6 +39,6 @@ Resume point for Claude or Codex sessions. Update this file after every step.
 
 ## Next action
 
-Wait for the user's go-ahead after Step 1.1, then run Step 1.2 (write its prompt into
+Wait for the user's go-ahead after Step 1.2, then run Step 1.3 (write its prompt into
 `phone-layout-map-follow-prompts.md` first). Open: at 568x320 the 344px side panel truncates
 乗車中 (「山…」) and leaves ~70px empty under ログ/メニュー.
