@@ -213,13 +213,14 @@ body {
   }
 }
 
-/* Short landscape: the panel rises to 75vh on the left with the dice in its
-   top-right column, so a top-centre stack would cover it. Use the map column
-   right of the panel (same width formula as .game-panel), below the zoom
-   controls. The attribution sits top-left above the panel here (see
-   RailwayMap), clear of this column. A second or third toast may pass over the
-   overview buttons for its reading time; toasts never take pointer events. */
-@media (min-width: 601px) and (max-height: 500px) {
+/* Short landscape: keep transient content in the map column right of the panel,
+   below the zoom controls and left of the 84px overview reservation. */
+@media (min-width: 601px) and (max-height: 500px), (max-width: 600px) and (max-height: 500px) and (orientation: landscape) {
+  .maplibregl-ctrl-top-right .maplibregl-ctrl-group button {
+    width: 44px;
+    height: 44px;
+  }
+
   .maplibregl-ctrl-top-left .maplibregl-ctrl-attrib {
     box-sizing: border-box;
     max-width: calc(100vw - 72px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px));
@@ -229,8 +230,8 @@ body {
     /* Below the zoom group (10px margin + two buttons 44px tall through the
        global button min-height) plus an 8px gap. */
     top: calc(106px + env(safe-area-inset-top, 0px));
-    right: calc(8px + env(safe-area-inset-right, 0px));
-    left: calc(12px + env(safe-area-inset-left, 0px) + min(440px, calc(100vw - 192px)) + 8px);
+    right: calc(84px + env(safe-area-inset-right, 0px));
+    left: calc(12px + env(safe-area-inset-left, 0px) + var(--short-side-panel-width) + 8px);
     width: auto;
     transform: none;
   }
@@ -242,7 +243,7 @@ body {
   .first-play-hint {
     top: calc(256px + env(safe-area-inset-top, 0px));
     right: calc(84px + env(safe-area-inset-right, 0px));
-    left: calc(12px + env(safe-area-inset-left, 0px) + min(440px, calc(100vw - 192px)) + 8px);
+    left: calc(12px + env(safe-area-inset-left, 0px) + var(--short-side-panel-width) + 8px);
     width: auto;
     max-width: none;
     max-height: calc(100vh - 264px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
@@ -266,7 +267,7 @@ body {
    stack starts 8px below it, aligned with its left edge. The column ends left of
    the zoom group and the overview buttons (10px + ~70px + 4px gap), so the stack
    clears the attribution, the zoom group and 全体 / 目標路線 at any length. */
-@media (max-width: 600px) {
+@media (max-width: 600px) and (orientation: portrait), (max-width: 600px) and (height > 500px) {
   .toast-host {
     top: max(calc(env(safe-area-inset-top, 0px) + 12px), calc(var(--map-attribution-bottom, 0px) + 8px));
     right: calc(84px + env(safe-area-inset-right, 0px));
@@ -332,6 +333,22 @@ body {
 .maplibregl-ctrl-bottom-right {
   margin-right: env(safe-area-inset-right, 0px);
   margin-left: env(safe-area-inset-left, 0px);
+}
+
+@media (max-width: 600px) and (max-height: 500px) and (orientation: landscape) {
+  .maplibregl-ctrl-top-left {
+    margin-left: calc(20px + env(safe-area-inset-left, 0px) + var(--short-side-panel-width));
+  }
+
+  .maplibregl-ctrl-top-left .maplibregl-ctrl-attrib {
+    max-width: calc(100vw - 102px - var(--short-side-panel-width) - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px));
+  }
+}
+
+/* Width of the short-landscape side panel, shared by the panel, the attribution
+   and the toast/hint column. Reserve the map controls and safe-area insets at every width. */
+:root {
+  --short-side-panel-width: min(440px, calc(100vw - 224px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)));
 }
 
 .maplibregl-ctrl-top-left,
@@ -1027,7 +1044,7 @@ button[aria-disabled="true"] {
 
 .game-panel__log .hud-progress--log { display: none; }
 
-@media (max-width: 600px), (min-width: 601px) and (max-height: 500px) {
+@media (max-width: 600px) and (orientation: portrait), (max-width: 600px) and (height > 500px), (min-width: 601px) and (max-height: 500px), (max-width: 600px) and (max-height: 500px) and (orientation: landscape) {
   .hud-progress {
     display: none;
   }
@@ -2379,7 +2396,7 @@ button[aria-disabled="true"] {
 }
 
 /* Short landscape: the HUD panel is wider than the free map column, so the sheet may overlay its right edge. */
-@media (min-width: 601px) and (max-height: 500px) {
+@media (min-width: 601px) and (max-height: 500px), (max-width: 600px) and (max-height: 500px) and (orientation: landscape) {
   .item-adjustment {
     inset: auto calc(8px + env(safe-area-inset-right, 0px)) calc(8px + env(safe-area-inset-bottom, 0px)) auto;
     width: min(340px, calc(100vw - 16px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)));
@@ -2391,7 +2408,7 @@ button[aria-disabled="true"] {
 
 /* Phones: a bottom strip over the HUD area (same 8px margins as .game-panel), segmented native radios,
    then the Continue / Skip actions. The map above the strip stays visible. */
-@media (max-width: 600px) {
+@media (max-width: 600px) and (orientation: portrait), (max-width: 600px) and (height > 500px) {
   .item-adjustment {
     inset: auto calc(8px + env(safe-area-inset-right, 0px)) calc(8px + env(safe-area-inset-bottom, 0px)) calc(8px + env(safe-area-inset-left, 0px));
     width: auto;
@@ -2517,7 +2534,7 @@ button[aria-disabled="true"] {
 
 /* Phones: full-width bottom strip (the attribution moves to the top-left,
    see RailwayMap), tighter type, 44 px map buttons. */
-@media (max-width: 600px) {
+@media (max-width: 600px) and (orientation: portrait), (max-width: 600px) and (height > 500px) {
   .turn-result,
   .turn-result__reserve {
     display: none;
@@ -2784,6 +2801,9 @@ button[aria-disabled="true"] {
     font-size: 11px;
   }
 
+}
+
+@media (max-width: 600px) {
   .title-screen {
     align-items: start;
     padding: calc(8px + env(safe-area-inset-top, 0px))
@@ -2810,13 +2830,16 @@ button[aria-disabled="true"] {
 .map-overview {
   position: fixed;
   z-index: var(--layer-panel);
-  top: calc(156px + env(safe-area-inset-top, 0px));
+  top: calc(106px + env(safe-area-inset-top, 0px));
   right: calc(10px + env(safe-area-inset-right, 0px));
   display: grid;
+  width: 70px;
   gap: 4px;
 }
 
 .map-overview button {
+  height: 44px;
+  box-sizing: border-box;
   background: #ffffff;
   border: 1px solid #aaaaaa;
   border-radius: 4px;
@@ -2925,7 +2948,7 @@ button[aria-disabled="true"] {
 
 /* Short landscape screens and desktop zoom: keep the result and every action
    in view while the longer route and legend details remain scrollable. */
-@media (min-width: 601px) and (max-height: 500px) {
+@media (min-width: 601px) and (max-height: 500px), (max-width: 600px) and (max-height: 500px) and (orientation: landscape) {
   .game-panel__log .hud-progress--log {
     display: grid;
     margin: 0 0 var(--hud-progress-block-gap);
@@ -2984,7 +3007,7 @@ button[aria-disabled="true"] {
     row-gap: 0;
     left: calc(12px + env(safe-area-inset-left, 0px));
     bottom: calc(8px + env(safe-area-inset-bottom, 0px));
-    width: min(440px, calc(100vw - 192px));
+    width: var(--short-side-panel-width);
     height: min(75vh, calc(100% - 16px));
     max-height: min(75vh, calc(100% - 16px));
     padding: 8px 10px;
@@ -3087,8 +3110,13 @@ button[aria-disabled="true"] {
 
   .item-slot__button,
   .item-slot--empty {
-    height: 48px;
+    height: 56px;
   }
+
+  /* An 18px line box encloses the CJK font's ~17px content area: with 14.4px
+     Firefox counts the overflowing text frame as scrollable overflow (#71). */
+  .item-slot__button { gap: 0; }
+  .item-slot__short { line-height: 18px; }
 
   .item-inventory {
     grid-area: inventory;
@@ -3169,12 +3197,14 @@ button[aria-disabled="true"] {
     overflow-y: auto;
   }
 
+  /* Tight card so the 56px item slots still leave the lottery line inside the
+     75vh panel at 667x375 when the log opens (about 4.7px slack). */
   .game-panel__turn-facts {
     display: flex;
     align-items: baseline;
     gap: 8px;
-    margin: 0 0 4px;
-    padding: 4px;
+    margin: 0;
+    padding: 2px 4px;
   }
 
   .game-panel__turn-facts h2 {
@@ -3217,6 +3247,22 @@ button[aria-disabled="true"] {
     margin: 0;
   }
 
+}
+
+/* Labels are content-sized. The ride column takes its content width up to 30% of
+   the grid (enough for a short name like 山手線 at 601px), so a long line name
+   ellipsizes there instead of collapsing the station / progress column. */
+@media (min-width: 601px) and (max-height: 500px) {
+  .game-panel__stats {
+    grid-template-columns: max-content minmax(0, 1fr) max-content fit-content(30%);
+  }
+}
+
+@media (max-width: 600px) and (max-height: 500px) and (orientation: landscape) {
+  .game-panel {
+    height: calc(100% - 16px);
+    max-height: calc(100% - 16px);
+  }
 }
 
 .item-event-notice {
@@ -3379,6 +3425,50 @@ button[aria-disabled="true"] {
     font-size: calc(16px * var(--lottery-name-scale));
   }
   .lottery-reveal .line-badge--lg .line-badge__name--longest { --lottery-name-scale: 0.7; }
+}
+@media (min-width: 601px) and (max-height: 500px), (max-width: 600px) and (max-height: 500px) and (orientation: landscape) {
+  .lottery-reveal {
+    width: 144px;
+    max-width: none;
+    font-size: 14px;
+    line-height: 1.2;
+  }
+
+  .lottery-reveal__heading {
+    margin: 0 0 4px;
+    font-size: 14px;
+    line-height: 1.2;
+  }
+
+  .lottery-reveal__row {
+    box-sizing: border-box;
+    min-height: 68px;
+    margin: 4px 0;
+    padding: 6px;
+    font-size: 14px;
+    line-height: 1.2;
+  }
+
+  .lottery-reveal .line-badge {
+    gap: 4px;
+  }
+
+  .lottery-reveal .line-badge--lg .line-badge__mark {
+    min-width: 32px;
+    min-height: 24px;
+    padding-inline: 6px;
+  }
+
+  .lottery-reveal .line-badge--lg .line-badge__code,
+  .lottery-reveal .line-badge--lg .line-badge__name {
+    font-size: 14px;
+    line-height: 1.15;
+  }
+
+  .lottery-reveal[data-stage] .line-badge--lg .line-badge__name {
+    --lottery-name-scale: 1;
+    font-size: 14px;
+  }
 }
 /* The result and the invisible sizers share one cell. The sizers cover every label the row may need, so the row
    size is the same whichever outcome was drawn and no frame is squeezed into a narrower drawn result. */

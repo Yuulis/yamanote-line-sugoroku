@@ -1,6 +1,7 @@
 import { Children, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { CSSProperties, ReactNode, RefCallback, RefObject } from "react";
 import type { DeepReadonly, ItemTurnRecord } from "../../../types/network";
+import { SHORT_SIDE_PANEL_MEDIA_QUERY } from "../../map/mapConfig";
 import type { RollAttempt } from "../animation/turnMoments";
 import type { TurnPublicationPhase, TurnRevealState } from "../turnMomentPresentation";
 import { TURN_RESULT_PILL_LAYOUT_EVENT, TURN_RESULT_PILL_SELECTOR } from "../turnResultPillLayout";
@@ -107,36 +108,46 @@ function placementOf(rect: RectBox, region: PlacementRegion): TurnMomentPlacemen
  * - the panel leaves no free strip -> the whole clipped map (or viewport);
  * - no usable viewport -> an empty rectangle at the origin (`viewport`).
  */
-export function chooseTurnMomentPlacement(
+function turnMomentPlacementCandidates(
   viewport: RectBox | null | undefined,
   map: RectBox | null | undefined,
   panel: RectBox | null | undefined,
-): TurnMomentPlacement {
-  if (!isUsableRect(viewport)) return placementOf(EMPTY_RECT, "viewport");
+): readonly TurnMomentPlacement[] {
+  if (!isUsableRect(viewport)) return [placementOf(EMPTY_RECT, "viewport")];
   const clippedMap: RectBox | null = isUsableRect(map) ? intersect(viewport, map) : null;
   const area: RectBox = clippedMap ?? viewport;
   const fallbackRegion: PlacementRegion = clippedMap ? "map" : "viewport";
   const clippedPanel: RectBox | null = isUsableRect(panel) ? intersect(viewport, panel) : null;
   const blocked: RectBox | null = clippedPanel ? intersect(area, clippedPanel) : null;
-  if (!blocked) return placementOf(area, fallbackRegion);
+  if (!blocked) return [placementOf(area, fallbackRegion)];
 
   const areaRight: number = area.left + area.width;
   const areaBottom: number = area.top + area.height;
   const blockedRight: number = blocked.left + blocked.width;
   const blockedBottom: number = blocked.top + blocked.height;
-  // Order is the tie-break: the first candidate with the strictly largest area wins.
   const candidates: readonly { readonly region: PlacementRegion; readonly rect: RectBox }[] = [
     { region: "above", rect: { left: area.left, top: area.top, width: area.width, height: blocked.top - area.top } },
     { region: "below", rect: { left: area.left, top: blockedBottom, width: area.width, height: areaBottom - blockedBottom } },
     { region: "left", rect: { left: area.left, top: area.top, width: blocked.left - area.left, height: area.height } },
     { region: "right", rect: { left: blockedRight, top: area.top, width: areaRight - blockedRight, height: area.height } },
   ];
-  let best: { readonly region: PlacementRegion; readonly rect: RectBox } | null = null;
-  for (const candidate of candidates) {
-    if (!isUsableRect(candidate.rect)) continue;
-    if (!best || candidate.rect.width * candidate.rect.height > best.rect.width * best.rect.height) best = candidate;
+  const placements: readonly TurnMomentPlacement[] = candidates
+    .filter((candidate) => isUsableRect(candidate.rect))
+    .map((candidate) => placementOf(candidate.rect, candidate.region));
+  return placements.length > 0 ? placements : [placementOf(area, fallbackRegion)];
+}
+
+export function chooseTurnMomentPlacement(
+  viewport: RectBox | null | undefined,
+  map: RectBox | null | undefined,
+  panel: RectBox | null | undefined,
+): TurnMomentPlacement {
+  const candidates: readonly TurnMomentPlacement[] = turnMomentPlacementCandidates(viewport, map, panel);
+  let best: TurnMomentPlacement = candidates[0]!;
+  for (const candidate of candidates.slice(1)) {
+    if (candidate.rect.width * candidate.rect.height > best.rect.width * best.rect.height) best = candidate;
   }
-  return best ? placementOf(best.rect, best.region) : placementOf(area, fallbackRegion);
+  return best;
 }
 
 /**
@@ -175,6 +186,9 @@ export const MIN_CARD_REGION_PX: number = 112;
 /** A region edge closer than this to the viewport edge counts as touching it. */
 const EDGE_TOLERANCE_PX: number = 1;
 const MAP_CONTROL_GAP_PX: number = 4;
+const MAP_CONTROL_GAP_DIAMETER_PX: number = MAP_CONTROL_GAP_PX * 2;
+const OVERVIEW_RESERVED_BUTTON_COUNT: number = 3;
+const BOARD_MEASUREMENT_TOLERANCE_PX: number = 0.05;
 /** Leave a subpixel-rounding guard when fitting a card against the viewport boundary. */
 const CARD_FIT_GAP_PX: number = 1;
 
@@ -215,15 +229,42 @@ export function mapControlInsets(rect: RectBox, viewport: RectBox): EdgeInsets {
  * region clips the excess (the pre-fit behaviour) rather than shrinking into illegibility.
  */
 export const LOTTERY_FIT_MIN_SCALE: number = 0.5;
+/** Short-side cards stay large enough for the board's 14px text floor. */
+export const LOTTERY_SHORT_SIDE_FIT_MIN_SCALE: number = 0.8;
 
 export interface BoxSize {
   readonly width: number;
   readonly height: number;
 }
 
+interface LotteryBoardMeasurement {
+  readonly board: BoxSize;
+  readonly viewport: BoxSize;
+}
+
 function isUsableSize(size: BoxSize | null | undefined): size is BoxSize {
   if (!size) return false;
   return Number.isFinite(size.width) && Number.isFinite(size.height) && size.width > 0 && size.height > 0;
+}
+
+/** Prefers the primary map strip, then alternates; only regions that fit both scaled board axes are ranked. */
+export function chooseLotteryBoardRegion(
+  preferred: readonly TurnMomentPlacement[],
+  alternates: readonly TurnMomentPlacement[],
+  board: BoxSize,
+): TurnMomentPlacement | null {
+  if (!isUsableSize(board)) return null;
+  const minimumWidth: number = board.width * LOTTERY_SHORT_SIDE_FIT_MIN_SCALE;
+  const minimumHeight: number = board.height * LOTTERY_SHORT_SIDE_FIT_MIN_SCALE;
+  for (const group of [preferred, alternates]) {
+    let best: TurnMomentPlacement | null = null;
+    for (const candidate of group) {
+      if (!isUsableRect(candidate.rect) || candidate.rect.width < minimumWidth || candidate.rect.height < minimumHeight) continue;
+      if (!best || candidate.rect.width * candidate.rect.height > best.rect.width * best.rect.height) best = candidate;
+    }
+    if (best) return best;
+  }
+  return null;
 }
 
 /**
@@ -234,7 +275,7 @@ function isUsableSize(size: BoxSize | null | undefined): size is BoxSize {
  * An unmeasurable board or free space keeps 1; an unmeasurable card falls back to the board.
  */
 export function lotteryFitScale(board: BoxSize | null | undefined, rect: RectBox, insets: EdgeInsets,
-  card?: BoxSize | null): number {
+  card?: BoxSize | null, minimumScale: number = LOTTERY_FIT_MIN_SCALE): number {
   if (!isUsableSize(board)) return 1;
   const availableWidth: number = rect.width - insets.left - insets.right;
   const availableHeight: number = rect.height - insets.top - insets.bottom;
@@ -245,13 +286,14 @@ export function lotteryFitScale(board: BoxSize | null | undefined, rect: RectBox
     : board;
   const scale: number = Math.min((availableWidth - CARD_FIT_GAP_PX) / box.width,
     (availableHeight - CARD_FIT_GAP_PX) / box.height);
-  return Math.min(1, Math.max(LOTTERY_FIT_MIN_SCALE, scale));
+  return Math.min(1, Math.max(minimumScale, scale));
 }
 
 interface CardLayout {
   readonly placement: TurnMomentPlacement;
   readonly insets: EdgeInsets;
   readonly fit: boolean;
+  readonly shortSideLottery?: boolean;
 }
 
 /** Free strips around an obstacle; overlapping candidates are intentional (only one will be used). */
@@ -288,7 +330,7 @@ function cardLayout(chosen: TurnMomentPlacement, viewport: RectBox, controls: re
   for (const control of [...controls, ...attribution]) {
     const obstacle: RectBox = {
       left: control.left - MAP_CONTROL_GAP_PX, top: control.top - MAP_CONTROL_GAP_PX,
-      width: control.width + 2 * MAP_CONTROL_GAP_PX, height: control.height + 2 * MAP_CONTROL_GAP_PX,
+      width: control.width + MAP_CONTROL_GAP_DIAMETER_PX, height: control.height + MAP_CONTROL_GAP_DIAMETER_PX,
     };
     candidates = candidates.flatMap((area) => withoutControl(area, obstacle));
   }
@@ -296,6 +338,38 @@ function cardLayout(chosen: TurnMomentPlacement, viewport: RectBox, controls: re
     .filter((area) => area.width >= MIN_CARD_REGION_PX && area.height >= MIN_CARD_REGION_PX)
     .sort((a, b) => b.width * b.height - a.width * a.height)[0];
   return best ? { placement: placementOf(best, chosen.region), insets: { top: 0, right: 0, bottom: 0, left: 0 }, fit: true } : null;
+}
+
+function clearLotteryPlacements(placements: readonly TurnMomentPlacement[], controls: readonly RectBox[],
+  attribution: readonly RectBox[]): readonly TurnMomentPlacement[] {
+  const obstacles: readonly RectBox[] = [...controls, ...attribution].map((control) => ({
+    left: control.left - MAP_CONTROL_GAP_PX,
+    top: control.top - MAP_CONTROL_GAP_PX,
+    width: control.width + MAP_CONTROL_GAP_DIAMETER_PX,
+    height: control.height + MAP_CONTROL_GAP_DIAMETER_PX,
+  }));
+  return placements.flatMap((placement) => {
+    let free: readonly RectBox[] = [placement.rect];
+    for (const obstacle of obstacles) free = free.flatMap((rect) => withoutControl(rect, obstacle));
+    return free.map((rect) => placementOf(rect, placement.region));
+  });
+}
+
+function shortSideLotteryLayout(viewport: RectBox, map: RectBox | null, panel: RectBox | null,
+  controls: readonly RectBox[], attribution: readonly RectBox[], board: BoxSize): CardLayout | null {
+  const regions: readonly TurnMomentPlacement[] = turnMomentPlacementCandidates(viewport, map, panel);
+  const preferredRegion: TurnMomentPlacement = chooseTurnMomentPlacement(viewport, map, panel);
+  const preferred = regions.filter((candidate) => candidate.region === preferredRegion.region);
+  const alternates = regions.filter((candidate) => candidate.region !== preferredRegion.region);
+  const clearPreferred = clearLotteryPlacements(preferred, controls, attribution);
+  const clearAlternates = clearLotteryPlacements(alternates, controls, attribution);
+  const selected: TurnMomentPlacement | null = chooseLotteryBoardRegion(clearPreferred, clearAlternates, board);
+  return selected ? {
+    placement: selected,
+    insets: { top: 0, right: 0, bottom: 0, left: 0 },
+    fit: true,
+    shortSideLottery: true,
+  } : null;
 }
 
 /**
@@ -381,6 +455,27 @@ function boxOf(element: Element | null): RectBox | null {
   return { left: rect.left, top: rect.top, width: rect.width, height: rect.height };
 }
 
+function shortSideViewport(): boolean {
+  return typeof window !== "undefined" && typeof window.matchMedia === "function"
+    && window.matchMedia(SHORT_SIDE_PANEL_MEDIA_QUERY).matches;
+}
+
+function overviewFootprintBox(element: Element, reserveThirdButton: boolean): RectBox | null {
+  const box: RectBox | null = boxOf(element);
+  if (!box || !reserveThirdButton || !shortSideViewport()) return box;
+  const buttons: HTMLElement[] = Array.from(element.querySelectorAll<HTMLElement>("button"));
+  const firstButton: HTMLElement | undefined = buttons[0];
+  if (!firstButton) return box;
+  const styles: CSSStyleDeclaration = getComputedStyle(element);
+  const buttonHeight: number = firstButton.getBoundingClientRect().height;
+  const rowGap: number = Number.parseFloat(styles.rowGap) || 0;
+  const verticalPadding: number = (Number.parseFloat(styles.paddingTop) || 0) + (Number.parseFloat(styles.paddingBottom) || 0);
+  const buttonCount: number = Math.max(buttons.length, OVERVIEW_RESERVED_BUTTON_COUNT);
+  const gapCount: number = buttonCount - 1;
+  const reservedHeight: number = verticalPadding + buttonHeight * buttonCount + rowGap * gapCount;
+  return { ...box, height: Math.max(box.height, reservedHeight) };
+}
+
 function visiblePillBox(element: Element | null): RectBox | null {
   if (!element) return null;
   const style: CSSStyleDeclaration = getComputedStyle(element);
@@ -410,7 +505,7 @@ function sameRects(a: TurnMomentRects | null, b: TurnMomentRects): boolean {
  * and size changes of the map and panel. It only reads layout; it never writes styles. Every listener and observer
  * is removed when `active` turns off or the component unmounts.
  */
-export function useTurnMomentRects(active: boolean, sources: TurnMomentRectSources = {}): TurnMomentRects | null {
+export function useTurnMomentRects(active: boolean, sources: TurnMomentRectSources = {}, reserveThirdOverviewButton: boolean = false): TurnMomentRects | null {
   const [rects, setRects] = useState<TurnMomentRects | null>(null);
   const { resolveMap, resolvePanel, resolvePill } = sources;
   useLayoutEffect(() => {
@@ -424,7 +519,7 @@ export function useTurnMomentRects(active: boolean, sources: TurnMomentRectSourc
     const measure = (): void => {
       const controls: readonly RectBox[] = Array.from(document.querySelectorAll(
         ".map-overview, .maplibregl-ctrl-top-right .maplibregl-ctrl-group",
-      ), boxOf).filter(isUsableRect);
+      ), (element) => element.matches(".map-overview") ? overviewFootprintBox(element, reserveThirdOverviewButton) : boxOf(element)).filter(isUsableRect);
       const attribution: readonly RectBox[] = Array.from(document.querySelectorAll(".maplibregl-ctrl-attrib"), boxOf).filter(isUsableRect);
       const next: TurnMomentRects = { viewport: viewportBox(), map: boxOf(mapElement), panel: boxOf(panelElement),
         pill: visiblePillBox(pillElement), controls, attribution };
@@ -444,7 +539,7 @@ export function useTurnMomentRects(active: boolean, sources: TurnMomentRectSourc
       window.removeEventListener(TURN_RESULT_PILL_LAYOUT_EVENT, measure);
       observer?.disconnect();
     };
-  }, [active, resolveMap, resolvePanel, resolvePill]);
+  }, [active, reserveThirdOverviewButton, resolveMap, resolvePanel, resolvePill]);
   return rects;
 }
 
@@ -468,19 +563,33 @@ function preventFocusMove(event: { preventDefault: () => void }): void {
  */
 export function TurnMomentHost({ children, lottery, pickup, onTap, resolveMap, resolvePanel, resolvePill }: TurnMomentHostProps): React.JSX.Element {
   const hasCard: boolean = Boolean(lottery || pickup) || Children.toArray(children).length > 0;
-  const rects: TurnMomentRects | null = useTurnMomentRects(hasCard, { resolveMap, resolvePanel, resolvePill });
+  const isShortSideLottery: boolean = Boolean(lottery) && shortSideViewport();
+  const rects: TurnMomentRects | null = useTurnMomentRects(hasCard, { resolveMap, resolvePanel, resolvePill }, isShortSideLottery);
   const cardRef = useRef<HTMLDivElement>(null);
   const [cardScale, setCardScale] = useState<number>(1);
   const [cardVisible, setCardVisible] = useState<boolean>(true);
+  const [lotteryBoardMeasurement, setLotteryBoardMeasurement] = useState<LotteryBoardMeasurement | null>(null);
+  const layoutViewport: RectBox = rects?.viewport ?? viewportBox();
+  const lotteryBoardSize: BoxSize | null = lotteryBoardMeasurement
+    && lotteryBoardMeasurement.viewport.width === layoutViewport.width
+    && lotteryBoardMeasurement.viewport.height === layoutViewport.height
+    ? lotteryBoardMeasurement.board : null;
   const layout: CardLayout | null = useMemo(
     () => {
       if (!hasCard) return null;
       const viewport: RectBox = rects?.viewport ?? viewportBox();
       const panel: RectBox | null = occupiedPanelRect(rects?.panel, rects?.pill);
       const chosen: TurnMomentPlacement = chooseTurnMomentPlacement(viewport, rects?.map, panel);
+      if (isShortSideLottery) {
+        if (lotteryBoardSize) {
+          return shortSideLotteryLayout(viewport, rects?.map ?? null, panel, rects?.controls ?? [],
+            rects?.attribution ?? [], lotteryBoardSize);
+        }
+        return { placement: chosen, insets: { top: 0, right: 0, bottom: 0, left: 0 }, fit: true, shortSideLottery: true };
+      }
       return cardLayout(chosen, viewport, rects?.controls ?? [], rects?.attribution ?? []);
     },
-    [hasCard, rects],
+    [hasCard, isShortSideLottery, lotteryBoardSize, rects],
   );
   const fitsLottery: boolean = Boolean(lottery) && !layout?.fit;
   useLayoutEffect(() => {
@@ -494,12 +603,28 @@ export function TurnMomentHost({ children, lottery, pickup, onTap, resolveMap, r
       const width: number = bounds.width / appliedScale;
       const height: number = bounds.height / appliedScale;
       if (width <= 0 || height <= 0) return;
+      const measuredBoard: DOMRect | undefined = card.querySelector(LOTTERY_BOARD_SELECTOR)?.getBoundingClientRect();
+      const boardSize: BoxSize = measuredBoard
+        ? { width: measuredBoard.width / appliedScale, height: measuredBoard.height / appliedScale }
+        : { width, height };
+      if (lottery && measuredBoard) {
+        const measuredViewport: BoxSize = { width: window.innerWidth, height: window.innerHeight };
+        setLotteryBoardMeasurement((current) => current
+          && current.viewport.width === measuredViewport.width && current.viewport.height === measuredViewport.height
+          && Math.abs(current.board.width - boardSize.width) <= BOARD_MEASUREMENT_TOLERANCE_PX
+          && Math.abs(current.board.height - boardSize.height) <= BOARD_MEASUREMENT_TOLERANCE_PX
+          ? current : { board: boardSize, viewport: measuredViewport });
+      }
+      if (layout.shortSideLottery) {
+        const scale: number = lotteryFitScale(boardSize, layout.placement.rect, layout.insets, { width, height },
+          LOTTERY_SHORT_SIDE_FIT_MIN_SCALE);
+        setCardScale(scale);
+        setCardVisible(scale >= LOTTERY_SHORT_SIDE_FIT_MIN_SCALE);
+        return;
+      }
       if (!layout.fit) {
         // The usual placement keeps the board's own width; only a drawn board taller or wider than the free space
         // shrinks. Its last row's margin collapses into the card box, so the board itself decides whether it fits.
-        const board: DOMRect | undefined = card.querySelector(LOTTERY_BOARD_SELECTOR)?.getBoundingClientRect();
-        const boardSize: BoxSize = board ? { width: board.width / appliedScale, height: board.height / appliedScale }
-          : { width, height };
         setCardScale(lotteryFitScale(boardSize, layout.placement.rect, layout.insets, { width, height }));
         setCardVisible(true);
         return;
@@ -516,6 +641,7 @@ export function TurnMomentHost({ children, lottery, pickup, onTap, resolveMap, r
     return () => observer?.disconnect();
   }, [layout, fitsLottery, children, lottery, pickup]);
   const cardStyle: CSSProperties | undefined = !layout || pickup ? undefined
+    : layout.shortSideLottery ? { maxWidth: "none", maxHeight: "none", flexShrink: 0, scale: cardScale, visibility: cardVisible ? undefined : "hidden" }
     : layout.fit ? { width: "100%", maxHeight: "none", flexShrink: 0, scale: cardScale, visibility: cardVisible ? undefined : "hidden" }
     // The board is measured at its natural height, so the card must not clamp it to the region.
     : fitsLottery ? { maxHeight: "none", scale: cardScale }

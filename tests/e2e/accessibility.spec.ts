@@ -7,6 +7,7 @@ import { ANIMATION_SPEEDS, DEFAULT_ANIMATION_SPEED, DEFAULT_GAME_CONFIG } from "
 import { buildGeometryIndex, buildMovePlan } from "../../src/features/game/animation/movePath";
 import { hopDurationMs, MAX_MOVE_DURATION_MS } from "../../src/features/game/animation/timeline";
 import { createGame, playTurn } from "./fixtures/productGame";
+import { NARROW_LANDSCAPE_PANEL_GUTTER_PX, NARROW_LANDSCAPE_RIGHT_CLEARANCE_PX } from "../../src/features/map/mapConfig";
 import {
   closeGameMenu,
   diceButton,
@@ -681,6 +682,75 @@ test.describe("turn log disclosure", () => {
 
 test.describe("compact layouts and map follow padding", { tag: "@layout" }, () => {
   test.use({ reducedMotion: "reduce" });
+
+  test("568 by 320 uses a non-scrolling side panel with clear controls", async ({ page }) => {
+    await page.setViewportSize({ width: 568, height: 320 });
+    await openTitle(page);
+    await page.getByRole("button", { name: "はじめから" }).click();
+    await expect.poll(async () => (await readMap(page))?.styleLoaded).toBe(true);
+
+    const panel = gamePanel(page);
+    const dice = panel.locator(".game-panel__roll");
+    const panelBox = await panel.boundingBox();
+    const diceBox = await dice.boundingBox();
+    if (!panelBox || !diceBox) throw new Error("The panel or dice button has no layout box");
+    expect(diceBox.y).toBeGreaterThanOrEqual(0);
+    expect(diceBox.y + diceBox.height).toBeLessThanOrEqual(320);
+    expect(await panel.evaluate((element) => element.scrollHeight <= element.clientHeight)).toBe(true);
+
+    const attribution = page.locator(".maplibregl-ctrl-top-left > .maplibregl-ctrl-attrib.maplibregl-compact");
+    await expect(attribution).toBeVisible();
+    const attributionBox = await attribution.boundingBox();
+    if (!attributionBox) throw new Error("The compact attribution control has no layout box");
+    expect(attributionBox.x).toBeGreaterThanOrEqual(panelBox.x + panelBox.width);
+
+    const controlsClear = await page.evaluate(() => {
+      const panelElement = document.querySelector<HTMLElement>(".game-panel");
+      const overview = document.querySelector<HTMLElement>(".map-overview");
+      if (!panelElement || !overview) throw new Error("The side panel or overview controls are missing");
+      const panelRect = panelElement.getBoundingClientRect();
+      const overviewRect = overview.getBoundingClientRect();
+      return panelRect.right <= overviewRect.left || panelRect.left >= overviewRect.right ||
+        panelRect.bottom <= overviewRect.top || panelRect.top >= overviewRect.bottom;
+    });
+    expect(controlsClear).toBe(true);
+  });
+
+  test("portrait to narrow landscape keeps disclosure focus and settles lateral follow padding", async ({ page }) => {
+    await page.setViewportSize({ width: 568, height: 844 });
+    await openTitle(page);
+    await page.getByRole("button", { name: "はじめから" }).click();
+    await expect.poll(async () => (await readMap(page))?.styleLoaded).toBe(true);
+    await rollOnce(page);
+
+    const panel = gamePanel(page);
+    await openGameMenu(page);
+    const phoneTrigger = panel.locator(".phone-menu__trigger");
+    await phoneTrigger.focus();
+    await expect(phoneTrigger).toBeFocused();
+    await page.setViewportSize({ width: 568, height: 320 });
+
+    const desktopMenuTrigger = panel.locator(".game-panel__menu-trigger");
+    await expect(desktopMenuTrigger).toBeFocused();
+    const lateralPaddingSettled = async () => page.evaluate(({ panelGutter, rightClearance }) => {
+      interface PaddedMap {
+        getContainer(): HTMLElement;
+        getPadding(): { left: number; right: number };
+      }
+      const map = (window as Window & { __sugorokuE2E?: { map?: PaddedMap | null } }).__sugorokuE2E?.map;
+      const panelElement = document.querySelector<HTMLElement>(".game-panel");
+      if (!map || !panelElement) return false;
+      const containerRect = map.getContainer().getBoundingClientRect();
+      const panelRect = panelElement.getBoundingClientRect();
+      const padding = map.getPadding();
+      const expectedLeft = panelRect.right - containerRect.left + panelGutter;
+      return Math.abs(padding.left - expectedLeft) <= 1 && Math.abs(padding.right - rightClearance) <= 1;
+    }, {
+      panelGutter: NARROW_LANDSCAPE_PANEL_GUTTER_PX,
+      rightClearance: NARROW_LANDSCAPE_RIGHT_CLEARANCE_PX,
+    });
+    await expect.poll(lateralPaddingSettled).toBe(true);
+  });
 
   test("landscape 667 by 375 keeps the lottery and options visible", async ({ page }) => {
     await page.setViewportSize({ width: 667, height: 375 });
