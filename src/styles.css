@@ -3113,6 +3113,11 @@ button[aria-disabled="true"] {
     height: 56px;
   }
 
+  /* An 18px line box encloses the CJK font's ~17px content area: with 14.4px
+     Firefox counts the overflowing text frame as scrollable overflow (#71). */
+  .item-slot__button { gap: 0; }
+  .item-slot__short { line-height: 18px; }
+
   .item-inventory {
     grid-area: inventory;
     min-width: 0;
