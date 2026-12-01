@@ -31,6 +31,8 @@ const DESKTOP_TEXT_VIEWPORT = { width: 1280, height: 800 } as const;
 const FALLBACK_TEXT_VIEWPORT = { width: 390, height: 844 } as const;
 const LONGEST_TEXT_TEST_TIMEOUT_MS = 90_000;
 const VISUAL_EVIDENCE_TEST_TIMEOUT_MS = 180_000;
+// Twelve save restores (4 viewports x 3 slot cases) take ~26-31s locally, at the 30s default.
+const SHORT_SIDE_CONTROLS_TEST_TIMEOUT_MS = 60_000;
 const VISUAL_EVIDENCE_DIRECTORY = "/home/yuulis/yamanote-line-sugoroku/.claude/logs/screenshots/ttw-step7";
 const HUD_INVENTORY_SLOT_COUNT = 3;
 const HUD_INVENTORY_SLOT_HEIGHT_PX = 56;
@@ -338,6 +340,7 @@ test("layout measurement", { tag: "@layout" }, async ({ page }, testInfo) => {
 });
 
 test("short-side slots and overview controls", { tag: "@layout" }, async ({ page, railwayBundle }) => {
+  test.setTimeout(SHORT_SIDE_CONTROLS_TEST_TIMEOUT_MS);
   const slotCases: ReadonlyArray<{ game: ItemGameState; expectedLabel: string; expectedSlotCount?: number }> = [
     { game: itemScenario("adjust-wide", railwayBundle.network), expectedLabel: "調整", expectedSlotCount: HUD_INVENTORY_SLOT_COUNT },
     { game: itemScenario("direction", railwayBundle.network), expectedLabel: "方向指定" },

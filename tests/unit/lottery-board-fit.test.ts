@@ -7,11 +7,15 @@ import { TURN_RESULT_PILL_LAYOUT_EVENT } from "../../src/features/game/turnResul
 import { LotteryReveal, type LotteryRevealProps } from "../../src/features/game/components/LotteryReveal";
 import {
   LOTTERY_FIT_MIN_SCALE,
+  LOTTERY_SHORT_SIDE_FIT_MIN_SCALE,
+  chooseLotteryBoardRegion,
   lotteryFitScale,
   TURN_RESULT_PILL_SELECTOR,
   TurnMomentHost,
   type EdgeInsets,
+  type PlacementRegion,
   type RectBox,
+  type TurnMomentPlacement,
 } from "../../src/features/game/components/TurnMomentHost";
 import { multiServiceInput } from "./fixtures/multiService";
 import { mountReact, type MountedReact } from "./helpers/reactDom";
@@ -24,6 +28,18 @@ const COLLAPSED_MARGIN_PX = 5.6;
 const NO_INSETS: EdgeInsets = { top: 0, right: 0, bottom: 0, left: 0 };
 const PHONE_INSETS: EdgeInsets = { top: 56, right: 84, bottom: 0, left: 56 };
 const BOARD = { width: BOARD_WIDTH_PX, height: BOARD_HEIGHT_PX };
+const SHORT_SIDE_BOARD = { width: 144, height: 176 };
+const EXPECTED_SHORT_SIDE_MIN_SCALE = 0.8;
+const SHORT_SIDE_MIN_WIDTH_PX = SHORT_SIDE_BOARD.width * EXPECTED_SHORT_SIDE_MIN_SCALE;
+const SHORT_SIDE_MIN_HEIGHT_PX = SHORT_SIDE_BOARD.height * EXPECTED_SHORT_SIDE_MIN_SCALE;
+const ORIGIN_PX = 0;
+const CENTER_FACTOR = 2;
+const BELOW_MINIMUM_GAP_PX = 1;
+const TALL_REGION_EXTRA_PX = 100;
+const FITTING_REGION_WIDTH_BUFFER_PX = 5;
+const FITTING_REGION_HEIGHT_BUFFER_PX = 10;
+const ALTERNATE_REGION_WIDTH_BUFFER_PX = 40;
+const ALTERNATE_REGION_HEIGHT_BUFFER_PX = 2;
 const CARD = { width: BOARD_WIDTH_PX, height: BOARD_HEIGHT_PX + COLLAPSED_MARGIN_PX };
 
 class FakeResizeObserver {
@@ -114,6 +130,43 @@ describe("lotteryFitScale", () => {
 
   it("keeps 1 for a non-finite free rectangle instead of producing NaN", () => {
     expect(lotteryFitScale(BOARD, { left: 0, top: 0, width: Number.NaN, height: 100 }, NO_INSETS)).toBe(1);
+  });
+});
+
+describe("chooseLotteryBoardRegion", () => {
+  const candidate = (region: PlacementRegion, width: number, height: number): TurnMomentPlacement => {
+    const rect: RectBox = { left: ORIGIN_PX, top: ORIGIN_PX, width, height };
+    return { rect, centerX: width / CENTER_FACTOR, centerY: height / CENTER_FACTOR, region };
+  };
+
+  it("ranks only preferred regions that fit the measured board on both axes at 0.8", () => {
+    const narrow: TurnMomentPlacement = candidate("left", SHORT_SIDE_MIN_WIDTH_PX - BELOW_MINIMUM_GAP_PX,
+      SHORT_SIDE_MIN_HEIGHT_PX + TALL_REGION_EXTRA_PX);
+    const short: TurnMomentPlacement = candidate("above", SHORT_SIDE_MIN_WIDTH_PX + TALL_REGION_EXTRA_PX,
+      SHORT_SIDE_MIN_HEIGHT_PX - BELOW_MINIMUM_GAP_PX);
+    const fitting: TurnMomentPlacement = candidate("right", SHORT_SIDE_MIN_WIDTH_PX + FITTING_REGION_WIDTH_BUFFER_PX,
+      SHORT_SIDE_MIN_HEIGHT_PX + FITTING_REGION_HEIGHT_BUFFER_PX);
+
+    expect(LOTTERY_SHORT_SIDE_FIT_MIN_SCALE).toBe(EXPECTED_SHORT_SIDE_MIN_SCALE);
+    expect(chooseLotteryBoardRegion([narrow, short, fitting], [], SHORT_SIDE_BOARD)).toBe(fitting);
+  });
+
+  it("chooses a fitting alternate region when the preferred regions are too small", () => {
+    const preferred: TurnMomentPlacement = candidate("right", SHORT_SIDE_MIN_WIDTH_PX - BELOW_MINIMUM_GAP_PX,
+      SHORT_SIDE_MIN_HEIGHT_PX + TALL_REGION_EXTRA_PX);
+    const alternate: TurnMomentPlacement = candidate("below", SHORT_SIDE_MIN_WIDTH_PX + ALTERNATE_REGION_WIDTH_BUFFER_PX,
+      SHORT_SIDE_MIN_HEIGHT_PX + ALTERNATE_REGION_HEIGHT_BUFFER_PX);
+
+    expect(chooseLotteryBoardRegion([preferred], [alternate], SHORT_SIDE_BOARD)).toBe(alternate);
+  });
+
+  it("returns no region when neither preferred nor alternate regions fit at 0.8", () => {
+    const tooNarrow: TurnMomentPlacement = candidate("right", SHORT_SIDE_MIN_WIDTH_PX - BELOW_MINIMUM_GAP_PX,
+      SHORT_SIDE_MIN_HEIGHT_PX + TALL_REGION_EXTRA_PX);
+    const tooShort: TurnMomentPlacement = candidate("above", SHORT_SIDE_MIN_WIDTH_PX + TALL_REGION_EXTRA_PX,
+      SHORT_SIDE_MIN_HEIGHT_PX - BELOW_MINIMUM_GAP_PX);
+
+    expect(chooseLotteryBoardRegion([tooNarrow], [tooShort], SHORT_SIDE_BOARD)).toBeNull();
   });
 });
 

@@ -77,3 +77,103 @@ gameplay media queries live in `src/features/map/mapConfig.ts` and `src/styles.c
   `.claude/logs/screenshots/issue71-s1.2-before-<viewport>.png`; after implementing the same to
   `issue71-s1.2-after-<viewport>.png` (scratch capture script under `.claude/logs/`).
 - Acceptance: the Step 1.2 bash block of the plan (with `step_gate` defined as in section 3).
+
+## Step 1.3 — Short-side lottery board
+
+Implement plan Step 1.3 exactly ("### Step 1.3 — Short-side lottery board" and the "Lottery
+(PR1)" row of section 2). State after Steps 1.1–1.2 (HEAD `951c7b6`):
+
+- Side-panel width is the CSS token `--short-side-panel-width` in `src/styles.css`: 601px+
+  short landscape keeps `min(440px, calc(100vw - 192px))` (640x360 stays 440px, NOT 416px as the
+  plan table says; 601x375 → 409px); narrow landscape (568x320) uses the 224px formula (344px).
+  Measure the panel / zoom / overview / attribution rects at runtime; never hard-code widths.
+- `.map-overview` starts at 106px with 44px buttons and 4px gap; reserve a 3-button footprint
+  (third button ends ≈ y 246) as the plan says.
+- Short-landscape open-log budget is tight (lottery line ~4.7px inside the 75vh panel at 667x375;
+  see the `.game-panel__turn-facts` comment). Do not grow in-panel content.
+
+Work:
+- `src/styles.css`: short-side `.lottery-reveal` stacked 144px variant, 14px text floor, frames
+  and sizers sized consistently; split long-name sizing from the width-only rule.
+- `src/features/game/components/TurnMomentHost.tsx`: short-side minimum fit scale 0.8 (named
+  constant); region choice subtracts panel, zoom, 3-button overview footprint and attribution;
+  then the existing alternate regions; then the existing HUD + announcement fallback (no card).
+  Pass the final scale to settle. Reveal deadlines, publication and pickup geometry unchanged.
+- Tests: RED first `tests/unit/lottery-board-fit.test.ts` (only regions that fit the measured
+  board on both axes at 0.8 are ranked; alternate region chosen; too small → no card). Extend the
+  existing `@layout` lottery case in `tests/e2e/ui-pop-turn-moments.spec.ts`: smallest visible
+  board text ≥ 11.2px and no overlap with controls/panel at 568x320, 640x360, 667x375.
+- Screenshots: before implementing, capture a lottery reveal mid-sequence at 568x320, 640x360,
+  667x375 and 1280x800 to `.claude/logs/screenshots/issue71-s1.3-before-<viewport>.png`; after,
+  the same as `issue71-s1.3-after-<viewport>.png` (scratch script under `.claude/logs/`).
+- Acceptance: the Step 1.3 bash block of the plan, PLUS (Step 1.2 missed a regression here):
+  `npx playwright test tests/e2e/accessibility.spec.ts tests/e2e/map-visual.spec.ts tests/e2e/text-wrapping.spec.ts --project=desktop-chromium --grep @layout`
+
+## Step 1.3 follow-up — narrower side panel so 640x360 shows the board
+
+The Step 1.3 changes are uncommitted in the working tree (TurnMomentHost.tsx, styles.css,
+lottery-board-fit.test.ts, ui-pop-turn-moments.spec.ts). Keep them and amend. User decision
+(2026-12-01): at 601–660px short landscape the lottery card must appear (no card-less fallback at
+640x360), by narrowing the side panel as the original plan intended.
+
+1. `src/styles.css`: make `--short-side-panel-width` use
+   `min(440px, calc(100vw - 224px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)))`
+   for EVERY short side-panel layout (640x360 → 416px, 601x375 → 377px; 667x375 stays 440px).
+   Keep the single token; drop the 601px+ override and fix its comment.
+2. That narrowing previously failed CI `tests/e2e/map-visual.spec.ts` "30 of 30 return guidance"
+   at 601x375: `fitsOnOneLine(guidance)` false for the short wording 「あとは新橋へ」
+   (line ~609). Find the root cause (which grid cell / width constrains `.target-progress--guidance`
+   in short landscape) and fix it in CSS so the short wording fits on one line at 601x375 and
+   667x375, without changing the wording, the stats/dice geometry assertions, or the test.
+3. `tests/e2e/ui-pop-turn-moments.spec.ts`: 640x360 must now show the board (≥ 0.8 scale, text
+   ≥ 11.2px, no overlap); remove the 640px no-fit expectation from the E2E loop (keep the unit
+   test's no-fit case). Restore the assertion the rewrite dropped for 320x568: after
+   `resumeLotteryBoard` / `advanceLotteryFlip` / `advanceLotterySettle`, `expect(board).toHaveCount(0)`.
+4. Re-capture `issue71-s1.3-after-<viewport>.png` for 568x320, 640x360, 667x375, 1280x800, and add
+   601x375 with the 30/30 guidance visible if cheap (else 601x375 turn 0).
+
+Acceptance (set -e, report real output):
+```
+step_gate
+npx vitest run tests/unit/lottery-board-fit.test.ts tests/unit/turn-moment-components.test.ts tests/unit/map-camera.test.ts
+npx playwright test tests/e2e/ui-pop-turn-moments.spec.ts tests/e2e/map-visual.spec.ts tests/e2e/accessibility.spec.ts tests/e2e/text-wrapping.spec.ts tests/e2e/turn-result-card.spec.ts tests/e2e/ui-pop.spec.ts --project=desktop-chromium --grep @layout
+npx playwright test tests/e2e/ui-pop-turn-moments.spec.ts --project=phone-chromium --grep @layout
+```
+
+## Step 1.3 follow-up 2 — keep the current line name readable
+
+The follow-up landed (uncommitted): single `--short-side-panel-width` token, lottery board at
+640x360, and a 601px+ short-landscape stats grid
+`grid-template-columns: auto minmax(0, 1.35fr) auto minmax(0, 0.65fr)` so 「あとは新橋へ」 fits.
+The lead removed the screenshot-writing code Codex had put inside
+`tests/e2e/ui-pop-turn-moments.spec.ts` (screenshots belong in a scratch script under
+`.claude/logs/`, never in `tests/`); do not re-add it.
+
+Regression found by the lead: that grid shrinks the fourth column, so the 乗車中 value 「JY 山手線」
+is now ellipsized: 667x375 shows 「山…」 (before this step it showed 「山手線」 in full,
+`issue71-s1.3-before-667x375.png`), 640x360 「山…」, 601x375 「山.」.
+
+1. Find a CSS layout for the short-landscape `.game-panel__stats` (601px+ and, if it is the same
+   grid, the 568x320 narrow landscape) where BOTH hold at 601x375, 640x360 and 667x375:
+   the 乗車中 line name 「山手線」 is not ellipsized (`scrollWidth <= clientWidth` on the name, or
+   the existing ellipsis helper), at turn 0 and turn 1; and the 30/30 guidance 「あとは新橋へ」
+   still passes `fitsOnOneLine` in `tests/e2e/map-visual.spec.ts`. Keep the three-row stats,
+   the dice/slot geometry and the panel width token. Do not change wording or the badge markup.
+   Candidate directions (your call, justify it): let the guidance span the free columns
+   (`grid-column` span) instead of re-weighting the tracks; size tracks by content
+   (`max-content` for labels) instead of fr ratios. If 601x375 genuinely cannot satisfy both,
+   stop and report the measured widths instead of compromising either.
+2. Add a `@layout` assertion (desktop project; extend an existing short-landscape test in
+   `tests/e2e/map-visual.spec.ts` or `tests/e2e/text-wrapping.spec.ts`, whichever already
+   measures the stats HUD) that the 乗車中 line name is not ellipsized at 601x375, 640x360,
+   667x375. Do not assert it at 568x320 (known, out of scope).
+3. Re-capture with a scratch script under `.claude/logs/` (not in `tests/`):
+   `issue71-s1.3-after-{601x375,640x360,667x375}.png` at turn 1 (lottery mid-flip is fine) and
+   `issue71-s1.3-after-601x375-guidance.png` showing the 30/30 guidance if cheap.
+
+Acceptance (set -e, report real output; run Playwright with `--workers=1` if two workers time out):
+```
+step_gate
+npx vitest run tests/unit/lottery-board-fit.test.ts tests/unit/turn-moment-components.test.ts tests/unit/map-camera.test.ts
+npx playwright test tests/e2e/ui-pop-turn-moments.spec.ts tests/e2e/map-visual.spec.ts tests/e2e/accessibility.spec.ts tests/e2e/text-wrapping.spec.ts tests/e2e/turn-result-card.spec.ts tests/e2e/ui-pop.spec.ts --project=desktop-chromium --grep @layout
+```

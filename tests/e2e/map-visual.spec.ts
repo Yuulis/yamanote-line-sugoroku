@@ -520,14 +520,56 @@ async function readGoalRing(page: Page, stationId: string, center: [number, numb
 
 const FULL_GOAL_GUIDANCE = "新橋に着けばクリア";
 const SHORT_GOAL_GUIDANCE = "あとは新橋へ";
-// Three viewports on desktop plus a real-time arrival presentation.
+// Short-landscape HUD layout at the three reported desktop viewport sizes.
 const MILESTONE_TEST_TIMEOUT_MS = 60_000;
 const MILESTONE_TOAST = "30区間を踏破！あとは新橋に着けばクリア";
-const SHORT_LANDSCAPE_VIEWPORTS = [{ width: 667, height: 375 }, { width: 601, height: 375 }];
+const INITIAL_GAME_TURN = 0;
+const FIRST_ROLLED_TURN = 1;
+const SHORT_LANDSCAPE_TURNS = [INITIAL_GAME_TURN, FIRST_ROLLED_TURN] as const;
+const SHORT_LANDSCAPE_VIEWPORTS = [
+  { width: 601, height: 375 },
+  { width: 640, height: 360 },
+  { width: 667, height: 375 },
+];
 
 async function fitsOnOneLine(locator: Locator): Promise<boolean> {
   return locator.evaluate((element) => element.scrollWidth <= element.clientWidth);
 }
+
+function gameStartingOnTargetLine(bundle: RailwayBundle): ItemGameState {
+  for (let seed = 0; seed < MAX_VISUAL_GAME_SEEDS; seed += 1) {
+    const game = createItemGame(ITEM_GAME_CONFIG, seed.toString(16).padStart(32, "0"), bundle.network);
+    if (game.currentServiceId === TARGET_SERVICE_ID) return game;
+  }
+  throw new Error("No deterministic new game started on the Yamanote Line");
+}
+
+test("short-landscape ride name stays readable at turns zero and one", { tag: "@layout" }, async ({ page, railwayBundle }) => {
+  const startingGame = gameStartingOnTargetLine(railwayBundle);
+  for (const viewport of SHORT_LANDSCAPE_VIEWPORTS) {
+    await page.setViewportSize(viewport);
+    await openTitle(page);
+    await writeSaveText(page, serializeGame(startingGame));
+    await page.reload();
+    await page.getByRole("button", { name: /つづきから/ }).click();
+    await expect(gamePanel(page)).toBeVisible();
+
+    const turn = page.locator('.game-panel__stats [data-stat="turn"]');
+    const rideName = page.locator('.game-panel__stats [data-stat="ride"]');
+    for (const expectedTurn of SHORT_LANDSCAPE_TURNS) {
+      await expect(turn).toHaveText(String(expectedTurn));
+      await expect(rideName).toHaveText("山手線");
+      const { scrollWidth, clientWidth } = await rideName.evaluate((element: HTMLElement) => ({
+        scrollWidth: element.scrollWidth,
+        clientWidth: element.clientWidth,
+      }));
+      expect(scrollWidth, `${viewport.width}x${viewport.height}, turn ${expectedTurn}: ride name is not ellipsized`)
+        .toBeLessThanOrEqual(clientWidth);
+
+      if (expectedTurn === INITIAL_GAME_TURN) await rollOnce(page);
+    }
+  }
+});
 
 test("30 of 30 return guidance", { tag: "@layout" }, async ({ page, railwayBundle }, testInfo) => {
   test.setTimeout(MILESTONE_TEST_TIMEOUT_MS);

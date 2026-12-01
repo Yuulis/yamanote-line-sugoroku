@@ -800,39 +800,80 @@ test.describe("lottery board with both the route and the direction drawn", () =>
     await expect(board).toHaveCount(0);
   });
 
-  // #63 F3: on a 320px phone the board is about 180px wide, so route names wrap onto two lines instead of ellipsizing.
-  // This checks the size stays constant through one draw; independence across draws is pinned by the sizer unit tests
-  // in turn-moment-components.test.ts.
-  test("wraps long route names onto two lines on a phone without clipping, with a board size independent of the draw", { tag: "@layout" }, async ({ page }) => {
-    test.setTimeout(60_000);
-    await page.setViewportSize({ width: 320, height: 568 });
-    await playLotteryToFlip(page);
-    const board = page.locator(".lottery-reveal");
-    const routeMs = NORMAL_STAGE_MS.lotteryFlip;
-    const directionMs = NORMAL_STAGE_MS.lotteryDirectionFlip;
-    const atStart = await boardRect(board);
-    const rowHeights = () => board.evaluate((node) => [...node.querySelectorAll<HTMLElement>(".lottery-reveal__row")].map((row) => row.getBoundingClientRect().height));
-    const startHeights = await rowHeights();
-    for (const [label, atMs] of [["flip start", 0], ["mid route flip", routeMs * 0.5], ["route stopped", routeMs + directionMs * 0.1],
-      ["direction stopped", routeMs + directionMs * 0.9], ["result hold", routeMs + directionMs + NORMAL_STAGE_MS.lotteryResultHold * 0.5]] as const) {
-      await seekLotteryBoard(board, atMs);
-      expect(await clippedLotteryText(board), `names clipped at ${label}`).toEqual([]);
-      expect(await boardRect(board), `board rect at ${label}`).toEqual(atStart);
-      expect(await rowHeights(), `row heights at ${label}`).toEqual(startHeights);
-    }
-    // #63 F4: no name this hub can draw is long, so none is shrunk (the shrink itself is covered by unit tests and the
-    // 135-service measurement; no seed in the real data reaches an overflowing name from here).
-    const nameSizes = await board.evaluate((node) => [...node.querySelectorAll<HTMLElement>(".line-badge__name")]
-      .map((element) => ({ text: element.textContent ?? "", size: Number.parseFloat(getComputedStyle(element).fontSize), long: element.classList.contains("line-badge__name--long") })));
-    expect(nameSizes.filter((name) => name.long || name.size !== FULL_NAME_SIZE_PX), "no short name is shrunk on a phone").toEqual([]);
-    const lines = await lotteryNameLineCounts(board);
-    expect(Math.max(...lines), "no route name needs more than two lines").toBeLessThanOrEqual(2);
-    expect(Math.max(...lines), "the longest candidate wraps onto a second line at 320px").toBe(2);
-    await resumeLotteryBoard(board);
-    await advanceLotteryFlip(page);
-    await advanceLotterySettle(page);
-    await expect(board).toHaveCount(0);
-  });
+  // #63 F3 and issue #71: keep phone wrapping intact, and fit short-side boards above measured controls.
+  // The board-size independence across draws is pinned by the sizer unit tests in turn-moment-components.test.ts.
+  const LOTTERY_LAYOUT_VIEWPORTS = [
+    { width: 320, height: 568 },
+    { width: 568, height: 320 },
+    { width: 601, height: 375 },
+    { width: 640, height: 360 },
+    { width: 667, height: 375 },
+  ] as const;
+  const PHONE_LOTTERY_VIEWPORT_WIDTH: number = LOTTERY_LAYOUT_VIEWPORTS[0].width;
+  const MIN_EFFECTIVE_BOARD_TEXT_PX: number = 11.2;
+  const SHORT_SIDE_BOARD_MIN_SCALE: number = 0.8;
+  for (const viewport of LOTTERY_LAYOUT_VIEWPORTS) {
+    test(`fits the lottery board at ${viewport.width}x${viewport.height} without clipping or overlap`, { tag: "@layout" }, async ({ page }) => {
+      test.setTimeout(60_000);
+      await page.setViewportSize(viewport);
+      await playLotteryToFlip(page);
+      const board = page.locator(".lottery-reveal");
+      await expect(board).toBeVisible();
+      if (viewport.width === PHONE_LOTTERY_VIEWPORT_WIDTH) {
+        const routeMs = NORMAL_STAGE_MS.lotteryFlip;
+        const directionMs = NORMAL_STAGE_MS.lotteryDirectionFlip;
+        const atStart = await boardRect(board);
+        const rowHeights = () => board.evaluate((node) => [...node.querySelectorAll<HTMLElement>(".lottery-reveal__row")].map((row) => row.getBoundingClientRect().height));
+        const startHeights = await rowHeights();
+        for (const [label, atMs] of [["flip start", 0], ["mid route flip", routeMs * 0.5], ["route stopped", routeMs + directionMs * 0.1],
+          ["direction stopped", routeMs + directionMs * 0.9], ["result hold", routeMs + directionMs + NORMAL_STAGE_MS.lotteryResultHold * 0.5]] as const) {
+          await seekLotteryBoard(board, atMs);
+          expect(await clippedLotteryText(board), `names clipped at ${label}`).toEqual([]);
+          expect(await boardRect(board), `board rect at ${label}`).toEqual(atStart);
+          expect(await rowHeights(), `row heights at ${label}`).toEqual(startHeights);
+        }
+        const nameSizes = await board.evaluate((node) => [...node.querySelectorAll<HTMLElement>(".line-badge__name")]
+          .map((element) => ({ size: Number.parseFloat(getComputedStyle(element).fontSize), long: element.classList.contains("line-badge__name--long") })));
+        expect(nameSizes.filter((name) => name.long || name.size !== FULL_NAME_SIZE_PX), "no short name is shrunk on a phone").toEqual([]);
+        const lines = await lotteryNameLineCounts(board);
+        expect(Math.max(...lines), "no route name needs more than two lines").toBeLessThanOrEqual(2);
+        expect(Math.max(...lines), "the longest candidate wraps onto a second line at 320px").toBe(2);
+      } else {
+        const card = page.locator(".turn-moment-host__card");
+        const effectiveMinimumTextSize: number = await board.evaluate((node) => {
+          const cardElement = node.parentElement as HTMLElement;
+          const boardScale: number = Number.parseFloat(getComputedStyle(cardElement).scale) || 1;
+          const textElements = [...node.querySelectorAll<HTMLElement>("*")].filter((element) => {
+            const style: CSSStyleDeclaration = getComputedStyle(element);
+            const rect: DOMRect = element.getBoundingClientRect();
+            return element.childElementCount === 0 && Boolean(element.textContent?.trim())
+              && style.visibility !== "hidden" && style.display !== "none" && Number(style.opacity) > 0
+              && rect.width > 0 && rect.height > 0;
+          });
+          return Math.min(...textElements.map((element) => Number.parseFloat(getComputedStyle(element).fontSize) * boardScale));
+        });
+        expect(effectiveMinimumTextSize).toBeGreaterThanOrEqual(MIN_EFFECTIVE_BOARD_TEXT_PX);
+        const scale: number = await card.evaluate((element) => Number.parseFloat(getComputedStyle(element).scale) || 1);
+        expect(scale).toBeGreaterThanOrEqual(SHORT_SIDE_BOARD_MIN_SCALE);
+        const cardBox = (await card.boundingBox())!;
+        const obstacles = [
+          gamePanel(page),
+          page.locator(".map-overview"),
+          page.locator(".maplibregl-ctrl-top-right .maplibregl-ctrl-group"),
+          page.locator(".maplibregl-ctrl-attrib"),
+        ];
+        for (const obstacle of obstacles) {
+          await expect(obstacle).toBeVisible();
+          const obstacleBox = (await obstacle.boundingBox())!;
+          expect(overlaps(cardBox, obstacleBox), `card overlaps ${await obstacle.getAttribute("class")}`).toBe(false);
+        }
+      }
+      await resumeLotteryBoard(board);
+      await advanceLotteryFlip(page);
+      await advanceLotterySettle(page);
+      await expect(board).toHaveCount(0);
+    });
+  }
 });
 
 const FULL_NAME_SIZE_PX = 16;
