@@ -265,7 +265,8 @@ export async function rollOnce(page: Page): Promise<void> {
     // A saved pending record is not proof the dialog is mounted: wait for it.
     const discard = page.getByRole("dialog", { name: "捨てるアイテムを選ぶ" });
     await expect(discard).toBeVisible();
-    await discard.getByRole("button").last().click();
+    await discard.getByRole("radio").last().check();
+    await discard.getByRole("button", { name: /を捨てる$/ }).click();
   }
   await expect.poll(async () => (await readSave(page))?.turn).toBe(turnBefore + 1);
   const clear = page.getByRole("heading", { name: "クリア！" });

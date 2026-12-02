@@ -845,17 +845,17 @@ describe("item controls", () => {
     expect(names).toEqual(["そのまま：出目 3、3マス進む → 原宿", "+1：出目 4、4マス進む"]);
   });
 
-  it("requires one of the four inventory candidates to be discarded and marks the new pickup", () => {
+  it("requires selecting a discard candidate before confirming its exact instance", () => {
     const onDiscard = vi.fn();
     const decision = {
       kind: "discard" as const,
       turn: 1,
       newItemInstanceId: "new-item",
       candidates: [
-        { id: "held-a", kind: "double" as const },
-        { id: "held-b", kind: "rapid" as const },
-        { id: "held-c", kind: "direction-ticket" as const },
-        { id: "new-item", kind: "route-ticket" as const },
+        { id: "held-a", kind: "route-ticket" as const },
+        { id: "held-b", kind: "route-ticket" as const },
+        { id: "held-c", kind: "rapid" as const },
+        { id: "new-item", kind: "direction-ticket" as const },
       ],
     };
     const mount = mountReact(createElement(DiscardChoice, { decision, onDiscard }));
@@ -864,31 +864,43 @@ describe("item controls", () => {
     const cards = [...mount.container.querySelectorAll<HTMLElement>(".item-discard .item-card")];
     expect(cards).toHaveLength(4);
     expect(mount.container.textContent).toContain("新しく拾った");
-    expect(mount.container.querySelectorAll(".item-card__action")).toHaveLength(4);
-    expect([...mount.container.querySelectorAll<HTMLButtonElement>(".item-card__action")].every((button) => button.textContent === "このアイテムを捨てる")).toBe(true);
-    expect(mount.container.querySelectorAll("button")).toHaveLength(4);
-    expect(mount.container.querySelectorAll("button button")).toHaveLength(0);
-    expect([...mount.container.querySelectorAll("button")].some((button) => button.textContent?.includes("閉じる"))).toBe(false);
-    expect(mount.container.querySelectorAll(".item-card__marker--new")).toHaveLength(1);
-    expect(cards[3]?.querySelector(".item-card__name")?.textContent).toBe(ITEM_DESCRIPTIONS["route-ticket"].name);
-    expect(cards[3]?.querySelector(".item-card__marker--new")?.textContent).toBe("新しく拾った");
-    const groups = [...mount.container.querySelectorAll<HTMLElement>("[role=group]")];
-    expect(groups).toHaveLength(4);
-    expect(groups.map((group) => group.querySelector("h3")?.textContent)).toEqual(
-      decision.candidates.map((item) => ITEM_DESCRIPTIONS[item.kind].name),
+    const radios = [...mount.container.querySelectorAll<HTMLInputElement>('.item-discard input[type="radio"]')];
+    expect(radios).toHaveLength(4);
+    expect(radios.every((radio) => !radio.checked)).toBe(true);
+    expect(radios.every((radio) => radio.name === radios[0]?.name)).toBe(true);
+    expect(radios.map((radio) => radio.getAttribute("aria-labelledby"))).toEqual(
+      cards.map((card) => card.querySelector("h3")?.id),
     );
-    expect(groups.every((group) => group.getAttribute("aria-labelledby") === group.querySelector("h3")?.id)).toBe(true);
+    const confirm = mount.container.querySelector<HTMLButtonElement>(".item-discard__confirm")!;
+    expect(confirm.disabled).toBe(true);
+    expect(confirm.textContent).toBe("捨てる");
+    expect(mount.container.querySelectorAll(".item-card__action")).toHaveLength(0);
+    expect(mount.container.querySelectorAll("button")).toHaveLength(1);
+    expect(mount.container.querySelectorAll(".item-card__marker--new")).toHaveLength(1);
+    expect(cards[3]?.querySelector(".item-card__name")?.textContent).toBe(ITEM_DESCRIPTIONS["direction-ticket"].name);
+    expect(cards[3]?.querySelector(".item-card__marker--new")?.textContent).toBe("新しく拾った");
     const ids = [...mount.container.querySelectorAll<HTMLElement>("[id]")].map((element) => element.id);
     expect(new Set(ids).size).toBe(ids.length);
     const escape = new Event("cancel", { cancelable: true });
     dispatchReactEvent(mount.container.querySelector("dialog")!, escape);
     expect(escape.defaultPrevented).toBe(true);
     expect(onDiscard).not.toHaveBeenCalled();
-    dispatchReactEvent(mount.container.querySelectorAll("button")[3]!, new MouseEvent("click", { bubbles: true }));
-    expect(onDiscard).toHaveBeenCalledWith("new-item");
+    act(() => radios[2]!.click());
+    expect(onDiscard).not.toHaveBeenCalled();
+    expect(confirm.disabled).toBe(false);
+    expect(confirm.textContent).toBe(`${ITEM_DESCRIPTIONS.rapid.name}を捨てる`);
+    act(() => radios[1]!.click());
+    expect(confirm.textContent).toBe(`${ITEM_DESCRIPTIONS["route-ticket"].name}を捨てる`);
+    expect(radios[1]!.checked).toBe(true);
+    expect(radios[0]!.checked).toBe(false);
+    expect(onDiscard).not.toHaveBeenCalled();
+    act(() => confirm.click());
+    expect(onDiscard).toHaveBeenCalledWith("held-b");
     const secondMount = mountReact(createElement(DiscardChoice, { decision, onDiscard }));
     mounted.push(secondMount);
-    dispatchReactEvent(secondMount.container.querySelectorAll<HTMLButtonElement>(".item-card__action")[0]!, new MouseEvent("click", { bubbles: true }));
+    const secondRadios = secondMount.container.querySelectorAll<HTMLInputElement>('.item-discard input[type="radio"]');
+    act(() => secondRadios[0]!.click());
+    act(() => secondMount.container.querySelector<HTMLButtonElement>(".item-discard__confirm")!.click());
     expect(onDiscard).toHaveBeenLastCalledWith("held-a");
   });
 
@@ -914,8 +926,8 @@ describe("item controls", () => {
       showModal.mockRestore();
     }
     expect(document.activeElement).toBe(mount.container.querySelector("h2"));
-    expect(mount.container.textContent).toContain("持ち物がいっぱいです。4つのうち1つを選んでください。");
-    expect(mount.container.textContent).toContain("選ぶまでターンは確定しません。");
+    expect(mount.container.textContent).toContain("持ち物がいっぱいです。捨てるアイテムを選び、確定してください。");
+    expect(mount.container.textContent).toContain("選ぶだけではターンは確定しません。");
     expect(mount.container.querySelectorAll('[role="status"]')).toHaveLength(1);
     expect(mount.container.querySelector('[role="status"]')?.textContent).toBe("新しいアイテムを拾いました");
 
@@ -940,7 +952,7 @@ describe("item controls", () => {
     const mount = mountReact(createElement(DiscardChoice, { decision, onDiscard }));
     const dialog = mount.container.querySelector("dialog")!;
     const title = mount.container.querySelector("h2")!;
-    mount.container.querySelector<HTMLButtonElement>(".item-card__action")!.focus();
+    mount.container.querySelector<HTMLInputElement>('.item-discard input[type="radio"]')!.focus();
 
     // A forced close request skips `cancel` and closes the modal directly.
     dialog.close();

@@ -603,40 +603,52 @@ test("full inventory survives reload and reports the player's chosen discard", a
   await diceButton(page).click();
   await finishReducedTurn(page, base.turn);
   const dialog = page.getByRole("dialog", { name: "捨てるアイテムを選ぶ" });
-  await expect(dialog.getByRole("button")).toHaveCount(4);
+  await expect(dialog.getByRole("radio")).toHaveCount(4);
+  await expect(dialog.getByRole("button")).toHaveCount(1);
+  const confirm = dialog.locator(".item-discard__confirm");
+  await expect(confirm).toHaveAccessibleName("捨てる");
+  await expect(confirm).toBeDisabled();
   const pending = await itemSave(page);
   if (pending.pending?.kind !== "discard") throw new Error("Expected pending discard");
   const pendingName = ITEM_DESCRIPTIONS[pending.pending.item.kind].name;
   const checkDiscardCards = async (): Promise<void> => {
-    const groups = dialog.getByRole("group");
-    await expect(groups).toHaveCount(4);
+    const cards = dialog.locator(".item-discard__item");
+    const radios = dialog.getByRole("radio");
+    await expect(cards).toHaveCount(4);
+    await expect(radios).toHaveCount(4);
     const newCard = dialog.locator(".item-card:has(.item-card__marker--new)");
     await expect(newCard).toHaveCount(1);
     await expect(newCard.getByRole("heading", { name: pendingName, exact: true })).toBeVisible();
-    for (const button of await dialog.getByRole("button").all()) {
-      await expect(button).toHaveAccessibleName("このアイテムを捨てる");
+    for (const [index, radio] of (await radios.all()).entries()) {
+      const cardName = await cards.nth(index).getByRole("heading").innerText();
+      await expect(radio).toHaveAccessibleName(cardName);
     }
-    await expect(dialog.locator("button button")).toHaveCount(0);
-    await expect(dialog.getByRole("button", { name: "閉じる" })).toHaveCount(0);
+    await expect(dialog.getByRole("button")).toHaveCount(1);
   };
   await checkDiscardCards();
+  const discarded = base.inventory[0]!;
+  await dialog.getByRole("radio").first().check();
+  await expect(confirm).toHaveAccessibleName(`${ITEM_DESCRIPTIONS[discarded.kind].name}を捨てる`);
+  await expect(confirm).toBeEnabled();
   await page.reload();
   await page.getByRole("button", { name: /つづきから/ }).click();
   await expect(dialog.getByRole("heading", { name: "捨てるアイテムを選ぶ" })).toBeFocused();
   await checkDiscardCards();
+  expect(await dialog.getByRole("radio").evaluateAll((radios) => radios.some((radio) => (radio as HTMLInputElement).checked))).toBe(false);
+  await expect(confirm).toBeDisabled();
   expect((await itemSave(page)).pending).toEqual(pending.pending);
   await page.keyboard.press("Escape");
   await expect(dialog).toBeVisible();
   expect((await itemSave(page)).pending).toEqual(pending.pending);
   // A quick second Escape without user activation is a forced close request in Chromium; the choice stays.
-  await dialog.getByRole("button").first().focus();
+  await dialog.getByRole("radio").first().focus();
   await page.keyboard.press("Escape");
   await page.keyboard.press("Escape");
   await expect(dialog).toBeVisible();
   await expect(dialog.getByRole("heading", { name: "捨てるアイテムを選ぶ" })).toBeFocused();
   expect((await itemSave(page)).pending).toEqual(pending.pending);
-  const discarded = base.inventory[0]!;
-  await dialog.getByRole("button").first().click();
+  await dialog.getByRole("radio").first().check();
+  await dialog.getByRole("button", { name: `${ITEM_DESCRIPTIONS[discarded.kind].name}を捨てる` }).click();
   await expect(dialog).toBeHidden();
   // Opening the log moves focus to its trigger, so check the dialog's focus return first.
   await expect(diceButton(page)).toBeFocused();
@@ -773,7 +785,9 @@ for (const name of ["route", "direction", "adjust", "discard"] as const) {
     }
     await finishReducedTurn(page, base.turn);
     if (name === "discard") {
-      await page.getByRole("dialog", { name: "捨てるアイテムを選ぶ" }).getByRole("button").last().click();
+      const discard = page.getByRole("dialog", { name: "捨てるアイテムを選ぶ" });
+      await discard.getByRole("radio").last().check();
+      await discard.getByRole("button", { name: /を捨てる$/ }).click();
     }
     await expect(panelStat(page, "ターン数")).toHaveText(String(base.turn + 1));
     await expect(diceButton(page)).toHaveAttribute("aria-disabled", "false");

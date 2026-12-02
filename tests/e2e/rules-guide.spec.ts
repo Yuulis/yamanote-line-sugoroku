@@ -274,7 +274,8 @@ test.describe("combined decision preservation", () => {
     await expect(rules).toHaveCount(0);
     await expect(discard).toBeVisible();
     expect((await readSave(page))?.pending).toEqual(pendingDiscard?.pending);
-    await discard.getByRole("button", { name: "このアイテムを捨てる" }).first().click();
+    await discard.getByRole("radio").first().check();
+    await discard.getByRole("button", { name: /を捨てる$/ }).click();
     await expect.poll(async () => (await readSave(page))?.pending).toBeNull();
   });
 });

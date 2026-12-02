@@ -422,7 +422,9 @@ describe("Issue #96 milestone live-region publication", () => {
     const published = status();
     expect(published).toContain(CROSSING_MILESTONE);
 
-    click("このアイテムを捨てる");
+    const discard = mounted!.container.querySelector<HTMLInputElement>('.item-discard input[type="radio"]')!;
+    act(() => discard.click());
+    act(() => mounted!.container.querySelector<HTMLButtonElement>(".item-discard__confirm")!.click());
     const afterDiscard = status();
     const turnTexts = distinctStatusTextsSince(start);
     expect(turnTexts.filter((text) => text.includes(CROSSING_MILESTONE))).toEqual([published]);
@@ -955,7 +957,9 @@ describe("GameApp presented-decision handoffs and action guards", () => {
     const result = resumeSession(playItemTurn(base, {}, network).state, network, 31);
     const attempt = attemptFor(origin);
     inject(result); render(propsFor({ attempt, revealStage: "done", restoredOrOmitted: false }));
-    const choose = mounted!.container.querySelector<HTMLButtonElement>(".item-discard .item-card__action")!;
+    const radio = mounted!.container.querySelector<HTMLInputElement>('.item-discard input[type="radio"]')!;
+    act(() => radio.click());
+    const choose = mounted!.container.querySelector<HTMLButtonElement>(".item-discard__confirm")!;
     const staleDiscard = reactOnClick(choose);
     render(propsFor({ attempt, revealStage: "pickup", restoredOrOmitted: false }));
     expect(mounted!.container.querySelector(".item-discard")).toBeNull();
@@ -2184,7 +2188,9 @@ describe("S16 combined publication boundaries", () => {
       const expected: ItemGameState = playItemTurn(base, {}, network).state;
       expect(storedGame()).toEqual(expected);
       if (expected.pending?.kind === "discard") {
-        press(mounted!.container.querySelector(".item-discard button")!);
+        const discard = mounted!.container.querySelector<HTMLInputElement>('.item-discard input[type="radio"]')!;
+        act(() => discard.click());
+        press(mounted!.container.querySelector<HTMLButtonElement>(".item-discard__confirm")!);
       }
       expect(queuedFrames).toHaveLength(0);
     }
@@ -2373,7 +2379,9 @@ describe.each(["important", "none"] as const)("S7 %s integration", (level) => {
     expect(mounted!.container.querySelector(".item-discard")).toBe(dialog);
     expect(document.activeElement).toBe(focus);
     expect(shows).not.toHaveBeenCalled();
-    press(dialog!.querySelector("button")!);
+    const radio = dialog!.querySelector<HTMLInputElement>('input[type="radio"]')!;
+    act(() => radio.click());
+    press(dialog!.querySelector<HTMLButtonElement>(".item-discard__confirm")!);
     expect(mounted!.container.querySelector(".item-discard")).toBeNull();
   });
 

@@ -20,8 +20,8 @@ Resume point for Claude or Codex sessions. Update this file after every step.
 |---|---|---|---|
 | PR1 | `feature/phone-landscape-layout` | develop `98255b5` | merged: PR #150 → develop `6c411f8` (2026-12-01) |
 | PR2 | `feature/phone-portrait-panel` | develop `6c411f8` | merged: PR #151 → develop `5820d55` (2026-12-02) |
-| PR3 | `feature/map-resume-follow` | develop `5820d55` | in progress |
-| PR4 | `feature/item-dialog-confirmation` | develop after PR3 merge | pending |
+| PR3 | `feature/map-resume-follow` | develop `5820d55` | merged: PR #152 → develop `a9e919b` (2026-12-02) |
+| PR4 | `feature/item-dialog-confirmation` | develop `a9e919b` | in progress |
 
 ## Step status
 
@@ -34,10 +34,9 @@ Resume point for Claude or Codex sessions. Update this file after every step.
 | 2.2 | Fixed `min(312px, 45%)` panel, 3-row stats | done | see git log | Claude Opus implementation; guidance fix by Codex Luna xhigh (user 2026-12-02: back to Codex; option 1 short wording). First Codex attempt rejected (5px text); retry puts 「あとは新橋へ」 at 11px on the row-3 lower line via a phone-only aria-hidden `dd[data-stat="goal-guidance"]` in `GameHud.tsx` (full sentence stays accessible). Unlisted `turn-result-card` PHONE_STATS_HEIGHT_PX 104→86 (same geometry). Lead: typecheck, diff check, vitest 2903/1 skip, build, phone @layout 139 pass / 6 skip; screenshots issue71-s2.2-* |
 | 3.1 | `resumeFollowing` settings action | done | see git log | Codex Luna xhigh, TDD (RED 8 fail → green); stored OFF→ON one write, transient stop cleared, preview snapshot set ON. Lead: typecheck, diff check, vitest 2911/1 skip, build; phone @layout not re-run (hook not wired to any UI yet) |
 | 3.2 | 現在地 button, forced recenter, preview handoff | done | see git log | Codex Luna xhigh; RailwayMap 798/800, GameApp 834/835; in-flight recenter guard, preview-fit ownership cleared on explicit recenter; text-wrapping overview check uses the live 3-button column. Lead: typecheck, diff check, vitest 2915/1 skip, build, phone @layout 139 pass / 6 skip; pressed-state screenshots issue71-s3.2-after-pressed-* |
-| 4.1 | Discard select → confirm, `rollOnce` + callers | pending | — | — |
+| 4.1 | Discard select → confirm, `rollOnce` + callers | done | see git log | Codex Luna xhigh; native radio group + one 「<name>を捨てる」 confirm (disabled until selection); also migrated `first-play-hints.spec.ts` and `game-app-item-progress.test.ts` (unlisted direct callers). Lead: typecheck, diff check, vitest 2915/1 skip, build, stale-label grep clean, phone @layout 139 pass / 6 skip. Open UX: at 568x320 the candidate list viewport is ~70px, so a selected card shows only its radio row (name visible in the confirm label) |
 | 4.2 | PC choice dialogs 560px, ConfirmDialog 380px | pending | — | — |
 
 ## Next action
 
-PR3 steps done (3.1, 3.2). Wait for the user's go-ahead to open the PR3 → develop PR. Open: 568x320 truncates 乗車中 (「山…」);
-320px proximity count fills its line exactly.
+Step 4.1 done. Wait for the user's go-ahead, then Step 4.2 (PC choice dialogs 560px) with Codex Luna xhigh. Ask whether to improve the 568x320 discard list. Open: 568x320 truncates 乗車中 (「山…」); 320px proximity count fills its line.
