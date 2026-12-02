@@ -21,6 +21,7 @@ const MAX_VISUAL_GAME_TURNS = 24;
 const MAX_VISUAL_GAME_SEEDS = 512;
 const MAX_THIRTY_SEGMENT_TURNS = 400;
 const REQUIRED_TARGET_SEGMENTS = 30;
+const MIN_COMPACT_GUIDANCE_FONT_SIZE_PX = 11;
 const PHONE_NARROW_VIEWPORT = { width: 320, height: 568 };
 const GOAL_RING_VIEW_ZOOM = 13;
 /** Tokyo to Yurakucho from the public jr-yamanote platform coordinates. */
@@ -520,14 +521,56 @@ async function readGoalRing(page: Page, stationId: string, center: [number, numb
 
 const FULL_GOAL_GUIDANCE = "新橋に着けばクリア";
 const SHORT_GOAL_GUIDANCE = "あとは新橋へ";
-// Three viewports on desktop plus a real-time arrival presentation.
+// Short-landscape HUD layout at the three reported desktop viewport sizes.
 const MILESTONE_TEST_TIMEOUT_MS = 60_000;
 const MILESTONE_TOAST = "30区間を踏破！あとは新橋に着けばクリア";
-const SHORT_LANDSCAPE_VIEWPORTS = [{ width: 667, height: 375 }, { width: 601, height: 375 }];
+const INITIAL_GAME_TURN = 0;
+const FIRST_ROLLED_TURN = 1;
+const SHORT_LANDSCAPE_TURNS = [INITIAL_GAME_TURN, FIRST_ROLLED_TURN] as const;
+const SHORT_LANDSCAPE_VIEWPORTS = [
+  { width: 601, height: 375 },
+  { width: 640, height: 360 },
+  { width: 667, height: 375 },
+];
 
 async function fitsOnOneLine(locator: Locator): Promise<boolean> {
   return locator.evaluate((element) => element.scrollWidth <= element.clientWidth);
 }
+
+function gameStartingOnTargetLine(bundle: RailwayBundle): ItemGameState {
+  for (let seed = 0; seed < MAX_VISUAL_GAME_SEEDS; seed += 1) {
+    const game = createItemGame(ITEM_GAME_CONFIG, seed.toString(16).padStart(32, "0"), bundle.network);
+    if (game.currentServiceId === TARGET_SERVICE_ID) return game;
+  }
+  throw new Error("No deterministic new game started on the Yamanote Line");
+}
+
+test("short-landscape ride name stays readable at turns zero and one", { tag: "@layout" }, async ({ page, railwayBundle }) => {
+  const startingGame = gameStartingOnTargetLine(railwayBundle);
+  for (const viewport of SHORT_LANDSCAPE_VIEWPORTS) {
+    await page.setViewportSize(viewport);
+    await openTitle(page);
+    await writeSaveText(page, serializeGame(startingGame));
+    await page.reload();
+    await page.getByRole("button", { name: /つづきから/ }).click();
+    await expect(gamePanel(page)).toBeVisible();
+
+    const turn = page.locator('.game-panel__stats [data-stat="turn"]');
+    const rideName = page.locator('.game-panel__stats [data-stat="ride"]');
+    for (const expectedTurn of SHORT_LANDSCAPE_TURNS) {
+      await expect(turn).toHaveText(String(expectedTurn));
+      await expect(rideName).toHaveText("山手線");
+      const { scrollWidth, clientWidth } = await rideName.evaluate((element: HTMLElement) => ({
+        scrollWidth: element.scrollWidth,
+        clientWidth: element.clientWidth,
+      }));
+      expect(scrollWidth, `${viewport.width}x${viewport.height}, turn ${expectedTurn}: ride name is not ellipsized`)
+        .toBeLessThanOrEqual(clientWidth);
+
+      if (expectedTurn === INITIAL_GAME_TURN) await rollOnce(page);
+    }
+  }
+});
 
 test("30 of 30 return guidance", { tag: "@layout" }, async ({ page, railwayBundle }, testInfo) => {
   test.setTimeout(MILESTONE_TEST_TIMEOUT_MS);
@@ -539,14 +582,15 @@ test("30 of 30 return guidance", { tag: "@layout" }, async ({ page, railwayBundl
   expect(completedBefore).toBeLessThan(REQUIRED_TARGET_SEGMENTS);
   await page.emulateMedia({ reducedMotion: "reduce" });
 
-  // Portrait phone / desktop first; the short-landscape HUD (desktop project only) swaps in the short wording.
+  // Phone portrait and short-landscape HUDs use short wording; desktop at 1280x800 keeps the full sentence.
+  const phonePortrait = isPhone(page);
   const viewports = [
-    { viewport: isPhone(page) ? PHONE_NARROW_VIEWPORT : page.viewportSize()!, shortLandscape: false },
+    { viewport: phonePortrait ? PHONE_NARROW_VIEWPORT : page.viewportSize()!, compactWording: phonePortrait, phonePortrait },
     ...(testInfo.project.name === "desktop-chromium"
-      ? SHORT_LANDSCAPE_VIEWPORTS.map((viewport) => ({ viewport, shortLandscape: true }))
+      ? SHORT_LANDSCAPE_VIEWPORTS.map((viewport) => ({ viewport, compactWording: true, phonePortrait: false }))
       : []),
   ];
-  for (const { viewport, shortLandscape } of viewports) {
+  for (const { viewport, compactWording, phonePortrait: usePhoneGuidanceRow } of viewports) {
     await page.setViewportSize(viewport);
     await page.goto("/");
     await writeSaveText(page, serializeGame(before));
@@ -579,21 +623,32 @@ test("30 of 30 return guidance", { tag: "@layout" }, async ({ page, railwayBundl
     await expect(goalPulse).toHaveCount(1);
     await expect.poll(() => goalPulse.evaluate((element) => getComputedStyle(element).animationName)).toBe("none");
     const full = guidance.locator(".goal-guidance__full");
-    const short = guidance.locator(".goal-guidance__short");
+    const progressShort = guidance.locator(".goal-guidance__short");
+    const phoneGuidanceShort = page.locator('.game-panel__stats [data-stat="goal-guidance"] .goal-guidance__short');
+    const short = usePhoneGuidanceRow ? phoneGuidanceShort : progressShort;
     await expect(full).toHaveText(FULL_GOAL_GUIDANCE);
     await expect(short).toHaveText(SHORT_GOAL_GUIDANCE);
     // The full sentence stays the accessible text; the short wording is visual only.
     await expect(guidance).toHaveAttribute("title", FULL_GOAL_GUIDANCE);
+    await expect(progressShort).toHaveAttribute("aria-hidden", "true");
     await expect(short).toHaveAttribute("aria-hidden", "true");
     await expect(full).not.toHaveAttribute("aria-hidden", "true");
     await expect(slot.getByText(FULL_GOAL_GUIDANCE)).toHaveCount(1);
+    await expect(page.locator('.game-panel__stats dd[data-stat="proximity"]')).toHaveCount(0);
+    if (usePhoneGuidanceRow) {
+      await expect(phoneGuidanceShort).toBeVisible();
+    } else {
+      await expect(phoneGuidanceShort).not.toBeVisible();
+    }
     const shortDisplay = await short.evaluate((element) => getComputedStyle(element).display);
     const fullWidth = await full.evaluate((element) => element.getBoundingClientRect().width);
-    if (shortLandscape) {
-      expect(shortDisplay, "short-landscape shows the short wording").not.toBe("none");
+    if (compactWording) {
+      expect(shortDisplay, "compact HUD shows the short wording").not.toBe("none");
+      const shortFontSize = await short.evaluate((element) => Number.parseFloat(getComputedStyle(element).fontSize));
+      expect(shortFontSize, "compact guidance stays readable").toBeGreaterThanOrEqual(MIN_COMPACT_GUIDANCE_FONT_SIZE_PX);
       expect(fullWidth, "the full sentence is visually hidden but still exposed").toBeLessThanOrEqual(1);
     } else {
-      expect(shortDisplay, "the short wording is hidden outside short-landscape").toBe("none");
+      expect(shortDisplay, "desktop keeps the full wording").toBe("none");
       expect(fullWidth).toBeGreaterThan(1);
     }
     await expect(progressValue).toHaveText(`${REQUIRED_TARGET_SEGMENTS}/${REQUIRED_TARGET_SEGMENTS}`);
@@ -606,7 +661,8 @@ test("30 of 30 return guidance", { tag: "@layout" }, async ({ page, railwayBundl
     expect(postGeometry.progressSlot).toEqual(preGeometry.progressSlot);
     expect(postGeometry.statsContainer).toEqual(preGeometry.statsContainer);
     expect(postGeometry.dice).toEqual(preGeometry.dice);
-    expect(await fitsOnOneLine(guidance), "the guidance is not ellipsized").toBe(true);
+    const visibleGuidance = usePhoneGuidanceRow ? short : guidance;
+    expect(await fitsOnOneLine(visibleGuidance), "the visible guidance is not ellipsized").toBe(true);
     expect(await fitsOnOneLine(progressValue), "the numeric value is not ellipsized").toBe(true);
 
     await page.evaluate(({ center, zoom }) => {

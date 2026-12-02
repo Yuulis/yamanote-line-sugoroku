@@ -16,6 +16,7 @@ interface GameSettingsControls {
   readonly cycleSpeed: () => void;
   readonly toggleFollow: () => void;
   readonly stopFollowing: () => void;
+  readonly resumeFollowing: () => void;
   readonly beginAdjustmentPreview: () => void;
   readonly endAdjustmentPreview: () => void;
   readonly cyclePresentation: () => void;
@@ -64,6 +65,26 @@ export function useGameSettings(storage: StorageLike | null): GameSettingsContro
     });
   }, []);
 
+  const resumeFollowing = useCallback((): void => {
+    setState((previous) => {
+      const preferences = previous.preferences.follow
+        ? previous.preferences
+        : { ...previous.preferences, follow: true };
+      const adjustmentPreviewFollow = previous.adjustmentPreviewFollow === null
+        ? null
+        : true;
+      if (!previous.followStopped && preferences === previous.preferences
+        && adjustmentPreviewFollow === previous.adjustmentPreviewFollow) return previous;
+      return {
+        ...previous,
+        preferences,
+        followStopped: false,
+        adjustmentPreviewFollow,
+        revision: previous.revision + (previous.preferences.follow ? 0 : 1),
+      };
+    });
+  }, []);
+
   const beginAdjustmentPreview = useCallback((): void => {
     setState((previous) => {
       if (previous.adjustmentPreviewFollow !== null) return previous;
@@ -98,6 +119,7 @@ export function useGameSettings(storage: StorageLike | null): GameSettingsContro
     cycleSpeed,
     toggleFollow,
     stopFollowing,
+    resumeFollowing,
     beginAdjustmentPreview,
     endAdjustmentPreview,
     cyclePresentation,

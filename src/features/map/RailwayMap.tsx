@@ -30,7 +30,8 @@ import {
   MAP_MIN_ZOOM,
   MAP_STYLE_URL,
   MAP_ZOOM,
-  PHONE_MEDIA_QUERY,
+  PHONE_PORTRAIT_MEDIA_QUERY,
+  SHORT_SIDE_PANEL_MEDIA_QUERY,
   SOURCE_IDS,
   isBasemapError,
   isLoadedBasemapTile,
@@ -55,12 +56,10 @@ import {
 import { createHeadingMarker, type HeadingMarkerController } from "./headingMarker";
 import {
   cameraLayoutKey,
-  COMPACT_VIEWPORT_QUERY,
   fitAdjustmentPreview,
   fitNetworkOverview,
   fitTitleService,
   recentre,
-  usesBottomPanelCameraPadding,
   useCameraLayoutObserver,
   ZERO_MAP_PADDING,
 } from "./railwayMapCamera";
@@ -93,6 +92,8 @@ export interface MapFollow {
   immediate: boolean;
   /** Called when the user moves the camera, so following can be switched off. */
   onUserCameraMove: () => void;
+  /** Called after an explicit current-marker recenter to resume stored following. */
+  onResumeFollowing?: () => void;
   /** Snapshot and restore the owning follow state around an adjustment decision. */
   onAdjustmentPreviewOpen?: () => void;
   onAdjustmentPreviewClose?: () => void;
@@ -159,7 +160,8 @@ function attributionPosition(atTop: boolean): "top-left" | "bottom-right" {
  * and centre), so the attribution goes top-left and starts collapsed.
  */
 function usesCompactAttribution(): boolean {
-  return usesBottomPanelCameraPadding();
+  return typeof window !== "undefined" && typeof window.matchMedia === "function" &&
+    (window.matchMedia(PHONE_PORTRAIT_MEDIA_QUERY).matches || window.matchMedia(SHORT_SIDE_PANEL_MEDIA_QUERY).matches);
 }
 
 function attachStationPopup(
@@ -332,7 +334,7 @@ export function RailwayMap({ data, mode = "game", presentation, progress, marker
     map.addControl(attributionControl, attributionPosition(attributionAtTop));
     watchAttribution(attributionAtTop);
     const attributionQueries = typeof window.matchMedia === "function"
-      ? [window.matchMedia(PHONE_MEDIA_QUERY), window.matchMedia(COMPACT_VIEWPORT_QUERY)]
+      ? [window.matchMedia(PHONE_PORTRAIT_MEDIA_QUERY), window.matchMedia(SHORT_SIDE_PANEL_MEDIA_QUERY)]
       : [];
     const onAttributionQueryChange = () => {
       const atTop = usesCompactAttribution();
@@ -496,6 +498,7 @@ export function RailwayMap({ data, mode = "game", presentation, progress, marker
   const completedKey = completedFeatureIds?.join("\n");
   const markerBearing = displayedBearing ?? null;
   const hideGameplayPosition = !shouldShowGameplayPosition(mode, replayPhase);
+  const displayedPosition = hideGameplayPosition ? null : position;
   const previewOpen = adjustmentCandidates.length > 0;
   const previewActive = mode === "game" && previewOpen;
   previewActiveRef.current = previewActive;
@@ -612,9 +615,19 @@ export function RailwayMap({ data, mode = "game", presentation, progress, marker
   const immediate = follow?.immediate ?? false;
   const trackCameraLayout = mode === "title" || (mode === "game" && (followEnabled || previewOpen));
   const handledCameraLayoutRevisionRef = useRef(cameraLayoutRevision);
-  // The camera layout last applied by a follow move; null forces the next
-  // observed layout to be applied even if the marker is already centred.
+  // Layout last applied by follow; null forces the next observed layout.
   const appliedCameraLayoutRef = useRef<string | null>(null);
+  const inFlightRecentreRef = useRef<{ map: MapLibreMap; position: string; layoutKey: string } | null>(null);
+  useEffect(() => {
+    if (!loadedMap) return;
+    const clearInFlightRecentre = (): void => { if (inFlightRecentreRef.current?.map === loadedMap) inFlightRecentreRef.current = null; };
+    loadedMap.on("moveend", clearInFlightRecentre);
+    return () => { loadedMap.off("moveend", clearInFlightRecentre); };
+  }, [loadedMap]);
+  const rememberRecentre = (map: MapLibreMap, target: Position, layoutKey: string): void => {
+    appliedCameraLayoutRef.current = layoutKey;
+    inFlightRecentreRef.current = { map, position: target.join(","), layoutKey };
+  };
   useCameraLayoutObserver(
     trackCameraLayout ? loadedMap : null,
     panelKey,
@@ -672,10 +685,15 @@ export function RailwayMap({ data, mode = "game", presentation, progress, marker
     if (followEnabled) userMovedRef.current = false;
   }, [mode, followEnabled]);
   useEffect(() => {
-    if (mode !== "game" || !loadedMap || !followEnabled || previewOpen || userMovedRef.current || !position) return;
-    if (recentre(loadedMap, position, immediate)) {
-      appliedCameraLayoutRef.current = cameraLayoutKey(loadedMap);
+    if (mode !== "game") {
+      inFlightRecentreRef.current = null; return;
     }
+    if (!loadedMap || !followEnabled || previewOpen || userMovedRef.current || !position) return;
+    const layoutKey = cameraLayoutKey(loadedMap);
+    const positionKey = position.join(",");
+    const inFlight = inFlightRecentreRef.current;
+    if (inFlight?.map === loadedMap && inFlight.position === positionKey && inFlight.layoutKey === layoutKey) return;
+    if (recentre(loadedMap, position, immediate)) rememberRecentre(loadedMap, position, layoutKey);
   }, [loadedMap, mode, followEnabled, previewOpen, position, immediate]);
   // Layout changes only: re-checked here because a revision queued before a
   // follow move applied the same layout is stale by the time it renders.
@@ -692,8 +710,29 @@ export function RailwayMap({ data, mode = "game", presentation, progress, marker
     const layoutKey = cameraLayoutKey(loadedMap);
     if (layoutKey === appliedCameraLayoutRef.current) return;
     recentre(loadedMap, position, immediate, true);
-    appliedCameraLayoutRef.current = layoutKey;
+    rememberRecentre(loadedMap, position, layoutKey);
   }, [loadedMap, mode, followEnabled, previewOpen, position, immediate, cameraLayoutRevision]);
+
+  const resumeAtDisplayedPosition = (): void => {
+    if (!loadedMap || !displayedPosition) return;
+    userMovedRef.current = false;
+    if (previewActiveRef.current) { previewCameraOverrideRef.current = true; previewFitRef.current = null; }
+    const layoutKey = cameraLayoutKey(loadedMap);
+    recentre(loadedMap, displayedPosition, immediate, true);
+    rememberRecentre(loadedMap, displayedPosition, layoutKey);
+    follow?.onResumeFollowing?.();
+  };
+
+  const requestOverview = (target: "all" | "goal"): void => {
+    if (!loadedMap || !data.services.ok) return;
+    userMovedRef.current = true;
+    if (previewActiveRef.current) previewCameraOverrideRef.current = true;
+    onUserCameraMoveRef.current?.();
+    const servicesToFit = target === "all"
+      ? data.services.value.services
+      : data.services.value.services.filter((service) => service.id === targetServiceId);
+    fitNetworkOverview(loadedMap, servicesToFit);
+  };
 
   const retry = () => {
     setStyleFailed(false);
@@ -729,20 +768,9 @@ export function RailwayMap({ data, mode = "game", presentation, progress, marker
       <div inert={inert && mode !== "clear"}>
         <div ref={setMapContainer} className="map-container" />
         {showNavigationControls && <div className="map-overview" aria-label="地図表示範囲">
-          <button type="button" disabled={!loadedMap} onClick={() => {
-            if (!loadedMap || !data.services.ok) return;
-            userMovedRef.current = true;
-            if (previewActiveRef.current) previewCameraOverrideRef.current = true;
-            onUserCameraMoveRef.current?.();
-            fitNetworkOverview(loadedMap, data.services.value.services);
-          }}>全体</button>
-          <button type="button" disabled={!loadedMap} onClick={() => {
-            if (!loadedMap || !data.services.ok) return;
-            userMovedRef.current = true;
-            if (previewActiveRef.current) previewCameraOverrideRef.current = true;
-            onUserCameraMoveRef.current?.();
-            fitNetworkOverview(loadedMap, data.services.value.services.filter((service) => service.id === targetServiceId));
-          }}>目標路線</button>
+          <button type="button" disabled={!loadedMap} onClick={() => requestOverview("all")}>全体</button>
+          <button type="button" disabled={!loadedMap} onClick={() => requestOverview("goal")}>目標路線</button>
+          <button type="button" disabled={!loadedMap || !displayedPosition} onClick={resumeAtDisplayedPosition}>現在地</button>
         </div>}
       </div>
       {mode === "clear" && clearRoute && clearReplayStore && (

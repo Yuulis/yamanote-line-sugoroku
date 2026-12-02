@@ -12,6 +12,7 @@ import { MAP_STYLE_URL, SOURCE_IDS } from "../../src/features/map/mapConfig";
 import { closeGameLog, diceButton, diceMoment, freezeClock, gamePanel, inventoryItem, openClearHistory, openGameLog, openGameMenu, panelStat, readMap, SAVE_STORAGE_KEY, stampsExpected, useInventoryItem, writeSaveText } from "./support/app";
 import { advanceArrival, advanceMovement, advanceStamps, advanceTumble } from "./support/turnMoments";
 import { expectSavedHistoryRowFields } from "./support/clearHistory";
+import { seedGameSettings } from "./support/settings";
 
 test.use({ dataset: "fixture" });
 
@@ -42,6 +43,7 @@ interface PreviewRect {
 
 const ORIGIN_MARKER_HALF_SIZE_PX = 15;
 const VIEWPORT_TOLERANCE_PX = 1;
+const PREVIEW_CAMERA_CENTER_TOLERANCE = 0.00001;
 
 async function expectPreviewGeometryVisible(page: Page, expectedCalloutCount: number): Promise<void> {
   const geometry = await page.evaluate(async ({ markerSourceId, markerHalfSize }) => {
@@ -385,6 +387,7 @@ for (const delta of [-1, 1] as const) {
 }
 
 test("roll adjustment landing map preview", { tag: "@layout" }, async ({ page, railwayBundle }) => {
+  await seedGameSettings(page, { speedId: "normal", follow: false, presentationLevel: "important" });
   const base = await scenario(page, railwayBundle, "adjust");
   await expect.poll(async () => readMap(page)).not.toBeNull();
   await page.evaluate(() => {
@@ -486,11 +489,37 @@ test("roll adjustment landing map preview", { tag: "@layout" }, async ({ page, r
   expect(cameraAfterResize.center[0]).toBeCloseTo(cameraBeforeResize.center[0], 5);
   expect(cameraAfterResize.center[1]).toBeCloseTo(cameraBeforeResize.center[1], 5);
 
+  const marker = (await readMap(page))?.marker;
+  if (!marker) throw new Error("The displayed marker must be available during the preview");
+  await actAndWaitForPreviewMapSettled(page, () => page.getByRole("button", { name: "現在地", exact: true }).click());
+  const cameraDistance = async (): Promise<number> => page.evaluate((target) => {
+    const map = (window as Window & {
+      __sugorokuE2E?: { map?: { getCenter(): { lng: number; lat: number } } | null };
+    }).__sugorokuE2E?.map;
+    if (!map) throw new Error("The map must remain available during the adjustment preview");
+    const center = map.getCenter();
+    return Math.max(Math.abs(center.lng - target[0]), Math.abs(center.lat - target[1]));
+  }, marker);
+  await expect.poll(cameraDistance).toBeLessThan(PREVIEW_CAMERA_CENTER_TOLERANCE);
+  const paddingOwnedByCurrentLocation = await page.evaluate(() => {
+    const map = (window as Window & {
+      __sugorokuE2E?: { map?: { getPadding(): { top: number; right: number; bottom: number; left: number } } | null };
+    }).__sugorokuE2E?.map;
+    if (!map) throw new Error("The map must remain available while reading follow padding");
+    return map.getPadding();
+  });
+
   await dialog.getByRole("button", { name: "そのまま続ける" }).click();
   await expect(dialog).toBeHidden();
   await openGameMenu(page);
   await expect(gamePanel(page).getByRole("button", { name: "追尾: ON", exact: true })).toBeVisible();
   await expect(page.locator("[data-map-adjustment-callout]")).toHaveCount(0);
+  await expect.poll(() => page.evaluate(() => {
+    const map = (window as Window & {
+      __sugorokuE2E?: { map?: { getPadding(): { top: number; right: number; bottom: number; left: number } } | null };
+    }).__sugorokuE2E?.map;
+    return map?.getPadding() ?? null;
+  })).toEqual(paddingOwnedByCurrentLocation);
 });
 
 test("adjust-wide uses +3 above six without truncating the ride", async ({ page, railwayBundle }) => {
@@ -569,45 +598,72 @@ test("decision sheet fit", { tag: "@layout" }, async ({ page, railwayBundle }) =
   }
 });
 
+const PC_CHOICE_DIALOG_VIEWPORT = { width: 1280, height: 800 } as const;
+const PC_CHOICE_DIALOG_WIDTH_PX = 560;
+const PC_CHOICE_DIALOG_WIDTH_TOLERANCE_PX = 1;
+
+test("the direction choice dialog is 560px wide on desktop", { tag: "@layout" }, async ({ page, railwayBundle }) => {
+  await page.setViewportSize(PC_CHOICE_DIALOG_VIEWPORT);
+  await scenario(page, railwayBundle, "direction");
+  await useInventoryItem(page, "方向指定券");
+  const dialog = page.getByRole("dialog", { name: "進む向きを選ぶ" });
+  await expect(dialog).toBeVisible();
+  const width: number = (await dialog.boundingBox())?.width ?? 0;
+  expect(Math.abs(width - PC_CHOICE_DIALOG_WIDTH_PX)).toBeLessThanOrEqual(PC_CHOICE_DIALOG_WIDTH_TOLERANCE_PX);
+  expect(await dialog.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true);
+});
+
 test("full inventory survives reload and reports the player's chosen discard", async ({ page, railwayBundle }) => {
   const base = await scenario(page, railwayBundle, "discard");
   await diceButton(page).click();
   await finishReducedTurn(page, base.turn);
   const dialog = page.getByRole("dialog", { name: "捨てるアイテムを選ぶ" });
-  await expect(dialog.getByRole("button")).toHaveCount(4);
+  await expect(dialog.getByRole("radio")).toHaveCount(4);
+  await expect(dialog.getByRole("button")).toHaveCount(1);
+  const confirm = dialog.locator(".item-discard__confirm");
+  await expect(confirm).toHaveAccessibleName("捨てる");
+  await expect(confirm).toBeDisabled();
   const pending = await itemSave(page);
   if (pending.pending?.kind !== "discard") throw new Error("Expected pending discard");
   const pendingName = ITEM_DESCRIPTIONS[pending.pending.item.kind].name;
   const checkDiscardCards = async (): Promise<void> => {
-    const groups = dialog.getByRole("group");
-    await expect(groups).toHaveCount(4);
+    const cards = dialog.locator(".item-discard__item");
+    const radios = dialog.getByRole("radio");
+    await expect(cards).toHaveCount(4);
+    await expect(radios).toHaveCount(4);
     const newCard = dialog.locator(".item-card:has(.item-card__marker--new)");
     await expect(newCard).toHaveCount(1);
     await expect(newCard.getByRole("heading", { name: pendingName, exact: true })).toBeVisible();
-    for (const button of await dialog.getByRole("button").all()) {
-      await expect(button).toHaveAccessibleName("このアイテムを捨てる");
+    for (const [index, radio] of (await radios.all()).entries()) {
+      const cardName = await cards.nth(index).getByRole("heading").innerText();
+      await expect(radio).toHaveAccessibleName(cardName);
     }
-    await expect(dialog.locator("button button")).toHaveCount(0);
-    await expect(dialog.getByRole("button", { name: "閉じる" })).toHaveCount(0);
+    await expect(dialog.getByRole("button")).toHaveCount(1);
   };
   await checkDiscardCards();
+  const discarded = base.inventory[0]!;
+  await dialog.getByRole("radio").first().check();
+  await expect(confirm).toHaveAccessibleName(`${ITEM_DESCRIPTIONS[discarded.kind].name}を捨てる`);
+  await expect(confirm).toBeEnabled();
   await page.reload();
   await page.getByRole("button", { name: /つづきから/ }).click();
   await expect(dialog.getByRole("heading", { name: "捨てるアイテムを選ぶ" })).toBeFocused();
   await checkDiscardCards();
+  expect(await dialog.getByRole("radio").evaluateAll((radios) => radios.some((radio) => (radio as HTMLInputElement).checked))).toBe(false);
+  await expect(confirm).toBeDisabled();
   expect((await itemSave(page)).pending).toEqual(pending.pending);
   await page.keyboard.press("Escape");
   await expect(dialog).toBeVisible();
   expect((await itemSave(page)).pending).toEqual(pending.pending);
   // A quick second Escape without user activation is a forced close request in Chromium; the choice stays.
-  await dialog.getByRole("button").first().focus();
+  await dialog.getByRole("radio").first().focus();
   await page.keyboard.press("Escape");
   await page.keyboard.press("Escape");
   await expect(dialog).toBeVisible();
   await expect(dialog.getByRole("heading", { name: "捨てるアイテムを選ぶ" })).toBeFocused();
   expect((await itemSave(page)).pending).toEqual(pending.pending);
-  const discarded = base.inventory[0]!;
-  await dialog.getByRole("button").first().click();
+  await dialog.getByRole("radio").first().check();
+  await dialog.getByRole("button", { name: `${ITEM_DESCRIPTIONS[discarded.kind].name}を捨てる` }).click();
   await expect(dialog).toBeHidden();
   // Opening the log moves focus to its trigger, so check the dialog's focus return first.
   await expect(diceButton(page)).toBeFocused();
@@ -744,7 +800,9 @@ for (const name of ["route", "direction", "adjust", "discard"] as const) {
     }
     await finishReducedTurn(page, base.turn);
     if (name === "discard") {
-      await page.getByRole("dialog", { name: "捨てるアイテムを選ぶ" }).getByRole("button").last().click();
+      const discard = page.getByRole("dialog", { name: "捨てるアイテムを選ぶ" });
+      await discard.getByRole("radio").last().check();
+      await discard.getByRole("button", { name: /を捨てる$/ }).click();
     }
     await expect(panelStat(page, "ターン数")).toHaveText(String(base.turn + 1));
     await expect(diceButton(page)).toHaveAttribute("aria-disabled", "false");

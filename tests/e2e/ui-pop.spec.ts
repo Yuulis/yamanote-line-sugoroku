@@ -10,6 +10,8 @@ test.use({ dataset: "fixture" });
 
 // Matches PHONE_MEDIA_QUERY: at or below this width one hamburger replaces the log and menu triggers.
 const PHONE_MAX_WIDTH_PX = 600;
+// Distance above the phone panel for a light-dismiss map tap: beyond Chromium's ~10px touch-adjustment band.
+const LIGHT_DISMISS_MAP_GAP_PX = 40;
 
 interface PopulatedState {
   state: ItemGameState;
@@ -390,8 +392,16 @@ test("effect chip explains on hover and tap", { tag: "@layout" }, async ({ page,
     await expect(chip).toBeFocused();
     await chip.tap();
     await expect(card).toBeVisible();
-    // Light dismiss: a tap on a non-interactive panel area closes the card.
-    await gamePanel(page).locator(".game-panel__stats dt").first().tap();
+    // Light dismiss: a tap outside the card closes it. #71 Step 2.1 moved the phone sheet up 18px, so the stats labels
+    // now sit inside Chromium's touch-adjustment band above the sheet (taps there are retargeted into it); tap the map
+    // above the panel instead, well clear of the sheet.
+    const panelBox = (await gamePanel(page).boundingBox())!;
+    const cardBox = (await card.boundingBox())!;
+    const tapPoint = { x: panelBox.x + panelBox.width / 2, y: panelBox.y - LIGHT_DISMISS_MAP_GAP_PX };
+    expect(cardBox.y - tapPoint.y, "light-dismiss tap clears the sheet").toBeGreaterThanOrEqual(LIGHT_DISMISS_MAP_GAP_PX);
+    expect(await page.evaluate(({ x, y }) => document.elementFromPoint(x, y)?.closest(".maplibregl-canvas-container") !== null, tapPoint),
+      "light-dismiss tap lands on the map").toBe(true);
+    await page.touchscreen.tap(tapPoint.x, tapPoint.y);
     await expect(card).toBeHidden();
     return;
   }
@@ -451,9 +461,10 @@ test.describe("S25 failed-save toast expiry", () => {
       await adjustment.getByRole("button", { name: "そのまま続ける", exact: true }).click();
     }
     if (await discard.isVisible()) {
-      await discard.locator(".item-discard__group")
+      await discard.locator(".item-discard__item")
         .filter({ hasText: "新しく拾った" })
-        .getByRole("button", { name: "このアイテムを捨てる", exact: true }).click();
+        .getByRole("radio").check();
+      await discard.getByRole("button", { name: /を捨てる$/ }).click();
     }
     if (await skip.isEnabled()) await skip.click();
 
@@ -844,17 +855,20 @@ test.describe("S23 populated responsive HUD", { tag: "@layout" }, () => {
     await revealUnadjustedRoll(page);
     const dialog = page.getByRole("dialog", { name: "捨てるアイテムを選ぶ" });
     await expect(dialog).toBeVisible();
-    const action = dialog.getByRole("button", { name: "このアイテムを捨てる" }).first();
-    await action.scrollIntoViewIfNeeded();
-    await expect(action).toBeVisible();
-    const hit = await action.evaluate((element) => {
+    const choice = dialog.getByRole("radio").first();
+    await choice.scrollIntoViewIfNeeded();
+    await expect(choice).toBeVisible();
+    await choice.check();
+    const confirm = dialog.getByRole("button", { name: /を捨てる$/ });
+    await expect(confirm).toBeVisible();
+    const hit = await confirm.evaluate((element) => {
       const box = element.getBoundingClientRect();
       const dialogBox = element.closest("dialog")!.getBoundingClientRect();
       return box.top >= dialogBox.top && box.bottom <= dialogBox.bottom
         && document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2) === element;
     });
     expect(hit).toBe(true);
-    await action.click();
+    await confirm.click();
     await expect(dialog).toBeHidden();
   });
 

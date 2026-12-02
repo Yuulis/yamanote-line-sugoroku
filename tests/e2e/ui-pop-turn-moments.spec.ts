@@ -4,7 +4,7 @@ import { beginItemTurn, playItemTurn, resolveItemDiscard, serializeGame } from "
 import type { ItemGameState, ItemRollAdjustment, ItemRideRecord } from "../../src/types/network";
 import { expect, test } from "./fixtures";
 import { seedGameSettings } from "./support/settings";
-import { itemScenario } from "./fixtures/itemScenarios";
+import { itemScenario, itemScenarioStart } from "./fixtures/itemScenarios";
 import { isRollAdjustKind } from "../../src/features/game/itemRollAdjust";
 import { PRODUCT_HUB_GAME_SEED } from "./fixtures/seeds";
 import {
@@ -38,7 +38,7 @@ import { TOAST_READING_MS } from "../../src/features/game/toastQueue";
 import { displayedHeading } from "../../src/features/game/mapGuidance";
 import { directionLabel } from "../../src/features/game/presentation";
 import { ITEM_DESCRIPTIONS } from "../../src/features/game/itemPresentation";
-import { LAYER_IDS } from "../../src/features/map/mapConfig";
+import { LAYER_IDS, PHONE_PORTRAIT_MEDIA_QUERY, SHORT_SIDE_PANEL_MEDIA_QUERY } from "../../src/features/map/mapConfig";
 import type { RailwayBundle } from "./fixtures/bundle";
 
 // UI pop P2, S11: the pre-move moment (dice tumble, adjustment after the tumble,
@@ -307,8 +307,11 @@ function slotNamed(page: Page, name: string): Locator {
 }
 
 /** Resume the route scenario frozen and play its plain turn up to the end of the movement; returns the replay. */
-async function playRouteTurnToArrival(page: Page, bundle: RailwayBundle): Promise<ReturnType<typeof playItemTurn>> {
-  const base = itemScenario("route-rapid-pickup", bundle.network);
+async function playRouteTurnToArrival(
+  page: Page,
+  bundle: RailwayBundle,
+  base: ItemGameState = itemScenario("route-rapid-pickup", bundle.network),
+): Promise<ReturnType<typeof playItemTurn>> {
   await resumeFrozen(page, base);
   const turnBefore = await clickDice(page);
   // The tumble timer starts once the saved roll is observed: wait for it before advancing the clock.
@@ -800,39 +803,80 @@ test.describe("lottery board with both the route and the direction drawn", () =>
     await expect(board).toHaveCount(0);
   });
 
-  // #63 F3: on a 320px phone the board is about 180px wide, so route names wrap onto two lines instead of ellipsizing.
-  // This checks the size stays constant through one draw; independence across draws is pinned by the sizer unit tests
-  // in turn-moment-components.test.ts.
-  test("wraps long route names onto two lines on a phone without clipping, with a board size independent of the draw", { tag: "@layout" }, async ({ page }) => {
-    test.setTimeout(60_000);
-    await page.setViewportSize({ width: 320, height: 568 });
-    await playLotteryToFlip(page);
-    const board = page.locator(".lottery-reveal");
-    const routeMs = NORMAL_STAGE_MS.lotteryFlip;
-    const directionMs = NORMAL_STAGE_MS.lotteryDirectionFlip;
-    const atStart = await boardRect(board);
-    const rowHeights = () => board.evaluate((node) => [...node.querySelectorAll<HTMLElement>(".lottery-reveal__row")].map((row) => row.getBoundingClientRect().height));
-    const startHeights = await rowHeights();
-    for (const [label, atMs] of [["flip start", 0], ["mid route flip", routeMs * 0.5], ["route stopped", routeMs + directionMs * 0.1],
-      ["direction stopped", routeMs + directionMs * 0.9], ["result hold", routeMs + directionMs + NORMAL_STAGE_MS.lotteryResultHold * 0.5]] as const) {
-      await seekLotteryBoard(board, atMs);
-      expect(await clippedLotteryText(board), `names clipped at ${label}`).toEqual([]);
-      expect(await boardRect(board), `board rect at ${label}`).toEqual(atStart);
-      expect(await rowHeights(), `row heights at ${label}`).toEqual(startHeights);
-    }
-    // #63 F4: no name this hub can draw is long, so none is shrunk (the shrink itself is covered by unit tests and the
-    // 135-service measurement; no seed in the real data reaches an overflowing name from here).
-    const nameSizes = await board.evaluate((node) => [...node.querySelectorAll<HTMLElement>(".line-badge__name")]
-      .map((element) => ({ text: element.textContent ?? "", size: Number.parseFloat(getComputedStyle(element).fontSize), long: element.classList.contains("line-badge__name--long") })));
-    expect(nameSizes.filter((name) => name.long || name.size !== FULL_NAME_SIZE_PX), "no short name is shrunk on a phone").toEqual([]);
-    const lines = await lotteryNameLineCounts(board);
-    expect(Math.max(...lines), "no route name needs more than two lines").toBeLessThanOrEqual(2);
-    expect(Math.max(...lines), "the longest candidate wraps onto a second line at 320px").toBe(2);
-    await resumeLotteryBoard(board);
-    await advanceLotteryFlip(page);
-    await advanceLotterySettle(page);
-    await expect(board).toHaveCount(0);
-  });
+  // #63 F3 and issue #71: keep phone wrapping intact, and fit short-side boards above measured controls.
+  // The board-size independence across draws is pinned by the sizer unit tests in turn-moment-components.test.ts.
+  const LOTTERY_LAYOUT_VIEWPORTS = [
+    { width: 320, height: 568 },
+    { width: 568, height: 320 },
+    { width: 601, height: 375 },
+    { width: 640, height: 360 },
+    { width: 667, height: 375 },
+  ] as const;
+  const PHONE_LOTTERY_VIEWPORT_WIDTH: number = LOTTERY_LAYOUT_VIEWPORTS[0].width;
+  const MIN_EFFECTIVE_BOARD_TEXT_PX: number = 11.2;
+  const SHORT_SIDE_BOARD_MIN_SCALE: number = 0.8;
+  for (const viewport of LOTTERY_LAYOUT_VIEWPORTS) {
+    test(`fits the lottery board at ${viewport.width}x${viewport.height} without clipping or overlap`, { tag: "@layout" }, async ({ page }) => {
+      test.setTimeout(60_000);
+      await page.setViewportSize(viewport);
+      await playLotteryToFlip(page);
+      const board = page.locator(".lottery-reveal");
+      await expect(board).toBeVisible();
+      if (viewport.width === PHONE_LOTTERY_VIEWPORT_WIDTH) {
+        const routeMs = NORMAL_STAGE_MS.lotteryFlip;
+        const directionMs = NORMAL_STAGE_MS.lotteryDirectionFlip;
+        const atStart = await boardRect(board);
+        const rowHeights = () => board.evaluate((node) => [...node.querySelectorAll<HTMLElement>(".lottery-reveal__row")].map((row) => row.getBoundingClientRect().height));
+        const startHeights = await rowHeights();
+        for (const [label, atMs] of [["flip start", 0], ["mid route flip", routeMs * 0.5], ["route stopped", routeMs + directionMs * 0.1],
+          ["direction stopped", routeMs + directionMs * 0.9], ["result hold", routeMs + directionMs + NORMAL_STAGE_MS.lotteryResultHold * 0.5]] as const) {
+          await seekLotteryBoard(board, atMs);
+          expect(await clippedLotteryText(board), `names clipped at ${label}`).toEqual([]);
+          expect(await boardRect(board), `board rect at ${label}`).toEqual(atStart);
+          expect(await rowHeights(), `row heights at ${label}`).toEqual(startHeights);
+        }
+        const nameSizes = await board.evaluate((node) => [...node.querySelectorAll<HTMLElement>(".line-badge__name")]
+          .map((element) => ({ size: Number.parseFloat(getComputedStyle(element).fontSize), long: element.classList.contains("line-badge__name--long") })));
+        expect(nameSizes.filter((name) => name.long || name.size !== FULL_NAME_SIZE_PX), "no short name is shrunk on a phone").toEqual([]);
+        const lines = await lotteryNameLineCounts(board);
+        expect(Math.max(...lines), "no route name needs more than two lines").toBeLessThanOrEqual(2);
+        expect(Math.max(...lines), "the longest candidate wraps onto a second line at 320px").toBe(2);
+      } else {
+        const card = page.locator(".turn-moment-host__card");
+        const effectiveMinimumTextSize: number = await board.evaluate((node) => {
+          const cardElement = node.parentElement as HTMLElement;
+          const boardScale: number = Number.parseFloat(getComputedStyle(cardElement).scale) || 1;
+          const textElements = [...node.querySelectorAll<HTMLElement>("*")].filter((element) => {
+            const style: CSSStyleDeclaration = getComputedStyle(element);
+            const rect: DOMRect = element.getBoundingClientRect();
+            return element.childElementCount === 0 && Boolean(element.textContent?.trim())
+              && style.visibility !== "hidden" && style.display !== "none" && Number(style.opacity) > 0
+              && rect.width > 0 && rect.height > 0;
+          });
+          return Math.min(...textElements.map((element) => Number.parseFloat(getComputedStyle(element).fontSize) * boardScale));
+        });
+        expect(effectiveMinimumTextSize).toBeGreaterThanOrEqual(MIN_EFFECTIVE_BOARD_TEXT_PX);
+        const scale: number = await card.evaluate((element) => Number.parseFloat(getComputedStyle(element).scale) || 1);
+        expect(scale).toBeGreaterThanOrEqual(SHORT_SIDE_BOARD_MIN_SCALE);
+        const cardBox = (await card.boundingBox())!;
+        const obstacles = [
+          gamePanel(page),
+          page.locator(".map-overview"),
+          page.locator(".maplibregl-ctrl-top-right .maplibregl-ctrl-group"),
+          page.locator(".maplibregl-ctrl-attrib"),
+        ];
+        for (const obstacle of obstacles) {
+          await expect(obstacle).toBeVisible();
+          const obstacleBox = (await obstacle.boundingBox())!;
+          expect(overlaps(cardBox, obstacleBox), `card overlaps ${await obstacle.getAttribute("class")}`).toBe(false);
+        }
+      }
+      await resumeLotteryBoard(board);
+      await advanceLotteryFlip(page);
+      await advanceLotterySettle(page);
+      await expect(board).toHaveCount(0);
+    });
+  }
 });
 
 const FULL_NAME_SIZE_PX = 16;
@@ -912,7 +956,8 @@ test.describe("S15 pickup and delayed discard", () => {
     await page.clock.runFor(5_000);
     await expect(pickupToast).toHaveCount(1);
 
-    await dialog.getByRole("button", { name: "このアイテムを捨てる" }).first().click();
+    await dialog.getByRole("radio").first().check();
+    await dialog.getByRole("button", { name: /を捨てる$/ }).click();
     await expect(page.locator(".item-discard")).toHaveCount(0);
     await expect(page.locator('.turn-moment-host [data-stage="pickup"]')).toHaveCount(0);
     await expect.poll(async () => (await readSave(page))?.pending?.kind ?? null).toBe(null);
@@ -1090,7 +1135,8 @@ for (const speed of SPEED_CASES) {
     await expect(discard.getByRole("heading", { name: "捨てるアイテムを選ぶ" })).toBeFocused();
     await expect(gamePanel(page).getByRole("status")).toHaveCount(1);
     await expect(page.locator(".turn-moment-host")).toHaveCount(0);
-    await discard.getByRole("button", { name: "このアイテムを捨てる" }).first().click();
+    await discard.getByRole("radio").first().check();
+    await discard.getByRole("button", { name: /を捨てる$/ }).click();
     const discardedExistingItem = base.inventory[0];
     if (!discardedExistingItem) throw new Error("Expected an existing item to discard");
     expect(await readSave(page)).toEqual(resolveItemDiscard(expected, discardedExistingItem.id).state);
@@ -1203,19 +1249,23 @@ for (const viewport of [{ width: 1280, height: 800 }, { width: 412, height: 839 
     await advanceLotterySettle(page);
     await awaitStage(page, "pickup"); await verify("pickup"); await advancePickup(page);
     const discard = page.getByRole("dialog", { name: "捨てるアイテムを選ぶ" });
-    await discard.getByRole("button", { name: "このアイテムを捨てる" }).last().click();
+    await discard.getByRole("radio").last().check();
+    await discard.getByRole("button", { name: /を捨てる$/ }).click();
     await expect(page.locator(".toast-host__toast")).toHaveCount(2);
     await expect(page.locator(".toast-host")).toBeInViewport();
   });
 }
 
 for (const size of ["normal", "alternative"] as const) {
-  for (const target of ["slot", "header"] as const) {
+  for (const target of ["slot", "first slot", "header"] as const) {
     test(`S16 pickup viewport flight to ${target} at ${size} size`, { tag: "@layout" }, async ({ page, railwayBundle }, testInfo) => {
       if (size === "alternative") await page.setViewportSize({ width: 640, height: 400 });
       if (target === "header") await combinedTo(page, railwayBundle, "pickup");
       else {
-        const expected = await playRouteTurnToArrival(page, railwayBundle);
+        // The empty-inventory variant of route-rapid-pickup (same seed, before its first pickup).
+        const base = target === "first slot" ? itemScenarioStart("route-rapid-pickup", railwayBundle.network) : undefined;
+        if (base) expect(base.inventory).toEqual([]);
+        const expected = await playRouteTurnToArrival(page, railwayBundle, base);
         const record = expected.state.movementHistory.at(-1)!;
         expect(record.itemEvents.some((event) => event.type === "pickup-retained")).toBe(true);
         await advanceArrival(page);
@@ -1256,6 +1306,18 @@ for (const size of ["normal", "alternative"] as const) {
       await testInfo.attach("pickup-flight-geometry", { body: JSON.stringify(geometry), contentType: "application/json" });
       const centre = (box: { x: number; y: number; width: number; height: number }): { x: number; y: number } =>
         ({ x: box.x + box.width / 2, y: box.y + box.height / 2 });
+      const firstSlot = gamePanel(page).locator(".item-inventory__slots > li").first();
+      if (target === "first slot") {
+        // The run starts at 0 items: the destination is slot 0 itself, mounted (hidden on phone portrait) and measurable.
+        const hiddenSlot = await firstSlot.evaluate((element) => {
+          const rect = element.getBoundingClientRect();
+          return { empty: element.classList.contains("item-slot--empty"), x: rect.x, y: rect.y, width: rect.width, height: rect.height };
+        });
+        expect(hiddenSlot.empty, JSON.stringify(hiddenSlot)).toBe(true);
+        expect(hiddenSlot.width * hiddenSlot.height, JSON.stringify(hiddenSlot)).toBeGreaterThan(0);
+        expect.soft(centre(geometry.destination).x, JSON.stringify(geometry)).toBeCloseTo(centre(hiddenSlot).x, 1);
+        expect.soft(centre(geometry.destination).y, JSON.stringify(geometry)).toBeCloseTo(centre(hiddenSlot).y, 1);
+      }
       const start = centre(geometry.samples[0]!);
       const end = centre(geometry.samples.at(-1)!);
       const message = JSON.stringify(geometry);
@@ -1278,6 +1340,20 @@ for (const size of ["normal", "alternative"] as const) {
       } else {
         await expect(diceButton(page)).toHaveAttribute("aria-disabled", "false");
         await expect(diceButton(page)).toBeFocused();
+      }
+      if (target === "first slot") {
+        await expect(firstSlot).not.toHaveClass(/item-slot--empty/);
+        await expect(firstSlot).toBeVisible();
+        // The published item appears in slot 0 at the flight destination on the fixed compact HUDs. The desktop
+        // panel inserts its first turn-result row above the inventory at this publication, so it is not compared.
+        const compactHud = await page.evaluate((queries) => queries.some((query) => matchMedia(query).matches),
+          [PHONE_PORTRAIT_MEDIA_QUERY, SHORT_SIDE_PANEL_MEDIA_QUERY]);
+        if (compactHud) {
+          const published = (await firstSlot.boundingBox())!;
+          const publishedMessage = JSON.stringify({ published, end });
+          expect.soft(end.x, publishedMessage).toBeCloseTo(centre(published).x, 1);
+          expect.soft(end.y, publishedMessage).toBeCloseTo(centre(published).y, 1);
+        }
       }
       expect(await readSave(page)).toEqual(saved);
     });

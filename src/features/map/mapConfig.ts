@@ -10,6 +10,15 @@ export const MAP_MIN_ZOOM = 6;
 export const MAP_MAX_ZOOM = 17;
 /** Must match the phone breakpoint in styles.css. */
 export const PHONE_MEDIA_QUERY = "(max-width: 600px)";
+/** Phone panel and controls; width-only consumers keep PHONE_MEDIA_QUERY. */
+export const PHONE_PORTRAIT_MEDIA_QUERY = "(max-width: 600px) and (orientation: portrait), (max-width: 600px) and (height > 500px)";
+/** Narrow, short landscape uses the side-panel layout. */
+export const NARROW_LANDSCAPE_MEDIA_QUERY = "(max-width: 600px) and (max-height: 500px) and (orientation: landscape)";
+/** Every short landscape layout with a side panel. */
+export const SHORT_SIDE_PANEL_MEDIA_QUERY = "(min-width: 601px) and (max-height: 500px), (max-width: 600px) and (max-height: 500px) and (orientation: landscape)";
+
+export const NARROW_LANDSCAPE_PANEL_GUTTER_PX = 8;
+export const NARROW_LANDSCAPE_RIGHT_CLEARANCE_PX = 84;
 
 /** True on a phone-width viewport; false when there is no window to measure. */
 export function isPhoneWidth(): boolean {

@@ -17,7 +17,10 @@ const ZERO_PADDING = { top: 0, right: 0, bottom: 0, left: 0 };
 const PREVIEW_POSITION: [number, number] = [139.758, 35.666];
 const PREVIEW = [{ delta: 0 as const, stationId: "shimbashi", position: PREVIEW_POSITION, travelledSteps: 1 }];
 const FOLLOW_POSITION: [number, number] = [139.75, 35.66];
+const NEXT_FOLLOW_POSITION: [number, number] = [139.76, 35.67];
 const FOLLOW_PROGRESS = { completedFeatureIds: [], currentPosition: FOLLOW_POSITION };
+const SINGLE_FORCED_RECENTER_COUNT = 1;
+const TWO_RECENTER_CALLS = 2;
 
 
 describe("title map camera", () => {
@@ -490,6 +493,77 @@ describe("title map camera", () => {
     expect(document.querySelector(".map-overview")).toBeNull();
     expect(navigationControlCount(map)).toBe(0);
     expect(mapState.instances).toHaveLength(1);
+  });
+
+  it("places 現在地 after both overview buttons without changing the first overview target", () => {
+    const map = ready("game", { progress: FOLLOW_PROGRESS });
+    const buttons = [...document.querySelectorAll<HTMLButtonElement>(".map-overview button")];
+
+    expect(buttons.map((button) => button.textContent)).toEqual(["全体", "目標路線", "現在地"]);
+    buttons[0]?.focus();
+    expect(document.activeElement).toBe(buttons[0]);
+    expect(navigationControl(map)).toBeDefined();
+  });
+
+  it("forces a turn-zero marker recenter and resumes following from 現在地", () => {
+    const onResumeFollowing = vi.fn();
+    const follow = { enabled: false, immediate: true, onUserCameraMove: vi.fn(), onResumeFollowing };
+    const map = ready("game", { follow, progress: FOLLOW_PROGRESS });
+    const before = map.calls.jump.length;
+    const currentLocation = [...document.querySelectorAll<HTMLButtonElement>(".map-overview button")]
+      .find((button) => button.textContent === "現在地");
+
+    expect(currentLocation).toBeDefined();
+    act(() => currentLocation?.dispatchEvent(new MouseEvent("click", { bubbles: true })));
+
+    expect(map.calls.jump).toHaveLength(before + SINGLE_FORCED_RECENTER_COUNT);
+    expect(map.calls.jump.at(-1)).toMatchObject({ center: FOLLOW_POSITION });
+    expect(onResumeFollowing).toHaveBeenCalledOnce();
+  });
+
+  it("does not queue a duplicate follow ease for the same current-location target", () => {
+    const follow = {
+      enabled: false,
+      immediate: false,
+      onUserCameraMove: vi.fn(),
+      onResumeFollowing: vi.fn(),
+    };
+    follow.onResumeFollowing.mockImplementation(() => {
+      follow.enabled = true;
+      render("game", { follow, progress: FOLLOW_PROGRESS });
+    });
+    const map = ready("game", { follow, progress: FOLLOW_PROGRESS });
+    const before = map.calls.ease.length;
+    const currentLocation = [...document.querySelectorAll<HTMLButtonElement>(".map-overview button")]
+      .find((button) => button.textContent === "現在地");
+
+    act(() => currentLocation?.dispatchEvent(new MouseEvent("click", { bubbles: true })));
+
+    expect(map.calls.ease).toHaveLength(before + SINGLE_FORCED_RECENTER_COUNT);
+    expect(map.calls.ease.at(-1)).toMatchObject({ center: FOLLOW_POSITION });
+  });
+
+  it("follows a changed marker target after the current-location preview recenter", () => {
+    const nextProgress = { completedFeatureIds: [], currentPosition: NEXT_FOLLOW_POSITION };
+    const follow = {
+      enabled: false,
+      immediate: false,
+      onUserCameraMove: vi.fn(),
+      onResumeFollowing: vi.fn(),
+    };
+    follow.onResumeFollowing.mockImplementation(() => {
+      follow.enabled = true;
+      render("game", { follow, progress: nextProgress, adjustmentCandidates: [] });
+    });
+    const map = ready("game", { follow, progress: FOLLOW_PROGRESS, adjustmentCandidates: PREVIEW });
+    const before = map.calls.ease.length;
+    const currentLocation = [...document.querySelectorAll<HTMLButtonElement>(".map-overview button")]
+      .find((button) => button.textContent === "現在地");
+
+    act(() => currentLocation?.dispatchEvent(new MouseEvent("click", { bubbles: true })));
+
+    expect(map.calls.ease).toHaveLength(before + TWO_RECENTER_CALLS);
+    expect(map.calls.ease.at(-1)).toMatchObject({ center: NEXT_FOLLOW_POSITION });
   });
 
   it("keeps the map container without a title placeholder before and after paint", () => {

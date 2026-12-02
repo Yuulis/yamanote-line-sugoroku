@@ -11,11 +11,21 @@ import { createGame as createProductGame, playTurn as playProductTurn } from "./
 import { itemScenario } from "./fixtures/itemScenarios";
 import { PRODUCT_HISTORY_GAME_SEED, PRODUCT_HISTORY_SCENARIO_TURNS } from "./fixtures/seeds";
 import { diceButton, gamePanel, openClearHistory, openGameLog, openTitle, panelStat, readSave, startNewGame, useInventoryItem, writeSaveText, rollOnce } from "./support/app";
-import { expectSingleLine, measureTextLayout } from "./support/layout";
+import { PHONE_PANEL_HEIGHT_TOLERANCE_PX, PHONE_PANEL_HEIGHT_RATIO, PHONE_PANEL_MAX_HEIGHT_PX, expectSingleLine, measureTextLayout } from "./support/layout";
+import { openPopulatedResult, populatedResultState } from "./support/turnResult";
 
-const PHONE_HUD_TARGET_BUDGET_PX = 252;
-const PHONE_HUD_MAX_HEIGHT_RATIO = 0.45;
-const PHONE_HUD_STATS_HEIGHT_PX = 104;
+// Issue #71: the phone panel has a fixed min(312px, 45%) height (Step 2.2); the inventory row collapses to one
+// 18px line while the published inventory is empty and is the 56px slot row otherwise (Step 2.1). The dice sit at
+// panel top + 91px (5px padding + 86px stats) in every state, at the panel's scroll origin.
+const PHONE_HUD_COLLAPSED_INVENTORY_HEIGHT_PX = 18;
+const PHONE_HUD_DICE_OFFSET_PX = 91;
+const PHONE_HUD_BUDGET_TEST_TIMEOUT_MS = 120_000;
+const PHONE_HUD_IDLE_DICE_LABEL = "サイコロを振る";
+const PHONE_HUD_STAGED_DICE_LABEL = "この内容でサイコロを振る";
+const PHONE_HUD_PROGRESS_HEIGHT_PX = 16;
+// The hidden empty strip must sit exactly where the populated strip is laid out.
+const HUD_SLOT_STRIP_POSITION_TOLERANCE_PX = 0.5;
+const PHONE_HUD_STATS_HEIGHT_PX = 86;
 const PHONE_HUD_LABEL_HEIGHT_PX = 18;
 const PHONE_HUD_LABEL_FONT_SIZE_PX = 13;
 const PHONE_HUD_VALUE_FONT_SIZE_PX = 15;
@@ -31,22 +41,34 @@ const DESKTOP_TEXT_VIEWPORT = { width: 1280, height: 800 } as const;
 const FALLBACK_TEXT_VIEWPORT = { width: 390, height: 844 } as const;
 const LONGEST_TEXT_TEST_TIMEOUT_MS = 90_000;
 const VISUAL_EVIDENCE_TEST_TIMEOUT_MS = 180_000;
+// Twelve save restores (4 viewports x 3 slot cases) take ~26-31s locally, at the 30s default.
+const SHORT_SIDE_CONTROLS_TEST_TIMEOUT_MS = 60_000;
 const VISUAL_EVIDENCE_DIRECTORY = "/home/yuulis/yamanote-line-sugoroku/.claude/logs/screenshots/ttw-step7";
 const HUD_INVENTORY_SLOT_COUNT = 3;
 const HUD_INVENTORY_SLOT_HEIGHT_PX = 56;
 const HUD_INTERACTIVE_TARGET_MINIMUM_PX = 44;
 const HUD_DICE_POSITION_TOLERANCE_PX = 1;
-// Same sub-pixel allowance as the existing 45% checks in ui-pop.spec.ts and capital-region.spec.ts.
-const PANEL_HEIGHT_TOLERANCE_PX = 1;
-const HUD_BUDGET_VERTICAL_GRID_GAPS = 2;
 const NARROW_PHONE_VIEWPORT = { width: 320, height: 568 } as const;
 const TALL_PHONE_VIEWPORT = { width: 412, height: 839 } as const;
 const LONGEST_TEXT_VIEWPORTS = [NARROW_PHONE_VIEWPORT, TALL_PHONE_VIEWPORT, DESKTOP_TEXT_VIEWPORT] as const;
 const SHORT_LANDSCAPE_VIEWPORT = { width: 667, height: 375 } as const;
+const SLOT_LABEL_LANDSCAPE_VIEWPORTS = [
+  { width: 640, height: 360 },
+  SHORT_LANDSCAPE_VIEWPORT,
+] as const;
+const IDLE_SHORT_LANDSCAPE_VIEWPORT = { width: 568, height: 320 } as const;
+const OVERVIEW_FOOTPRINT_VIEWPORTS = [
+  IDLE_SHORT_LANDSCAPE_VIEWPORT,
+  ...SLOT_LABEL_LANDSCAPE_VIEWPORTS,
+  FALLBACK_TEXT_VIEWPORT,
+] as const;
 const DIALOG_VIEWPORTS = [
   { width: 320, height: 568 },
   { width: 1280, height: 800 },
 ] as const;
+const PC_CHOICE_DIALOG_WIDTH_PX = 560;
+const PC_CHOICE_DIALOG_WIDTH_TOLERANCE_PX = 1;
+const NARROW_DIALOG_VIEWPORT_WIDTH_PX = 320;
 const CLEAR_SCREEN_VIEWPORT = { width: 320, height: 568 } as const;
 const CLEAR_HISTORY_PAGE_COUNT = 5;
 const CLEAR_SCREEN_SUMMARY_TEXT = "山手線の外回り全30区間を踏破し、新橋に戻りました。";
@@ -64,13 +86,21 @@ const PHONE_HUD_STATS_ROWS = [
   `${PHONE_HUD_LABEL_HEIGHT_PX}px`,
   `${PHONE_HUD_TWO_LINE_HEIGHT_PX}px`,
   `${PHONE_HUD_TWO_LINE_HEIGHT_PX}px`,
-  `${PHONE_HUD_LABEL_HEIGHT_PX}px`,
 ];
+const CROWDED_PHONE_VIEWPORT = { width: 390, height: 844 } as const;
 const VALID_DIRECTION_VALUES = [-1, 1] as const;
 const SHORT_LANDSCAPE_STATS_ROWS = Array.from(
   { length: 3 },
   () => `${SHORT_LANDSCAPE_HUD_ROW_HEIGHT_PX}px`,
 );
+const SHORT_SIDE_SLOT_HEIGHT_PX = 56;
+const MAP_CONTROL_TARGET_SIZE_PX = 44;
+const MAP_OVERVIEW_WIDTH_PX = 70;
+const MAP_OVERVIEW_TOP_PX = 106;
+const MAP_OVERVIEW_GAP_PX = 4;
+const MAP_OVERVIEW_BUTTON_COUNT = 3;
+const MAP_OVERVIEW_COLUMN_HEIGHT_PX = MAP_OVERVIEW_BUTTON_COUNT * MAP_CONTROL_TARGET_SIZE_PX
+  + (MAP_OVERVIEW_BUTTON_COUNT - 1) * MAP_OVERVIEW_GAP_PX;
 
 function fixedHeight(heightPx: number) {
   const height: string = `${heightPx}px`;
@@ -146,7 +176,7 @@ async function expectButtonsSingleLine(buttons: Locator): Promise<void> {
 }
 
 async function measurePhoneHudBudget(page: Page) {
-  return page.evaluate(({ heightRatio, verticalGridGaps }) => {
+  return page.evaluate(({ heightRatio, maxHeight }) => {
     const panel = document.querySelector<HTMLElement>(".game-panel");
     const stats = panel?.querySelector<HTMLElement>(".game-panel__stats");
     const actions = panel?.querySelector<HTMLElement>(".game-panel__actions");
@@ -162,7 +192,12 @@ async function measurePhoneHudBudget(page: Page) {
     };
     const rect = (element: Element) => element.getBoundingClientRect();
     const panelRect = rect(panel);
-    const slots = Array.from(inventory.querySelectorAll<HTMLElement>(".item-slot"), rect);
+    const slotElements = Array.from(inventory.querySelectorAll<HTMLElement>(".item-slot"));
+    const slots = slotElements.map(rect);
+    const strip = inventory.querySelector<HTMLElement>(".item-inventory__slots");
+    if (!strip) throw new Error("Phone HUD slot strip is missing");
+    const inventoryRect = rect(inventory);
+    const stripRect = rect(strip);
     const targets = Array.from(panel.querySelectorAll<HTMLElement>(".game-panel__actions button, .item-slot__button"), rect);
     const padding = edges(panel, "padding");
     const border = edges(panel, "border");
@@ -179,32 +214,53 @@ async function measurePhoneHudBudget(page: Page) {
       actionMargins: actionMargins[0]! + actionMargins[2]!,
       inventory: rect(inventory).height,
       inventoryMargins: inventoryMargins[0]! + inventoryMargins[2]!,
-      panelGaps: Number.parseFloat(style(panel).rowGap) * verticalGridGaps,
     };
     return {
-      budget: parts.padding + parts.border + parts.stats + parts.statsMargins + parts.actions
-        + parts.actionMargins + parts.inventory + parts.inventoryMargins + parts.panelGaps,
       parts,
       panelHeight: panelRect.height,
-      panelLimit: window.innerHeight * heightRatio,
+      expectedPanelHeight: Math.min(maxHeight, window.innerHeight * heightRatio),
       horizontalFit: panel.scrollWidth <= panel.clientWidth,
       scrollTop: panel.scrollTop,
       scrollport: { top: panelRect.top + panel.clientTop, bottom: panelRect.top + panel.clientTop + panel.clientHeight },
       heading: rect(heading),
-      slots: slots.map(({ top, bottom, height }) => ({ top, bottom, height })),
+      slots: slots.map(({ top, bottom, height, width }, index) => ({
+        top, bottom, height, width, visibility: style(slotElements[index]!).visibility,
+      })),
+      populatedSlots: slotElements.filter((slot) => !slot.classList.contains("item-slot--empty")).length,
+      strip: { offsetTop: stripRect.top - inventoryRect.top, offsetLeft: stripRect.left - inventoryRect.left, width: stripRect.width },
       targets: targets.map(({ width, height }) => ({ width, height })),
       rows: style(stats).gridTemplateRows.split(" "),
       dice: { offset: rect(dice).top - panelRect.top, viewportY: rect(dice).top },
     };
-  }, { heightRatio: PHONE_HUD_MAX_HEIGHT_RATIO, verticalGridGaps: HUD_BUDGET_VERTICAL_GRID_GAPS });
+  }, { heightRatio: PHONE_PANEL_HEIGHT_RATIO, maxHeight: PHONE_PANEL_MAX_HEIGHT_PX });
 }
 
-async function expectPhoneHudState(page: Page, viewport: { width: number; height: number }, state: string) {
+type PhoneInventoryState = "empty" | "populated";
+
+async function expectPhoneHudState(
+  page: Page,
+  viewport: { width: number; height: number },
+  state: string,
+  expectedInventory?: PhoneInventoryState,
+  diceLabel: string = PHONE_HUD_IDLE_DICE_LABEL,
+) {
   const measurement = await measurePhoneHudBudget(page);
   const details = `${viewport.width}x${viewport.height} ${state}: ${JSON.stringify(measurement)}`;
+  const inventoryState: PhoneInventoryState = measurement.populatedSlots === 0 ? "empty" : "populated";
+  if (expectedInventory) expect(inventoryState, details).toBe(expectedInventory);
+  const empty: boolean = inventoryState === "empty";
   expect(measurement.rows, details).toEqual(PHONE_HUD_STATS_ROWS);
-  expect(measurement.budget, details).toBe(PHONE_HUD_TARGET_BUDGET_PX);
-  expect(measurement.panelHeight, details).toBeLessThanOrEqual(measurement.panelLimit + PANEL_HEIGHT_TOLERANCE_PX);
+  // Fixed panel whatever the content; the dice sit at the same offset at the scroll origin.
+  expect(Math.abs(measurement.panelHeight - measurement.expectedPanelHeight), details)
+    .toBeLessThanOrEqual(PHONE_PANEL_HEIGHT_TOLERANCE_PX);
+  expect(Math.abs(measurement.dice.offset - PHONE_HUD_DICE_OFFSET_PX), details).toBeLessThanOrEqual(HUD_DICE_POSITION_TOLERANCE_PX);
+  expect(measurement.parts.inventory, details)
+    .toBe(empty ? PHONE_HUD_COLLAPSED_INVENTORY_HEIGHT_PX : HUD_INVENTORY_SLOT_HEIGHT_PX);
+  // All three slot nodes stay mounted; an empty inventory hides them in place (still measurable, not displayed).
+  expect(measurement.slots.map((slot) => slot.visibility), details)
+    .toEqual(Array.from({ length: HUD_INVENTORY_SLOT_COUNT }, () => empty ? "hidden" : "visible"));
+  expect(measurement.slots.every((slot) => slot.width > 0), details).toBe(true);
+  expect(Math.abs(measurement.strip.offsetTop), details).toBeLessThanOrEqual(HUD_SLOT_STRIP_POSITION_TOLERANCE_PX);
   expect(measurement.horizontalFit, details).toBe(true);
   expect(measurement.scrollTop, details).toBe(0);
   expect(measurement.slots, details).toHaveLength(HUD_INVENTORY_SLOT_COUNT);
@@ -227,8 +283,8 @@ async function expectPhoneHudState(page: Page, viewport: { width: number; height
     expect(layout.visibleLineCount, `${details}; ${label}`).toBeLessThanOrEqual(2);
     expect(layout.widthFits, `${details}; ${label}`).toBe(true);
   }
-  await expect(diceButton(page)).toHaveText("サイコロを振る");
-  return { offset: measurement.dice.offset, viewportY: measurement.dice.viewportY };
+  await expect(diceButton(page)).toHaveText(diceLabel);
+  return { offset: measurement.dice.offset, viewportY: measurement.dice.viewportY, strip: measurement.strip };
 }
 
 test("layout measurement", { tag: "@layout" }, async ({ page }, testInfo) => {
@@ -321,27 +377,197 @@ test("layout measurement", { tag: "@layout" }, async ({ page }, testInfo) => {
   expect(clipped.visibleGlyphRectCount).toBeLessThan(clipped.glyphRectCount);
 });
 
+test("short-side slots and overview controls", { tag: "@layout" }, async ({ page, railwayBundle }) => {
+  test.setTimeout(SHORT_SIDE_CONTROLS_TEST_TIMEOUT_MS);
+  const slotCases: ReadonlyArray<{ game: ItemGameState; expectedLabel: string; expectedSlotCount?: number }> = [
+    { game: itemScenario("adjust-wide", railwayBundle.network), expectedLabel: "調整", expectedSlotCount: HUD_INVENTORY_SLOT_COUNT },
+    { game: itemScenario("direction", railwayBundle.network), expectedLabel: "方向指定" },
+    { game: itemScenario("route", railwayBundle.network), expectedLabel: "路線指定" },
+  ];
+  for (const viewport of SLOT_LABEL_LANDSCAPE_VIEWPORTS) {
+    for (const slotCase of slotCases) {
+      await page.setViewportSize(viewport);
+      await restoreGame(page, slotCase.game);
+      const slotLabels = page.locator(".item-slot__short");
+      if (slotCase.expectedSlotCount !== undefined) await expect(slotLabels).toHaveCount(slotCase.expectedSlotCount);
+      const measurements = await slotLabels.evaluateAll((elements) => elements.map((element) => {
+        const label = element as HTMLElement;
+        const slot = label.closest<HTMLElement>(".item-slot");
+        if (!slot) throw new Error("An item label is missing its slot container");
+        return {
+          text: label.textContent?.trim() ?? "",
+          clientHeight: label.clientHeight,
+          scrollHeight: label.scrollHeight,
+          slotHeight: slot.getBoundingClientRect().height,
+        };
+      }));
+      const labelTexts = measurements.map(({ text }) => text);
+      expect(labelTexts.some((text) => text.includes(slotCase.expectedLabel)), `${slotCase.expectedLabel} label exists`)
+        .toBe(true);
+      for (const measurement of measurements) {
+        expect(measurement.clientHeight, `${viewport.width}x${viewport.height} ${measurement.text}`)
+          .toBeGreaterThanOrEqual(measurement.scrollHeight);
+        expect(measurement.slotHeight, `${viewport.width}x${viewport.height} ${measurement.text} slot`)
+          .toBe(SHORT_SIDE_SLOT_HEIGHT_PX);
+      }
+    }
+  }
+
+  const idleGame = createProductGame(ITEM_GAME_CONFIG, PRODUCT_HISTORY_GAME_SEED, railwayBundle.network);
+  await page.setViewportSize(IDLE_SHORT_LANDSCAPE_VIEWPORT);
+  await restoreGame(page, idleGame);
+  const idlePanel = await gamePanel(page).evaluate((element) => ({
+    clientHeight: element.clientHeight,
+    scrollHeight: element.scrollHeight,
+  }));
+  expect(idlePanel.scrollHeight, `${IDLE_SHORT_LANDSCAPE_VIEWPORT.width}x${IDLE_SHORT_LANDSCAPE_VIEWPORT.height} idle panel`)
+    .toBeLessThanOrEqual(idlePanel.clientHeight);
+
+  for (const viewport of OVERVIEW_FOOTPRINT_VIEWPORTS) {
+    await page.setViewportSize(viewport);
+    const overview = page.locator(".map-overview");
+    const zoomGroup = page.locator(".maplibregl-ctrl-top-right .maplibregl-ctrl-group");
+    await expect(overview).toBeVisible();
+    await expect(zoomGroup).toBeVisible();
+    const layout = await page.evaluate(() => {
+      const overviewElement = document.querySelector<HTMLElement>(".map-overview");
+      const zoomElement = document.querySelector<HTMLElement>(".maplibregl-ctrl-top-right .maplibregl-ctrl-group");
+      const panelElement = document.querySelector<HTMLElement>(".game-panel");
+      if (!overviewElement || !zoomElement || !panelElement) throw new Error("Map control layout targets are missing");
+      const box = (element: Element) => {
+        const { left, top, right, bottom, width, height } = element.getBoundingClientRect();
+        return { left, top, right, bottom, width, height };
+      };
+      return {
+        overview: box(overviewElement),
+        overviewGap: getComputedStyle(overviewElement).rowGap,
+        overviewButtons: Array.from(overviewElement.querySelectorAll("button"), box),
+        zoom: box(zoomElement),
+        zoomButtons: Array.from(zoomElement.querySelectorAll("button"), box),
+        panel: box(panelElement),
+      };
+    });
+    const details = `${viewport.width}x${viewport.height}: ${JSON.stringify(layout)}`;
+    expect(layout.overview.top, details).toBe(MAP_OVERVIEW_TOP_PX);
+    expect(layout.overview.width, details).toBe(MAP_OVERVIEW_WIDTH_PX);
+    expect(layout.overviewGap, details).toBe(`${MAP_OVERVIEW_GAP_PX}px`);
+    expect(layout.overviewButtons).toHaveLength(MAP_OVERVIEW_BUTTON_COUNT);
+    expect(layout.overview.height, details).toBe(MAP_OVERVIEW_COLUMN_HEIGHT_PX);
+    expect(layout.overviewButtons.every((button) => button.width === MAP_OVERVIEW_WIDTH_PX
+      && button.height === MAP_CONTROL_TARGET_SIZE_PX), details).toBe(true);
+    expect(layout.zoomButtons).toHaveLength(2);
+    expect(layout.zoomButtons.every((button) => button.width === MAP_CONTROL_TARGET_SIZE_PX
+      && button.height === MAP_CONTROL_TARGET_SIZE_PX), details).toBe(true);
+
+    const intersects = (first: typeof layout.overview, second: typeof layout.zoom): boolean =>
+      first.left < second.right && first.right > second.left && first.top < second.bottom && first.bottom > second.top;
+    expect(intersects(layout.overview, layout.zoom), `${details}; three-button column clears zoom`).toBe(false);
+    expect(intersects(layout.overview, layout.panel), `${details}; three-button column clears panel`).toBe(false);
+  }
+});
+
+interface PanelScrollFit {
+  scrollHeight: number;
+  clientHeight: number;
+  scrollTop: number;
+  triggerInScrollport: boolean;
+  triggerInViewport: boolean;
+  chipsInScrollport: boolean;
+}
+
+/** Whether the closed menu trigger (and the chip row, when present) lie inside the panel's visible scrollport. */
+async function measurePanelScrollFit(page: Page): Promise<PanelScrollFit> {
+  return page.evaluate(() => {
+    const panel = document.querySelector<HTMLElement>(".game-panel");
+    const trigger = panel?.querySelector<HTMLElement>(".phone-menu__trigger");
+    if (!panel || !trigger) throw new Error("Phone panel or menu trigger is missing");
+    const panelRect = panel.getBoundingClientRect();
+    const top = panelRect.top + panel.clientTop;
+    const bottom = top + panel.clientHeight;
+    const inside = (element: HTMLElement | null | undefined): boolean => {
+      if (!element) return true;
+      const rect = element.getBoundingClientRect();
+      return rect.top >= top - 1 && rect.bottom <= bottom + 1;
+    };
+    const triggerRect = trigger.getBoundingClientRect();
+    return {
+      scrollHeight: panel.scrollHeight,
+      clientHeight: panel.clientHeight,
+      scrollTop: panel.scrollTop,
+      triggerInScrollport: inside(trigger),
+      triggerInViewport: triggerRect.top >= 0 && triggerRect.bottom <= window.innerHeight,
+      chipsInScrollport: inside(panel.querySelector<HTMLElement>(".effect-chips")),
+    };
+  });
+}
+
 test("phone HUD budget", { tag: "@layout" }, async ({ page, railwayBundle }) => {
+  test.setTimeout(PHONE_HUD_BUDGET_TEST_TIMEOUT_MS);
   const longRide: ItemGameState = longestRideState(railwayBundle).game;
+  const crowded = populatedResultState(railwayBundle.network);
   await page.setViewportSize(NARROW_PHONE_VIEWPORT);
   await openTitle(page);
   await startNewGame(page);
-  const idleNarrow = await expectPhoneHudState(page, NARROW_PHONE_VIEWPORT, "idle");
+  const idleNarrow = await expectPhoneHudState(page, NARROW_PHONE_VIEWPORT, "idle", "empty");
+  // Idle content fits the capped panel: the closed menu is in view without scrolling.
+  const idleNarrowFit = await measurePanelScrollFit(page);
+  expect(idleNarrowFit, JSON.stringify(idleNarrowFit)).toMatchObject({ triggerInScrollport: true, triggerInViewport: true });
   await page.setViewportSize(TALL_PHONE_VIEWPORT);
-  const idleTall = await expectPhoneHudState(page, TALL_PHONE_VIEWPORT, "idle");
+  const idleTall = await expectPhoneHudState(page, TALL_PHONE_VIEWPORT, "idle", "empty");
 
   await restoreGame(page, longRide);
   const longTall = await expectPhoneHudState(page, TALL_PHONE_VIEWPORT, "long ride");
   await page.setViewportSize(NARROW_PHONE_VIEWPORT);
   const longNarrow = await expectPhoneHudState(page, NARROW_PHONE_VIEWPORT, "long ride");
 
-  for (const [width, idle, long] of [
-    [NARROW_PHONE_VIEWPORT.width, idleNarrow, longNarrow],
-    [TALL_PHONE_VIEWPORT.width, idleTall, longTall],
+  // The first pickup's published state: one item in the 56px strip.
+  await restoreGame(page, itemScenario("route", railwayBundle.network));
+  const itemNarrow = await expectPhoneHudState(page, NARROW_PHONE_VIEWPORT, "one item", "populated");
+  await page.setViewportSize(TALL_PHONE_VIEWPORT);
+  const itemTall = await expectPhoneHudState(page, TALL_PHONE_VIEWPORT, "one item", "populated");
+
+  // Three items + effect chips (one optional row): everything, the closed menu included, fits 312px unscrolled.
+  await restoreGame(page, crowded.next);
+  await expect(gamePanel(page).locator(".item-slot:not(.item-slot--empty)")).toHaveCount(HUD_INVENTORY_SLOT_COUNT);
+  await expect(gamePanel(page).locator(".effect-chip").first()).toBeVisible();
+  const chipsTall = await expectPhoneHudState(page, TALL_PHONE_VIEWPORT, "3 items + chips", "populated");
+  await page.setViewportSize(CROWDED_PHONE_VIEWPORT);
+  await expectPhoneHudState(page, CROWDED_PHONE_VIEWPORT, "3 items + chips", "populated");
+  const crowdedFit = await measurePanelScrollFit(page);
+  expect(crowdedFit.scrollHeight, JSON.stringify(crowdedFit)).toBeLessThanOrEqual(crowdedFit.clientHeight);
+  expect(crowdedFit, JSON.stringify(crowdedFit)).toMatchObject({ triggerInScrollport: true, triggerInViewport: true, chipsInScrollport: true });
+  // The 45% cap binds at 320x568: the panel scrolls normally and the menu is reachable by scrolling.
+  await page.setViewportSize(NARROW_PHONE_VIEWPORT);
+  const chipsNarrow = await expectPhoneHudState(page, NARROW_PHONE_VIEWPORT, "3 items + chips", "populated");
+  const cappedFit = await measurePanelScrollFit(page);
+  expect(cappedFit.scrollHeight, JSON.stringify(cappedFit)).toBeGreaterThan(cappedFit.clientHeight);
+  await gamePanel(page).locator(".phone-menu__trigger").scrollIntoViewIfNeeded();
+  const scrolledFit = await measurePanelScrollFit(page);
+  expect(scrolledFit, JSON.stringify(scrolledFit)).toMatchObject({ triggerInScrollport: true, triggerInViewport: true });
+  expect(scrolledFit.scrollTop, JSON.stringify(scrolledFit)).toBeGreaterThan(0);
+  await gamePanel(page).evaluate((panel) => { panel.scrollTop = 0; });
+
+  // Staged summary + chips + save warning co-occur: the panel scrolls, the dice stay put at the scroll origin.
+  await openPopulatedResult(page, crowded);
+  await expect(gamePanel(page).locator(".game-panel__save--warning")).toBeVisible();
+  await expect(gamePanel(page).locator(".effect-chip").first()).toBeVisible();
+  const stagedNarrow = await expectPhoneHudState(page, NARROW_PHONE_VIEWPORT, "staged + chips + save warning", "populated", PHONE_HUD_STAGED_DICE_LABEL);
+  await page.setViewportSize(TALL_PHONE_VIEWPORT);
+  const stagedTall = await expectPhoneHudState(page, TALL_PHONE_VIEWPORT, "staged + chips + save warning", "populated", PHONE_HUD_STAGED_DICE_LABEL);
+
+  for (const [width, idle, others, item] of [
+    [NARROW_PHONE_VIEWPORT.width, idleNarrow, [longNarrow, itemNarrow, chipsNarrow, stagedNarrow], itemNarrow],
+    [TALL_PHONE_VIEWPORT.width, idleTall, [longTall, itemTall, chipsTall, stagedTall], itemTall],
   ] as const) {
-    expect(Math.abs(idle.offset - long.offset), `${width}px dice offset`).toBeLessThanOrEqual(HUD_DICE_POSITION_TOLERANCE_PX);
-    expect(Math.abs(idle.viewportY - long.viewportY), `${width}px dice viewport position`)
-      .toBeLessThanOrEqual(HUD_DICE_POSITION_TOLERANCE_PX);
+    for (const other of others) {
+      expect(Math.abs(idle.offset - other.offset), `${width}px dice offset`).toBeLessThanOrEqual(HUD_DICE_POSITION_TOLERANCE_PX);
+      expect(Math.abs(idle.viewportY - other.viewportY), `${width}px dice viewport position`)
+        .toBeLessThanOrEqual(HUD_DICE_POSITION_TOLERANCE_PX);
+    }
+    // The hidden empty strip is laid out at the populated strip's coordinates.
+    const stripDetails = `${width}px slot strip: ${JSON.stringify({ empty: idle.strip, populated: item.strip })}`;
+    expect(Math.abs(idle.strip.offsetLeft - item.strip.offsetLeft), stripDetails).toBeLessThanOrEqual(HUD_SLOT_STRIP_POSITION_TOLERANCE_PX);
+    expect(Math.abs(idle.strip.width - item.strip.width), stripDetails).toBeLessThanOrEqual(HUD_SLOT_STRIP_POSITION_TOLERANCE_PX);
   }
 });
 
@@ -545,9 +771,18 @@ test("HUD breakpoint isolation", { tag: "@layout" }, async ({ page }) => {
     lineHeight: `${PHONE_HUD_LABEL_HEIGHT_PX}px`, fontSize: `${PHONE_HUD_LABEL_FONT_SIZE_PX}px`,
   });
   expect(phoneLayout.rideRow).toMatchObject({ ...fixedHeight(PHONE_HUD_TWO_LINE_HEIGHT_PX), alignItems: "flex-start" });
-  expect(phoneLayout.directionRow).toMatchObject({ ...fixedHeight(PHONE_HUD_TWO_LINE_HEIGHT_PX), gridColumnStart: "2" });
+  expect(phoneLayout.directionRow).toMatchObject({ ...fixedHeight(PHONE_HUD_TWO_LINE_HEIGHT_PX), gridColumnStart: "2", gridRowStart: "3" });
   expect(phoneLayout.directionWidth).toBeLessThan(phoneLayout.statsWidth / 2);
-  expect(phoneLayout.rollColumn).toBe("4");
+  // Row 3 (#71): 踏破区間 sits top-aligned in columns 3-4 beside 進行方向 (the 山手線まで count goes below it);
+  // 出目 stays out of the phone grid.
+  expect(phoneLayout.progressLabel).toMatchObject({
+    ...fixedHeight(PHONE_HUD_PROGRESS_HEIGHT_PX), gridColumnStart: "3", gridRowStart: "3", alignSelf: "start",
+  });
+  expect(phoneLayout.progressRow).toMatchObject({
+    ...fixedHeight(PHONE_HUD_PROGRESS_HEIGHT_PX), gridColumnStart: "4", gridRowStart: "3", alignSelf: "start",
+  });
+  expect(phoneLayout.progressTop).toBe(phoneLayout.directionTop);
+  expect(phoneLayout.rollDisplay).toBe("none");
   expect(phoneLayout.rideValue).toMatchObject({
     ...fixedHeight(PHONE_HUD_TWO_LINE_HEIGHT_PX),
     fontSize: `${PHONE_HUD_VALUE_FONT_SIZE_PX}px`, lineHeight: `${PHONE_HUD_VALUE_LINE_HEIGHT_PX}px`, clamp: "2", whiteSpace: "normal",
@@ -612,7 +847,14 @@ test("dialog wrapping", { tag: "@layout" }, async ({ page, railwayBundle }) => {
     const longGuidance: ReturnType<typeof routeDialog.locator> = guidanceOptions.nth(longestGuidanceIndex);
     const guidanceLayout = await measureTextLayout(longGuidance);
     expect(guidanceLayout.text.length).toBeGreaterThan(0);
-    expect(guidanceLayout.rawLineCount).toBeGreaterThan(1);
+    if (viewport.width === NARROW_DIALOG_VIEWPORT_WIDTH_PX) {
+      expect(guidanceLayout.rawLineCount).toBeGreaterThan(1);
+    } else {
+      // The PC choice dialog is 560px wide, so the longest guidance may fit on one line.
+      const dialogWidth: number = (await routeDialog.boundingBox())?.width ?? 0;
+      expect(Math.abs(dialogWidth - PC_CHOICE_DIALOG_WIDTH_PX)).toBeLessThanOrEqual(PC_CHOICE_DIALOG_WIDTH_TOLERANCE_PX);
+      expect(guidanceLayout.rawLineCount).toBeGreaterThanOrEqual(1);
+    }
     expect(guidanceLayout.widthFits).toBe(true);
     expect(guidanceLayout.hintOffsets.length).toBeGreaterThan(0);
 
@@ -800,7 +1042,9 @@ async function readHudBreakpointLayout(page: Page) {
         minHeight: style.minHeight,
         maxHeight: style.maxHeight,
         alignItems: style.alignItems,
+        alignSelf: style.alignSelf,
         gridColumnStart: style.gridColumnStart,
+        gridRowStart: style.gridRowStart,
         fontSize: style.fontSize,
         lineHeight: style.lineHeight,
         clamp: style.getPropertyValue("-webkit-line-clamp").trim(),
@@ -822,7 +1066,11 @@ async function readHudBreakpointLayout(page: Page) {
       rideLabel: styleOf(labels[1]!),
       rideRow: styleOf(rows[1]!),
       directionRow: styleOf(rows[2]!),
-      rollColumn: getComputedStyle(rows[5]!).gridColumnStart,
+      directionTop: directionRect.top,
+      progressLabel: styleOf(labels[4]!),
+      progressRow: styleOf(rows[4]!),
+      progressTop: rows[4]!.getBoundingClientRect().top,
+      rollDisplay: getComputedStyle(rows[5]!).display,
       rideValue: styleOf(stats.querySelector<HTMLElement>('[data-stat="ride"]')!),
       directionValue: styleOf(stats.querySelector<HTMLElement>('[data-stat="direction"]')!),
       stationValue: styleOf(stats.querySelector<HTMLElement>('[data-stat="station"]')!),

@@ -213,13 +213,14 @@ body {
   }
 }
 
-/* Short landscape: the panel rises to 75vh on the left with the dice in its
-   top-right column, so a top-centre stack would cover it. Use the map column
-   right of the panel (same width formula as .game-panel), below the zoom
-   controls. The attribution sits top-left above the panel here (see
-   RailwayMap), clear of this column. A second or third toast may pass over the
-   overview buttons for its reading time; toasts never take pointer events. */
-@media (min-width: 601px) and (max-height: 500px) {
+/* Short landscape: keep transient content in the map column right of the panel,
+   below the zoom controls and left of the 84px overview reservation. */
+@media (min-width: 601px) and (max-height: 500px), (max-width: 600px) and (max-height: 500px) and (orientation: landscape) {
+  .maplibregl-ctrl-top-right .maplibregl-ctrl-group button {
+    width: 44px;
+    height: 44px;
+  }
+
   .maplibregl-ctrl-top-left .maplibregl-ctrl-attrib {
     box-sizing: border-box;
     max-width: calc(100vw - 72px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px));
@@ -229,8 +230,8 @@ body {
     /* Below the zoom group (10px margin + two buttons 44px tall through the
        global button min-height) plus an 8px gap. */
     top: calc(106px + env(safe-area-inset-top, 0px));
-    right: calc(8px + env(safe-area-inset-right, 0px));
-    left: calc(12px + env(safe-area-inset-left, 0px) + min(440px, calc(100vw - 192px)) + 8px);
+    right: calc(84px + env(safe-area-inset-right, 0px));
+    left: calc(12px + env(safe-area-inset-left, 0px) + var(--short-side-panel-width) + 8px);
     width: auto;
     transform: none;
   }
@@ -242,7 +243,7 @@ body {
   .first-play-hint {
     top: calc(256px + env(safe-area-inset-top, 0px));
     right: calc(84px + env(safe-area-inset-right, 0px));
-    left: calc(12px + env(safe-area-inset-left, 0px) + min(440px, calc(100vw - 192px)) + 8px);
+    left: calc(12px + env(safe-area-inset-left, 0px) + var(--short-side-panel-width) + 8px);
     width: auto;
     max-width: none;
     max-height: calc(100vh - 264px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
@@ -266,7 +267,7 @@ body {
    stack starts 8px below it, aligned with its left edge. The column ends left of
    the zoom group and the overview buttons (10px + ~70px + 4px gap), so the stack
    clears the attribution, the zoom group and 全体 / 目標路線 at any length. */
-@media (max-width: 600px) {
+@media (max-width: 600px) and (orientation: portrait), (max-width: 600px) and (height > 500px) {
   .toast-host {
     top: max(calc(env(safe-area-inset-top, 0px) + 12px), calc(var(--map-attribution-bottom, 0px) + 8px));
     right: calc(84px + env(safe-area-inset-right, 0px));
@@ -332,6 +333,22 @@ body {
 .maplibregl-ctrl-bottom-right {
   margin-right: env(safe-area-inset-right, 0px);
   margin-left: env(safe-area-inset-left, 0px);
+}
+
+@media (max-width: 600px) and (max-height: 500px) and (orientation: landscape) {
+  .maplibregl-ctrl-top-left {
+    margin-left: calc(20px + env(safe-area-inset-left, 0px) + var(--short-side-panel-width));
+  }
+
+  .maplibregl-ctrl-top-left .maplibregl-ctrl-attrib {
+    max-width: calc(100vw - 102px - var(--short-side-panel-width) - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px));
+  }
+}
+
+/* Width of the short-landscape side panel, shared by the panel, the attribution
+   and the toast/hint column. Reserve the map controls and safe-area insets at every width. */
+:root {
+  --short-side-panel-width: min(440px, calc(100vw - 224px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)));
 }
 
 .maplibregl-ctrl-top-left,
@@ -1023,11 +1040,12 @@ button[aria-disabled="true"] {
 .game-panel__stats:has(+ .hud-progress) { margin-bottom: 0; }
 
 .game-panel__stats dt:has(+ dd[data-stat="proximity"]),
-.game-panel__stats dd[data-stat="proximity"] { display: none; }
+.game-panel__stats dd[data-stat="proximity"],
+.game-panel__stats dd[data-stat="goal-guidance"] { display: none; }
 
 .game-panel__log .hud-progress--log { display: none; }
 
-@media (max-width: 600px), (min-width: 601px) and (max-height: 500px) {
+@media (max-width: 600px) and (orientation: portrait), (max-width: 600px) and (height > 500px), (min-width: 601px) and (max-height: 500px), (max-width: 600px) and (max-height: 500px) and (orientation: landscape) {
   .hud-progress {
     display: none;
   }
@@ -1044,7 +1062,7 @@ button[aria-disabled="true"] {
   width: 100%;
 }
 
-/* The short wording is shown only in the short-landscape HUD. */
+/* The short wording is shown only in compact HUDs. */
 .goal-guidance__short {
   display: none;
 }
@@ -1847,6 +1865,9 @@ button[aria-disabled="true"] {
   font-weight: bold;
 }
 
+/* Only the phone portrait collapsed line shows the empty count; other layouts keep the plain label. */
+.item-inventory__count { display: none; }
+
 .item-inventory__slots {
   position: relative;
   display: grid;
@@ -1954,6 +1975,13 @@ button[aria-disabled="true"] {
   max-height: min(82vh, 720px, calc(100vh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 32px));
   overflow-y: auto;
   overflow-x: hidden;
+}
+
+/* Route and direction choices get a wider PC surface; ConfirmDialog keeps the 380px .dialog cap. */
+@media (min-width: 601px) and (min-height: 501px) {
+  .item-dialog--choice {
+    width: min(560px, calc(100% - 32px));
+  }
 }
 
 .item-dialog__hint {
@@ -2068,29 +2096,115 @@ button[aria-disabled="true"] {
 
 .item-discard {
   width: min(640px, calc(100% - 32px));
+  overflow: hidden;
+}
+
+.item-discard .dialog__body {
+  display: flex;
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  flex: 1 1 auto;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.item-discard__list {
+  min-width: 0;
+  min-height: 0;
+  flex: 1 1 auto;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.item-discard__item {
+  min-width: 0;
 }
 
 .item-discard .item-card p {
   margin: 6px 0 0;
 }
 
-.item-discard__group {
-  height: 100%;
-}
-
-.item-discard__group > .item-card {
+.item-discard .item-card {
   display: flex;
   height: 100%;
   flex-direction: column;
 }
 
-/* `margin-top: auto` aligns the actions in a row; the last text line keeps the card's 8px gap above the action. */
-.item-discard__group > .item-card .item-card__action {
-  margin-top: auto;
+.item-discard .item-card__body {
+  flex: 1 1 auto;
 }
 
-.item-discard__group > .item-card p:last-of-type {
-  margin-bottom: 8px;
+.item-discard__radio {
+  display: flex;
+  min-width: 0;
+  min-height: 44px;
+  flex: 1 1 auto;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 6px 10px;
+  border: 1px solid var(--color-border);
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: bold;
+}
+
+.item-discard__radio input {
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: var(--color-brand);
+}
+
+.item-discard__footer {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 8px;
+  border-top: 1px solid var(--color-border);
+}
+
+.item-discard__footer .item-dialog__hint {
+  min-width: 0;
+  margin: 0;
+}
+
+.item-discard__confirm {
+  min-width: 44px;
+  min-height: 44px;
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+
+@media (max-width: 600px) {
+  .item-discard {
+    height: min(82vh, 720px, calc(100vh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 32px));
+  }
+
+  .item-discard__footer {
+    align-items: stretch;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .item-discard__confirm {
+    width: 100%;
+  }
+}
+
+@media (max-height: 500px) {
+  .item-discard {
+    height: min(82vh, 720px, calc(100vh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 32px));
+  }
+
+  .item-discard__list {
+    grid-template-columns: 1fr;
+  }
 }
 
 .item-card {
@@ -2379,7 +2493,7 @@ button[aria-disabled="true"] {
 }
 
 /* Short landscape: the HUD panel is wider than the free map column, so the sheet may overlay its right edge. */
-@media (min-width: 601px) and (max-height: 500px) {
+@media (min-width: 601px) and (max-height: 500px), (max-width: 600px) and (max-height: 500px) and (orientation: landscape) {
   .item-adjustment {
     inset: auto calc(8px + env(safe-area-inset-right, 0px)) calc(8px + env(safe-area-inset-bottom, 0px)) auto;
     width: min(340px, calc(100vw - 16px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)));
@@ -2391,7 +2505,7 @@ button[aria-disabled="true"] {
 
 /* Phones: a bottom strip over the HUD area (same 8px margins as .game-panel), segmented native radios,
    then the Continue / Skip actions. The map above the strip stays visible. */
-@media (max-width: 600px) {
+@media (max-width: 600px) and (orientation: portrait), (max-width: 600px) and (height > 500px) {
   .item-adjustment {
     inset: auto calc(8px + env(safe-area-inset-right, 0px)) calc(8px + env(safe-area-inset-bottom, 0px)) calc(8px + env(safe-area-inset-left, 0px));
     width: auto;
@@ -2517,7 +2631,7 @@ button[aria-disabled="true"] {
 
 /* Phones: full-width bottom strip (the attribution moves to the top-left,
    see RailwayMap), tighter type, 44 px map buttons. */
-@media (max-width: 600px) {
+@media (max-width: 600px) and (orientation: portrait), (max-width: 600px) and (height > 500px) {
   .turn-result,
   .turn-result__reserve {
     display: none;
@@ -2549,18 +2663,22 @@ button[aria-disabled="true"] {
       "save"
       "disclosures";
     /* max-content rows: a fixed-height grid would otherwise stretch auto rows
-       (moving the dice) or collapse scroll containers such as the chips row. */
-    grid-template-rows: repeat(7, max-content);
+       (moving the dice) or collapse scroll containers such as the chips row. The
+       last (menu) row takes the slack, so the closed menu sits at the panel bottom
+       and an opened menu or a long optional row makes the panel scroll (#71). */
+    grid-template-rows: repeat(6, max-content) minmax(max-content, 1fr);
     align-content: start;
     row-gap: 0;
     left: calc(8px + env(safe-area-inset-left, 0px));
     right: calc(8px + env(safe-area-inset-right, 0px));
     bottom: calc(8px + env(safe-area-inset-bottom, 0px));
     width: auto;
-    height: 45%;
-    max-height: 45%;
-    padding: 8px 10px;
-    --game-panel-inset-top: 8px;
+    /* Fixed, top-aligned panel: stats 86 + actions 58 + populated inventory 56 + one optional row 58 +
+       closed menu 44 + padding 10 = 312px; the 45% cap binds below ~693px tall. Dice at panel top + 91px. */
+    height: min(312px, 45%);
+    max-height: min(312px, 45%);
+    padding: 5px 10px;
+    --game-panel-inset-top: 5px;
     --game-panel-inset-right: 10px;
     font-size: 13px;
   }
@@ -2596,10 +2714,12 @@ button[aria-disabled="true"] {
   .game-panel__stats {
     grid-area: stats;
     grid-template-columns: auto minmax(0, 1fr) auto minmax(0, 1fr);
-    grid-template-rows: 18px 34px 34px 18px;
+    grid-template-rows: 18px 34px 34px;
     gap: 0 6px;
     margin: 0;
     --hud-row-height: 18px;
+    --hud-phone-bottom-line-height: 18px;
+    --hud-phone-bottom-line-font-size: 11px;
   }
 
   .game-panel__stats dt,
@@ -2656,6 +2776,8 @@ button[aria-disabled="true"] {
   /* Names stay on keep-all + PhraseText hints: auto-phrase treats e.g. 市川塩浜方面 as one phrase and,
      when it overflows a narrow column, falls back to breaking anywhere (市川塩浜方/面), ignoring the hint. */
 
+  /* Three rows (#71): 現在駅 · ターン数 / 乗車中 / 進行方向 beside 踏破区間 (16px, top) stacked over the
+     山手線まで count (18px, bottom). 出目 (nth 6) stays hidden on phones. */
   .game-panel__stats dt:nth-of-type(1) { grid-column: 1; grid-row: 1; }
   .game-panel__stats dd:nth-of-type(1) { grid-column: 2; grid-row: 1; }
   .game-panel__stats dt:nth-of-type(4) { grid-column: 3; grid-row: 1; }
@@ -2664,36 +2786,88 @@ button[aria-disabled="true"] {
   .game-panel__stats dd:nth-of-type(2) { grid-column: 2 / 5; grid-row: 2; }
   .game-panel__stats dt:nth-of-type(3) { grid-column: 1; grid-row: 3; }
   .game-panel__stats dd:nth-of-type(3) { grid-column: 2; grid-row: 3; }
-  .game-panel__stats dt:nth-of-type(6) { grid-column: 3; grid-row: 3; }
-  .game-panel__stats dd:nth-of-type(6) { grid-column: 4; grid-row: 3; }
-  .game-panel__stats dt:nth-of-type(5) { grid-column: 1; grid-row: 4; }
-  .game-panel__stats dd:nth-of-type(5) { grid-column: 2 / 5; grid-row: 4; }
+  .game-panel__stats dt:nth-of-type(5) { grid-column: 3; grid-row: 3; }
+  .game-panel__stats dd:nth-of-type(5) { grid-column: 4; grid-row: 3; }
+  .game-panel__stats dt:nth-of-type(5),
+  .game-panel__stats dd:nth-of-type(5) {
+    --hud-phone-progress-height: 16px;
+    align-self: start;
+    height: var(--hud-phone-progress-height);
+    min-height: var(--hud-phone-progress-height);
+    max-height: var(--hud-phone-progress-height);
+    line-height: var(--hud-phone-progress-height);
+  }
+  .game-panel__stats dd:nth-of-type(5) .hud-stat__value,
+  .game-panel__stats dd:nth-of-type(5) .target-progress--guidance {
+    line-height: var(--hud-phone-progress-height);
+  }
+  /* Keep the count whole (e.g. 22/30 at 320px); guidance moves to the lower full-width line. */
+  .game-panel__stats dd:nth-of-type(5) .hud-stat__value { flex-shrink: 0; }
+  .game-panel__stats dd:nth-of-type(5) .target-progress { min-width: 0; }
+  .game-panel__stats dd:nth-of-type(5) .goal-guidance__short { display: none; }
+  .goal-guidance__full {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+  }
+  /* 29 gaps would outgrow the half-width bar on narrow phones: the segments run together as one bar. */
+  .game-panel__stats dd:nth-of-type(5) .target-progress__segments { gap: 0; }
   .game-panel__stats dt:has(+ dd[data-stat="proximity"]) { display: block; }
+  /* One visible 18px count line; the trend stays in the markup and the accessibility tree, visually hidden. */
   .game-panel__stats dd[data-stat="proximity"] {
-    --hud-phone-proximity-height: 34px;
-    --hud-phone-proximity-line-height: 17px;
-    --hud-phone-proximity-font-size: 11px;
-    display: grid;
+    position: relative;
+    display: block;
     grid-column: 3 / 5;
     grid-row: 3;
-    gap: 0;
-    grid-template-rows: repeat(2, var(--hud-phone-proximity-line-height));
+    align-self: end;
     box-sizing: border-box;
-    height: var(--hud-phone-proximity-height);
-    min-height: var(--hud-phone-proximity-height);
-    max-height: var(--hud-phone-proximity-height);
-    overflow: visible;
-    font-size: var(--hud-phone-proximity-font-size);
-    line-height: var(--hud-phone-proximity-line-height);
-    white-space: normal;
-  }
-  .game-panel__stats dd[data-stat="proximity"] > span {
-    display: block;
-    height: var(--hud-phone-proximity-line-height);
-    min-height: var(--hud-phone-proximity-line-height);
-    overflow: visible;
-    line-height: var(--hud-phone-proximity-line-height);
+    height: var(--hud-phone-bottom-line-height);
+    min-height: var(--hud-phone-bottom-line-height);
+    max-height: var(--hud-phone-bottom-line-height);
+    overflow: hidden;
+    font-size: var(--hud-phone-bottom-line-font-size);
+    line-height: var(--hud-phone-bottom-line-height);
     white-space: nowrap;
+  }
+  .game-panel__stats dd[data-stat="proximity"] > span:first-child {
+    display: block;
+    height: var(--hud-phone-bottom-line-height);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    line-height: var(--hud-phone-bottom-line-height);
+    white-space: nowrap;
+  }
+  .game-panel__stats dd[data-stat="proximity"] > span:last-child {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+  }
+  .game-panel__stats dd[data-stat="goal-guidance"] {
+    display: block;
+    grid-column: 3 / 5;
+    grid-row: 3;
+    align-self: end;
+    box-sizing: border-box;
+    height: var(--hud-phone-bottom-line-height);
+    min-height: var(--hud-phone-bottom-line-height);
+    max-height: var(--hud-phone-bottom-line-height);
+    overflow: hidden;
+    font-size: var(--hud-phone-bottom-line-font-size);
+    line-height: var(--hud-phone-bottom-line-height);
+    white-space: nowrap;
+  }
+  .game-panel__stats dd[data-stat="goal-guidance"] .goal-guidance__short {
+    display: block;
+    font-size: inherit;
+    line-height: inherit;
   }
   .game-panel__stats dd:nth-of-type(4) {
     padding-right: 24px;
@@ -2732,8 +2906,32 @@ button[aria-disabled="true"] {
     font-size: 12px;
   }
 
-  .item-inventory { grid-area: inventory; margin: 0; }
-  .item-inventory__label { margin: 0 0 2px; padding: 0; line-height: 16px; }
+  /* Inventory: one 18px line while the published inventory is empty, else the label beside the 56px slot
+     strip. The empty strip stays mounted at the populated strip's coordinates, hidden (out of the visual and
+     accessibility flow) but measurable, so the first pickup flies to slot 0 and the published slot appears at
+     the flight destination (#71). The label column has a fixed width so the strip never moves with its text. */
+  .item-inventory {
+    --inventory-label-width: 4em;
+    --inventory-label-gap: 6px;
+    position: relative;
+    display: grid;
+    grid-area: inventory;
+    grid-template-columns: var(--inventory-label-width) minmax(0, 1fr);
+    column-gap: var(--inventory-label-gap);
+    align-items: center;
+    margin: 0;
+  }
+  .item-inventory__header { min-width: 0; }
+  .item-inventory__label { margin: 0; padding: 0; line-height: 18px; white-space: nowrap; }
+  .item-inventory__count { display: inline; }
+  .item-inventory--empty { grid-template-columns: minmax(0, 1fr); }
+  .item-inventory--empty .item-inventory__slots {
+    position: absolute;
+    top: 0;
+    right: 0;
+    left: calc(var(--inventory-label-width) + var(--inventory-label-gap));
+    visibility: hidden;
+  }
   .item-staged-summary { grid-area: staged; margin: 0 0 4px; padding: 2px 2px 2px 8px; }
   .game-panel .effect-chips {
     grid-area: chips;
@@ -2745,7 +2943,7 @@ button[aria-disabled="true"] {
   }
   .game-panel .effect-chip { flex: 0 0 auto; min-width: 44px; min-height: 44px; }
   .game-panel__save { grid-area: save; margin: 0 0 4px; }
-  .game-panel__disclosures { grid-area: disclosures; }
+  .game-panel__disclosures { grid-area: disclosures; align-self: end; }
   .game-panel__disclosures > .phone-menu { grid-column: 1 / -1; }
 
   .turn-result__pill {
@@ -2784,6 +2982,9 @@ button[aria-disabled="true"] {
     font-size: 11px;
   }
 
+}
+
+@media (max-width: 600px) {
   .title-screen {
     align-items: start;
     padding: calc(8px + env(safe-area-inset-top, 0px))
@@ -2810,13 +3011,16 @@ button[aria-disabled="true"] {
 .map-overview {
   position: fixed;
   z-index: var(--layer-panel);
-  top: calc(156px + env(safe-area-inset-top, 0px));
+  top: calc(106px + env(safe-area-inset-top, 0px));
   right: calc(10px + env(safe-area-inset-right, 0px));
   display: grid;
+  width: 70px;
   gap: 4px;
 }
 
 .map-overview button {
+  height: 44px;
+  box-sizing: border-box;
   background: #ffffff;
   border: 1px solid #aaaaaa;
   border-radius: 4px;
@@ -2925,7 +3129,7 @@ button[aria-disabled="true"] {
 
 /* Short landscape screens and desktop zoom: keep the result and every action
    in view while the longer route and legend details remain scrollable. */
-@media (min-width: 601px) and (max-height: 500px) {
+@media (min-width: 601px) and (max-height: 500px), (max-width: 600px) and (max-height: 500px) and (orientation: landscape) {
   .game-panel__log .hud-progress--log {
     display: grid;
     margin: 0 0 var(--hud-progress-block-gap);
@@ -2984,7 +3188,7 @@ button[aria-disabled="true"] {
     row-gap: 0;
     left: calc(12px + env(safe-area-inset-left, 0px));
     bottom: calc(8px + env(safe-area-inset-bottom, 0px));
-    width: min(440px, calc(100vw - 192px));
+    width: var(--short-side-panel-width);
     height: min(75vh, calc(100% - 16px));
     max-height: min(75vh, calc(100% - 16px));
     padding: 8px 10px;
@@ -3087,8 +3291,13 @@ button[aria-disabled="true"] {
 
   .item-slot__button,
   .item-slot--empty {
-    height: 48px;
+    height: 56px;
   }
+
+  /* An 18px line box encloses the CJK font's ~17px content area: with 14.4px
+     Firefox counts the overflowing text frame as scrollable overflow (#71). */
+  .item-slot__button { gap: 0; }
+  .item-slot__short { line-height: 18px; }
 
   .item-inventory {
     grid-area: inventory;
@@ -3169,12 +3378,14 @@ button[aria-disabled="true"] {
     overflow-y: auto;
   }
 
+  /* Tight card so the 56px item slots still leave the lottery line inside the
+     75vh panel at 667x375 when the log opens (about 4.7px slack). */
   .game-panel__turn-facts {
     display: flex;
     align-items: baseline;
     gap: 8px;
-    margin: 0 0 4px;
-    padding: 4px;
+    margin: 0;
+    padding: 2px 4px;
   }
 
   .game-panel__turn-facts h2 {
@@ -3217,6 +3428,22 @@ button[aria-disabled="true"] {
     margin: 0;
   }
 
+}
+
+/* Labels are content-sized. The ride column takes its content width up to 30% of
+   the grid (enough for a short name like 山手線 at 601px), so a long line name
+   ellipsizes there instead of collapsing the station / progress column. */
+@media (min-width: 601px) and (max-height: 500px) {
+  .game-panel__stats {
+    grid-template-columns: max-content minmax(0, 1fr) max-content fit-content(30%);
+  }
+}
+
+@media (max-width: 600px) and (max-height: 500px) and (orientation: landscape) {
+  .game-panel {
+    height: calc(100% - 16px);
+    max-height: calc(100% - 16px);
+  }
 }
 
 .item-event-notice {
@@ -3379,6 +3606,50 @@ button[aria-disabled="true"] {
     font-size: calc(16px * var(--lottery-name-scale));
   }
   .lottery-reveal .line-badge--lg .line-badge__name--longest { --lottery-name-scale: 0.7; }
+}
+@media (min-width: 601px) and (max-height: 500px), (max-width: 600px) and (max-height: 500px) and (orientation: landscape) {
+  .lottery-reveal {
+    width: 144px;
+    max-width: none;
+    font-size: 14px;
+    line-height: 1.2;
+  }
+
+  .lottery-reveal__heading {
+    margin: 0 0 4px;
+    font-size: 14px;
+    line-height: 1.2;
+  }
+
+  .lottery-reveal__row {
+    box-sizing: border-box;
+    min-height: 68px;
+    margin: 4px 0;
+    padding: 6px;
+    font-size: 14px;
+    line-height: 1.2;
+  }
+
+  .lottery-reveal .line-badge {
+    gap: 4px;
+  }
+
+  .lottery-reveal .line-badge--lg .line-badge__mark {
+    min-width: 32px;
+    min-height: 24px;
+    padding-inline: 6px;
+  }
+
+  .lottery-reveal .line-badge--lg .line-badge__code,
+  .lottery-reveal .line-badge--lg .line-badge__name {
+    font-size: 14px;
+    line-height: 1.15;
+  }
+
+  .lottery-reveal[data-stage] .line-badge--lg .line-badge__name {
+    --lottery-name-scale: 1;
+    font-size: 14px;
+  }
 }
 /* The result and the invisible sizers share one cell. The sizers cover every label the row may need, so the row
    size is the same whichever outcome was drawn and no frame is squeezed into a narrower drawn result. */

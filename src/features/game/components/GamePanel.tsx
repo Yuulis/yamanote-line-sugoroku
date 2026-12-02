@@ -43,7 +43,7 @@ import { LOG_REVEAL_PADDING_PX, TurnLogDrawer } from "./TurnLogDrawer";
 import { useGameShortcuts } from "../useGameShortcuts";
 import { PhraseText } from "./PhraseText";
 import { TurnResultCard, TurnResultPill } from "./TurnResultCard";
-import { PHONE_MEDIA_QUERY } from "../../map/mapConfig";
+import { PHONE_PORTRAIT_MEDIA_QUERY } from "../../map/mapConfig";
 import { useTurnResultPillLayout } from "../useTurnResultPillLayout";
 import { TARGET_PROXIMITY_COPY } from "../targetProximity";
 import {
@@ -180,7 +180,7 @@ function showAllLineGroups(): void {
 
 function phoneMediaQuery(): MediaQueryList | null {
   return typeof window !== "undefined" && typeof window.matchMedia === "function"
-    ? window.matchMedia(PHONE_MEDIA_QUERY)
+    ? window.matchMedia(PHONE_PORTRAIT_MEDIA_QUERY)
     : null;
 }
 
