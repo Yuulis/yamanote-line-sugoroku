@@ -12,6 +12,7 @@ import { MAP_STYLE_URL, SOURCE_IDS } from "../../src/features/map/mapConfig";
 import { closeGameLog, diceButton, diceMoment, freezeClock, gamePanel, inventoryItem, openClearHistory, openGameLog, openGameMenu, panelStat, readMap, SAVE_STORAGE_KEY, stampsExpected, useInventoryItem, writeSaveText } from "./support/app";
 import { advanceArrival, advanceMovement, advanceStamps, advanceTumble } from "./support/turnMoments";
 import { expectSavedHistoryRowFields } from "./support/clearHistory";
+import { seedGameSettings } from "./support/settings";
 
 test.use({ dataset: "fixture" });
 
@@ -42,6 +43,7 @@ interface PreviewRect {
 
 const ORIGIN_MARKER_HALF_SIZE_PX = 15;
 const VIEWPORT_TOLERANCE_PX = 1;
+const PREVIEW_CAMERA_CENTER_TOLERANCE = 0.00001;
 
 async function expectPreviewGeometryVisible(page: Page, expectedCalloutCount: number): Promise<void> {
   const geometry = await page.evaluate(async ({ markerSourceId, markerHalfSize }) => {
@@ -385,6 +387,7 @@ for (const delta of [-1, 1] as const) {
 }
 
 test("roll adjustment landing map preview", { tag: "@layout" }, async ({ page, railwayBundle }) => {
+  await seedGameSettings(page, { speedId: "normal", follow: false, presentationLevel: "important" });
   const base = await scenario(page, railwayBundle, "adjust");
   await expect.poll(async () => readMap(page)).not.toBeNull();
   await page.evaluate(() => {
@@ -486,11 +489,37 @@ test("roll adjustment landing map preview", { tag: "@layout" }, async ({ page, r
   expect(cameraAfterResize.center[0]).toBeCloseTo(cameraBeforeResize.center[0], 5);
   expect(cameraAfterResize.center[1]).toBeCloseTo(cameraBeforeResize.center[1], 5);
 
+  const marker = (await readMap(page))?.marker;
+  if (!marker) throw new Error("The displayed marker must be available during the preview");
+  await actAndWaitForPreviewMapSettled(page, () => page.getByRole("button", { name: "現在地", exact: true }).click());
+  const cameraDistance = async (): Promise<number> => page.evaluate((target) => {
+    const map = (window as Window & {
+      __sugorokuE2E?: { map?: { getCenter(): { lng: number; lat: number } } | null };
+    }).__sugorokuE2E?.map;
+    if (!map) throw new Error("The map must remain available during the adjustment preview");
+    const center = map.getCenter();
+    return Math.max(Math.abs(center.lng - target[0]), Math.abs(center.lat - target[1]));
+  }, marker);
+  await expect.poll(cameraDistance).toBeLessThan(PREVIEW_CAMERA_CENTER_TOLERANCE);
+  const paddingOwnedByCurrentLocation = await page.evaluate(() => {
+    const map = (window as Window & {
+      __sugorokuE2E?: { map?: { getPadding(): { top: number; right: number; bottom: number; left: number } } | null };
+    }).__sugorokuE2E?.map;
+    if (!map) throw new Error("The map must remain available while reading follow padding");
+    return map.getPadding();
+  });
+
   await dialog.getByRole("button", { name: "そのまま続ける" }).click();
   await expect(dialog).toBeHidden();
   await openGameMenu(page);
   await expect(gamePanel(page).getByRole("button", { name: "追尾: ON", exact: true })).toBeVisible();
   await expect(page.locator("[data-map-adjustment-callout]")).toHaveCount(0);
+  await expect.poll(() => page.evaluate(() => {
+    const map = (window as Window & {
+      __sugorokuE2E?: { map?: { getPadding(): { top: number; right: number; bottom: number; left: number } } | null };
+    }).__sugorokuE2E?.map;
+    return map?.getPadding() ?? null;
+  })).toEqual(paddingOwnedByCurrentLocation);
 });
 
 test("adjust-wide uses +3 above six without truncating the ride", async ({ page, railwayBundle }) => {

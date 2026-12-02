@@ -95,7 +95,9 @@ const MAP_CONTROL_TARGET_SIZE_PX = 44;
 const MAP_OVERVIEW_WIDTH_PX = 70;
 const MAP_OVERVIEW_TOP_PX = 106;
 const MAP_OVERVIEW_GAP_PX = 4;
-const FUTURE_OVERVIEW_BUTTON_FOOTPRINT_PX = 48;
+const MAP_OVERVIEW_BUTTON_COUNT = 3;
+const MAP_OVERVIEW_COLUMN_HEIGHT_PX = MAP_OVERVIEW_BUTTON_COUNT * MAP_CONTROL_TARGET_SIZE_PX
+  + (MAP_OVERVIEW_BUTTON_COUNT - 1) * MAP_OVERVIEW_GAP_PX;
 
 function fixedHeight(heightPx: number) {
   const height: string = `${heightPx}px`;
@@ -446,21 +448,18 @@ test("short-side slots and overview controls", { tag: "@layout" }, async ({ page
     expect(layout.overview.top, details).toBe(MAP_OVERVIEW_TOP_PX);
     expect(layout.overview.width, details).toBe(MAP_OVERVIEW_WIDTH_PX);
     expect(layout.overviewGap, details).toBe(`${MAP_OVERVIEW_GAP_PX}px`);
-    expect(layout.overviewButtons).toHaveLength(2);
+    expect(layout.overviewButtons).toHaveLength(MAP_OVERVIEW_BUTTON_COUNT);
+    expect(layout.overview.height, details).toBe(MAP_OVERVIEW_COLUMN_HEIGHT_PX);
     expect(layout.overviewButtons.every((button) => button.width === MAP_OVERVIEW_WIDTH_PX
       && button.height === MAP_CONTROL_TARGET_SIZE_PX), details).toBe(true);
     expect(layout.zoomButtons).toHaveLength(2);
     expect(layout.zoomButtons.every((button) => button.width === MAP_CONTROL_TARGET_SIZE_PX
       && button.height === MAP_CONTROL_TARGET_SIZE_PX), details).toBe(true);
 
-    const futureOverview = {
-      ...layout.overview,
-      bottom: layout.overview.bottom + FUTURE_OVERVIEW_BUTTON_FOOTPRINT_PX,
-    };
-    const intersects = (first: typeof futureOverview, second: typeof layout.zoom): boolean =>
+    const intersects = (first: typeof layout.overview, second: typeof layout.zoom): boolean =>
       first.left < second.right && first.right > second.left && first.top < second.bottom && first.bottom > second.top;
-    expect(intersects(futureOverview, layout.zoom), `${details}; future third button clears zoom`).toBe(false);
-    expect(intersects(futureOverview, layout.panel), `${details}; future third button clears panel`).toBe(false);
+    expect(intersects(layout.overview, layout.zoom), `${details}; three-button column clears zoom`).toBe(false);
+    expect(intersects(layout.overview, layout.panel), `${details}; three-button column clears panel`).toBe(false);
   }
 });
 

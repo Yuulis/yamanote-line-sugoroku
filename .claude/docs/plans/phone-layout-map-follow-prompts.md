@@ -327,3 +327,38 @@ step_gate
 npx vitest run tests/unit/use-game-settings.test.ts
 ```
   plus `npx vitest run` (full) and report counts.
+
+## Step 3.2 — 現在地 button (Codex)
+
+Branch `feature/map-resume-follow`, Step 3.1 committed (`fd2ac23`: `resumeFollowing` in
+`useGameSettings`). Implement plan Step 3.2 exactly ("#### Step 3.2 — 現在地" in section 6, the
+follow / map-controls / 現在地 rows of section 2, risk "PR3" in section 8):
+
+- `src/app/GameApp.tsx`: pass `onResumeFollowing: resumeFollowing` in `MapFollow`; keep the file
+  net-flat (≤ 835 lines, e.g. shorten the turn-zero comment).
+- `src/features/map/RailwayMap.tsx` (≤ 800 lines): a third overview button 「現在地」 after
+  全体 / 目標路線, on PC and phone alike; clicking it force-recenters on the current marker (also
+  at turn 0 and during the roll-adjustment preview — lead defaults already told to the user) and
+  calls `onResumeFollowing` (stored follow back ON). No 「追尾OFF」 indicator anywhere (user
+  instruction). Two safeguards from the plan: the explicit recenter clears superseded preview-fit
+  ownership, and the ordinary follow effect skips an identical in-flight recenter while still
+  moving to a new target after the preview confirms. Consolidate the overview handlers.
+- The overview column was sized in PR1 for three 44px buttons (top 106px, gap 4px; the lottery
+  board region already reserves a three-button footprint in `TurnMomentHost`). Switch the PR1
+  projected-footprint assertion in `tests/e2e/text-wrapping.spec.ts` "short-side slots and
+  overview controls" to the live three-button column; keep its clearance checks.
+- Tests per plan: `tests/unit/title-map-mode.test.ts` (現在地 after 全体/目標路線, first-button
+  focus unchanged, turn-0 click issues a forced recenter and calls `onResumeFollowing`);
+  `tests/e2e/game-settings.spec.ts` (stored follow OFF seeded → 現在地 → marker centred, menu shows
+  追尾: ON, stored follow true, survives reload; pan → 追尾: OFF → 現在地 → ON; pressing again while
+  ON is harmless); the `@layout` preview case in `tests/e2e/items.spec.ts` (現在地 during the
+  adjustment preview centres the marker; padding and follow retained after close);
+  `capital-region.spec.ts` 全体 → 追尾: OFF check kept. Assert after effects settle.
+- Screenshots: before/after at 1280x800, 390x844, 667x375 and 568x320 (turn 0, overview column
+  visible; after shots show 現在地) to `.claude/logs/screenshots/issue71-s3.2-{before,after}-<vp>.png`
+  via a scratch spec/config under `.claude/logs/issue71-s3.2/` (never in `tests/`).
+- Do not record DESIGN.md (the lead does it at PR merge).
+- Acceptance: the plan's Step 3.2 bash block (`step_gate`, `pr_gate`), run with set -e; also
+  `npx playwright test tests/e2e/text-wrapping.spec.ts tests/e2e/accessibility.spec.ts tests/e2e/ui-pop-turn-moments.spec.ts --project=desktop-chromium --grep @layout`
+  (the 3rd button must not collide with the lottery board, toasts or attribution). Run
+  Playwright alone; `--workers=1` if two workers time out.
