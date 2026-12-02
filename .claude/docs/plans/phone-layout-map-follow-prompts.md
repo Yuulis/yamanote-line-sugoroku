@@ -306,3 +306,24 @@ cannot hold with the guidance on the lower line, stop and report the measurement
 
 Acceptance: as above, plus re-capture `issue71-s2.2-after-320x568-goal-guidance.png` and add a
 390x844 one.
+
+## Step 3.1 — `resumeFollowing` settings action (Codex)
+
+Branch `feature/map-resume-follow` from develop `5820d55` (PR1 #150 and PR2 #151 merged).
+Implement plan Step 3.1 exactly ("#### Step 3.1 — Settings action" in section 6 and the follow /
+現在地 rows of section 2), TDD:
+
+- RED first in `tests/unit/use-game-settings.test.ts`: stored follow OFF → `resumeFollowing()` →
+  ON with exactly one storage write; already ON with a transient stop (`stopFollowing()`) →
+  resume clears the stop with no write; repeated presses cause no extra writes; resume during the
+  roll-adjustment preview, then the preview closes → follow is ON.
+- Then `src/features/game/useGameSettings.ts`: add `resumeFollowing` to `GameSettingsControls`
+  (named next to `stopFollowing`), setting the stored follow setting back ON (user decision
+  「設定ごとONに戻す」) and clearing any transient stop. The menu follow toggle stays as is. Do not
+  wire it to the UI (Step 3.2 adds the 現在地 button); keep the settings format unchanged.
+- Acceptance (set -e, real output):
+```
+step_gate
+npx vitest run tests/unit/use-game-settings.test.ts
+```
+  plus `npx vitest run` (full) and report counts.

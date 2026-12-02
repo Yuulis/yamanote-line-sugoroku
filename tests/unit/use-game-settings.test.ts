@@ -63,6 +63,39 @@ describe.each([false, true])("useGameSettings (StrictMode: %s)", (strict) => {
     expect(storage.setItem).not.toHaveBeenCalled();
   });
 
+  it("resumes a stored OFF follow preference with exactly one write", () => {
+    const storage = memoryStorage({ ...DEFAULT_GAME_SETTINGS, follow: false });
+    mountSettings(storage, strict);
+
+    act(() => current.resumeFollowing());
+
+    expect(current.settings.follow).toBe(true);
+    expect(storage.setItem).toHaveBeenCalledTimes(1);
+    expect(stored(storage)).toEqual({ version: 1, ...DEFAULT_GAME_SETTINGS });
+  });
+
+  it("clears a transient stop when resuming an already ON preference without writing", () => {
+    const storage = memoryStorage(DEFAULT_GAME_SETTINGS);
+    mountSettings(storage, strict);
+    act(() => current.stopFollowing());
+    expect(current.settings.follow).toBe(false);
+
+    act(() => current.resumeFollowing());
+
+    expect(current.settings.follow).toBe(true);
+    expect(storage.setItem).not.toHaveBeenCalled();
+  });
+
+  it("does not write again for repeated resume presses", () => {
+    const storage = memoryStorage({ ...DEFAULT_GAME_SETTINGS, follow: false });
+    mountSettings(storage, strict);
+
+    act(() => { current.resumeFollowing(); current.resumeFollowing(); current.resumeFollowing(); });
+
+    expect(current.settings.follow).toBe(true);
+    expect(storage.setItem).toHaveBeenCalledTimes(1);
+  });
+
   it("cycles all four speeds and presentation with exactly one write per change", () => {
     const storage = memoryStorage();
     mountSettings(storage, strict);
@@ -130,6 +163,19 @@ describe.each([false, true])("useGameSettings (StrictMode: %s)", (strict) => {
     act(() => current.endAdjustmentPreview());
     expect(current.settings.follow).toBe(false);
     expect(storage.setItem).not.toHaveBeenCalled();
+  });
+
+  it("keeps follow ON after resuming during an adjustment preview", () => {
+    const storage = memoryStorage({ ...DEFAULT_GAME_SETTINGS, follow: false });
+    mountSettings(storage, strict);
+    act(() => current.beginAdjustmentPreview());
+
+    act(() => current.resumeFollowing());
+    act(() => current.endAdjustmentPreview());
+
+    expect(current.settings.follow).toBe(true);
+    expect(storage.setItem).toHaveBeenCalledTimes(1);
+    expect(stored(storage)).toEqual({ version: 1, ...DEFAULT_GAME_SETTINGS });
   });
 
   it("starts the next mount with stored follow after a manual pan", () => {
