@@ -29,6 +29,7 @@ import {
   useInventoryItem,
   writeSaveText,
 } from "./support/app";
+import { expectFixedPhonePanel } from "./support/layout";
 import { seedGameSettings } from "./support/settings";
 import { advanceTumble } from "./support/turnMoments";
 
@@ -235,28 +236,6 @@ async function playUntilDiscardDecision(page: Page): Promise<void> {
     await expect(diceReady(page)).toBeVisible();
   }
   throw new Error("No discard decision appeared before the game cleared");
-}
-
-async function measuredHudContentHeight(page: Page): Promise<number> {
-  return page.evaluate(() => {
-    const panel = document.querySelector<HTMLElement>(".game-panel");
-    const stats = panel?.querySelector<HTMLElement>(".game-panel__stats");
-    const actions = panel?.querySelector<HTMLElement>(".game-panel__actions");
-    const inventory = panel?.querySelector<HTMLElement>(".item-inventory");
-    if (!panel || !stats || !actions || !inventory) throw new Error("Phone HUD measurement targets are missing");
-    const vertical = (element: HTMLElement, prefix: "margin" | "padding" | "border"): number => {
-      const style = getComputedStyle(element);
-      const property = (edge: "top" | "bottom") => prefix === "border" ? `border-${edge}-width` : `${prefix}-${edge}`;
-      return Number.parseFloat(style.getPropertyValue(property("top")))
-        + Number.parseFloat(style.getPropertyValue(property("bottom")));
-    };
-    const panelStyle = getComputedStyle(panel);
-    return vertical(panel, "padding") + vertical(panel, "border")
-      + stats.getBoundingClientRect().height + vertical(stats, "margin")
-      + actions.getBoundingClientRect().height + vertical(actions, "margin")
-      + inventory.getBoundingClientRect().height + vertical(inventory, "margin")
-      + Number.parseFloat(panelStyle.rowGap) * 2;
-  });
 }
 
 async function startEligibleGame(page: Page): Promise<void> {
@@ -930,8 +909,7 @@ for (const viewport of [
     expect(layout.actionsReachable).toBe(true);
     if (viewport.width === 320) {
       await expect(panelStat(page, "ターン数")).toBeVisible();
-      const hudHeight = await measuredHudContentHeight(page);
-      expect(hudHeight).toBeLessThanOrEqual(252);
+      await expectFixedPhonePanel(page);
     }
 
     const visibleKey = await hintCard(page).getAttribute("data-guide-candidate-key");

@@ -219,14 +219,20 @@ export function InventoryPanel({
     closeCard();
   };
 
+  // `view` is the published (reveal-gated) inventory, so the collapsed state ends exactly when a pickup publishes.
+  // The slots stay mounted while collapsed: phone portrait hides them in place, so slot 0 stays a measurable target.
+  const inventoryEmpty: boolean = view.inventory.length === 0;
+
   return (
-    <section className="item-inventory" aria-labelledby={headingId}>
+    <section className={`item-inventory${inventoryEmpty ? " item-inventory--empty" : ""}`} aria-labelledby={headingId}>
       <div
         className="item-inventory__header"
         ref={headerTargetRef ? headerRef : undefined}
       >
         <h2 id={headingId} className="visually-hidden">アイテム（3枠）</h2>
-        <p className="item-inventory__label" aria-hidden="true">持ち物</p>
+        <p className="item-inventory__label" aria-hidden="true">
+          持ち物{inventoryEmpty && <span className="item-inventory__count">{` 0/${INVENTORY_SLOT_COUNT}`}</span>}
+        </p>
       </div>
       <ol className="item-inventory__slots">
         {Array.from({ length: INVENTORY_SLOT_COUNT }, (_, index) => {

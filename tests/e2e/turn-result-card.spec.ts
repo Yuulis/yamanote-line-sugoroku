@@ -43,7 +43,8 @@ const ELLIPSIS_PROBE_WIDTH_PX = 160;
 /** 84px overview/toast column + 8px gutter the phone pill must leave free. */
 const PILL_RIGHT_CLEARANCE_PX = 92;
 const MIN_TOUCH_TARGET_PX = 44;
-const PHONE_STATS_HEIGHT_PX = 104;
+// #71 Step 2.2: three phone stats rows (18/34/34), same value as text-wrapping.spec.ts PHONE_HUD_STATS_HEIGHT_PX.
+const PHONE_STATS_HEIGHT_PX = 86;
 const LONG_STATION_NAME = "羽田空港第1・第2ターミナル".repeat(3);
 const PAST_ANY_MOVEMENT_MS = 6_100;
 const MAX_CLIP_TOLERANCE_PX = 0.5;

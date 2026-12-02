@@ -1,4 +1,34 @@
-import { expect, type Locator } from "@playwright/test";
+import { expect, type Locator, type Page } from "@playwright/test";
+
+/** #71 Step 2.2: the phone-portrait HUD panel has a fixed height of min(312px, 45% of the viewport). */
+export const PHONE_PANEL_MAX_HEIGHT_PX = 312;
+export const PHONE_PANEL_HEIGHT_RATIO = 0.45;
+/** Same sub-pixel allowance as the existing 45% checks (ui-pop.spec.ts, capital-region.spec.ts). */
+export const PHONE_PANEL_HEIGHT_TOLERANCE_PX = 1;
+
+export interface PhonePanelHeight {
+  height: number;
+  expected: number;
+  deviation: number;
+}
+
+/** The phone-portrait panel's rendered height against its fixed min(312px, 45%) expectation. */
+export async function measurePhonePanelHeight(page: Page): Promise<PhonePanelHeight> {
+  return page.evaluate(({ maxHeight, ratio }) => {
+    const panel = document.querySelector<HTMLElement>(".game-panel");
+    if (!panel) throw new Error("The HUD panel is missing");
+    const height: number = panel.getBoundingClientRect().height;
+    const expected: number = Math.min(maxHeight, window.innerHeight * ratio);
+    return { height, expected, deviation: Math.abs(height - expected) };
+  }, { maxHeight: PHONE_PANEL_MAX_HEIGHT_PX, ratio: PHONE_PANEL_HEIGHT_RATIO });
+}
+
+/** Assert the fixed phone-portrait panel height, whatever the panel content is. */
+export async function expectFixedPhonePanel(page: Page): Promise<void> {
+  const measurement: PhonePanelHeight = await measurePhonePanelHeight(page);
+  expect(measurement.deviation, `phone panel height ${JSON.stringify(measurement)}`)
+    .toBeLessThanOrEqual(PHONE_PANEL_HEIGHT_TOLERANCE_PX);
+}
 
 interface TextLayoutSnapshot {
   text: string;

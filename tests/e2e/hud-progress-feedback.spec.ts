@@ -34,8 +34,9 @@ const PHONE_PROXIMITY_VIEWPORTS = [
   { width: 320, height: 568 },
   { width: 412, height: 839 },
 ] as const;
-const PHONE_PROXIMITY_HEIGHT_PX = 34;
-const PHONE_PROXIMITY_LINE_HEIGHT_PX = 17;
+// #71 Step 2.2: phone portrait shows one 18px count line; the trend stays in the accessibility tree only.
+const PHONE_PROXIMITY_HEIGHT_PX = 18;
+const PHONE_PROXIMITY_LINE_HEIGHT_PX = 18;
 const DICE_POSITION_TOLERANCE_PX = 1;
 const PHONE_MENU_TAB_STOPS = 12;
 const TEN_SEGMENT_MILESTONE = 10;
@@ -362,7 +363,12 @@ test.describe("phone and short-landscape HUD progress feedback", () => {
         const style = getComputedStyle(element);
         const lines = [...element.children].map((line) => {
           const rect = line.getBoundingClientRect();
-          return { top: rect.top, height: rect.height, scrollWidth: line.scrollWidth, clientWidth: line.clientWidth };
+          const lineStyle = getComputedStyle(line);
+          return {
+            top: rect.top, height: rect.height, width: rect.width, scrollWidth: line.scrollWidth, clientWidth: line.clientWidth,
+            text: line.textContent ?? "", position: lineStyle.position, clip: lineStyle.clip,
+            display: lineStyle.display, visibility: lineStyle.visibility, ariaHidden: line.getAttribute("aria-hidden"),
+          };
         });
         return {
           height: element.getBoundingClientRect().height,
@@ -373,12 +379,20 @@ test.describe("phone and short-landscape HUD progress feedback", () => {
           lines,
         };
       });
-      expect(layout).toMatchObject({ height: PHONE_PROXIMITY_HEIGHT_PX, gridColumn: "3 / 5", gridRow: "3" });
-      expect(layout.lines).toHaveLength(2);
-      expect(layout.lines.map((line) => line.height)).toEqual([PHONE_PROXIMITY_LINE_HEIGHT_PX, PHONE_PROXIMITY_LINE_HEIGHT_PX]);
-      expect(layout.lines[1]!.top - layout.lines[0]!.top).toBe(PHONE_PROXIMITY_LINE_HEIGHT_PX);
-      expect(layout.scrollWidth).toBeLessThanOrEqual(layout.clientWidth);
-      for (const line of layout.lines) expect(line.scrollWidth).toBeLessThanOrEqual(line.clientWidth);
+      const details = `${viewport.width}x${viewport.height}: ${JSON.stringify(layout)}`;
+      expect(layout, details).toMatchObject({ height: PHONE_PROXIMITY_HEIGHT_PX, gridColumn: "3 / 5", gridRow: "3" });
+      expect(layout.lines, details).toHaveLength(2);
+      const [count, trend] = layout.lines;
+      // One visible count line.
+      expect(count!.height, details).toBe(PHONE_PROXIMITY_LINE_HEIGHT_PX);
+      expect(count!.text, details).toContain("山手線まで あと");
+      expect(count!.scrollWidth, details).toBeLessThanOrEqual(count!.clientWidth);
+      expect(layout.scrollWidth, details).toBeLessThanOrEqual(layout.clientWidth);
+      // The trend is visually hidden but rendered, so it stays in the accessibility tree.
+      expect(trend!, details).toMatchObject({ position: "absolute", width: 1, height: 1, clip: VISUALLY_HIDDEN_CLIP, visibility: "visible", ariaHidden: null });
+      expect(trend!.display, details).not.toBe("none");
+      expect(trend!.text.length, details).toBeGreaterThan(0);
+      expect(await cell.ariaSnapshot(), details).toContain(trend!.text);
       const visibleDice = await diceButton(page).boundingBox();
       if (!visibleDice) throw new Error(`Visible-state dice button has no box at ${viewport.width}x${viewport.height}`);
       for (const dimension of ["x", "y", "width", "height"] as const) expect(Math.abs(visibleDice[dimension] - hiddenDice[dimension]), `${dimension} at ${viewport.width}x${viewport.height}`).toBeLessThanOrEqual(DICE_POSITION_TOLERANCE_PX);

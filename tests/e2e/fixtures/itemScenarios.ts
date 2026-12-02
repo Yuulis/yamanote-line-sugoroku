@@ -35,6 +35,14 @@ export const ITEM_SCENARIOS = {
 } as const;
 export type ItemScenario = keyof typeof ITEM_SCENARIOS;
 
+/**
+ * The scenario's game before its first turn, with an empty inventory. route-rapid-pickup's first turn retains a
+ * pickup, so its start is the empty-inventory variant of that fixture (#71 first-pickup flight).
+ */
+export function itemScenarioStart(name: ItemScenario, network: RailwayNetwork): ItemGameState {
+  return createItemGame(ITEM_GAME_CONFIG, ITEM_SCENARIOS[name].seed, network);
+}
+
 /** Build a legitimate v5 save by replaying the pinned fixture seed. */
 export function itemScenario(name: ItemScenario, network: RailwayNetwork): ItemGameState {
   const { seed, turn } = ITEM_SCENARIOS[name];

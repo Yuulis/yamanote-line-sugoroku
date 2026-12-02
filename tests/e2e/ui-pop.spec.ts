@@ -10,6 +10,8 @@ test.use({ dataset: "fixture" });
 
 // Matches PHONE_MEDIA_QUERY: at or below this width one hamburger replaces the log and menu triggers.
 const PHONE_MAX_WIDTH_PX = 600;
+// Distance above the phone panel for a light-dismiss map tap: beyond Chromium's ~10px touch-adjustment band.
+const LIGHT_DISMISS_MAP_GAP_PX = 40;
 
 interface PopulatedState {
   state: ItemGameState;
@@ -390,8 +392,16 @@ test("effect chip explains on hover and tap", { tag: "@layout" }, async ({ page,
     await expect(chip).toBeFocused();
     await chip.tap();
     await expect(card).toBeVisible();
-    // Light dismiss: a tap on a non-interactive panel area closes the card.
-    await gamePanel(page).locator(".game-panel__stats dt").first().tap();
+    // Light dismiss: a tap outside the card closes it. #71 Step 2.1 moved the phone sheet up 18px, so the stats labels
+    // now sit inside Chromium's touch-adjustment band above the sheet (taps there are retargeted into it); tap the map
+    // above the panel instead, well clear of the sheet.
+    const panelBox = (await gamePanel(page).boundingBox())!;
+    const cardBox = (await card.boundingBox())!;
+    const tapPoint = { x: panelBox.x + panelBox.width / 2, y: panelBox.y - LIGHT_DISMISS_MAP_GAP_PX };
+    expect(cardBox.y - tapPoint.y, "light-dismiss tap clears the sheet").toBeGreaterThanOrEqual(LIGHT_DISMISS_MAP_GAP_PX);
+    expect(await page.evaluate(({ x, y }) => document.elementFromPoint(x, y)?.closest(".maplibregl-canvas-container") !== null, tapPoint),
+      "light-dismiss tap lands on the map").toBe(true);
+    await page.touchscreen.tap(tapPoint.x, tapPoint.y);
     await expect(card).toBeHidden();
     return;
   }
