@@ -598,6 +598,21 @@ test("decision sheet fit", { tag: "@layout" }, async ({ page, railwayBundle }) =
   }
 });
 
+const PC_CHOICE_DIALOG_VIEWPORT = { width: 1280, height: 800 } as const;
+const PC_CHOICE_DIALOG_WIDTH_PX = 560;
+const PC_CHOICE_DIALOG_WIDTH_TOLERANCE_PX = 1;
+
+test("the direction choice dialog is 560px wide on desktop", { tag: "@layout" }, async ({ page, railwayBundle }) => {
+  await page.setViewportSize(PC_CHOICE_DIALOG_VIEWPORT);
+  await scenario(page, railwayBundle, "direction");
+  await useInventoryItem(page, "方向指定券");
+  const dialog = page.getByRole("dialog", { name: "進む向きを選ぶ" });
+  await expect(dialog).toBeVisible();
+  const width: number = (await dialog.boundingBox())?.width ?? 0;
+  expect(Math.abs(width - PC_CHOICE_DIALOG_WIDTH_PX)).toBeLessThanOrEqual(PC_CHOICE_DIALOG_WIDTH_TOLERANCE_PX);
+  expect(await dialog.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true);
+});
+
 test("full inventory survives reload and reports the player's chosen discard", async ({ page, railwayBundle }) => {
   const base = await scenario(page, railwayBundle, "discard");
   await diceButton(page).click();

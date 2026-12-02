@@ -66,6 +66,9 @@ const DIALOG_VIEWPORTS = [
   { width: 320, height: 568 },
   { width: 1280, height: 800 },
 ] as const;
+const PC_CHOICE_DIALOG_WIDTH_PX = 560;
+const PC_CHOICE_DIALOG_WIDTH_TOLERANCE_PX = 1;
+const NARROW_DIALOG_VIEWPORT_WIDTH_PX = 320;
 const CLEAR_SCREEN_VIEWPORT = { width: 320, height: 568 } as const;
 const CLEAR_HISTORY_PAGE_COUNT = 5;
 const CLEAR_SCREEN_SUMMARY_TEXT = "山手線の外回り全30区間を踏破し、新橋に戻りました。";
@@ -844,7 +847,14 @@ test("dialog wrapping", { tag: "@layout" }, async ({ page, railwayBundle }) => {
     const longGuidance: ReturnType<typeof routeDialog.locator> = guidanceOptions.nth(longestGuidanceIndex);
     const guidanceLayout = await measureTextLayout(longGuidance);
     expect(guidanceLayout.text.length).toBeGreaterThan(0);
-    expect(guidanceLayout.rawLineCount).toBeGreaterThan(1);
+    if (viewport.width === NARROW_DIALOG_VIEWPORT_WIDTH_PX) {
+      expect(guidanceLayout.rawLineCount).toBeGreaterThan(1);
+    } else {
+      // The PC choice dialog is 560px wide, so the longest guidance may fit on one line.
+      const dialogWidth: number = (await routeDialog.boundingBox())?.width ?? 0;
+      expect(Math.abs(dialogWidth - PC_CHOICE_DIALOG_WIDTH_PX)).toBeLessThanOrEqual(PC_CHOICE_DIALOG_WIDTH_TOLERANCE_PX);
+      expect(guidanceLayout.rawLineCount).toBeGreaterThanOrEqual(1);
+    }
     expect(guidanceLayout.widthFits).toBe(true);
     expect(guidanceLayout.hintOffsets.length).toBeGreaterThan(0);
 

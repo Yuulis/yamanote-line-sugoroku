@@ -16,6 +16,8 @@ import { expect, test } from "./fixtures";
 import { readSave, titleScreen, writeSaveText } from "./support/app";
 
 const DELETE_HIT_TARGET_MIN_HEIGHT_PX = 44;
+const CONFIRM_DIALOG_WIDTH_PX = 380;
+const CONFIRM_DIALOG_WIDTH_TOLERANCE_PX = 1;
 const COMPLETION_TURN_LIMIT = 100;
 const DESKTOP_VIEWPORT = { width: 1280, height: 800 };
 const NARROW_VIEWPORT = { width: 320, height: 568 };
@@ -72,6 +74,8 @@ test("resume shows progress and next turn", async ({ page, railwayBundle }) => {
   await page.getByRole("button", { name: "はじめから", exact: true }).click();
   const overwrite = page.getByRole("alertdialog", { name: "新しく始めますか？" });
   await expect(overwrite).toContainText(`保存中のゲーム（${game.turn + 1}ターン目から再開）は上書きされます。はじめから始めますか？`);
+  const overwriteWidth: number = (await overwrite.boundingBox())?.width ?? 0;
+  expect(Math.abs(overwriteWidth - CONFIRM_DIALOG_WIDTH_PX)).toBeLessThanOrEqual(CONFIRM_DIALOG_WIDTH_TOLERANCE_PX);
   await overwrite.getByRole("button", { name: "キャンセル", exact: true }).click();
   await captureTitle(page, "normal");
   const completed = completedSave(railwayBundle.network);

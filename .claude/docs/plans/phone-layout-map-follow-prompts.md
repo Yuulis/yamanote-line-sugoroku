@@ -396,3 +396,30 @@ disabled until a card is selected.
 - Acceptance: the plan's Step 4.1 bash block (with `step_gate` from section 3) under set -e,
   including the stale-label grep; plus `npx vitest run` (full). Run Playwright alone;
   `--workers=1` if two workers time out.
+
+## Step 4.2 — PC choice dialogs 560px (Claude Sonnet)
+
+User (2026-12-02): this step may use a Claude subagent; run with `general-purpose-sonnet`, no
+Codex. Branch `feature/item-dialog-confirmation`, Step 4.1 committed (`a6d08c2`). Implement plan
+Step 4.2 exactly ("#### Step 4.2 — PC choice widths" in section 6, the "PC dialogs (PR4)" row of
+section 2, the `text-wrapping.spec.ts:617` row of section 7):
+
+- `src/features/game/components/ItemUseDialog.tsx`: add the `item-dialog--choice` class to the
+  route / direction choice dialog surface (the shared item-choice dialog), not to ConfirmDialog,
+  the discard dialog or the adjustment sheet.
+- `src/styles.css`: `@media (min-width: 601px) and (min-height: 501px) { .item-dialog--choice {
+  width: min(560px, calc(100% - 32px)); } }`. `.dialog` keeps its 380px cap (ConfirmDialog 380px),
+  `.item-discard` keeps 640px; phone and short landscape unchanged.
+- Tests: `tests/e2e/text-wrapping.spec.ts` (~line 617, the `rawLineCount > 1` at 1280x800
+  assertion) → route dialog 560px wide at 1280x800 and the longest guidance contained (one or
+  more lines); keep the 320px wrapping check. `tests/e2e/items.spec.ts`: direction dialog 560px at
+  desktop. One existing new-game confirm in `tests/e2e/title-save-ux.spec.ts` asserts 380px.
+- Screenshots: before/after of the route dialog and the direction dialog at 1280x800, plus the
+  route dialog at 390x844 (unchanged), to `.claude/logs/screenshots/issue71-s4.2-{before,after}-<name>.png`
+  via a scratch spec/config under `.claude/logs/issue71-s4.2/` (pattern:
+  `.claude/logs/issue71-s4.1/`; webServer cwd = repo root). Never put screenshot code in `tests/`.
+- Acceptance (set -e, real output): the plan's Step 4.2 block —
+  `step_gate`; `pr_gate` (`npx vitest run && npm run build`);
+  `npx playwright test tests/e2e/{text-wrapping,items,title-save-ux}.spec.ts --project=desktop-chromium`;
+  `npx playwright test tests/e2e/text-wrapping.spec.ts --project=phone-chromium --grep @layout`.
+  Run Playwright alone; `--workers=1` if two workers time out.

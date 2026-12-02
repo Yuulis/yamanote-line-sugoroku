@@ -83,7 +83,7 @@ export function ItemUseDialog({
   return (
     <dialog
       ref={dialogRef}
-      className="dialog item-dialog"
+      className="dialog item-dialog item-dialog--choice"
       aria-labelledby={titleId}
       onCancel={(event) => handleCancel(event, onClose)}
     >
