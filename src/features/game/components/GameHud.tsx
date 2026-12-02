@@ -122,6 +122,9 @@ export function GameHud({
             <span>{proximity.trend && <PhraseText text={TARGET_PROXIMITY_COPY[proximity.trend]} />}</span>
           </dd>
         </>}
+        {goalGuidanceText && goalGuidanceShortText && <dd data-stat="goal-guidance" aria-hidden="true" title={goalGuidanceText}>
+          <span className="goal-guidance__short" aria-hidden="true"><PhraseText text={goalGuidanceShortText} /></span>
+        </dd>}
       </dl>
       {collection && <div className="hud-progress">
         <div className="hud-progress__proximity">

@@ -214,3 +214,95 @@ of section 2; section 7 lists the allowed `text-wrapping.spec.ts` budget rewrite
   `npx playwright test tests/e2e/text-wrapping.spec.ts tests/e2e/ui-pop.spec.ts tests/e2e/hud-layout.spec.ts --project=desktop-chromium --grep @layout`
   (desktop must be unchanged). Run Playwright alone (no parallel heavy jobs); `--workers=1` is
   fine if two workers time out.
+
+## Step 2.2 — Fixed phone panel and 3-row stats (Claude subagent)
+
+Run with `general-purpose-opus`; no Codex in any form. Common contract above applies. Branch
+`feature/phone-portrait-panel`, Step 2.1 committed (`8321d1e`).
+
+Implement plan Step 2.2 exactly ("### Step 2.2 — Fixed panel and stats", section 2 rows "Phone panel
+(PR2)", "Stats (PR2)", "Inventory (PR2)", section 7 rows for the tests named there):
+
+- `src/styles.css` phone portrait: panel `height` and `max-height` `min(312px, 45%)`, padding 5px
+  top/bottom; tracks stats 86 (18/34/34) · actions 56+2 · inventory 18 empty / 56 populated · one
+  optional row ≤ 58 (staged summary or effect chips) · closed menu 44 bottom-aligned with the slack
+  above it; dice at panel top + 91px (±1px) in every state; normal scrolling when the 45% cap
+  binds (320x568 → 255.6px) or staged + chips co-occur (no sticky mechanism).
+- Stats 4 rows → 3: row 1 現在駅 · ターン数; row 2 乗車中 full width (2-line clamp kept); row 3
+  進行方向 (col 2, 2-line) beside stacked 踏破区間 (16px) + proximity count 「山手線まで N駅」 (18px).
+  Phone portrait hides the proximity trend line visually only (markup / accessibility tree,
+  desktop and landscape unchanged); 出目 stays out of the phone grid.
+- `GameHud.tsx` only if CSS cannot target the compact count; `GamePanel.tsx` only net-flat (it is
+  at its 843-line cap).
+- State after 2.1 you must keep: the empty inventory collapse and hidden measurable slot 0;
+  `first-turn-notice` / `save-status` already assert a state-aware 196/234 budget (pulled forward
+  in 2.1) — now replace those, and `first-play-coach` / `first-play-hints` `≤ 252`, with the shared
+  fixed-panel expectation (panel = `min(312, 0.45 × vh)` with the existing subpixel tolerance);
+  `ui-pop.spec.ts` effect-chip light dismiss already taps the map 40px above the panel (keep it).
+- Tests per plan Step 2.2 (text-wrapping phone HUD budget: panel size, dice offset 91 at scroll
+  origin, menu reachable by scrolling at 320x568, dice ±1px across idle / first pickup / 3 items /
+  staged / chips / save warning, long-name fixtures within the 2-line clamp at 320px, one 390x844
+  case with 3 items + chips and the menu trigger in view without vertical overflow;
+  hud-progress-feedback phone proximity = one visible 18px count line, trend still in the
+  accessibility tree; text-wrapping "HUD breakpoint isolation" stats row/column checks).
+- Screenshots: before/after at 390x844 and 320x568 — idle, one item, 3 items + chips — to
+  `.claude/logs/screenshots/issue71-s2.2-{before,after}-<name>.png` with a scratch spec/config
+  under `.claude/logs/issue71-s2.2/` (never in `tests/`).
+- Acceptance: the plan's Step 2.2 bash block (`step_gate`, `pr_gate` from section 3), plus
+  `npx playwright test tests/e2e/ui-pop.spec.ts tests/e2e/ui-pop-turn-moments.spec.ts tests/e2e/hud-layout.spec.ts --project=phone-chromium --grep @layout`.
+  Run Playwright alone; `--workers=1` if two workers time out.
+- Do not record DESIGN.md (the lead does it at PR merge).
+
+## Step 2.2 fix — short goal guidance on phone portrait (Codex)
+
+User decision (2026-12-02): back to Codex subagents; option 1 for the guidance. Step 2.2 (Claude
+Opus) is uncommitted in the working tree on `feature/phone-portrait-panel`; keep it and amend.
+
+Failure (lead's full phone `@layout` run): `tests/e2e/map-visual.spec.ts:574` "30 of 30 return
+guidance" at 320x568 — `fitsOnOneLine(guidance)` false: in the new 3-row phone stats the 踏破区間
+cell is half width (~139px at 320px) and 「30/30 新橋に着けばクリア」 ellipsizes.
+
+1. `src/styles.css`: in phone portrait (the `PHONE_PORTRAIT_MEDIA_QUERY` block), show the short
+   wording 「あとは新橋へ」 (`.goal-guidance__short`) and visually hide `.goal-guidance__full` the
+   same way the short-landscape block does (the full sentence stays the accessible text / title;
+   the short span stays `aria-hidden`). Keep the numeric value whole. Pick the font size so it
+   fits at 320px with margin for CI fonts (the short-landscape rule uses 12px). Update the base
+   comment "shown only in the short-landscape HUD". Desktop unchanged.
+2. `tests/e2e/map-visual.spec.ts` "30 of 30 return guidance": the per-viewport flag must now
+   expect the short wording on phone portrait (320x568 on the phone project) as well as short
+   landscape, and the full wording on desktop 1280x800; every other assertion unchanged
+   (geometry, one-line fits for guidance and value, accessible text, `aria-hidden`). Rename the
+   flag to say what it means (e.g. `compactWording`).
+3. Acceptance (set -e, real output):
+```
+step_gate
+npx playwright test tests/e2e/map-visual.spec.ts tests/e2e/hud-progress-feedback.spec.ts tests/e2e/text-wrapping.spec.ts --project=phone-chromium --grep @layout
+npx playwright test tests/e2e/map-visual.spec.ts tests/e2e/hud-progress-feedback.spec.ts --project=desktop-chromium --grep @layout
+```
+4. Capture `.claude/logs/screenshots/issue71-s2.2-after-320x568-goal-guidance.png` with a scratch
+   spec under `.claude/logs/issue71-s2.2/` (pattern: `.claude/logs/issue71-s2.2/shots.config.ts`),
+   never in `tests/`.
+
+### Step 2.2 fix — retry (lead rejection of the first attempt)
+
+The first attempt (uncommitted, in the tree) shrinks `.goal-guidance__short` to **5px** at 320px
+because the space beside 「30/30」 is only ~36px (`issue71-s2.2-after-320x568-goal-guidance.png`
+shows unreadable text). Rejected: visible guidance must be **≥ 11px** (the phone count line's
+size) at 320x568, on one line, not ellipsized.
+
+Redo it so the short wording 「あとは新橋へ」 gets real width. Direction (your call, justify it with
+measurements): in phone portrait, row 3's right cell is 踏破区間 (16px, top) above an 18px line
+that holds the proximity count 「山手線まで N駅」. While the guidance is shown (30/30, before the
+goal), put the guidance on that lower 18px line spanning the cell (or otherwise below the value)
+instead of beside 「30/30」; check whether the proximity count can coexist at that moment (on the
+Yamanote line at 30/30 it may be absent) and keep both readable if it can. Markup changes in
+`GameHud.tsx` (or wherever the guidance renders) are allowed if CSS alone cannot place it; keep
+`GamePanel.tsx` net-flat. Keep: panel `min(312px,45%)`, stats 18/34/34, dice at +91px, the full
+sentence as accessible text/title, short span `aria-hidden`, desktop and short landscape unchanged.
+In `map-visual.spec.ts` keep the existing geometry assertions (progress slot / stats container /
+dice unchanged across the 30/30 publication) and the one-line checks; add an assertion that the
+visible guidance font size is ≥ 11px on compact layouts. If the geometry assertion genuinely
+cannot hold with the guidance on the lower line, stop and report the measurements instead.
+
+Acceptance: as above, plus re-capture `issue71-s2.2-after-320x568-goal-guidance.png` and add a
+390x844 one.

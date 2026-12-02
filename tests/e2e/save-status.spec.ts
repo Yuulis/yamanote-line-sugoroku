@@ -4,11 +4,9 @@ import { resolve } from "node:path";
 import { saveStatusPresentation } from "../../src/features/game/saveStatusPresentation";
 import { expect, test } from "./fixtures";
 import { diceMoment, gamePanel, openGameMenu, openTitle, panelStat, readSave, rollOnce, startNewGame } from "./support/app";
+import { expectFixedPhonePanel } from "./support/layout";
 
 const PHONE_VIEWPORT = { width: 320, height: 568 };
-// #71 Step 2.1: the HUD budget depends on the inventory state (collapsed 18px line vs 56px slot row).
-const PHONE_HUD_EMPTY_INVENTORY_BUDGET_PX = 196;
-const PHONE_HUD_POPULATED_INVENTORY_BUDGET_PX = 234;
 const HIT_TARGET_MINIMUM_PX = 44;
 const HIT_PROBE_RADIUS_PX = 40;
 const SCREENSHOT_DIRECTORY = resolve(process.cwd(), ".claude/logs/screenshots");
@@ -265,20 +263,13 @@ test("save hit target preserves the phone HUD budget", { tag: "@layout" }, async
   expect(overlaps(hit, { left: station!.x, top: station!.y, right: station!.x + station!.width, bottom: station!.y + station!.height }), "hit box overlaps 現在駅").toBe(false);
   expect(controls.filter((control) => overlaps(hit, control)), "hit box overlaps neighbouring controls").toEqual([]);
 
-  const hud = await panel.evaluate((element) => {
-    const box = (selector: string): DOMRect => element.querySelector<HTMLElement>(selector)!.getBoundingClientRect();
-    const style = getComputedStyle(element);
-    return {
-      budget: box(".item-inventory").bottom - element.getBoundingClientRect().top + Number.parseFloat(style.paddingBottom) + Number.parseFloat(style.borderBottomWidth),
-      scrollTop: element.scrollTop,
-      inventoryEmpty: element.querySelectorAll(".item-slot:not(.item-slot--empty)").length === 0,
-    };
-  });
-  // The fixture's first roll grants no item, so the empty-inventory branch must be the one measured.
+  const hud = await panel.evaluate((element) => ({
+    scrollTop: element.scrollTop,
+    inventoryEmpty: element.querySelectorAll(".item-slot:not(.item-slot--empty)").length === 0,
+  }));
+  // The fixture's first roll grants no item: the collapsed inventory under the fixed panel (#71).
   expect(hud.inventoryEmpty).toBe(true);
-  expect(Math.round(hud.budget)).toBe(
-    hud.inventoryEmpty ? PHONE_HUD_EMPTY_INVENTORY_BUDGET_PX : PHONE_HUD_POPULATED_INVENTORY_BUDGET_PX,
-  );
+  await expectFixedPhonePanel(page);
   expect(hud.scrollTop).toBe(0);
 
   await trigger.click();

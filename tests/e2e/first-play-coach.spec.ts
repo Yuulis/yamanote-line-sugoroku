@@ -25,10 +25,13 @@ import {
   titleScreen,
   writeSaveText,
 } from "./support/app";
+import { PHONE_PANEL_HEIGHT_TOLERANCE_PX, measurePhonePanelHeight } from "./support/layout";
 import { advanceTumble } from "./support/turnMoments";
 
 const FIRST_TURN_NOTICE_TEXT = "自動で保存しています。いつでも閉じて、続きから遊べます";
-const PHONE_HUD_BUDGET_PX = 252;
+// Short landscape keeps its content budget; phone portrait has the fixed min(312px, 45%) panel (#71).
+const SHORT_LANDSCAPE_HUD_BUDGET_PX = 252;
+const PHONE_MAX_WIDTH_PX = 600;
 
 test.use({
   dataset: "fixture",
@@ -400,7 +403,11 @@ for (const viewport of [
     await coach.getByRole("button", { name: "次へ", exact: true }).click();
     await expect(coach.locator(".first-play-coach__step")).toHaveText("ステップ 3 / 3");
     await expectStepGeometry(".map-container");
-    if (viewport.width !== 601) await expect.poll(() => hudBudget(page)).toBeLessThanOrEqual(PHONE_HUD_BUDGET_PX);
+    if (viewport.width <= PHONE_MAX_WIDTH_PX) {
+      await expect.poll(async () => (await measurePhonePanelHeight(page)).deviation).toBeLessThanOrEqual(PHONE_PANEL_HEIGHT_TOLERANCE_PX);
+    } else if (viewport.width !== 601) {
+      await expect.poll(() => hudBudget(page)).toBeLessThanOrEqual(SHORT_LANDSCAPE_HUD_BUDGET_PX);
+    }
 
     if (viewport.width === 320) {
       await page.setViewportSize({ width: 601, height: 501 });

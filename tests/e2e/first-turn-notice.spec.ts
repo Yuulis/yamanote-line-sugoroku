@@ -27,6 +27,7 @@ import {
   writeSaveText,
 } from "./support/app";
 import { advanceTumble, awaitMovementRelease } from "./support/turnMoments";
+import { expectFixedPhonePanel } from "./support/layout";
 
 const FIRST_TURN_NOTICE_KEY = "yamanote-line-sugoroku:notice:auto-resume:v1";
 const FIRST_TURN_NOTICE_TEXT = "自動で保存しています。いつでも閉じて、続きから遊べます";
@@ -39,9 +40,6 @@ const NOTICE_SCREENSHOT_DIRECTORY = resolve(process.cwd(), ".claude/logs/screens
 const DESKTOP_VIEWPORT = { width: 1280, height: 800 };
 const PHONE_VIEWPORT = { width: 320, height: 568 };
 const BASELINE_TURN_COUNT = 3;
-// #71 Step 2.1: the HUD budget depends on the inventory state (collapsed 18px line vs 56px slot row).
-const PHONE_HUD_EMPTY_INVENTORY_BUDGET_PX = 196;
-const PHONE_HUD_POPULATED_INVENTORY_BUDGET_PX = 234;
 
 test.use({ dataset: "fixture", firstTurnNoticeSeen: false, reducedMotion: "reduce" });
 
@@ -104,30 +102,6 @@ async function readStatusAnnouncements(page: Page): Promise<Array<{ text: string
 async function isPhoneInventoryEmpty(page: Page): Promise<boolean> {
   return page.evaluate(() =>
     document.querySelectorAll(".game-panel .item-slot:not(.item-slot--empty)").length === 0);
-}
-
-async function measurePhoneHudBudget(page: Page): Promise<number> {
-  return page.evaluate(() => {
-    const panel = document.querySelector<HTMLElement>(".game-panel");
-    const stats = panel?.querySelector<HTMLElement>(".game-panel__stats");
-    const actions = panel?.querySelector<HTMLElement>(".game-panel__actions");
-    const inventory = panel?.querySelector<HTMLElement>(".item-inventory");
-    if (!panel || !stats || !actions || !inventory) throw new Error("Phone HUD budget targets are missing");
-    const style = (element: HTMLElement) => getComputedStyle(element);
-    const verticalEdges = (element: HTMLElement, prefix: "margin" | "padding" | "border"): number => {
-      const property = (edge: "top" | "bottom") => prefix === "border"
-        ? `border-${edge}-width`
-        : `${prefix}-${edge}`;
-      const computed = style(element);
-      return Number.parseFloat(computed.getPropertyValue(property("top")))
-        + Number.parseFloat(computed.getPropertyValue(property("bottom")));
-    };
-    return verticalEdges(panel, "padding") + verticalEdges(panel, "border")
-      + stats.getBoundingClientRect().height + verticalEdges(stats, "margin")
-      + actions.getBoundingClientRect().height + verticalEdges(actions, "margin")
-      + inventory.getBoundingClientRect().height + verticalEdges(inventory, "margin")
-      + Number.parseFloat(style(panel).rowGap) * 2;
-  });
 }
 
 async function expectPhoneNoticeToastClear(page: Page): Promise<void> {
@@ -331,11 +305,9 @@ test("first completed save notice fits at 320x568", { tag: "@layout" }, async ({
   await completeOneTurn(page);
   await expectAnnounced(page);
   const inventoryEmpty = await isPhoneInventoryEmpty(page);
-  // The fixture's first turn grants no item, so the empty-inventory branch must be the one measured.
+  // The fixture's first turn grants no item: the collapsed inventory under the fixed panel (#71).
   expect(inventoryEmpty).toBe(true);
-  expect(await measurePhoneHudBudget(page)).toBe(
-    inventoryEmpty ? PHONE_HUD_EMPTY_INVENTORY_BUDGET_PX : PHONE_HUD_POPULATED_INVENTORY_BUDGET_PX,
-  );
+  await expectFixedPhonePanel(page);
   await expectPhoneNoticeToastClear(page);
   await captureNotice(page, "rgts-10b-notice-320x568.png");
   await captureNotice(page, "rgts-14-first-turn-notice-320x568.png");
