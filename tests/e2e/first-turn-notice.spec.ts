@@ -39,7 +39,9 @@ const NOTICE_SCREENSHOT_DIRECTORY = resolve(process.cwd(), ".claude/logs/screens
 const DESKTOP_VIEWPORT = { width: 1280, height: 800 };
 const PHONE_VIEWPORT = { width: 320, height: 568 };
 const BASELINE_TURN_COUNT = 3;
-const PHONE_HUD_BUDGET_PX = 252;
+// #71 Step 2.1: the HUD budget depends on the inventory state (collapsed 18px line vs 56px slot row).
+const PHONE_HUD_EMPTY_INVENTORY_BUDGET_PX = 196;
+const PHONE_HUD_POPULATED_INVENTORY_BUDGET_PX = 234;
 
 test.use({ dataset: "fixture", firstTurnNoticeSeen: false, reducedMotion: "reduce" });
 
@@ -97,6 +99,11 @@ async function readStatusAnnouncements(page: Page): Promise<Array<{ text: string
     browserWindow.__firstTurnNoticeObserver?.disconnect();
     return browserWindow.__firstTurnNoticeObservations ?? [];
   });
+}
+
+async function isPhoneInventoryEmpty(page: Page): Promise<boolean> {
+  return page.evaluate(() =>
+    document.querySelectorAll(".game-panel .item-slot:not(.item-slot--empty)").length === 0);
 }
 
 async function measurePhoneHudBudget(page: Page): Promise<number> {
@@ -323,7 +330,12 @@ test("first completed save notice fits at 320x568", { tag: "@layout" }, async ({
   await startNewGame(page);
   await completeOneTurn(page);
   await expectAnnounced(page);
-  expect(await measurePhoneHudBudget(page)).toBe(PHONE_HUD_BUDGET_PX);
+  const inventoryEmpty = await isPhoneInventoryEmpty(page);
+  // The fixture's first turn grants no item, so the empty-inventory branch must be the one measured.
+  expect(inventoryEmpty).toBe(true);
+  expect(await measurePhoneHudBudget(page)).toBe(
+    inventoryEmpty ? PHONE_HUD_EMPTY_INVENTORY_BUDGET_PX : PHONE_HUD_POPULATED_INVENTORY_BUDGET_PX,
+  );
   await expectPhoneNoticeToastClear(page);
   await captureNotice(page, "rgts-10b-notice-320x568.png");
   await captureNotice(page, "rgts-14-first-turn-notice-320x568.png");

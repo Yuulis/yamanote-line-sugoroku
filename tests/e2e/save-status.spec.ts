@@ -6,7 +6,9 @@ import { expect, test } from "./fixtures";
 import { diceMoment, gamePanel, openGameMenu, openTitle, panelStat, readSave, rollOnce, startNewGame } from "./support/app";
 
 const PHONE_VIEWPORT = { width: 320, height: 568 };
-const PHONE_HUD_BUDGET_PX = 252;
+// #71 Step 2.1: the HUD budget depends on the inventory state (collapsed 18px line vs 56px slot row).
+const PHONE_HUD_EMPTY_INVENTORY_BUDGET_PX = 196;
+const PHONE_HUD_POPULATED_INVENTORY_BUDGET_PX = 234;
 const HIT_TARGET_MINIMUM_PX = 44;
 const HIT_PROBE_RADIUS_PX = 40;
 const SCREENSHOT_DIRECTORY = resolve(process.cwd(), ".claude/logs/screenshots");
@@ -269,9 +271,14 @@ test("save hit target preserves the phone HUD budget", { tag: "@layout" }, async
     return {
       budget: box(".item-inventory").bottom - element.getBoundingClientRect().top + Number.parseFloat(style.paddingBottom) + Number.parseFloat(style.borderBottomWidth),
       scrollTop: element.scrollTop,
+      inventoryEmpty: element.querySelectorAll(".item-slot:not(.item-slot--empty)").length === 0,
     };
   });
-  expect(Math.round(hud.budget)).toBe(PHONE_HUD_BUDGET_PX);
+  // The fixture's first roll grants no item, so the empty-inventory branch must be the one measured.
+  expect(hud.inventoryEmpty).toBe(true);
+  expect(Math.round(hud.budget)).toBe(
+    hud.inventoryEmpty ? PHONE_HUD_EMPTY_INVENTORY_BUDGET_PX : PHONE_HUD_POPULATED_INVENTORY_BUDGET_PX,
+  );
   expect(hud.scrollTop).toBe(0);
 
   await trigger.click();

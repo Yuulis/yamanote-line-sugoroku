@@ -1864,6 +1864,9 @@ button[aria-disabled="true"] {
   font-weight: bold;
 }
 
+/* Only the phone portrait collapsed line shows the empty count; other layouts keep the plain label. */
+.item-inventory__count { display: none; }
+
 .item-inventory__slots {
   position: relative;
   display: grid;
@@ -2749,8 +2752,32 @@ button[aria-disabled="true"] {
     font-size: 12px;
   }
 
-  .item-inventory { grid-area: inventory; margin: 0; }
-  .item-inventory__label { margin: 0 0 2px; padding: 0; line-height: 16px; }
+  /* Inventory: one 18px line while the published inventory is empty, else the label beside the 56px slot
+     strip. The empty strip stays mounted at the populated strip's coordinates, hidden (out of the visual and
+     accessibility flow) but measurable, so the first pickup flies to slot 0 and the published slot appears at
+     the flight destination (#71). The label column has a fixed width so the strip never moves with its text. */
+  .item-inventory {
+    --inventory-label-width: 4em;
+    --inventory-label-gap: 6px;
+    position: relative;
+    display: grid;
+    grid-area: inventory;
+    grid-template-columns: var(--inventory-label-width) minmax(0, 1fr);
+    column-gap: var(--inventory-label-gap);
+    align-items: center;
+    margin: 0;
+  }
+  .item-inventory__header { min-width: 0; }
+  .item-inventory__label { margin: 0; padding: 0; line-height: 18px; white-space: nowrap; }
+  .item-inventory__count { display: inline; }
+  .item-inventory--empty { grid-template-columns: minmax(0, 1fr); }
+  .item-inventory--empty .item-inventory__slots {
+    position: absolute;
+    top: 0;
+    right: 0;
+    left: calc(var(--inventory-label-width) + var(--inventory-label-gap));
+    visibility: hidden;
+  }
   .item-staged-summary { grid-area: staged; margin: 0 0 4px; padding: 2px 2px 2px 8px; }
   .game-panel .effect-chips {
     grid-area: chips;

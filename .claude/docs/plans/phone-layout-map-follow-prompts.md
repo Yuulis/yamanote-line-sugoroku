@@ -177,3 +177,40 @@ step_gate
 npx vitest run tests/unit/lottery-board-fit.test.ts tests/unit/turn-moment-components.test.ts tests/unit/map-camera.test.ts
 npx playwright test tests/e2e/ui-pop-turn-moments.spec.ts tests/e2e/map-visual.spec.ts tests/e2e/accessibility.spec.ts tests/e2e/text-wrapping.spec.ts tests/e2e/turn-result-card.spec.ts tests/e2e/ui-pop.spec.ts --project=desktop-chromium --grep @layout
 ```
+
+## Step 2.1 — Inventory collapse (Claude subagent)
+
+From Step 2.1 on, the user asked for Claude subagents only (2026-12-02): run this with
+`general-purpose-opus`, and the subagent must not call Codex (`codex_consult.py`, `codex-debugger`,
+`/codex:*`). The Common contract above still applies. Branch `feature/phone-portrait-panel` (from
+develop `6c411f8`, PR1 merged).
+
+Implement plan Step 2.1 exactly ("### Step 2.1 — Inventory collapse" and the "Inventory (PR2)" row
+of section 2; section 7 lists the allowed `text-wrapping.spec.ts` budget rewrite):
+
+- `src/features/game/components/InventoryPanel.tsx`: an empty modifier derived from the
+  *published* (reveal-gated) inventory, not the engine state; the header reads 「持ち物 0/3」 when
+  empty; slot refs and the header ref keep their identity and stay mounted.
+- `src/styles.css`, phone portrait only (`PHONE_PORTRAIT_MEDIA_QUERY` blocks): empty = one 18px
+  line; populated = label beside a 56px slot strip; while empty the slot strip stays mounted,
+  absolutely positioned at the populated strip's coordinates, `visibility: hidden` (out of the
+  visual and accessibility flow, still measurable) so the first pickup flight lands on `slots[0]`
+  and the populated slot appears at the flight destination. Desktop and short landscape unchanged.
+- Do NOT do Step 2.2 (panel height `min(312px,45%)`, 3-row stats, trend line): keep the current
+  outer panel height.
+- Tests (plan Step 2.1): an empty-inventory variant of the `route-rapid-pickup` fixture in the
+  slot-flight `@layout` case of `tests/e2e/ui-pop-turn-moments.spec.ts`, comparing the sampled
+  flight endpoint centre with the hidden slot-0 centre and the published slot-0 centre (keep the
+  populated-strip and header-flight runs). In `tests/e2e/text-wrapping.spec.ts` replace only the
+  unconditional 252 content-budget assertion with state-aware expectations (collapsed line when
+  empty; three slot nodes always mounted — DOM count vs visibility distinguished) under the
+  current outer height.
+- Screenshots: before implementing, capture 390x844 and 320x568 idle turn 0 (empty inventory)
+  and one with an item in a slot to `.claude/logs/screenshots/issue71-s2.1-before-<name>.png`;
+  after, the same as `issue71-s2.1-after-<name>.png`. Use a scratch spec + config under
+  `.claude/logs/issue71-s2.1/` (pattern: `.claude/logs/issue71-probe/probe.config.ts`), never
+  screenshot code inside `tests/`.
+- Acceptance: the Step 2.1 bash block of the plan (`step_gate` as in section 3), plus
+  `npx playwright test tests/e2e/text-wrapping.spec.ts tests/e2e/ui-pop.spec.ts tests/e2e/hud-layout.spec.ts --project=desktop-chromium --grep @layout`
+  (desktop must be unchanged). Run Playwright alone (no parallel heavy jobs); `--workers=1` is
+  fine if two workers time out.

@@ -13,7 +13,13 @@ import { PRODUCT_HISTORY_GAME_SEED, PRODUCT_HISTORY_SCENARIO_TURNS } from "./fix
 import { diceButton, gamePanel, openClearHistory, openGameLog, openTitle, panelStat, readSave, startNewGame, useInventoryItem, writeSaveText, rollOnce } from "./support/app";
 import { expectSingleLine, measureTextLayout } from "./support/layout";
 
-const PHONE_HUD_TARGET_BUDGET_PX = 252;
+// Issue #71 Step 2.1: the inventory row collapses to one 18px line while the published inventory is empty and
+// is the 56px slot row otherwise (outer panel height unchanged), so the content budget depends on that state.
+const PHONE_HUD_EMPTY_INVENTORY_BUDGET_PX = 196;
+const PHONE_HUD_POPULATED_INVENTORY_BUDGET_PX = 234;
+const PHONE_HUD_COLLAPSED_INVENTORY_HEIGHT_PX = 18;
+// The hidden empty strip must sit exactly where the populated strip is laid out.
+const HUD_SLOT_STRIP_POSITION_TOLERANCE_PX = 0.5;
 const PHONE_HUD_MAX_HEIGHT_RATIO = 0.45;
 const PHONE_HUD_STATS_HEIGHT_PX = 104;
 const PHONE_HUD_LABEL_HEIGHT_PX = 18;
@@ -180,7 +186,12 @@ async function measurePhoneHudBudget(page: Page) {
     };
     const rect = (element: Element) => element.getBoundingClientRect();
     const panelRect = rect(panel);
-    const slots = Array.from(inventory.querySelectorAll<HTMLElement>(".item-slot"), rect);
+    const slotElements = Array.from(inventory.querySelectorAll<HTMLElement>(".item-slot"));
+    const slots = slotElements.map(rect);
+    const strip = inventory.querySelector<HTMLElement>(".item-inventory__slots");
+    if (!strip) throw new Error("Phone HUD slot strip is missing");
+    const inventoryRect = rect(inventory);
+    const stripRect = rect(strip);
     const targets = Array.from(panel.querySelectorAll<HTMLElement>(".game-panel__actions button, .item-slot__button"), rect);
     const padding = edges(panel, "padding");
     const border = edges(panel, "border");
@@ -209,7 +220,11 @@ async function measurePhoneHudBudget(page: Page) {
       scrollTop: panel.scrollTop,
       scrollport: { top: panelRect.top + panel.clientTop, bottom: panelRect.top + panel.clientTop + panel.clientHeight },
       heading: rect(heading),
-      slots: slots.map(({ top, bottom, height }) => ({ top, bottom, height })),
+      slots: slots.map(({ top, bottom, height, width }, index) => ({
+        top, bottom, height, width, visibility: style(slotElements[index]!).visibility,
+      })),
+      populatedSlots: slotElements.filter((slot) => !slot.classList.contains("item-slot--empty")).length,
+      strip: { offsetTop: stripRect.top - inventoryRect.top, offsetLeft: stripRect.left - inventoryRect.left, width: stripRect.width },
       targets: targets.map(({ width, height }) => ({ width, height })),
       rows: style(stats).gridTemplateRows.split(" "),
       dice: { offset: rect(dice).top - panelRect.top, viewportY: rect(dice).top },
@@ -217,11 +232,29 @@ async function measurePhoneHudBudget(page: Page) {
   }, { heightRatio: PHONE_HUD_MAX_HEIGHT_RATIO, verticalGridGaps: HUD_BUDGET_VERTICAL_GRID_GAPS });
 }
 
-async function expectPhoneHudState(page: Page, viewport: { width: number; height: number }, state: string) {
+type PhoneInventoryState = "empty" | "populated";
+
+async function expectPhoneHudState(
+  page: Page,
+  viewport: { width: number; height: number },
+  state: string,
+  expectedInventory?: PhoneInventoryState,
+) {
   const measurement = await measurePhoneHudBudget(page);
   const details = `${viewport.width}x${viewport.height} ${state}: ${JSON.stringify(measurement)}`;
+  const inventoryState: PhoneInventoryState = measurement.populatedSlots === 0 ? "empty" : "populated";
+  if (expectedInventory) expect(inventoryState, details).toBe(expectedInventory);
+  const empty: boolean = inventoryState === "empty";
   expect(measurement.rows, details).toEqual(PHONE_HUD_STATS_ROWS);
-  expect(measurement.budget, details).toBe(PHONE_HUD_TARGET_BUDGET_PX);
+  expect(measurement.budget, details)
+    .toBe(empty ? PHONE_HUD_EMPTY_INVENTORY_BUDGET_PX : PHONE_HUD_POPULATED_INVENTORY_BUDGET_PX);
+  expect(measurement.parts.inventory, details)
+    .toBe(empty ? PHONE_HUD_COLLAPSED_INVENTORY_HEIGHT_PX : HUD_INVENTORY_SLOT_HEIGHT_PX);
+  // All three slot nodes stay mounted; an empty inventory hides them in place (still measurable, not displayed).
+  expect(measurement.slots.map((slot) => slot.visibility), details)
+    .toEqual(Array.from({ length: HUD_INVENTORY_SLOT_COUNT }, () => empty ? "hidden" : "visible"));
+  expect(measurement.slots.every((slot) => slot.width > 0), details).toBe(true);
+  expect(Math.abs(measurement.strip.offsetTop), details).toBeLessThanOrEqual(HUD_SLOT_STRIP_POSITION_TOLERANCE_PX);
   expect(measurement.panelHeight, details).toBeLessThanOrEqual(measurement.panelLimit + PANEL_HEIGHT_TOLERANCE_PX);
   expect(measurement.horizontalFit, details).toBe(true);
   expect(measurement.scrollTop, details).toBe(0);
@@ -246,7 +279,7 @@ async function expectPhoneHudState(page: Page, viewport: { width: number; height
     expect(layout.widthFits, `${details}; ${label}`).toBe(true);
   }
   await expect(diceButton(page)).toHaveText("サイコロを振る");
-  return { offset: measurement.dice.offset, viewportY: measurement.dice.viewportY };
+  return { offset: measurement.dice.offset, viewportY: measurement.dice.viewportY, strip: measurement.strip };
 }
 
 test("layout measurement", { tag: "@layout" }, async ({ page }, testInfo) => {
@@ -436,22 +469,33 @@ test("phone HUD budget", { tag: "@layout" }, async ({ page, railwayBundle }) => 
   await page.setViewportSize(NARROW_PHONE_VIEWPORT);
   await openTitle(page);
   await startNewGame(page);
-  const idleNarrow = await expectPhoneHudState(page, NARROW_PHONE_VIEWPORT, "idle");
+  const idleNarrow = await expectPhoneHudState(page, NARROW_PHONE_VIEWPORT, "idle", "empty");
   await page.setViewportSize(TALL_PHONE_VIEWPORT);
-  const idleTall = await expectPhoneHudState(page, TALL_PHONE_VIEWPORT, "idle");
+  const idleTall = await expectPhoneHudState(page, TALL_PHONE_VIEWPORT, "idle", "empty");
 
   await restoreGame(page, longRide);
   const longTall = await expectPhoneHudState(page, TALL_PHONE_VIEWPORT, "long ride");
   await page.setViewportSize(NARROW_PHONE_VIEWPORT);
   const longNarrow = await expectPhoneHudState(page, NARROW_PHONE_VIEWPORT, "long ride");
 
-  for (const [width, idle, long] of [
-    [NARROW_PHONE_VIEWPORT.width, idleNarrow, longNarrow],
-    [TALL_PHONE_VIEWPORT.width, idleTall, longTall],
+  await restoreGame(page, itemScenario("route", railwayBundle.network));
+  const itemNarrow = await expectPhoneHudState(page, NARROW_PHONE_VIEWPORT, "one item", "populated");
+  await page.setViewportSize(TALL_PHONE_VIEWPORT);
+  const itemTall = await expectPhoneHudState(page, TALL_PHONE_VIEWPORT, "one item", "populated");
+
+  for (const [width, idle, long, item] of [
+    [NARROW_PHONE_VIEWPORT.width, idleNarrow, longNarrow, itemNarrow],
+    [TALL_PHONE_VIEWPORT.width, idleTall, longTall, itemTall],
   ] as const) {
-    expect(Math.abs(idle.offset - long.offset), `${width}px dice offset`).toBeLessThanOrEqual(HUD_DICE_POSITION_TOLERANCE_PX);
-    expect(Math.abs(idle.viewportY - long.viewportY), `${width}px dice viewport position`)
-      .toBeLessThanOrEqual(HUD_DICE_POSITION_TOLERANCE_PX);
+    for (const other of [long, item]) {
+      expect(Math.abs(idle.offset - other.offset), `${width}px dice offset`).toBeLessThanOrEqual(HUD_DICE_POSITION_TOLERANCE_PX);
+      expect(Math.abs(idle.viewportY - other.viewportY), `${width}px dice viewport position`)
+        .toBeLessThanOrEqual(HUD_DICE_POSITION_TOLERANCE_PX);
+    }
+    // The hidden empty strip is laid out at the populated strip's coordinates.
+    const stripDetails = `${width}px slot strip: ${JSON.stringify({ empty: idle.strip, populated: item.strip })}`;
+    expect(Math.abs(idle.strip.offsetLeft - item.strip.offsetLeft), stripDetails).toBeLessThanOrEqual(HUD_SLOT_STRIP_POSITION_TOLERANCE_PX);
+    expect(Math.abs(idle.strip.width - item.strip.width), stripDetails).toBeLessThanOrEqual(HUD_SLOT_STRIP_POSITION_TOLERANCE_PX);
   }
 });
 

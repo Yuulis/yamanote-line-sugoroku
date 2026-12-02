@@ -4,7 +4,7 @@ import { beginItemTurn, playItemTurn, resolveItemDiscard, serializeGame } from "
 import type { ItemGameState, ItemRollAdjustment, ItemRideRecord } from "../../src/types/network";
 import { expect, test } from "./fixtures";
 import { seedGameSettings } from "./support/settings";
-import { itemScenario } from "./fixtures/itemScenarios";
+import { itemScenario, itemScenarioStart } from "./fixtures/itemScenarios";
 import { isRollAdjustKind } from "../../src/features/game/itemRollAdjust";
 import { PRODUCT_HUB_GAME_SEED } from "./fixtures/seeds";
 import {
@@ -38,7 +38,7 @@ import { TOAST_READING_MS } from "../../src/features/game/toastQueue";
 import { displayedHeading } from "../../src/features/game/mapGuidance";
 import { directionLabel } from "../../src/features/game/presentation";
 import { ITEM_DESCRIPTIONS } from "../../src/features/game/itemPresentation";
-import { LAYER_IDS } from "../../src/features/map/mapConfig";
+import { LAYER_IDS, PHONE_PORTRAIT_MEDIA_QUERY, SHORT_SIDE_PANEL_MEDIA_QUERY } from "../../src/features/map/mapConfig";
 import type { RailwayBundle } from "./fixtures/bundle";
 
 // UI pop P2, S11: the pre-move moment (dice tumble, adjustment after the tumble,
@@ -307,8 +307,11 @@ function slotNamed(page: Page, name: string): Locator {
 }
 
 /** Resume the route scenario frozen and play its plain turn up to the end of the movement; returns the replay. */
-async function playRouteTurnToArrival(page: Page, bundle: RailwayBundle): Promise<ReturnType<typeof playItemTurn>> {
-  const base = itemScenario("route-rapid-pickup", bundle.network);
+async function playRouteTurnToArrival(
+  page: Page,
+  bundle: RailwayBundle,
+  base: ItemGameState = itemScenario("route-rapid-pickup", bundle.network),
+): Promise<ReturnType<typeof playItemTurn>> {
   await resumeFrozen(page, base);
   const turnBefore = await clickDice(page);
   // The tumble timer starts once the saved roll is observed: wait for it before advancing the clock.
@@ -1251,12 +1254,15 @@ for (const viewport of [{ width: 1280, height: 800 }, { width: 412, height: 839 
 }
 
 for (const size of ["normal", "alternative"] as const) {
-  for (const target of ["slot", "header"] as const) {
+  for (const target of ["slot", "first slot", "header"] as const) {
     test(`S16 pickup viewport flight to ${target} at ${size} size`, { tag: "@layout" }, async ({ page, railwayBundle }, testInfo) => {
       if (size === "alternative") await page.setViewportSize({ width: 640, height: 400 });
       if (target === "header") await combinedTo(page, railwayBundle, "pickup");
       else {
-        const expected = await playRouteTurnToArrival(page, railwayBundle);
+        // The empty-inventory variant of route-rapid-pickup (same seed, before its first pickup).
+        const base = target === "first slot" ? itemScenarioStart("route-rapid-pickup", railwayBundle.network) : undefined;
+        if (base) expect(base.inventory).toEqual([]);
+        const expected = await playRouteTurnToArrival(page, railwayBundle, base);
         const record = expected.state.movementHistory.at(-1)!;
         expect(record.itemEvents.some((event) => event.type === "pickup-retained")).toBe(true);
         await advanceArrival(page);
@@ -1297,6 +1303,18 @@ for (const size of ["normal", "alternative"] as const) {
       await testInfo.attach("pickup-flight-geometry", { body: JSON.stringify(geometry), contentType: "application/json" });
       const centre = (box: { x: number; y: number; width: number; height: number }): { x: number; y: number } =>
         ({ x: box.x + box.width / 2, y: box.y + box.height / 2 });
+      const firstSlot = gamePanel(page).locator(".item-inventory__slots > li").first();
+      if (target === "first slot") {
+        // The run starts at 0 items: the destination is slot 0 itself, mounted (hidden on phone portrait) and measurable.
+        const hiddenSlot = await firstSlot.evaluate((element) => {
+          const rect = element.getBoundingClientRect();
+          return { empty: element.classList.contains("item-slot--empty"), x: rect.x, y: rect.y, width: rect.width, height: rect.height };
+        });
+        expect(hiddenSlot.empty, JSON.stringify(hiddenSlot)).toBe(true);
+        expect(hiddenSlot.width * hiddenSlot.height, JSON.stringify(hiddenSlot)).toBeGreaterThan(0);
+        expect.soft(centre(geometry.destination).x, JSON.stringify(geometry)).toBeCloseTo(centre(hiddenSlot).x, 1);
+        expect.soft(centre(geometry.destination).y, JSON.stringify(geometry)).toBeCloseTo(centre(hiddenSlot).y, 1);
+      }
       const start = centre(geometry.samples[0]!);
       const end = centre(geometry.samples.at(-1)!);
       const message = JSON.stringify(geometry);
@@ -1319,6 +1337,20 @@ for (const size of ["normal", "alternative"] as const) {
       } else {
         await expect(diceButton(page)).toHaveAttribute("aria-disabled", "false");
         await expect(diceButton(page)).toBeFocused();
+      }
+      if (target === "first slot") {
+        await expect(firstSlot).not.toHaveClass(/item-slot--empty/);
+        await expect(firstSlot).toBeVisible();
+        // The published item appears in slot 0 at the flight destination on the fixed compact HUDs. The desktop
+        // panel inserts its first turn-result row above the inventory at this publication, so it is not compared.
+        const compactHud = await page.evaluate((queries) => queries.some((query) => matchMedia(query).matches),
+          [PHONE_PORTRAIT_MEDIA_QUERY, SHORT_SIDE_PANEL_MEDIA_QUERY]);
+        if (compactHud) {
+          const published = (await firstSlot.boundingBox())!;
+          const publishedMessage = JSON.stringify({ published, end });
+          expect.soft(end.x, publishedMessage).toBeCloseTo(centre(published).x, 1);
+          expect.soft(end.y, publishedMessage).toBeCloseTo(centre(published).y, 1);
+        }
       }
       expect(await readSave(page)).toEqual(saved);
     });

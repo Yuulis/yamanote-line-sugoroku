@@ -18,8 +18,8 @@ Resume point for Claude or Codex sessions. Update this file after every step.
 
 | PR | Branch | Base | Status |
 |---|---|---|---|
-| PR1 | `feature/phone-landscape-layout` | develop `98255b5` | in progress |
-| PR2 | `feature/phone-portrait-panel` | develop after PR1 merge | pending |
+| PR1 | `feature/phone-landscape-layout` | develop `98255b5` | merged: PR #150 → develop `6c411f8` (2026-12-01) |
+| PR2 | `feature/phone-portrait-panel` | develop `6c411f8` | in progress |
 | PR3 | `feature/map-resume-follow` | develop after PR2 merge | pending |
 | PR4 | `feature/item-dialog-confirmation` | develop after PR3 merge | pending |
 
@@ -30,7 +30,7 @@ Resume point for Claude or Codex sessions. Update this file after every step.
 | 1.1 | Narrow landscape uses the side panel | done | see git log | Luna xhigh; lead: typecheck, vitest 2900 pass/1 skip, build, diff check, phone @layout 131 pass/6 skip; screenshots issue71-s1.1-* |
 | 1.2 | 56px short-side slots; zoom/overview with 3-button footprint | done | a7080bf + fix | Luna xhigh; fix commit: `--short-side-panel-width` (601px+ keeps `100vw - 192px`, fixes CI map-visual 30-of-30 at 601x375; 640x360 stays 440px) and tighter open-log turn-facts (accessibility 667x375 lottery, codex-debugger). Lead: typecheck, vitest 2900/1 skip, build, desktop accessibility+map-visual @layout 18 pass, phone @layout 132 pass/6 skip |
 | 1.3 | Short-side lottery board (≥ 0.8, 14px floor) | done | see git log | Luna xhigh + 2 follow-ups (user 2026-12-01: narrow the panel so 640x360 shows the card). `--short-side-panel-width` is now `100vw - 224px - safe insets` everywhere (640→416, 601→377, 667→440). 601px+ stats grid `max-content minmax(0,1fr) max-content fit-content(30%)` (lead fix: Codex's `max-content` ride track collapsed the station column to 0px for long line names). Lead removed screenshot code Codex put in the E2E spec; gave `short-side slots and overview controls` a 60s budget (26-31s at HEAD too). Lead: typecheck, build, diff check, desktop @layout map-visual/text-wrapping/accessibility/ui-pop/hud-layout 33 pass, phone @layout 136 pass/6 skip + the timed-out test passing at 60s; vitest 2902 pass + 1 pre-existing local timeout (`real-data-e2e-scenarios` composed-hop, also fails at HEAD locally, passes in CI); screenshots issue71-s1.3-*. PR #150 Firefox fix: short-side `.item-slot__short` line-height 18px + button gap 0 (Gecko counts the ~17px CJK content area beyond a 14.4px line box as scrollHeight; codex-debugger, logs `.claude/logs/issue71-ff-slot/`) |
-| 2.1 | Empty inventory 「持ち物 0/3」, hidden measurable slot 0 | pending | — | — |
+| 2.1 | Empty inventory 「持ち物 0/3」, hidden measurable slot 0 | done | see git log | Claude Opus (user 2026-12-02: Claude subagents only, Sonnet for simple work). Pulled forward from 2.2: `first-turn-notice` / `save-status` 252 budget → state-aware 196 empty / 234 populated (Sonnet). `ui-pop` effect-chip light dismiss now taps the map 40px above the panel: the populated 56px inventory row moves the phone sheet up 18px, and the old 現在駅 tap point sat in Chromium's ~10px touch-adjustment band above the sheet (Opus measurement, logs `.claude/logs/issue71-s2.1/`); at 2.2 that point would be inside the sheet. Desktop first pickup flight lands 4.8px above the published slot (pre-existing, not asserted on desktop). Lead: typecheck, vitest 2903/1 skip, build, diff check, phone @layout 137 pass (game-settings timeout re-run passes; effect-chip fixed and re-run). |
 | 2.2 | Fixed `min(312px, 45%)` panel, 3-row stats | pending | — | — |
 | 3.1 | `resumeFollowing` settings action | pending | — | — |
 | 3.2 | 現在地 button, forced recenter, preview handoff | pending | — | — |
@@ -39,8 +39,6 @@ Resume point for Claude or Codex sessions. Update this file after every step.
 
 ## Next action
 
-Wait for the user's go-ahead after Step 1.3. PR1 (steps 1.1-1.3) is then complete: open the
-`feature/phone-landscape-layout` → develop PR (full browser matrix) before starting PR2. Open:
-at 568x320 the 344px side panel truncates 乗車中 (「山…」) and leaves ~70px empty under
-ログ/メニュー; local vitest `real-data-e2e-scenarios` composed-hop test sits near the 5s default
-timeout (pre-existing).
+Continuous mode since 2026-12-02 (「指示があるまで作業を止めなくて良い」): run Step 2.2 next with a
+Claude subagent (write its prompt first). Still verify, commit, push and check CI per step; ask
+before merging a PR. Open: 568x320 truncates 乗車中 (「山…」) with ~70px empty under ログ/メニュー.
