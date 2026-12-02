@@ -21,7 +21,7 @@ Resume point for Claude or Codex sessions. Update this file after every step.
 | PR1 | `feature/phone-landscape-layout` | develop `98255b5` | merged: PR #150 → develop `6c411f8` (2026-12-01) |
 | PR2 | `feature/phone-portrait-panel` | develop `6c411f8` | merged: PR #151 → develop `5820d55` (2026-12-02) |
 | PR3 | `feature/map-resume-follow` | develop `5820d55` | merged: PR #152 → develop `a9e919b` (2026-12-02) |
-| PR4 | `feature/item-dialog-confirmation` | develop `a9e919b` | in progress |
+| PR4 | `feature/item-dialog-confirmation` | develop `a9e919b` | merged: PR #154 → develop `9caa1ae` (2026-12-02) |
 
 ## Step status
 
@@ -39,4 +39,5 @@ Resume point for Claude or Codex sessions. Update this file after every step.
 
 ## Next action
 
-PR4 steps done (4.1, 4.2): all 9 steps of #71 are implemented. Wait for the user's go-ahead to open the PR4 → develop PR. The 568x320 discard list is tracked as issue #153 (out of #71 scope). Open: 568x320 truncates 乗車中 (「山…」); 320px proximity count fills its line.
+All 9 steps merged to develop (PRs #150, #151, #152, #154). Release v0.24.0 in progress
+(`chore/release-0.24.0`, then develop → master with `Closes #71`). Follow-up: issue #153.
