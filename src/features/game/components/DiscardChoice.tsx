@@ -1,4 +1,5 @@
-import { useId, useLayoutEffect, useRef, type SyntheticEvent } from "react";
+import { useId, useLayoutEffect, useRef, useState, type SyntheticEvent } from "react";
+import { ITEM_DESCRIPTIONS } from "../itemPresentation";
 import type { ItemSessionView } from "../itemSession";
 import { ItemCard } from "./ItemCard";
 
@@ -13,6 +14,8 @@ export function DiscardChoice({ decision, onDiscard, announcement }: DiscardChoi
   const headingRef = useRef<HTMLHeadingElement>(null);
   const baseId = useId();
   const titleId = `${baseId}-title`;
+  const radioGroupName = `${baseId}-discard-choice`;
+  const [selectedInstanceId, setSelectedInstanceId] = useState<string | null>(null);
 
   const releasedRef = useRef<boolean>(false);
 
@@ -41,25 +44,35 @@ export function DiscardChoice({ decision, onDiscard, announcement }: DiscardChoi
     showDialog();
   };
   const candidateItems = decision.candidates;
+  const selectedCandidate = candidateItems.find((item) => item.id === selectedInstanceId) ?? null;
 
   return (
     <dialog ref={dialogRef} className="dialog item-dialog item-discard" aria-labelledby={titleId} onCancel={preventClose} onClose={reopenUnlessReleased}>
       <div className="dialog__body">
         {announcement !== undefined && <p className="visually-hidden" role="status" aria-live="polite" aria-atomic="true">{announcement}</p>}
         <h2 id={titleId} ref={headingRef} className="dialog__title" tabIndex={-1}>捨てるアイテムを選ぶ</h2>
-        <p className="item-dialog__hint">持ち物がいっぱいです。4つのうち1つを選んでください。</p>
-        <ul className="item-discard__list">
+        <p className="item-dialog__hint">持ち物がいっぱいです。捨てるアイテムを選び、確定してください。</p>
+        <ul className="item-discard__list" role="radiogroup" aria-labelledby={titleId}>
           {candidateItems.map((item, index) => {
             const headingId = `${baseId}-card-${index}`;
             return <li key={item.id} className="item-discard__item">
-              <div role="group" aria-labelledby={headingId} className="item-discard__group">
-                <ItemCard kind={item.kind} headingId={headingId} isNew={item.id === decision.newItemInstanceId}
-                  action={{ label: "このアイテムを捨てる", disabled: false, onActivate: () => onDiscard(item.id) }} />
-              </div>
+              <ItemCard kind={item.kind} headingId={headingId} selected={selectedCandidate?.id === item.id}
+                isNew={item.id === decision.newItemInstanceId}
+                footer={<label className="item-discard__radio">
+                  <input type="radio" name={radioGroupName} value={item.id} aria-labelledby={headingId}
+                    checked={selectedCandidate?.id === item.id} onChange={() => setSelectedInstanceId(item.id)} />
+                  <span>選ぶ</span>
+                </label>} />
             </li>;
           })}
         </ul>
-        <p className="item-dialog__hint">選ぶまでターンは確定しません。</p>
+        <div className="item-discard__footer">
+          <p className="item-dialog__hint">選ぶだけではターンは確定しません。</p>
+          <button type="button" className="button-primary item-discard__confirm" disabled={selectedCandidate === null}
+            onClick={() => { if (selectedCandidate) onDiscard(selectedCandidate.id); }}>
+            {selectedCandidate ? `${ITEM_DESCRIPTIONS[selectedCandidate.kind].name}を捨てる` : "捨てる"}
+          </button>
+        </div>
       </div>
     </dialog>
   );

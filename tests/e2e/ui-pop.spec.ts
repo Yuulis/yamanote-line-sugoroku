@@ -461,9 +461,10 @@ test.describe("S25 failed-save toast expiry", () => {
       await adjustment.getByRole("button", { name: "そのまま続ける", exact: true }).click();
     }
     if (await discard.isVisible()) {
-      await discard.locator(".item-discard__group")
+      await discard.locator(".item-discard__item")
         .filter({ hasText: "新しく拾った" })
-        .getByRole("button", { name: "このアイテムを捨てる", exact: true }).click();
+        .getByRole("radio").check();
+      await discard.getByRole("button", { name: /を捨てる$/ }).click();
     }
     if (await skip.isEnabled()) await skip.click();
 
@@ -854,17 +855,20 @@ test.describe("S23 populated responsive HUD", { tag: "@layout" }, () => {
     await revealUnadjustedRoll(page);
     const dialog = page.getByRole("dialog", { name: "捨てるアイテムを選ぶ" });
     await expect(dialog).toBeVisible();
-    const action = dialog.getByRole("button", { name: "このアイテムを捨てる" }).first();
-    await action.scrollIntoViewIfNeeded();
-    await expect(action).toBeVisible();
-    const hit = await action.evaluate((element) => {
+    const choice = dialog.getByRole("radio").first();
+    await choice.scrollIntoViewIfNeeded();
+    await expect(choice).toBeVisible();
+    await choice.check();
+    const confirm = dialog.getByRole("button", { name: /を捨てる$/ });
+    await expect(confirm).toBeVisible();
+    const hit = await confirm.evaluate((element) => {
       const box = element.getBoundingClientRect();
       const dialogBox = element.closest("dialog")!.getBoundingClientRect();
       return box.top >= dialogBox.top && box.bottom <= dialogBox.bottom
         && document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2) === element;
     });
     expect(hit).toBe(true);
-    await action.click();
+    await confirm.click();
     await expect(dialog).toBeHidden();
   });
 

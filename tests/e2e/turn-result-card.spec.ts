@@ -815,8 +815,9 @@ for (const viewport of [{ width: 320, height: 568 }, { width: 320, height: 480 }
       await expect(page.getByRole("dialog", { name: "捨てるアイテムを選ぶ" })).toBeVisible();
       await expect(page.locator(".turn-result__pill")).toHaveAccessibleName(pickupName!);
       await expect(page.locator(".turn-result__pill")).not.toContainText(results.pickupName);
-      await page.getByRole("dialog", { name: "捨てるアイテムを選ぶ" })
-        .getByRole("button", { name: "このアイテムを捨てる" }).last().click();
+      const discard = page.getByRole("dialog", { name: "捨てるアイテムを選ぶ" });
+      await discard.getByRole("radio").last().check();
+      await discard.getByRole("button", { name: /を捨てる$/ }).click();
     });
 }
 
@@ -843,8 +844,9 @@ test("desktop card gates item chips until publication", async ({ page, railwayBu
   await expect(page.getByRole("dialog", { name: "捨てるアイテムを選ぶ" })).toBeVisible();
   await expect(card.locator(".turn-result__heading")).toHaveText(results.published.heading);
   await expect(card.locator(".turn-result__chip-label").filter({ hasText: results.pickupLabel })).toBeVisible();
-  await page.getByRole("dialog", { name: "捨てるアイテムを選ぶ" })
-    .getByRole("button", { name: "このアイテムを捨てる" }).last().click();
+  const discard = page.getByRole("dialog", { name: "捨てるアイテムを選ぶ" });
+  await discard.getByRole("radio").last().check();
+  await discard.getByRole("button", { name: /を捨てる$/ }).click();
 });
 
 interface LayoutRect {
@@ -1371,7 +1373,8 @@ test("native dialog Escape preserves log", { tag: "@layout" }, async ({ page, ra
   if ((await readSave(page))?.pending?.kind === "discard") {
     const discard = page.getByRole("dialog", { name: "捨てるアイテムを選ぶ" });
     await expect(discard).toBeVisible();
-    await discard.getByRole("button").last().click();
+    await discard.getByRole("radio").last().check();
+    await discard.getByRole("button", { name: /を捨てる$/ }).click();
   }
   await expect.poll(async () => (await readSave(page))?.turn).toBe(turnBefore + 1);
   await expect(diceReady(page).or(page.locator("#clear-title"))).toBeVisible();

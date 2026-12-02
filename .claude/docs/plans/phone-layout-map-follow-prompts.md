@@ -362,3 +362,64 @@ follow / map-controls / 現在地 rows of section 2, risk "PR3" in section 8):
   `npx playwright test tests/e2e/text-wrapping.spec.ts tests/e2e/accessibility.spec.ts tests/e2e/ui-pop-turn-moments.spec.ts --project=desktop-chromium --grep @layout`
   (the 3rd button must not collide with the lottery board, toasts or attribution). Run
   Playwright alone; `--workers=1` if two workers time out.
+
+## Step 4.1 — Discard: select, then confirm (Codex)
+
+Branch `feature/item-dialog-confirmation` from develop `a9e919b` (PR1-PR3 merged). Implement plan
+Step 4.1 exactly ("#### Step 4.1 — Discard" in section 6, the discard row of section 2, PR4 risk
+in section 8, the `item-controls` / `rollOnce` row of section 7). User decision: 「選んでから確定」;
+lead defaults already announced: the dialog opens with nothing selected and the confirm stays
+disabled until a card is selected.
+
+- `src/features/game/components/DiscardChoice.tsx` (+ `ItemCard.tsx` only if a footer radio slot
+  is needed, + `src/styles.css` for the scrolling candidate list and a reachable footer): the 4
+  candidates (3 held + the new pickup) become radios, each with an accessible name from its card;
+  one confirm button labelled 「<name>を捨てる」 that follows the selection, disabled with no
+  selection. Selecting alone never dispatches. Escape stays blocked (discard is mandatory).
+- `tests/e2e/support/app.ts` `rollOnce`: select the last radio (the same candidate the old flow
+  discarded) and click the 「…を捨てる」 confirm, then wait for the committed turn — in the same
+  commit as the dialog.
+- Tests, RED first in `tests/unit/item-controls.test.ts`: no radio checked and confirm disabled
+  initially; selecting does not dispatch; with two candidates of the same kind, selecting the
+  second and confirming dispatches its exact instance ID; the label 「<name>を捨てる」 follows the
+  selection; move the forced-close test's focus target from the old first button to an enabled
+  radio. Migrate direct callers keeping their first/last candidate choice: `items.spec.ts`,
+  `ui-pop.spec.ts`, `ui-pop-turn-moments.spec.ts`, `turn-result-card.spec.ts`,
+  `rules-guide.spec.ts`, `tests/unit/game-app-turn-moments.test.ts`, `tests/unit/item-card.test.ts`
+  if it asserts the old label. Extend the existing reload case in `items.spec.ts`: select, reload,
+  then no selection, confirm disabled, Escape still blocked.
+- Screenshots: before/after of the discard dialog at 1280x800, 390x844, 667x375 and 568x320 (after
+  shots: one with nothing selected, one with a selection) to
+  `.claude/logs/screenshots/issue71-s4.1-{before,after}-<vp>[-selected].png` via a scratch
+  spec/config under `.claude/logs/issue71-s4.1/` (never in `tests/`; set the scratch config's
+  webServer cwd to the repo root).
+- Acceptance: the plan's Step 4.1 bash block (with `step_gate` from section 3) under set -e,
+  including the stale-label grep; plus `npx vitest run` (full). Run Playwright alone;
+  `--workers=1` if two workers time out.
+
+## Step 4.2 — PC choice dialogs 560px (Claude Sonnet)
+
+User (2026-12-02): this step may use a Claude subagent; run with `general-purpose-sonnet`, no
+Codex. Branch `feature/item-dialog-confirmation`, Step 4.1 committed (`a6d08c2`). Implement plan
+Step 4.2 exactly ("#### Step 4.2 — PC choice widths" in section 6, the "PC dialogs (PR4)" row of
+section 2, the `text-wrapping.spec.ts:617` row of section 7):
+
+- `src/features/game/components/ItemUseDialog.tsx`: add the `item-dialog--choice` class to the
+  route / direction choice dialog surface (the shared item-choice dialog), not to ConfirmDialog,
+  the discard dialog or the adjustment sheet.
+- `src/styles.css`: `@media (min-width: 601px) and (min-height: 501px) { .item-dialog--choice {
+  width: min(560px, calc(100% - 32px)); } }`. `.dialog` keeps its 380px cap (ConfirmDialog 380px),
+  `.item-discard` keeps 640px; phone and short landscape unchanged.
+- Tests: `tests/e2e/text-wrapping.spec.ts` (~line 617, the `rawLineCount > 1` at 1280x800
+  assertion) → route dialog 560px wide at 1280x800 and the longest guidance contained (one or
+  more lines); keep the 320px wrapping check. `tests/e2e/items.spec.ts`: direction dialog 560px at
+  desktop. One existing new-game confirm in `tests/e2e/title-save-ux.spec.ts` asserts 380px.
+- Screenshots: before/after of the route dialog and the direction dialog at 1280x800, plus the
+  route dialog at 390x844 (unchanged), to `.claude/logs/screenshots/issue71-s4.2-{before,after}-<name>.png`
+  via a scratch spec/config under `.claude/logs/issue71-s4.2/` (pattern:
+  `.claude/logs/issue71-s4.1/`; webServer cwd = repo root). Never put screenshot code in `tests/`.
+- Acceptance (set -e, real output): the plan's Step 4.2 block —
+  `step_gate`; `pr_gate` (`npx vitest run && npm run build`);
+  `npx playwright test tests/e2e/{text-wrapping,items,title-save-ux}.spec.ts --project=desktop-chromium`;
+  `npx playwright test tests/e2e/text-wrapping.spec.ts --project=phone-chromium --grep @layout`.
+  Run Playwright alone; `--workers=1` if two workers time out.

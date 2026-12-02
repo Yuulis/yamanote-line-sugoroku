@@ -744,7 +744,8 @@ test.describe("discard decision overlays a visible hint", () => {
     await expect(hintCard(page)).toHaveCount(0);
     await expectHintNotAnnounced(page, snapshot.copy);
     const discard = page.getByRole("dialog", { name: "捨てるアイテムを選ぶ" });
-    await discard.getByRole("button").last().click();
+    await discard.getByRole("radio").last().check();
+    await discard.getByRole("button", { name: /を捨てる$/ }).click();
     await expect(diceReady(page).or(page.getByRole("heading", { name: "クリア！" }))).toBeVisible();
     await expectHintRestored(page, snapshot);
   });

@@ -956,7 +956,8 @@ test.describe("S15 pickup and delayed discard", () => {
     await page.clock.runFor(5_000);
     await expect(pickupToast).toHaveCount(1);
 
-    await dialog.getByRole("button", { name: "このアイテムを捨てる" }).first().click();
+    await dialog.getByRole("radio").first().check();
+    await dialog.getByRole("button", { name: /を捨てる$/ }).click();
     await expect(page.locator(".item-discard")).toHaveCount(0);
     await expect(page.locator('.turn-moment-host [data-stage="pickup"]')).toHaveCount(0);
     await expect.poll(async () => (await readSave(page))?.pending?.kind ?? null).toBe(null);
@@ -1134,7 +1135,8 @@ for (const speed of SPEED_CASES) {
     await expect(discard.getByRole("heading", { name: "捨てるアイテムを選ぶ" })).toBeFocused();
     await expect(gamePanel(page).getByRole("status")).toHaveCount(1);
     await expect(page.locator(".turn-moment-host")).toHaveCount(0);
-    await discard.getByRole("button", { name: "このアイテムを捨てる" }).first().click();
+    await discard.getByRole("radio").first().check();
+    await discard.getByRole("button", { name: /を捨てる$/ }).click();
     const discardedExistingItem = base.inventory[0];
     if (!discardedExistingItem) throw new Error("Expected an existing item to discard");
     expect(await readSave(page)).toEqual(resolveItemDiscard(expected, discardedExistingItem.id).state);
@@ -1247,7 +1249,8 @@ for (const viewport of [{ width: 1280, height: 800 }, { width: 412, height: 839 
     await advanceLotterySettle(page);
     await awaitStage(page, "pickup"); await verify("pickup"); await advancePickup(page);
     const discard = page.getByRole("dialog", { name: "捨てるアイテムを選ぶ" });
-    await discard.getByRole("button", { name: "このアイテムを捨てる" }).last().click();
+    await discard.getByRole("radio").last().check();
+    await discard.getByRole("button", { name: /を捨てる$/ }).click();
     await expect(page.locator(".toast-host__toast")).toHaveCount(2);
     await expect(page.locator(".toast-host")).toBeInViewport();
   });

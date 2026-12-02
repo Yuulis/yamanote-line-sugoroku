@@ -148,7 +148,7 @@ describe("ItemCard", () => {
   });
 
   it("uses exact action labels without aria-label overrides", () => {
-    for (const label of ["使う", "選択中・変更する", "このアイテムを捨てる"]) {
+    for (const label of ["使う", "選択中・変更する", "選択する"]) {
       const container: HTMLDivElement = document.createElement("div");
       container.innerHTML = markup("rapid", { action: { label, disabled: false, onActivate: () => undefined } });
       expect(container.querySelectorAll("button")).toHaveLength(1);

@@ -212,14 +212,23 @@ function advanceTime(milliseconds: number): void {
   act(() => vi.advanceTimersByTime(milliseconds));
 }
 
+function confirmFirstDiscardCandidateIfNeeded(): void {
+  const dialog = mounted!.container.querySelector<HTMLDialogElement>(".item-discard");
+  if (!dialog) return;
+  const radio = dialog.querySelector<HTMLInputElement>('input[type="radio"]');
+  const confirm = dialog.querySelector<HTMLButtonElement>(".item-discard__confirm");
+  if (!radio || !confirm) throw new Error("Expected a selectable discard candidate and confirmation");
+  act(() => radio.click());
+  act(() => confirm.click());
+}
+
 function rollUntilToast(): string {
   for (let turn = 0; turn < 12; turn += 1) {
     const before = JSON.parse(localStorage.getItem(edition.saveKey)!) as ItemGameState;
     click("サイコロを振る");
     const adjustment = reachPresentedAdjustment();
     if (adjustment) dispatchReactEvent(adjustment, new MouseEvent("click", { bubbles: true }));
-    const discard = mounted!.container.querySelector<HTMLButtonElement>(".item-discard .item-card__action");
-    if (discard) dispatchReactEvent(discard, new MouseEvent("click", { bubbles: true }));
+    confirmFirstDiscardCandidateIfNeeded();
     const saved = JSON.parse(localStorage.getItem(edition.saveKey)!) as ItemGameState;
     const record = saved.movementHistory.at(-1);
     if (!record) throw new Error("Expected the committed engine turn");
@@ -241,8 +250,7 @@ function rollTurn(): void {
   click("サイコロを振る");
   const adjustment = reachPresentedAdjustment();
   if (adjustment) dispatchReactEvent(adjustment, new MouseEvent("click", { bubbles: true }));
-  const discard = mounted!.container.querySelector<HTMLButtonElement>(".item-discard .item-card__action");
-  if (discard) dispatchReactEvent(discard, new MouseEvent("click", { bubbles: true }));
+  confirmFirstDiscardCandidateIfNeeded();
   click("演出をスキップ");
 }
 
@@ -329,9 +337,8 @@ describe("item progress in GameApp", () => {
     expect(turnToasts(1, itemLastMove(pending.pending.record, network), network)).toHaveLength(1);
     openApp(pending);
     expect(mounted!.container.querySelectorAll(".toast-host__toast")).toHaveLength(0);
-    const choice = mounted!.container.querySelector<HTMLButtonElement>(".item-discard .item-card__action");
-    if (!choice) throw new Error("Expected the resumed discard choices");
-    dispatchReactEvent(choice, new MouseEvent("click", { bubbles: true }));
+    expect(mounted!.container.querySelector(".item-discard")).not.toBeNull();
+    confirmFirstDiscardCandidateIfNeeded();
     await flushReact();
     click("演出をスキップ");
     await flushReact();
@@ -486,9 +493,7 @@ describe("item progress in GameApp", () => {
     expect(mounted!.container.querySelector(".item-discard")).not.toBeNull();
     advanceTime(10000);
     expect([...mounted!.container.querySelectorAll(".toast-host__toast")].map((toast) => toast.textContent)).toContain(toastText);
-    const choice = mounted!.container.querySelector<HTMLButtonElement>(".item-discard .item-card__action");
-    if (!choice) throw new Error("Expected engine-built discard choices");
-    dispatchReactEvent(choice, new MouseEvent("click", { bubbles: true }));
+    confirmFirstDiscardCandidateIfNeeded();
     click("演出をスキップ");
     advanceTime(2499);
     expect([...mounted!.container.querySelectorAll(".toast-host__toast")].map((toast) => toast.textContent)).toContain(toastText);
