@@ -161,7 +161,7 @@ export function GameApp({ data, network, edition, picker, turnMomentBoundary, in
     [network, uiPresentation],
   );
   const config = edition.config;
-  const { settings: { speedId, follow, presentationLevel }, cycleSpeed, cyclePresentation, toggleFollow, stopFollowing, beginAdjustmentPreview, endAdjustmentPreview } = useGameSettings(storage);
+  const { settings: { speedId, follow, presentationLevel }, cycleSpeed, cyclePresentation, toggleFollow, stopFollowing, resumeFollowing, beginAdjustmentPreview, endAdjustmentPreview } = useGameSettings(storage);
   const requiredIds = useMemo(
     () => new Set(targetSegmentIds(edition.config, network)),
     [edition.config, network],
@@ -406,16 +406,15 @@ export function GameApp({ data, network, edition, picker, turnMomentBoundary, in
   const animating = session?.phase === "animating";
   const mapFollow = useMemo<MapFollow>(
     () => ({
-      // Keep the fitted network overview until the first move. The turn-0
-      // marker is already visible; recentering it would hide the network
-      // behind the phone panel immediately after starting a game.
+      // Keep the network overview until the first move; turn 0 starts visible.
       enabled: follow && game !== null && game.turn > 0,
       immediate: reducedMotion || animating,
       onUserCameraMove: stopFollowing,
+      onResumeFollowing: resumeFollowing,
       onAdjustmentPreviewOpen: beginAdjustmentPreview,
       onAdjustmentPreviewClose: endAdjustmentPreview,
     }),
-    [follow, game, reducedMotion, animating, stopFollowing, beginAdjustmentPreview, endAdjustmentPreview],
+    [follow, game, reducedMotion, animating, stopFollowing, resumeFollowing, beginAdjustmentPreview, endAdjustmentPreview],
   );
 
   // Callbacks passed to the memoised panel keep their identity between turns.

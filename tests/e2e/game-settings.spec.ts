@@ -1,8 +1,35 @@
+import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
-import { gamePanel, openGameMenu, openTitle, rollOnce, startNewGame } from "./support/app";
+import { closeGameMenu, gamePanel, openGameMenu, openTitle, readMap, rollOnce, startNewGame } from "./support/app";
 import { seedGameSettings } from "./support/settings";
 
 test.use({ dataset: "fixture", reducedMotion: "no-preference" });
+
+const FOLLOW_RESUME_VIEWPORT = { width: 1280, height: 800 } as const;
+const REMOTE_CAMERA_CENTER: [number, number] = [-120, 30];
+const REMOTE_CAMERA_ZOOM = 12;
+const CAMERA_CENTER_TOLERANCE = 0.00001;
+const MAP_PAN_START_X_RATIO = 0.6;
+const MAP_PAN_START_Y_RATIO = 0.45;
+const MAP_PAN_DISTANCE_PX = 72;
+
+async function cameraCenter(page: Page): Promise<[number, number]> {
+  return page.evaluate(() => {
+    const map = (window as Window & {
+      __sugorokuE2E?: { map?: { getCenter(): { lng: number; lat: number } } | null };
+    }).__sugorokuE2E?.map;
+    if (!map) throw new Error("The map must be available to inspect its camera");
+    const center = map.getCenter();
+    return [center.lng, center.lat];
+  });
+}
+
+async function expectCameraAt(page: Page, target: [number, number]): Promise<void> {
+  await expect.poll(async () => {
+    const center = await cameraCenter(page);
+    return Math.max(Math.abs(center[0] - target[0]), Math.abs(center[1] - target[1]));
+  }).toBeLessThan(CAMERA_CENTER_TOLERANCE);
+}
 
 test("persists menu speed and follow through reload without the seed overwriting UI changes", async ({ page }) => {
   await seedGameSettings(page, { speedId: "normal", follow: true, presentationLevel: "important" });
@@ -25,6 +52,73 @@ test("persists menu speed and follow through reload without the seed overwriting
   await expect(panel.getByRole("button", { name: "アニメーション速度: はやい（押すと切り替え）", exact: true })).toBeVisible();
   await expect(panel.getByRole("button", { name: "追尾: OFF", exact: true })).toBeVisible();
   await expect.poll(readPayload).toEqual(expected);
+});
+
+test("現在地 recentres turn zero and resumes persisted following after a pan", async ({ page }) => {
+  await page.setViewportSize(FOLLOW_RESUME_VIEWPORT);
+  await seedGameSettings(page, { speedId: "normal", follow: false, presentationLevel: "important" });
+  await openTitle(page);
+  await startNewGame(page);
+  await expect.poll(async () => (await readMap(page))?.marker).not.toBeNull();
+  const snapshot = await readMap(page);
+  if (!snapshot?.marker) throw new Error("Turn zero must expose its displayed marker");
+
+  await page.evaluate(({ center, zoom }) => {
+    const map = (window as Window & {
+      __sugorokuE2E?: { map?: { jumpTo(options: { center: [number, number]; zoom: number }): void } | null };
+    }).__sugorokuE2E?.map;
+    if (!map) throw new Error("The map must be available before recentering");
+    map.jumpTo({ center, zoom });
+  }, { center: REMOTE_CAMERA_CENTER, zoom: REMOTE_CAMERA_ZOOM });
+  await page.getByRole("button", { name: "現在地", exact: true }).click();
+  await expectCameraAt(page, snapshot.marker);
+
+  const expectedSettings = {
+    version: 1,
+    speedId: "normal",
+    follow: true,
+    presentationLevel: "important",
+  };
+  const readSettings = (): Promise<unknown> => page.evaluate(() =>
+    JSON.parse(localStorage.getItem("yamanote-line-sugoroku:settings:v1")!));
+  await openGameMenu(page);
+  await expect(gamePanel(page).getByRole("button", { name: "追尾: ON", exact: true })).toBeVisible();
+  await expect.poll(readSettings).toEqual(expectedSettings);
+  await closeGameMenu(page);
+
+  await page.reload();
+  await page.getByRole("button", { name: /^つづきから/ }).click();
+  await expect(gamePanel(page)).toBeVisible();
+  await openGameMenu(page);
+  await expect(gamePanel(page).getByRole("button", { name: "追尾: ON", exact: true })).toBeVisible();
+  await expect.poll(readSettings).toEqual(expectedSettings);
+  await closeGameMenu(page);
+
+  const mapBox = await page.locator(".map-container").boundingBox();
+  if (!mapBox) throw new Error("The map must be visible for the user pan");
+  const dragStart = {
+    x: mapBox.x + mapBox.width * MAP_PAN_START_X_RATIO,
+    y: mapBox.y + mapBox.height * MAP_PAN_START_Y_RATIO,
+  };
+  await page.mouse.move(dragStart.x, dragStart.y);
+  await page.mouse.down();
+  await page.mouse.move(dragStart.x + MAP_PAN_DISTANCE_PX, dragStart.y);
+  await page.mouse.up();
+  await openGameMenu(page);
+  await expect(gamePanel(page).getByRole("button", { name: "追尾: OFF", exact: true })).toBeVisible();
+  await closeGameMenu(page);
+
+  await page.getByRole("button", { name: "現在地", exact: true }).click();
+  await expectCameraAt(page, snapshot.marker);
+  await openGameMenu(page);
+  await expect(gamePanel(page).getByRole("button", { name: "追尾: ON", exact: true })).toBeVisible();
+  await closeGameMenu(page);
+
+  await page.getByRole("button", { name: "現在地", exact: true }).click();
+  await expectCameraAt(page, snapshot.marker);
+  await openGameMenu(page);
+  await expect(gamePanel(page).getByRole("button", { name: "追尾: ON", exact: true })).toBeVisible();
+  await expect.poll(readSettings).toEqual(expectedSettings);
 });
 
 

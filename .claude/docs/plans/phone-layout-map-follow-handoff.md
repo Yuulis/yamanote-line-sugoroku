@@ -19,8 +19,8 @@ Resume point for Claude or Codex sessions. Update this file after every step.
 | PR | Branch | Base | Status |
 |---|---|---|---|
 | PR1 | `feature/phone-landscape-layout` | develop `98255b5` | merged: PR #150 → develop `6c411f8` (2026-12-01) |
-| PR2 | `feature/phone-portrait-panel` | develop `6c411f8` | in progress |
-| PR3 | `feature/map-resume-follow` | develop after PR2 merge | pending |
+| PR2 | `feature/phone-portrait-panel` | develop `6c411f8` | merged: PR #151 → develop `5820d55` (2026-12-02) |
+| PR3 | `feature/map-resume-follow` | develop `5820d55` | in progress |
 | PR4 | `feature/item-dialog-confirmation` | develop after PR3 merge | pending |
 
 ## Step status
@@ -32,14 +32,12 @@ Resume point for Claude or Codex sessions. Update this file after every step.
 | 1.3 | Short-side lottery board (≥ 0.8, 14px floor) | done | see git log | Luna xhigh + 2 follow-ups (user 2026-12-01: narrow the panel so 640x360 shows the card). `--short-side-panel-width` is now `100vw - 224px - safe insets` everywhere (640→416, 601→377, 667→440). 601px+ stats grid `max-content minmax(0,1fr) max-content fit-content(30%)` (lead fix: Codex's `max-content` ride track collapsed the station column to 0px for long line names). Lead removed screenshot code Codex put in the E2E spec; gave `short-side slots and overview controls` a 60s budget (26-31s at HEAD too). Lead: typecheck, build, diff check, desktop @layout map-visual/text-wrapping/accessibility/ui-pop/hud-layout 33 pass, phone @layout 136 pass/6 skip + the timed-out test passing at 60s; vitest 2902 pass + 1 pre-existing local timeout (`real-data-e2e-scenarios` composed-hop, also fails at HEAD locally, passes in CI); screenshots issue71-s1.3-*. PR #150 Firefox fix: short-side `.item-slot__short` line-height 18px + button gap 0 (Gecko counts the ~17px CJK content area beyond a 14.4px line box as scrollHeight; codex-debugger, logs `.claude/logs/issue71-ff-slot/`) |
 | 2.1 | Empty inventory 「持ち物 0/3」, hidden measurable slot 0 | done | see git log | Claude Opus (user 2026-12-02: Claude subagents only, Sonnet for simple work). Pulled forward from 2.2: `first-turn-notice` / `save-status` 252 budget → state-aware 196 empty / 234 populated (Sonnet). `ui-pop` effect-chip light dismiss now taps the map 40px above the panel: the populated 56px inventory row moves the phone sheet up 18px, and the old 現在駅 tap point sat in Chromium's ~10px touch-adjustment band above the sheet (Opus measurement, logs `.claude/logs/issue71-s2.1/`); at 2.2 that point would be inside the sheet. Desktop first pickup flight lands 4.8px above the published slot (pre-existing, not asserted on desktop). Lead: typecheck, vitest 2903/1 skip, build, diff check, phone @layout 137 pass (game-settings timeout re-run passes; effect-chip fixed and re-run). |
 | 2.2 | Fixed `min(312px, 45%)` panel, 3-row stats | done | see git log | Claude Opus implementation; guidance fix by Codex Luna xhigh (user 2026-12-02: back to Codex; option 1 short wording). First Codex attempt rejected (5px text); retry puts 「あとは新橋へ」 at 11px on the row-3 lower line via a phone-only aria-hidden `dd[data-stat="goal-guidance"]` in `GameHud.tsx` (full sentence stays accessible). Unlisted `turn-result-card` PHONE_STATS_HEIGHT_PX 104→86 (same geometry). Lead: typecheck, diff check, vitest 2903/1 skip, build, phone @layout 139 pass / 6 skip; screenshots issue71-s2.2-* |
-| 3.1 | `resumeFollowing` settings action | pending | — | — |
-| 3.2 | 現在地 button, forced recenter, preview handoff | pending | — | — |
+| 3.1 | `resumeFollowing` settings action | done | see git log | Codex Luna xhigh, TDD (RED 8 fail → green); stored OFF→ON one write, transient stop cleared, preview snapshot set ON. Lead: typecheck, diff check, vitest 2911/1 skip, build; phone @layout not re-run (hook not wired to any UI yet) |
+| 3.2 | 現在地 button, forced recenter, preview handoff | done | see git log | Codex Luna xhigh; RailwayMap 798/800, GameApp 834/835; in-flight recenter guard, preview-fit ownership cleared on explicit recenter; text-wrapping overview check uses the live 3-button column. Lead: typecheck, diff check, vitest 2915/1 skip, build, phone @layout 139 pass / 6 skip; pressed-state screenshots issue71-s3.2-after-pressed-* |
 | 4.1 | Discard select → confirm, `rollOnce` + callers | pending | — | — |
 | 4.2 | PC choice dialogs 560px, ConfirmDialog 380px | pending | — | — |
 
 ## Next action
 
-PR2 steps done (2.1, 2.2). User asked to stop after Step 2.2 (2026-12-02): wait for the go-ahead
-before opening the `feature/phone-portrait-panel` → develop PR (full matrix). Codex subagents
-again (Luna xhigh implements, Sol low reviews). Open: 568x320 truncates 乗車中 (「山…」);
-320px proximity count fills its line exactly (two-digit counts may ellipsize).
+PR3 steps done (3.1, 3.2). Wait for the user's go-ahead to open the PR3 → develop PR. Open: 568x320 truncates 乗車中 (「山…」);
+320px proximity count fills its line exactly.
