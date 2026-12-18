@@ -203,6 +203,8 @@ export interface ClearRouteReading {
   cameraTarget: { bounds: [[number, number], [number, number]]; recordIndex: number | null } | null;
   cameraBounds: Box | null;
   camera: { center: { lng: number; lat: number }; zoom: number };
+  /** Viewport centre of the visible replay marker, or null while it is hidden or absent. */
+  replayMarker: { x: number; y: number } | null;
   mapControlsVisible: boolean;
   /** Caption turn read in the same evaluate as the camera target, so both describe one moment of playback. */
   captionRecordIndex: number | null;
@@ -229,6 +231,11 @@ export async function readClearRoute(page: Page): Promise<ClearRouteReading | nu
     const map = hook?.map;
     if (!map) return null;
     const features = map.getSource("clear-traveled-route")?.serialize().data.features ?? [];
+    const markerElement = document.querySelector<HTMLElement>("[data-clear-replay-marker]");
+    const markerRect = markerElement && getComputedStyle(markerElement).visibility === "visible"
+      ? markerElement.getBoundingClientRect()
+      : null;
+    const replayMarker = markerRect ? { x: markerRect.left + markerRect.width / 2, y: markerRect.top + markerRect.height / 2 } : null;
     const cameraTarget = hook?.clearCameraTarget ?? null;
     let bounds: Box | null = null;
     for (const feature of features) {
@@ -261,6 +268,7 @@ export async function readClearRoute(page: Page): Promise<ClearRouteReading | nu
       cameraTarget,
       cameraBounds,
       camera: { center: map.getCenter(), zoom: map.getZoom() },
+      replayMarker,
       mapControlsVisible: document.querySelector(".map-overview") !== null,
       captionRecordIndex: captionIndex == null || captionIndex === "" ? null : Number(captionIndex),
     };
@@ -331,25 +339,47 @@ export function expectedTurnBounds(recordIndex: number): [[number, number], [num
   ];
 }
 
-/** Empty when the active saved turn's camera bounds fit and fill the map area outside the current card. */
+/** Longitude/latitude slack for comparing the followed marker with fixture coordinates. */
+const FOLLOW_COORDINATE_TOLERANCE = 1e-6;
+
+function samePosition(first: [number, number], second: readonly [number, number]): boolean {
+  return Math.abs(first[0] - second[0]) <= FOLLOW_COORDINATE_TOLERANCE
+    && Math.abs(first[1] - second[1]) <= FOLLOW_COORDINATE_TOLERANCE;
+}
+
+/**
+ * Empty when the replay camera follows the red marker through the active saved turn: the camera targets the
+ * marker, the marker lies on that turn of the pinned fixture, the camera is centred on it, and it is drawn inside
+ * the map area outside the current card.
+ */
 export function activeTurnFramingProblem(reading: ClearRouteReading | null, recordIndex: number): string {
-  if (!reading?.cameraTarget || !reading.cameraBounds || !reading.card) return "turn camera target is not available yet";
+  if (!reading?.cameraTarget || !reading.cameraBounds || !reading.card) return "follow camera target is not available yet";
   const expectedBounds = expectedTurnBounds(recordIndex);
   if (!expectedBounds) return `fixture has no bounds for turn ${recordIndex}`;
   if (reading.cameraTarget.recordIndex !== recordIndex) {
-    return `camera targets turn ${reading.cameraTarget.recordIndex}, expected ${recordIndex}`;
+    return `camera follows turn ${reading.cameraTarget.recordIndex}, expected ${recordIndex}`;
   }
-  const matchesExpectedBounds = reading.cameraTarget.bounds.every((corner, cornerIndex) =>
-    corner.every((coordinate, coordinateIndex) => Math.abs(coordinate - expectedBounds[cornerIndex]![coordinateIndex]!) <= 1e-8));
-  if (!matchesExpectedBounds) {
-    return `camera targets bounds ${JSON.stringify(reading.cameraTarget.bounds)}, expected fixture turn ${JSON.stringify(expectedBounds)}`;
+  const [southWest, northEast] = reading.cameraTarget.bounds;
+  if (!samePosition(southWest, northEast)) return `camera targets an area ${JSON.stringify(reading.cameraTarget.bounds)}, not the marker`;
+  const target = southWest;
+  const [[west, south], [east, north]] = expectedBounds;
+  const t = FOLLOW_COORDINATE_TOLERANCE;
+  if (target[0] < west - t || target[0] > east + t || target[1] < south - t || target[1] > north + t) {
+    return `followed marker ${JSON.stringify(target)} is off fixture turn ${JSON.stringify(expectedBounds)}`;
   }
-  const region = openRegion(reading.card, reading.viewport);
+  if (!samePosition([reading.camera.center.lng, reading.camera.center.lat], target)) {
+    return `camera centre ${JSON.stringify(reading.camera.center)} is not on the followed marker ${JSON.stringify(target)}`;
+  }
   const bounds = reading.cameraBounds;
   const tolerance = FRAMING_TOLERANCE_PX;
+  const marker = reading.replayMarker;
+  if (!marker || Math.abs(marker.x - bounds.left) > tolerance || Math.abs(marker.y - bounds.top) > tolerance) {
+    return `red marker ${JSON.stringify(marker)} is not drawn at the followed point ${JSON.stringify({ x: bounds.left, y: bounds.top })}`;
+  }
+  const region = openRegion(reading.card, reading.viewport);
   if (bounds.left < region.left - tolerance || bounds.top < region.top - tolerance
     || bounds.right > region.right + tolerance || bounds.bottom > region.bottom + tolerance) {
-    return `active turn ${JSON.stringify(bounds)} is outside the open area ${JSON.stringify(region)}`;
+    return `followed marker ${JSON.stringify(bounds)} is outside the open area ${JSON.stringify(region)}`;
   }
   return "";
 }
@@ -363,7 +393,7 @@ export async function expectCaptionTurnFramed(page: Page): Promise<void> {
     const reading = await readClearRoute(page);
     if (reading?.captionRecordIndex == null) return "replay caption is not rendered";
     return activeTurnFramingProblem(reading, reading.captionRecordIndex);
-  }, { message: "the active turn is framed in the open map area" }).toBe("");
+  }, { message: "the camera follows the red marker through the active turn in the open map area" }).toBe("");
 }
 
 export async function expectPartialRouteDrawn(page: Page, context: string): Promise<void> {

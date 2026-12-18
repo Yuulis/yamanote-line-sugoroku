@@ -1,7 +1,9 @@
 import { useEffect } from "react";
+import { clearReplayHeadPosition } from "../game/clearRoute";
 import type { ClearReplayUiSnapshot } from "../game/clearReplayStore";
-import { applyClearRouteFit, clearFitPadding, clearFitSignature, clearReplayTurnBounds, measureClearFit } from "./clearRouteCamera";
-import { isUserCameraEvent, USER_CAMERA_EVENTS } from "./camera";
+import { applyClearRouteFit, clearFitPadding, clearFitSignature, measureClearFit } from "./clearRouteCamera";
+import { type CameraPadding, isUserCameraEvent, USER_CAMERA_EVENTS } from "./camera";
+import { MAP_ZOOM } from "./mapConfig";
 import type { ClearRouteMapInput } from "./useClearRouteMap";
 import { watchRemoval } from "./useClearRouteMap";
 import { exposeClearCameraTargetForE2E, exposeClearFitPaddingForE2E, incrementClearFitCountForE2E } from "./e2eHook";
@@ -12,10 +14,12 @@ export type ClearReplayCameraInput = Pick<
 >;
 
 const REPLAY_CAPTION_TOP_CLEARANCE_PX = 60;
+/** The zoom the follow camera takes when it starts following: the zoom a new game opens at. */
+export const REPLAY_FOLLOW_ZOOM = MAP_ZOOM;
 type FitResult = "applied" | "unchanged" | "unavailable";
-interface PendingSeekFit {
-  readonly seekRevision: number;
-  readonly recordIndex: number;
+interface FollowLayout {
+  readonly padding: CameraPadding;
+  readonly signature: string;
 }
 const IDLE_UI_SNAPSHOT: ClearReplayUiSnapshot = {
   phase: "idle", recordIndex: 0, turnCount: 0, cardExpanded: false, seekRevision: 0,
@@ -25,7 +29,15 @@ function prefersReducedMotion(): boolean {
   return typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
 
-/** Frames each published replay turn. UI snapshots keep this work off the per-frame route animation. */
+function replaying(snapshot: ClearReplayUiSnapshot): boolean {
+  return snapshot.phase === "playing" || snapshot.phase === "paused";
+}
+
+/**
+ * Owns the clear camera. Before and after a replay it frames the whole route; mid-replay it keeps the replay
+ * marker centred in the map area the card leaves open, frame by frame. A user camera move stops following until
+ * the player starts, resumes, seeks or steps the replay again.
+ */
 export function useClearReplayCamera({ map, active, route, generation, cardRef, replayStore }: ClearReplayCameraInput): void {
   useEffect(() => {
     if (!map || !active || !route) return;
@@ -40,11 +52,12 @@ export function useClearReplayCamera({ map, active, route, generation, cardRef, 
     let lastFitSignature: string | null = null;
     let lastUiSnapshot: ClearReplayUiSnapshot | null = null;
     let observedUiSnapshot = replayStore?.getUiSnapshot() ?? IDLE_UI_SNAPSHOT;
-    let pendingSeekFit: PendingSeekFit | null = null;
-    let pendingPlaybackUnlock = false;
-    let userMovedAfterPendingPlayback = false;
     let pendingCompletionFit = false;
     let pendingExpandedFit = false;
+    // Follow state: the zoom is set once per engagement, then only the centre moves.
+    let followZoomPending = true;
+    let followLayout: FollowLayout | null = null;
+    let lastFollowSignature: string | null = null;
 
     const fit = (bounds: readonly [[number, number], [number, number]], recordIndex: number | null, force: boolean): FitResult => {
       if (disposed || removal.isRemoved()) return "unavailable";
@@ -69,30 +82,91 @@ export function useClearReplayCamera({ map, active, route, generation, cardRef, 
       return "applied";
     };
 
+    /** Padding of the open map area, measured once per layout instead of on every animation frame. */
+    const measureFollowLayout = (): FollowLayout | null => {
+      if (followLayout) return followLayout;
+      const measurement = measureClearFit(container, cardRef?.current ?? null);
+      const basePadding = measurement ? clearFitPadding(measurement) : null;
+      if (!measurement || !basePadding) return null;
+      const padding = { ...basePadding, top: Math.max(basePadding.top, REPLAY_CAPTION_TOP_CLEARANCE_PX) };
+      // A new layout may come with a new canvas size, which the map must see before it centres on it.
+      map.resize();
+      followLayout = {
+        padding,
+        signature: JSON.stringify([measurement.viewport.width, measurement.viewport.height,
+          padding.top, padding.right, padding.bottom, padding.left]),
+      };
+      return followLayout;
+    };
+
+    const follows = (snapshot: ClearReplayUiSnapshot): boolean =>
+      replaying(snapshot) && !snapshot.cardExpanded && !prefersReducedMotion();
+
+    /** Centre the replay marker; the first move of an engagement also sets the follow zoom. */
+    const followHead = (): FitResult => {
+      if (disposed || removal.isRemoved() || !replayStore) return "unavailable";
+      const snapshot = replayStore.getSnapshot();
+      // A cursor with no resolvable coordinates deliberately keeps the current view.
+      const head = clearReplayHeadPosition(route, snapshot);
+      if (!head) return "unchanged";
+      const layout = measureFollowLayout();
+      if (!layout) return "unavailable";
+      const signature = `${layout.signature}:${head[0]},${head[1]}`;
+      if (!followZoomPending && signature === lastFollowSignature) return "unchanged";
+      map.jumpTo({
+        center: head,
+        padding: layout.padding,
+        ...(followZoomPending ? { zoom: REPLAY_FOLLOW_ZOOM } : {}),
+      });
+      if (followZoomPending) incrementClearFitCountForE2E();
+      followZoomPending = false;
+      lastFollowSignature = signature;
+      // The next full-route fit must not be skipped as unchanged: the camera has moved since.
+      lastFitSignature = null;
+      exposeClearFitPaddingForE2E(layout.padding);
+      exposeClearCameraTargetForE2E([head, head], snapshot.recordIndex);
+      return "applied";
+    };
+
+    /** Start, resume, seek and step hand the camera back to the replay. */
+    const engageFollow = (): void => {
+      userLocked = false;
+      followZoomPending = true;
+      lastFollowSignature = null;
+    };
+
+    /** Record what a store change means for the camera. Idempotent: both store channels call it. */
+    const observeUi = (latest: ClearReplayUiSnapshot): void => {
+      const previous = observedUiSnapshot;
+      if (latest === previous) return;
+      const startedOrResumed = (!replaying(previous) && replaying(latest)) ||
+        (previous.phase === "paused" && latest.phase === "playing");
+      if (startedOrResumed || latest.seekRevision !== previous.seekRevision) engageFollow();
+      if (previous.phase !== latest.phase || previous.cardExpanded !== latest.cardExpanded) followLayout = null;
+      if (previous.phase !== "done" && latest.phase === "done") pendingCompletionFit = true;
+      if (!previous.cardExpanded && latest.cardExpanded) pendingExpandedFit = true;
+      observedUiSnapshot = latest;
+    };
+
+    /** Follow synchronously, in the store's own frame, so the camera never trails the marker it centres. */
+    const followNow = (): void => {
+      const latest = replayStore?.getUiSnapshot() ?? IDLE_UI_SNAPSHOT;
+      observeUi(latest);
+      if (!follows(latest) || userLocked) return;
+      if (followHead() === "unavailable") schedule();
+    };
+
     const runScheduledWork = (): void => {
       frame = null;
       if (disposed || removal.isRemoved()) return;
 
       // Notifications only request work. The latest snapshot decides which turn still owns the camera.
       const snapshot = replayStore?.getUiSnapshot() ?? IDLE_UI_SNAPSHOT;
+      observeUi(snapshot);
       const previous = lastUiSnapshot;
       const initial = previous === null;
-      if (previous && (previous.phase === "idle" || previous.phase === "done") &&
-        snapshot.phase === "playing" && snapshot.recordIndex === 0) pendingPlaybackUnlock = true;
-      if (previous && previous.phase !== "done" && snapshot.phase === "done") pendingCompletionFit = true;
-      if (previous && !previous.cardExpanded && snapshot.cardExpanded) pendingExpandedFit = true;
 
-      const reducedMotion = prefersReducedMotion();
-      if (pendingSeekFit && (
-        snapshot.seekRevision !== pendingSeekFit.seekRevision ||
-        snapshot.recordIndex !== pendingSeekFit.recordIndex ||
-        snapshot.phase === "done" || reducedMotion || snapshot.cardExpanded
-      )) pendingSeekFit = null;
-      const startedPlayback = pendingPlaybackUnlock && !userMovedAfterPendingPlayback;
-      if (startedPlayback) userLocked = false;
-
-      const fullRoute = reducedMotion || snapshot.phase === "idle" || snapshot.phase === "done" || snapshot.cardExpanded;
-      if (fullRoute) {
+      if (!follows(snapshot)) {
         const completion = snapshot.phase === "done" && (pendingCompletionFit || initial || previous?.phase !== "done");
         const expanded = snapshot.cardExpanded && (pendingExpandedFit || initial || previous?.cardExpanded !== true);
         const shouldForce = pendingInitialFit || completion || expanded;
@@ -103,30 +177,15 @@ export function useClearReplayCamera({ map, active, route, generation, cardRef, 
         if (expanded && result === "unavailable") pendingExpandedFit = true;
         if (snapshot.phase !== "done" || (completion && result !== "unavailable")) pendingCompletionFit = false;
         if (!snapshot.cardExpanded || (expanded && result !== "unavailable")) pendingExpandedFit = false;
-        pendingSeekFit = null;
       } else {
-        const turnBounds = clearReplayTurnBounds(route, snapshot.recordIndex);
-        const turnChanged = previous !== null && snapshot.recordIndex !== previous.recordIndex;
-        const enteredReplay = previous !== null && previous.phase === "idle" &&
-          (snapshot.phase === "playing" || snapshot.phase === "paused");
-        const forceSeek = pendingSeekFit !== null;
-        const forceTurn = forceSeek || startedPlayback || (enteredReplay && !userLocked) || (initial && !userLocked);
-        const automaticTurnFit = turnChanged && !userLocked;
-        if (turnBounds && (forceTurn || automaticTurnFit || !userLocked)) {
-          const result = fit(turnBounds, snapshot.recordIndex, forceTurn || turnChanged);
-          if (forceSeek && result !== "unavailable") pendingSeekFit = null;
-        } else if (!turnBounds) {
-          // A turn with no resolvable coordinates deliberately keeps the current view.
-          pendingSeekFit = null;
-        }
+        // Layout changes and retries of an unmeasurable follow land here; ordinary frames follow in followNow.
+        if (!userLocked) followHead();
         pendingInitialFit = false;
         pendingCompletionFit = false;
         pendingExpandedFit = false;
       }
 
       lastUiSnapshot = snapshot;
-      pendingPlaybackUnlock = false;
-      userMovedAfterPendingPlayback = false;
     };
 
     const schedule = (): void => {
@@ -140,38 +199,27 @@ export function useClearReplayCamera({ map, active, route, generation, cardRef, 
     };
     const onMapRemoved = (): void => cancelScheduledWork();
 
+    // A seek to the turn already shown can change only the UI snapshot, so both channels follow.
     const onUiChange = (): void => {
-      const latest = replayStore?.getUiSnapshot() ?? IDLE_UI_SNAPSHOT;
-      if (latest.seekRevision !== observedUiSnapshot.seekRevision) {
-        pendingSeekFit = { seekRevision: latest.seekRevision, recordIndex: latest.recordIndex };
-      } else if (pendingSeekFit && (
-        latest.recordIndex !== pendingSeekFit.recordIndex || latest.phase === "done"
-      )) {
-        pendingSeekFit = null;
-      }
-      if ((observedUiSnapshot.phase === "idle" || observedUiSnapshot.phase === "done") &&
-        latest.phase === "playing" && latest.recordIndex === 0) {
-        pendingPlaybackUnlock = true;
-        userMovedAfterPendingPlayback = false;
-      }
-      if (observedUiSnapshot.phase !== "done" && latest.phase === "done") pendingCompletionFit = true;
-      if (!observedUiSnapshot.cardExpanded && latest.cardExpanded) pendingExpandedFit = true;
-      observedUiSnapshot = latest;
+      followNow();
       schedule();
     };
     const onCameraEvent = (event: { originalEvent?: unknown }): void => {
       if (isUserCameraEvent(event)) {
         userLocked = true;
-        if (pendingPlaybackUnlock) userMovedAfterPendingPlayback = true;
         pendingInitialFit = false;
       }
     };
 
-    const unsubscribe = replayStore?.subscribeUi(onUiChange);
+    const unsubscribeUi = replayStore?.subscribeUi(onUiChange);
+    const unsubscribeFrames = replayStore?.subscribe(followNow);
     map.on("remove", onMapRemoved);
     for (const type of USER_CAMERA_EVENTS) map.on(type, onCameraEvent);
 
-    const scheduleLayout = (): void => schedule();
+    const scheduleLayout = (): void => {
+      followLayout = null;
+      schedule();
+    };
     const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(scheduleLayout);
     observer?.observe(container);
     const card = cardRef?.current;
@@ -185,7 +233,8 @@ export function useClearReplayCamera({ map, active, route, generation, cardRef, 
     return () => {
       disposed = true;
       cancelScheduledWork();
-      unsubscribe?.();
+      unsubscribeUi?.();
+      unsubscribeFrames?.();
       observer?.disconnect();
       window.removeEventListener("resize", scheduleLayout);
       window.removeEventListener("orientationchange", scheduleLayout);

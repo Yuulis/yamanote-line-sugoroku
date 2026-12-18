@@ -80,12 +80,18 @@ export function exposeClearFitPaddingForE2E(padding: CameraPadding | null): void
   updateE2EHook({ clearFitPadding: padding === null ? null : { ...padding } });
 }
 
-/** Expose the latest clear replay camera target for the end-to-end framing checks. */
+/**
+ * Expose the latest clear replay camera target for the end-to-end framing checks: the full route's bounds after a
+ * fit, or the replay marker as degenerate bounds while the camera follows it.
+ */
 export function exposeClearCameraTargetForE2E(bounds: ClearReplayBounds | null, recordIndex: number | null): void {
   updateE2EHook({ clearCameraTarget: bounds === null ? null : { bounds, recordIndex } });
 }
 
-/** Count clear-route fits that were actually applied by the live replay camera. */
+/**
+ * Count the times the live replay camera re-anchored: full-route fits it applied, plus each start of following
+ * (the move that also sets the follow zoom). Ordinary follow frames are not counted.
+ */
 export function incrementClearFitCountForE2E(): void {
   if (!E2E_HOOK_ENABLED) return;
   const hook = (window as unknown as { __sugorokuE2E?: SugorokuE2EHook }).__sugorokuE2E;

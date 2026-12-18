@@ -287,3 +287,31 @@ export function buildClearRouteGeoJson(
     }),
   };
 }
+
+/** The replay cursor: the saved turn in progress plus the step and eased distance fraction within it. */
+export interface ClearReplayCursor {
+  readonly recordIndex: number;
+  readonly stepIndex: number;
+  readonly fraction: number;
+}
+
+/**
+ * Where the replay marker stands: the tip of the partially drawn route, or the destination of a turn that drew
+ * nothing (a relocation). Null once the cursor is past the last turn or its coordinates cannot be resolved.
+ */
+export function clearReplayHeadPosition(route: ClearRoute, cursor: ClearReplayCursor): Position | null {
+  if (!Number.isInteger(cursor.recordIndex)) return null;
+  const span = route.turnSpans[cursor.recordIndex];
+  if (!span) return null;
+  if (span.firstStepIndex === span.endStepIndexExclusive) {
+    return span.destination ? [span.destination[0], span.destination[1]] : null;
+  }
+  // The store reports the next step at an exact boundary; keep the marker inside this turn's span.
+  const pastEnd = cursor.stepIndex >= span.endStepIndexExclusive;
+  const stepIndex = Math.min(Math.max(cursor.stepIndex, span.firstStepIndex), span.endStepIndexExclusive - 1);
+  const step = route.steps[stepIndex];
+  if (!step) return null;
+  const fraction = pastEnd ? 1 : cursor.stepIndex < span.firstStepIndex ? 0 : cursor.fraction;
+  const tip = partialStepPoints(step, fraction).at(-1);
+  return tip ? [tip[0], tip[1]] : null;
+}
