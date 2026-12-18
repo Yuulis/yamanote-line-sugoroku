@@ -4,8 +4,8 @@ import { act, createElement, useState, type RefObject } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { StepPath } from "../../src/features/game/animation/movePath";
 import type { ClearRoute } from "../../src/features/game/clearResult";
+import { clearReplayHeadPosition } from "../../src/features/game/clearRoute";
 import { createClearReplayStore, type ClearReplayStore } from "../../src/features/game/clearReplayStore";
-import { clearReplayTurnBounds } from "../../src/features/map/clearRouteCamera";
 import {
   applyClearRouteFit,
   CLEAR_FIT_CREDIT_CLEARANCE_PX,
@@ -25,8 +25,21 @@ import {
 } from "../../src/features/map/clearRouteLayers";
 import { LAYER_IDS } from "../../src/features/map/mapConfig";
 import { useClearRouteMap, type ClearRouteMapInput } from "../../src/features/map/useClearRouteMap";
-import { useClearReplayCamera } from "../../src/features/map/useClearReplayCamera";
+import { REPLAY_FOLLOW_ZOOM, useClearReplayCamera } from "../../src/features/map/useClearReplayCamera";
 import { mountReact, type MountedReact } from "./helpers/reactDom";
+
+/** Every replay marker the hook created, with the positions it was given in order (null hides it). */
+const replayMarkers = vi.hoisted(() => [] as Array<{ positions: unknown[]; removed: boolean }>);
+vi.mock("../../src/features/map/clearReplayMarker", () => ({
+  createReplayMarker: () => {
+    const marker = { positions: [] as unknown[], removed: false };
+    replayMarkers.push(marker);
+    return {
+      update: (position: unknown) => { marker.positions.push(position); },
+      remove: () => { marker.removed = true; },
+    };
+  },
+}));
 
 interface StyleLayer {
   readonly id: string;
@@ -142,65 +155,35 @@ function rect(left: number, top: number, width: number, height: number): DOMRect
   return new DOMRect(left, top, width, height);
 }
 
-describe("clear replay turn bounds", () => {
-  it("includes a bend beyond the turn's endpoints", () => {
-    const route = routeWithSpans(
-      [step([[10, 10], [5, 20], [15, 12]])],
-      [{ recordIndex: 0, firstStepIndex: 0, endStepIndexExclusive: 1 }],
-    );
+describe("clear replay head position", () => {
+  const twoStepTurn = (): ClearRoute => routeWithSpans(
+    [step([[0, 0], [2, 0]]), step([[2, 0], [2, 4]])],
+    [{ recordIndex: 0, firstStepIndex: 0, endStepIndexExclusive: 2 }],
+  );
 
-    expect(clearReplayTurnBounds(route, 0)).toEqual([[5, 10], [15, 20]]);
+  it("stands at the tip of the partially drawn step", () => {
+    expect(clearReplayHeadPosition(twoStepTurn(), { recordIndex: 0, stepIndex: 0, fraction: 0 })).toEqual([0, 0]);
+    expect(clearReplayHeadPosition(twoStepTurn(), { recordIndex: 0, stepIndex: 0, fraction: 0.25 })).toEqual([0.5, 0]);
+    expect(clearReplayHeadPosition(twoStepTurn(), { recordIndex: 0, stepIndex: 1, fraction: 0.5 })).toEqual([2, 2]);
   });
 
-  it("uses the destination as degenerate bounds for an empty turn", () => {
-    const route = routeWithSpans([], [
-      { recordIndex: 0, firstStepIndex: 0, endStepIndexExclusive: 0, destination: [139.7, 35.6] },
+  it("stays on the turn's last point when the cursor already names the next step", () => {
+    expect(clearReplayHeadPosition(twoStepTurn(), { recordIndex: 0, stepIndex: 2, fraction: 0 })).toEqual([2, 4]);
+  });
+
+  it("uses the destination of a turn that drew nothing, and null without one", () => {
+    const relocated = routeWithSpans([step([[0, 0], [1, 1]])], [
+      { recordIndex: 0, firstStepIndex: 0, endStepIndexExclusive: 1 },
+      { recordIndex: 1, firstStepIndex: 1, endStepIndexExclusive: 1, destination: [5, 6] },
+      { recordIndex: 2, firstStepIndex: 1, endStepIndexExclusive: 1 },
     ]);
-
-    expect(clearReplayTurnBounds(route, 0)).toEqual([[139.7, 35.6], [139.7, 35.6]]);
+    expect(clearReplayHeadPosition(relocated, { recordIndex: 1, stepIndex: 1, fraction: 0 })).toEqual([5, 6]);
+    expect(clearReplayHeadPosition(relocated, { recordIndex: 2, stepIndex: 1, fraction: 0 })).toBeNull();
   });
 
-  it("returns null for an empty turn without a destination", () => {
-    const route = routeWithSpans([], [{ recordIndex: 0, firstStepIndex: 0, endStepIndexExclusive: 0 }]);
-
-    expect(clearReplayTurnBounds(route, 0)).toBeNull();
-  });
-
-  it("returns null for an out-of-range or non-finite record index", () => {
-    const route = routeWithSpans(
-      [step([[1, 2], [3, 4]])],
-      [{ recordIndex: 0, firstStepIndex: 0, endStepIndexExclusive: 1 }],
-    );
-
-    expect(clearReplayTurnBounds(route, 1)).toBeNull();
-    expect(clearReplayTurnBounds(route, Number.NaN)).toBeNull();
-    expect(clearReplayTurnBounds(route, Number.POSITIVE_INFINITY)).toBeNull();
-    expect(clearReplayTurnBounds(route, -1)).toBeNull();
-    expect(clearReplayTurnBounds(route, 0.5)).toBeNull();
-  });
-
-  it("combines every coordinate across a multi-step turn and ignores other turns", () => {
-    const route = routeWithSpans(
-      [step([[1, 2], [5, 3]]), step([[4, -2], [3, 8]]), step([[-100, -100], [100, 100]])],
-      [
-        { recordIndex: 0, firstStepIndex: 0, endStepIndexExclusive: 2 },
-        { recordIndex: 1, firstStepIndex: 2, endStepIndexExclusive: 3 },
-      ],
-    );
-
-    expect(clearReplayTurnBounds(route, 0)).toEqual([[1, -2], [5, 8]]);
-  });
-
-  it("does not mutate the route or its step coordinates", () => {
-    const route = routeWithSpans(
-      [step([[1, 2], [5, 3], [4, -2]])],
-      [{ recordIndex: 0, firstStepIndex: 0, endStepIndexExclusive: 1 }],
-    );
-    const before = structuredClone(route);
-
-    clearReplayTurnBounds(route, 0);
-
-    expect(route).toEqual(before);
+  it("returns null past the last turn or for a non-integer turn", () => {
+    expect(clearReplayHeadPosition(twoStepTurn(), { recordIndex: 1, stepIndex: 2, fraction: 1 })).toBeNull();
+    expect(clearReplayHeadPosition(twoStepTurn(), { recordIndex: 0.5, stepIndex: 0, fraction: 0 })).toBeNull();
   });
 });
 
@@ -498,6 +481,7 @@ describe("clear route layers and replay camera", () => {
   });
 
   afterEach(() => {
+    replayMarkers.length = 0;
     mounted?.cleanup();
     mounted = null;
     updateHookInput = null;
@@ -717,101 +701,180 @@ describe("clear route layers and replay camera", () => {
     replayStore.dispose();
   });
 
-  it("fits saved turns and coalesces resize and card layout reads into one frame", () => {
+  it("follows the replay marker every frame at the follow zoom without fitting turns", () => {
     const map = new FakeMap(container);
     const { route: replayRoute, scheduler, store } = mountReplay(map);
     expect(map.fits[0]?.bounds).toEqual(replayRoute.bounds);
     map.fits.length = 0;
 
     store.start();
+    expect(map.jumps).toHaveLength(1);
+    expect(map.jumps[0]).toEqual({
+      center: [139.7, 35.6],
+      zoom: REPLAY_FOLLOW_ZOOM,
+      padding: { top: 60, right: 1280 - 420 + 24, bottom: 24 + CLEAR_FIT_CREDIT_CLEARANCE_PX, left: 24 },
+    });
+
     scheduler.frameAt(0);
+    scheduler.frameAt(275);
+    const midTurn = clearReplayHeadPosition(replayRoute, store.getSnapshot());
+    expect(midTurn?.[0]).toBeCloseTo(139.705);
+    expect(map.jumps.at(-1)?.center).toEqual(midTurn);
+    expect(map.jumps.at(-1), "only the first move of an engagement sets the zoom").not.toHaveProperty("zoom");
+
+    scheduler.frameAt(600);
+    expect(store.getUiSnapshot().recordIndex).toBe(1);
+    expect(map.jumps.at(-1)?.center).toEqual(clearReplayHeadPosition(replayRoute, store.getSnapshot()));
     flushFrames();
-    expect(map.fits).toHaveLength(1);
-    expect(map.fits[0]?.bounds).toEqual(clearReplayTurnBounds(replayRoute, 0));
-    map.fits.length = 0;
+    expect(map.fits, "an automatic turn change keeps following instead of framing the turn").toHaveLength(0);
+  });
+
+  it("does not move the camera again while the marker stands still", () => {
+    const map = new FakeMap(container);
+    const { scheduler, store } = mountReplay(map);
+    store.start();
+    scheduler.frameAt(0);
+    scheduler.frameAt(100);
+    store.pause();
+    const jumpsWhilePaused = map.jumps.length;
+    flushFrames();
+    window.dispatchEvent(new Event("orientationchange"));
+    flushFrames();
+
+    expect(map.jumps).toHaveLength(jumpsWhilePaused);
+  });
+
+  it("recentres on a new layout once per frame with the new open area", () => {
+    const map = new FakeMap(container);
+    const { scheduler, store } = mountReplay(map);
+    store.start();
+    scheduler.frameAt(0);
+    const jumpsBeforeLayout = map.jumps.length;
 
     cardRect = rect(350, 20, 440, 660);
-    scheduler.frameAt(600);
     window.dispatchEvent(new Event("resize"));
     act(() => observers[0]?.callback());
     window.dispatchEvent(new Event("orientationchange"));
-    expect(frames, "the turn notification and all layout notifications share one frame").toHaveLength(1);
+    expect(frames, "all layout notifications share one frame").toHaveLength(1);
     flushFrames();
 
-    expect(map.fits).toHaveLength(1);
-    expect(map.fits[0]?.bounds).toEqual(clearReplayTurnBounds(replayRoute, 1));
-    expect((map.fits[0]?.options.padding as { left: number }).left).toBe(350 + 440 + CLEAR_FIT_MARGIN_PX);
+    expect(map.jumps).toHaveLength(jumpsBeforeLayout + 1);
+    expect((map.jumps.at(-1)?.padding as { left: number }).left).toBe(350 + 440 + CLEAR_FIT_MARGIN_PX);
   });
 
-  it("ignores programmatic camera events but locks after user camera events", () => {
+  it("moves one red marker along the tip of the partial route only during the replay", () => {
     const map = new FakeMap(container);
-    const { route: replayRoute, scheduler, store } = mountReplay(map, route(undefined, 3));
-    map.fits.length = 0;
+    const { input, route: replayRoute, scheduler, store } = mountReplay(map);
+    expect(replayMarkers, "a clear that is not replayed adds no marker").toHaveLength(0);
+
     store.start();
     scheduler.frameAt(0);
-    flushFrames();
-    expect(map.fits).toHaveLength(1);
-    expect(map.fits[0]?.bounds).toEqual(clearReplayTurnBounds(replayRoute, 0));
+    scheduler.frameAt(275);
+    const tip = clearReplayHeadPosition(replayRoute, store.getSnapshot());
+    expect(replayMarkers).toHaveLength(1);
+    const marker = replayMarkers[0]!;
+    expect(marker.positions.at(-1)).toEqual(tip);
+    const partial = map.sources.get(CLEAR_ROUTE_SOURCE_ID)?.data.features ?? [];
+    const lastFeature = partial.at(-1) as { geometry: { coordinates: [number, number][] } } | undefined;
+    expect(lastFeature?.geometry.coordinates.at(-1), "the marker stands on the drawn tip").toEqual(tip);
 
+    store.pause();
+    expect(marker.positions.at(-1), "a paused replay keeps its marker").toEqual(tip);
+    store.finish();
+    expect(marker.positions.at(-1), "the finished replay hides the marker").toBeNull();
+    store.start();
+    expect(replayMarkers, "a second playback reuses the marker").toHaveLength(1);
+
+    render({ ...input, active: false });
+    expect(marker.removed).toBe(true);
+  });
+
+  it("ignores programmatic camera events but stops following after a user camera event", () => {
+    const map = new FakeMap(container);
+    const { scheduler, store } = mountReplay(map, route(undefined, 3));
+    store.start();
+    scheduler.frameAt(0);
     map.emit("movestart");
-    scheduler.frameAt(600);
-    flushFrames();
-    expect(map.fits).toHaveLength(2);
-    expect(map.fits[1]?.bounds).toEqual(clearReplayTurnBounds(replayRoute, 1));
+    scheduler.frameAt(100);
+    const jumpsBeforeDrag = map.jumps.length;
+    expect(jumpsBeforeDrag).toBeGreaterThan(1);
 
     map.emit("dragstart", { originalEvent: { type: "pointerdown" } });
-    scheduler.frameAt(1_200);
+    scheduler.frameAt(300);
+    scheduler.frameAt(700);
     flushFrames();
-    expect(map.fits, "a user drag locks the next automatic turn fit").toHaveLength(2);
+
+    expect(store.getUiSnapshot().recordIndex).toBe(1);
+    expect(map.jumps, "a user drag stops following across turns").toHaveLength(jumpsBeforeDrag);
+    expect(map.fits).toHaveLength(1);
   });
 
-  it("fits a same-turn explicit seek once while the manual lock stays on", () => {
-    const map = new FakeMap(container);
-    const { route: replayRoute, scheduler, store } = mountReplay(map);
-    map.fits.length = 0;
-    store.start();
-    scheduler.frameAt(0);
-    flushFrames();
-    expect(map.fits[0]?.bounds).toEqual(clearReplayTurnBounds(replayRoute, 0));
-
-    map.emit("zoomstart", { originalEvent: { type: "wheel" } });
-    store.seek(0);
-    flushFrames();
-    expect(map.fits).toHaveLength(2);
-    expect(map.fits[1]?.bounds).toEqual(clearReplayTurnBounds(replayRoute, 0));
-
-    cardRect = rect(350, 20, 500, 650);
-    window.dispatchEvent(new Event("resize"));
-    flushFrames();
-    expect(map.fits, "the forced seek does not clear the manual lock when a new layout would refit").toHaveLength(2);
-  });
-
-  it("drops an unmeasurable seek when playback advances to another turn", () => {
+  it("resumes following at the follow zoom when the player seeks or steps under the manual lock", () => {
     const map = new FakeMap(container);
     const { route: replayRoute, scheduler, store } = mountReplay(map, route(undefined, 3));
-    map.fits.length = 0;
+    store.start();
+    scheduler.frameAt(0);
+    map.emit("zoomstart", { originalEvent: { type: "wheel" } });
+
+    store.seek(2);
+    expect(map.jumps.at(-1)).toMatchObject({ center: replayRoute.steps[2]!.points[0], zoom: REPLAY_FOLLOW_ZOOM });
+    scheduler.frameAt(100);
+    expect(map.jumps.at(-1)?.center).toEqual(clearReplayHeadPosition(replayRoute, store.getSnapshot()));
+
+    store.pause();
+    map.emit("dragstart", { originalEvent: { type: "pointerdown" } });
+    store.step(-1);
+    expect(map.jumps.at(-1)).toMatchObject({ center: replayRoute.steps[1]!.points[0], zoom: REPLAY_FOLLOW_ZOOM });
+  });
+
+  it("re-centres a same-turn seek even when the marker does not move", () => {
+    const map = new FakeMap(container);
+    const { store } = mountReplay(map);
+    store.start();
+    store.pause();
+    map.emit("dragstart", { originalEvent: { type: "pointerdown" } });
+    const jumpsBeforeSeek = map.jumps.length;
+
+    store.seek(0);
+
+    expect(map.jumps).toHaveLength(jumpsBeforeSeek + 1);
+    expect(map.jumps.at(-1)).toMatchObject({ center: [139.7, 35.6], zoom: REPLAY_FOLLOW_ZOOM });
+  });
+
+  it("resumes following when a paused replay is played again after a manual pan", () => {
+    const map = new FakeMap(container);
+    const { scheduler, store } = mountReplay(map);
+    store.start();
+    scheduler.frameAt(0);
+    scheduler.frameAt(100);
+    store.pause();
+    map.emit("dragstart", { originalEvent: { type: "pointerdown" } });
+    const jumpsAfterPan = map.jumps.length;
+
+    store.resume();
+
+    expect(map.jumps).toHaveLength(jumpsAfterPan + 1);
+    expect(map.jumps.at(-1)).toHaveProperty("zoom", REPLAY_FOLLOW_ZOOM);
+  });
+
+  it("retries a follow the card made unmeasurable once the layout can be measured", () => {
+    const map = new FakeMap(container);
+    const { scheduler, store } = mountReplay(map);
+    cardRect = rect(420, 40, 0, 0);
     store.start();
     scheduler.frameAt(0);
     flushFrames();
-    expect(map.fits[0]?.bounds).toEqual(clearReplayTurnBounds(replayRoute, 0));
-
-    map.emit("dragstart", { originalEvent: { type: "pointerdown" } });
-    cardRect = rect(420, 40, 0, 0);
-    store.seek(0);
-    flushFrames();
-    expect(map.fits).toHaveLength(1);
-
-    scheduler.frameAt(600);
-    flushFrames();
-    expect(store.getUiSnapshot().recordIndex).toBe(1);
+    expect(map.jumps).toHaveLength(0);
 
     cardRect = rect(420, 40, 440, 720);
     window.dispatchEvent(new Event("resize"));
     flushFrames();
-    expect(map.fits, "the stale seek cannot force-fit the later turn through the manual lock").toHaveLength(1);
+
+    expect(map.jumps).toHaveLength(1);
+    expect(map.jumps[0]).toHaveProperty("zoom", REPLAY_FOLLOW_ZOOM);
   });
 
-  it("lets completion supersede a queued turn fit and frame the full route", () => {
+  it("lets completion supersede following and frame the full route", () => {
     const map = new FakeMap(container);
     const { route: replayRoute, store } = mountReplay(map);
     map.fits.length = 0;
@@ -825,35 +888,33 @@ describe("clear route layers and replay camera", () => {
     expect(map.fits[0]?.bounds).toEqual(replayRoute.bounds);
   });
 
-  it("unlocks automatic framing when a new playback starts after completion", () => {
+  it("follows again from the first turn when a new playback starts after completion", () => {
     const map = new FakeMap(container);
-    const { route: replayRoute, scheduler, store } = mountReplay(map);
+    const { scheduler, store } = mountReplay(map);
     store.start();
     scheduler.frameAt(0);
-    flushFrames();
     map.emit("dragstart", { originalEvent: { type: "pointerdown" } });
     store.finish();
     flushFrames();
-    const fitCountAfterDone = map.fits.length;
+    const jumpsAfterDone = map.jumps.length;
 
     store.start();
-    scheduler.frameAt(0);
-    flushFrames();
 
-    expect(map.fits).toHaveLength(fitCountAfterDone + 1);
-    expect(map.fits.at(-1)?.bounds).toEqual(clearReplayTurnBounds(replayRoute, 0));
+    expect(map.jumps).toHaveLength(jumpsAfterDone + 1);
+    expect(map.jumps.at(-1)).toMatchObject({ center: [139.7, 35.6], zoom: REPLAY_FOLLOW_ZOOM });
   });
 
-  it("keeps a manual pan made after playback starts but before its queued camera fit", () => {
+  it("keeps a manual pan made right after playback starts", () => {
     const map = new FakeMap(container);
-    const { store } = mountReplay(map);
-    map.fits.length = 0;
-
+    const { scheduler, store } = mountReplay(map);
     store.start();
     map.emit("dragstart", { originalEvent: { type: "pointerdown" } });
+    const jumpsAfterPan = map.jumps.length;
     flushFrames();
+    scheduler.frameAt(0);
+    scheduler.frameAt(200);
 
-    expect(map.fits, "the later user pan wins over the already queued startup fit").toHaveLength(0);
+    expect(map.jumps, "the later user pan wins over following").toHaveLength(jumpsAfterPan);
   });
 
   it("keeps the manual lock across a style reload", () => {
@@ -864,6 +925,7 @@ describe("clear route layers and replay camera", () => {
     flushFrames();
     map.emit("dragstart", { originalEvent: { type: "pointerdown" } });
     const fitCountBeforeReload = map.fits.length;
+    const jumpCountBeforeReload = map.jumps.length;
 
     map.replaceStyle();
     render({ ...input, layersRevision: 1 });
@@ -872,6 +934,7 @@ describe("clear route layers and replay camera", () => {
     flushFrames();
 
     expect(map.fits).toHaveLength(fitCountBeforeReload);
+    expect(map.jumps, "a style reload does not resume following").toHaveLength(jumpCountBeforeReload);
   });
 
   it("holds the write while the style is absent and applies it when the style is back", () => {
