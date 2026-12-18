@@ -27,17 +27,21 @@ The meta/link tags that reference them live in `index.html` and are checked by
 ## Design notes
 
 - The mark is hand-written SVG geometry (`MARK_BODY` in `build_brand.py`): one
-  continuous ink ring (the loop) with a tilted vermilion die showing the 3
-  face sitting on it at the lower right; a gap is cut into the ring around the
-  die. `favicon.svg` switches the ring to a light colour under
-  `prefers-color-scheme: dark`; the raster files use the light version.
+  continuous Yamanote-green ring (the loop) with a tilted vermilion die
+  showing the 3 face sitting on it at the lower right; a gap is cut into the
+  ring around the die. The green ring stays visible on both light and dark tab
+  strips, so `favicon.svg` has no dark-mode variant.
 - Avoided on purpose: JR logos and letterforms, the JY station-numbering sign
-  (rounded square with line letters), a line-colour ring with a letter inside
-  (metro station numbering), Yamanote green as a dominant colour, a ring made
+  (rounded square with line letters), a line-colour ring with a letter or
+  number inside (metro station numbering), a ring made
   of 30 parts (JR East's 2025 loop-centenary logo), gold rings around trains,
   station signs, train imagery, and the wording 「まるっと山手線」.
-- Colours: vermilion `#d9502f` (brand primary, `theme-color`), ink `#263238`,
-  cream `#faf7ef` (icon and OGP background).
+- Colours: vermilion `#d9502f` (brand primary: die, subtitle, `theme-color`),
+  Yamanote green `#80c241` (the loop ring only; the same value the map uses
+  for the line), ink `#263238` (title text), cream `#faf7ef` (icon and OGP
+  background). The ring was ink until 2026-12-18, when the user chose the line
+  colour knowing it moves the mark closer to official Yamanote imagery; the
+  trademark check in D2 is still open.
 - Text is converted to outlines at build time, so no webfont is loaded at
   runtime and the outlined SVG/PNG files do not embed the font.
 

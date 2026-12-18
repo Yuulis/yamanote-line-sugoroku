@@ -23,11 +23,13 @@ from fontTools.pens.transformPen import TransformPen
 from fontTools.ttLib import TTFont
 from PIL import Image
 
-# Vermilion is the brand primary. Green is deliberately not used: a green ring
-# would read as the Yamanote line colour / a station-numbering roundel.
+# Vermilion is the brand primary (die, subtitle, theme-color). The loop ring is
+# Yamanote green, matching the line colour the map uses (FALLBACK_LINE_COLOR in
+# src/features/map/mapConfig.ts); it still carries no letter or number, so it
+# does not read as a station-numbering roundel (user decision 2026-12-18).
 VERMILION = "#d9502f"
+LOOP_GREEN = "#80c241"
 INK = "#263238"
-INK_ON_DARK = "#eceae3"
 PIP = "#fffdf6"
 CREAM = "#faf7ef"
 MUTED = "#5f6b70"
@@ -42,7 +44,7 @@ SUBTITLE_FONT = "ZenMaruGothic-Bold.ttf"
 BODY_FONT = "ZenMaruGothic-Medium.ttf"
 
 MARK_UNITS = 64
-# Loop + die, in a 64x64 box: one continuous ink ring (the loop, offset to the
+# Loop + die, in a 64x64 box: one continuous green ring (the loop, offset to the
 # upper left) with a tilted vermilion die showing the 3 face sitting on it at
 # the lower right. The ring is cut by a gap around the die, so the die reads
 # as a token travelling the loop. The asymmetric layout and the absence of
@@ -53,7 +55,7 @@ MARK_BODY = (
     '<rect transform="translate(42 42) rotate(-15)" x="-20" y="-20" width="40" '
     'height="40" rx="11" fill="#000"/>'
     "</mask>"
-    f'<circle class="mark-ring" cx="26" cy="26" r="20" fill="none" stroke="{INK}" '
+    f'<circle class="mark-ring" cx="26" cy="26" r="20" fill="none" stroke="{LOOP_GREEN}" '
     'stroke-width="8" mask="url(#loop-cut)"/>'
     '<g transform="translate(42 42) rotate(-15)">'
     f'<rect x="-17" y="-17" width="34" height="34" rx="8" fill="{VERMILION}"/>'
@@ -62,12 +64,6 @@ MARK_BODY = (
     '<circle cx="0" cy="0" r="4.5"/>'
     '<circle cx="8.6" cy="8.6" r="4.5"/>'
     "</g></g>"
-)
-# Only the standalone favicon follows the browser's colour scheme: the ink ring
-# would vanish on a dark tab strip.
-FAVICON_STYLE = (
-    "<style>@media (prefers-color-scheme: dark)"
-    f"{{.mark-ring{{stroke:{INK_ON_DARK}}}}}</style>"
 )
 
 LOGO_SIZE = (1200, 300)
@@ -266,7 +262,7 @@ def build_manifest() -> str:
 
 def build_all(font_dir: Path, out_dir: Path) -> None:
     out_dir.mkdir(parents=True, exist_ok=True)
-    favicon_svg = svg_document(MARK_UNITS, MARK_UNITS, FAVICON_STYLE + MARK_BODY, None)
+    favicon_svg = svg_document(MARK_UNITS, MARK_UNITS, MARK_BODY, None)
     (out_dir / "favicon.svg").write_text(favicon_svg, encoding="utf-8")
 
     ico_images = [render_png(favicon_svg, s, s) for s in ICO_SIZES]
