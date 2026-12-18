@@ -124,7 +124,7 @@ test.describe("turn-synced replay", () => {
       Math.abs(cameraAfterTurn.center.lng - cameraAfterPan.center.lng) < 1e-4 &&
       Math.abs(cameraAfterTurn.center.lat - cameraAfterPan.center.lat) < 1e-4 &&
       Math.abs(cameraAfterTurn.zoom - cameraAfterPan.zoom) < 0.01,
-    "the manual camera position survives an automatic turn change").toBe(true);
+    "a manual pan stops the camera following the marker across turns").toBe(true);
     await expect.poll(async () => (await readClearRoute(page))?.featureCount ?? 0,
       { message: "the map source advances with the caption turn" }).toBeGreaterThan(0);
 
@@ -139,9 +139,9 @@ test.describe("turn-synced replay", () => {
     await expect.poll(async () => readRoutePrefix(page), { message: "the route prefix advances with the sought caption" })
       .not.toBe(prefixBeforeSeek);
     await expect.poll(async () => (await readClearRoute(page))?.cameraTarget?.recordIndex,
-      { message: "the first explicit seek reframes to its selected turn under the manual lock" }).toBe(seekIndex);
+      { message: "an explicit seek resumes following from its selected turn after a manual pan" }).toBe(seekIndex);
     await expect.poll(async () => readClearFitCount(page),
-      { message: "one explicit seek applies exactly one camera fit" }).toBe(fitsBeforeSeek + 1);
+      { message: "one explicit seek re-anchors the camera exactly once" }).toBe(fitsBeforeSeek + 1);
     const prefixAtSeek = await readRoutePrefix(page);
 
     const stepIndex = seekIndex - 1;
@@ -152,19 +152,20 @@ test.describe("turn-synced replay", () => {
     await expect.poll(async () => readRoutePrefix(page), { message: "the previous-turn step updates the route prefix" })
       .not.toBe(prefixAtSeek);
     await expect.poll(async () => (await readClearRoute(page))?.cameraTarget?.recordIndex,
-      { message: "one previous-turn step causes one explicit reframe" }).toBe(stepIndex);
+      { message: "one previous-turn step follows from that turn" }).toBe(stepIndex);
     await expect.poll(async () => readClearFitCount(page),
-      { message: "one previous-turn step applies exactly one camera fit" }).toBe(fitsBeforeStep + 1);
+      { message: "one previous-turn step re-anchors the camera exactly once" }).toBe(fitsBeforeStep + 1);
     await expect(clear.getByRole("button", { name: "一時停止" })).toBeVisible();
 
     const fitsBeforeAutomaticTurns = await readClearFitCount(page);
     await page.clock.runFor(1_100);
     await expect.poll(async () => Number(await caption.getAttribute("data-record-index")),
       { message: "playback continues after seeking while playing" }).toBeGreaterThan(stepIndex);
-    await expect.poll(async () => (await readClearRoute(page))?.cameraTarget?.recordIndex,
-      { message: "automatic turns keep the manual camera lock after an explicit seek" }).toBe(stepIndex);
+    await expect.poll(async () => (await readClearRoute(page))?.cameraTarget?.recordIndex ?? -1,
+      { message: "the camera keeps following the marker into automatic turns after an explicit seek" }).toBeGreaterThan(stepIndex);
+    await expectCaptionTurnFramed(page);
     await expect.poll(async () => readClearFitCount(page),
-      { message: "automatic turn advances under the manual lock apply no camera fits" }).toBe(fitsBeforeAutomaticTurns);
+      { message: "following through automatic turns never re-anchors the camera" }).toBe(fitsBeforeAutomaticTurns);
     const pausedPrefixBeforeSeek = await readRoutePrefix(page);
     await clear.getByRole("button", { name: "一時停止" }).click();
     await expect(clear.getByRole("button", { name: "再開" })).toBeVisible();
@@ -177,9 +178,9 @@ test.describe("turn-synced replay", () => {
     await expect.poll(async () => readRoutePrefix(page), { message: "the paused seek updates the route prefix with its caption" })
       .not.toBe(pausedPrefixBeforeSeek);
     await expect.poll(async () => (await readClearRoute(page))?.cameraTarget?.recordIndex,
-      { message: "the paused seek causes one explicit reframe under the manual lock" }).toBe(pausedSeekIndex);
+      { message: "the paused seek centres the marker of its selected turn" }).toBe(pausedSeekIndex);
     await expect.poll(async () => readClearFitCount(page),
-      { message: "one paused seek applies exactly one camera fit" }).toBe(fitsBeforePausedSeek + 1);
+      { message: "one paused seek re-anchors the camera exactly once" }).toBe(fitsBeforePausedSeek + 1);
     await page.clock.runFor(1_100);
     await expect(caption).toHaveAttribute("data-record-index", String(pausedSeekIndex));
     await expect(clear.getByRole("button", { name: "再開" })).toBeVisible();
@@ -191,7 +192,7 @@ test.describe("turn-synced replay", () => {
     await page.clock.runFor(20);
     await expectRouteFramedBesideCard(page);
     await expect.poll(async () => (await readClearRoute(page))?.cameraTarget?.recordIndex,
-      { message: "completion supersedes the manual lock with the full-route fit" }).toBeNull();
+      { message: "completion replaces following with the full-route fit" }).toBeNull();
     await expect.poll(async () => readClearFitCount(page),
       { message: "completion applies exactly one full-route camera fit" }).toBe(fitsBeforeCompletion + 1);
     await clear.getByRole("button", { name: "結果を表示" }).click();
@@ -229,7 +230,7 @@ test.describe("turn-synced replay", () => {
     await expect(page.locator(".clear-replay-caption")).toHaveAttribute("data-record-index", String(turnCount - 3));
   });
 
-  test("hides both gameplay marker layers while playing or paused and keeps the goal ring", async ({ page }) => {
+  test("swaps the gameplay marker for the followed replay marker while playing or paused and keeps the goal ring", async ({ page }) => {
     await page.setViewportSize(DESKTOP);
     const clear = await clearWithOneRoll(page);
     await expect.poll(async () => {
@@ -238,12 +239,14 @@ test.describe("turn-synced replay", () => {
     }).toBe(true);
     const idle = await readMap(page);
     expect(idle?.goalStationId).toBe("shimbashi");
+    expect((await readClearRoute(page))?.replayMarker, "no replay marker before the replay").toBeNull();
 
     await startReplay(clear);
     await expect.poll(async () => {
       const map = await readMap(page);
       return map ? [map.markerRendered, map.headingMarker?.visible] : null;
     }).toEqual([false, false]);
+    await expectCaptionTurnFramed(page);
     expect((await readMap(page))?.goalStationId).toBe(idle?.goalStationId);
 
     await clear.getByRole("button", { name: "一時停止" }).click();
@@ -251,6 +254,7 @@ test.describe("turn-synced replay", () => {
       const map = await readMap(page);
       return map ? [map.markerRendered, map.headingMarker?.visible] : null;
     }).toEqual([false, false]);
+    await expectCaptionTurnFramed(page);
     expect((await readMap(page))?.goalStationId).toBe(idle?.goalStationId);
 
     await clear.getByRole("button", { name: "全経路を表示" }).click();
@@ -258,6 +262,8 @@ test.describe("turn-synced replay", () => {
       const map = await readMap(page);
       return Boolean(map?.markerRendered && map.headingMarker?.visible);
     }).toBe(true);
+    await expect.poll(async () => (await readClearRoute(page))?.replayMarker ?? null,
+      { message: "the replay marker hides once the replay is over" }).toBeNull();
     expect((await readMap(page))?.goalStationId).toBe(idle?.goalStationId);
   });
 
