@@ -39,5 +39,6 @@ Resume point for Claude or Codex sessions. Update this file after every step.
 
 ## Next action
 
-All 9 steps merged to develop (PRs #150, #151, #152, #154). Release v0.24.0 in progress
-(`chore/release-0.24.0`, then develop → master with `Closes #71`). Follow-up: issue #153.
+Done. All 9 steps merged (PRs #150, #151, #152, #154) and released as v0.24.0 on 2026-12-02
+(release prep #155, develop → master #156, master `cc5503d`; GitHub Release v0.24.0). Issue #71
+closed by #156. Production checks passed. Follow-up: issue #153.

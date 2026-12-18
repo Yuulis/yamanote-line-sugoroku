@@ -122,7 +122,12 @@ Current edition (2026-10-12): the following statements supersede the historical 
 
 | Agent | Role | Responsibilities |
 |-------|------|------------------|
-| | | |
+| Claude Code (main) | Orchestrator | User interaction, routing, integration, verification of delegated work, final Japanese report |
+| general-purpose-sonnet | Implementer | Well-scoped implementation, tests, mechanical edits |
+| general-purpose-opus | Analyst / difficult implementer | Codebase-wide investigation, external research, cross-cutting changes |
+| Codex CLI (sol / luna) | Tier 2 peer | Design, planning, code review, complex implementation; Sol low as the base, Luna for simple mechanical work |
+| codex-debugger | Debugger | Root-cause analysis of failing tests, builds, and unexpected behaviour |
+| fable-advisor | Tier 3 escalation | Rare arbitration, unblocking, final review of large changes |
 
 ### Current runtime architecture (2026-10-12)
 
@@ -333,6 +338,7 @@ Static React/TypeScript application with three independent layers: generated rai
 | Issue #71 layouts: gameplay uses three media-query constants shared by CSS and TS — phone portrait `(max-width: 600px) and (orientation: portrait), (max-width: 600px) and (height > 500px)`, narrow short landscape `(max-width: 600px) and (max-height: 500px) and (orientation: landscape)`, short side panels = wide-short ∪ narrow landscape. 568x320-class phones get the side panel (height calc(100% - 16px)), short-side item slots are 56px, `.map-overview` sits at 106px with 44px buttons and room for three, and width-only consumers (title, rules, clear screen, image share) keep the width query (2026-11-30) | 568x320 used the portrait strip: the dice button was cut off, the panel scrolled at turn 0 and the overview overlapped the panel by 80px; 48px slots clipped labels at 667x375 / 640x360 | Patching the portrait strip for short heights only; moving only `.map-overview`; shrinking the slot icon | 2026-11-30 |
 | Issue #71 lottery at low heights: in short side panels the reveal uses a 144px-wide stacked board with a 14px text floor and a minimum scale of 0.8 (effective text ≥ 11.2px), placed in a measured map region that fits it on both axes after panel, zoom, the 3-button overview and attribution; otherwise the existing alternate regions, then the existing HUD + announcement fallback (2026-11-30) | At 568x320 the card scaled to 0.566 (smallest text 8.5px); a readable floor is better than an unreadable card | Keeping the 0.5 scale floor; always omitting the card on short screens; a horizontal row board | 2026-11-30 |
 | Issue #71 PC dialog widths: route / direction / item-choice dialogs (`.item-dialog--choice`) are min(560px, 100% - 32px) on desktop (min-width 601px and min-height 501px); yes/no ConfirmDialog keeps the 380px `.dialog` cap, discard keeps 640px, the adjustment sheet keeps its own rules (2026-11-30) | Owner comment on #71 (2026-11-26): choice popups stayed 380px wide on PC | Widening the shared `.dialog` for every dialog; viewport-relative widths | 2026-11-30 |
+| Update the Claude Code Orchestra template from 1.1.0 to 2.0.0 and adopt its settings.json and .codex/config.toml as shipped | The local copies differed from the template only by template-owned content; 2.0.0 moves the agent contract into .claude/rules/orchestration.md, makes root AGENTS.md project-owned, retires four routing hooks, and resolves the newest Codex model per call instead of pinning gpt-6.2-sol | Stay on 1.1.0; merge settings by hand and keep the CODEX_MODEL pins | 2026-12-18 |
 
 ## TODO / Open Questions
 

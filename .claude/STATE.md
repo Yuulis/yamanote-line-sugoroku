@@ -8,9 +8,9 @@ Claude Code
 
 ## Repository Identity
 
-<!-- Managed by /init. Re-run /init to refresh. -->
+<!-- Managed by /start-project. Re-run /start-project to refresh. -->
 
-Yamanote Line sugoroku: a browser-based original board game (React + TypeScript + MapLibre GL JS) where a solo player rolls dice to travel all 30 outer-loop segments of the JR Yamanote Line on a real map, backed by a Python pipeline that extracts station and segment data from MLIT N02 2025 railway data.
+Project identity, commands, and conventions: see the Project section of root AGENTS.md.
 
 Macro requirements and design live in [docs/DESIGN.md](docs/DESIGN.md).
 
