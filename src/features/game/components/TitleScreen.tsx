@@ -59,6 +59,8 @@ const THIRD_PARTY_LICENSES_URL = `${import.meta.env.BASE_URL}third-party-license
 const PRIVACY_POLICY_URL = `${import.meta.env.BASE_URL}privacy.html`;
 const REPOSITORY_URL = "https://github.com/Yuulis/yamanote-line-sugoroku";
 const ISSUES_URL = `${REPOSITORY_URL}/issues`;
+const X_ACCOUNT = "Yuulis04";
+const X_ACCOUNT_URL = `https://x.com/${X_ACCOUNT}`;
 const FONT_LICENSE_URL = "https://github.com/Yuulis/yamanote-line-sugoroku/blob/main/brand/OFL.txt";
 const NO_REQUIRED_IDS: ReadonlySet<string> = new Set();
 const RULES_ID_PREFIX = "title-rules";
@@ -171,7 +173,8 @@ function Credits({ manifest, onBack }: { manifest: Manifest | null; onBack: () =
       </ul>
       </section>
       <section aria-labelledby="credits-contact"><h2 id="credits-contact">ソースコード・お問い合わせ</h2>
-        <p><a href={REPOSITORY_URL} target="_blank" rel="noopener noreferrer">ソースコード（GitHub）</a> / <a href={ISSUES_URL} target="_blank" rel="noopener noreferrer">お問い合わせ（GitHub Issues）</a></p>
+        <p><a href={X_ACCOUNT_URL} target="_blank" rel="noopener noreferrer">お問い合わせ（X @{X_ACCOUNT}）</a> / <a href={ISSUES_URL} target="_blank" rel="noopener noreferrer">不具合の報告（GitHub Issues）</a></p>
+        <p><a href={REPOSITORY_URL} target="_blank" rel="noopener noreferrer">ソースコード（GitHub）</a></p>
       </section>
       <section aria-labelledby="credits-privacy"><h2 id="credits-privacy">プライバシー</h2>
         <p><a href={PRIVACY_POLICY_URL}>プライバシーポリシー</a></p>

@@ -30,6 +30,8 @@ describe("TitleScreen credits", () => {
     expect(mounted.container.textContent).toContain("本作は非公式の個人制作ゲームで、各鉄道事業者・国土交通省とは関係ありません。");
     const issues = mounted.container.querySelector<HTMLAnchorElement>('a[href="https://github.com/Yuulis/yamanote-line-sugoroku/issues"]');
     expect(issues?.textContent).toContain("GitHub Issues");
+    const xAccount = mounted.container.querySelector<HTMLAnchorElement>('a[href="https://x.com/Yuulis04"]');
+    expect(xAccount?.textContent).toContain("@Yuulis04");
     const back = [...mounted.container.querySelectorAll("button")].find((button) => button.textContent === "タイトルへ戻る")!;
     dispatchReactEvent(back, new MouseEvent("click", { bubbles: true }));
     expect(document.activeElement?.textContent).toBe(trigger.textContent);
