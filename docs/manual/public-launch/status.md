@@ -310,7 +310,7 @@ v1.0.0 までの作業の一覧は [Issue #180](https://github.com/Yuulis/yamano
 
 - 配信設定・データ更新方針（D5の残り）：決定済み。[方針](data-update-policy.md)（v1.0.0 以降の版番号と凍結の期間は 2026-12-23 に決め直した）。`vercel.json` は本番反映後にヘッダーを確認する。
 - 実機確認（iPhone Safari・Android での読込、長い旅、共有、ホーム画面アイコンなど）：作者が完了（2026-12-23 に報告、[Issue #174](https://github.com/Yuulis/yamanote-line-sugoroku/issues/174)）。
-- 商標の手動確認：J-PlatPat（手順は `.claude/docs/research/launch-name-mark-check.md`）。
+- 商標の確認：公報データのサイトでの調査は 2026-12-23 に追加した。J-PlatPat での絵柄の確認と、専門家への相談が残っている（[Issue #175](https://github.com/Yuulis/yamanote-line-sugoroku/issues/175)、結果は `.claude/docs/research/launch-name-mark-check.md`）。
 - 問い合わせ窓口：GitHub アカウントがない人向けに X アカウントを載せる（2026-12-23 決定、[Issue #173](https://github.com/Yuulis/yamanote-line-sugoroku/issues/173)）。クレジット画面とプライバシーポリシーに @Yuulis04 を追加済み（本番へは次の公開で出る）。
 
 ## その次（段階2：最初の体験）
