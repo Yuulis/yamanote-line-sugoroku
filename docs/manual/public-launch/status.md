@@ -1,6 +1,6 @@
 # 一般公開の準備状況
 
-更新日：2026-12-18。進め方と判断の根拠は[提案](proposal.md)にあります。
+更新日：2026-12-23。進め方と判断の根拠は[提案](proposal.md)にあります。
 
 ## v0.25.0（軌跡の再生で赤丸を追いかけるカメラ）として本番公開済み（2026-12-18、PR #163）
 
@@ -306,9 +306,12 @@
 
 ## 告知前に残っていること（提案§2・段階1）
 
-- 配信設定・データ更新方針（D5の残り）：決定済み。[方針](data-update-policy.md)。`vercel.json` は本番反映後にヘッダーを確認する。
-- 実機確認：iPhone Safari・Android での読込、長い旅、共有、ホーム画面アイコン。
+v1.0.0 までの作業の一覧は [Issue #180](https://github.com/Yuulis/yamanote-line-sugoroku/issues/180) にまとめています。
+
+- 配信設定・データ更新方針（D5の残り）：決定済み。[方針](data-update-policy.md)（v1.0.0 以降の版番号と凍結の期間は 2026-12-23 に決め直した）。`vercel.json` は本番反映後にヘッダーを確認する。
+- 実機確認（iPhone Safari・Android での読込、長い旅、共有、ホーム画面アイコンなど）：作者が完了（2026-12-23 に報告、[Issue #174](https://github.com/Yuulis/yamanote-line-sugoroku/issues/174)）。
 - 商標の手動確認：J-PlatPat（手順は `.claude/docs/research/launch-name-mark-check.md`）。
+- 問い合わせ窓口：GitHub アカウントがない人向けに X アカウントを載せる（2026-12-23 決定、[Issue #173](https://github.com/Yuulis/yamanote-line-sugoroku/issues/173)）。クレジット画面とプライバシーポリシーに @Yuulis04 を追加済み（本番へは次の公開で出る）。
 
 ## その次（段階2：最初の体験）
 
