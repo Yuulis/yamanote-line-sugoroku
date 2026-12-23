@@ -4,6 +4,7 @@ import { HUD_FLOATS_LAYOUT_EVENT, HUD_FLOATS_SELECTOR } from "../game/hudFloats"
 import type { Position } from "../../types/data";
 import type { ServicePattern } from "../../types/network";
 import {
+  COMPACT_HUD_MEDIA_QUERY,
   CURRENT_POSITION_RADIUS,
   CURRENT_POSITION_STROKE_WIDTH,
   FOLLOW_EASE_MS,
@@ -22,7 +23,9 @@ import {
   adjustmentPreviewPadding,
   bestUnobstructedPoint,
   needsRecentre,
+  TITLE_LOOP_MARGIN_PX,
   titleFitPadding,
+  titleTicketPadding,
   type CameraPoint,
   type CameraRect,
 } from "./camera";
@@ -62,6 +65,7 @@ export function useCameraLayoutObserver(
   onLayoutChange: () => void,
   previewOpen = false,
   previewKey = "",
+  titleTicket: HTMLElement | null = null,
 ): void {
   const callbacksRef = useRef({ onBind, onLayoutChange });
   useEffect(() => {
@@ -87,7 +91,8 @@ export function useCameraLayoutObserver(
     const observer = typeof ResizeObserver === "undefined"
       ? null
       : new ResizeObserver(requestLayoutUpdate);
-    for (const target of cameraLayoutTargets(container, panel, previewTargets)) observer?.observe(target);
+    const extraTargets = titleTicket ? [...previewTargets, titleTicket] : previewTargets;
+    for (const target of cameraLayoutTargets(container, panel, extraTargets)) observer?.observe(target);
     window.addEventListener("resize", requestLayoutUpdate);
     window.addEventListener("orientationchange", requestLayoutUpdate);
     if (previewOpen) window.addEventListener(HUD_FLOATS_LAYOUT_EVENT, requestLayoutUpdate);
@@ -98,7 +103,7 @@ export function useCameraLayoutObserver(
       if (previewOpen) window.removeEventListener(HUD_FLOATS_LAYOUT_EVENT, requestLayoutUpdate);
       if (animationFrame) window.cancelAnimationFrame(animationFrame);
     };
-  }, [map, panelKey, previewOpen, previewKey]);
+  }, [map, panelKey, previewOpen, previewKey, titleTicket]);
 }
 
 export function isVisibleLayoutTarget(element: HTMLElement): boolean {
@@ -319,13 +324,26 @@ export function fitNetworkOverview(map: MapLibreMap, services: readonly ServiceP
   map.setPadding({ top: 0, right: 0, bottom: 0, left: 0 });
 }
 
-/** Fit only the configured target service around the title with symmetric viewport padding. */
-export function fitTitleService(map: MapLibreMap, service: ServicePattern | undefined): void {
-  if (!service) return;
-  const bounds = positionsBounds(Object.values(service.platformCoordinates));
+export function usesCompactTitle(): boolean {
+  return matchesMediaQuery(COMPACT_HUD_MEDIA_QUERY);
+}
+
+/** Width over height of `bounds` on the screen (Mercator, close enough at city scale). */
+function boundsAspect([[west, south], [east, north]]: [Position, Position]): number {
+  const latitude = ((south + north) / 2) * (Math.PI / 180);
+  return north > south ? ((east - west) * Math.cos(latitude)) / (north - south) : 1;
+}
+
+/** Fit the title loop into the map area the ticket leaves open, or around the middle when there is none. */
+export function fitTitleLoop(map: MapLibreMap, positions: readonly Position[], ticket: HTMLElement | null): void {
+  const bounds = positionsBounds(positions);
   if (!bounds) return;
-  const viewport = map.getContainer().getBoundingClientRect();
-  const padding = titleFitPadding({ width: viewport.width, height: viewport.height }, isPhoneWidth());
+  const mapRect = map.getContainer().getBoundingClientRect();
+  const viewport = { width: mapRect.width, height: mapRect.height };
+  const margin = usesCompactTitle() ? TITLE_LOOP_MARGIN_PX.compact : TITLE_LOOP_MARGIN_PX.regular;
+  const padding = (ticket && titleTicketPadding(
+    viewport, toMapRect(ticket.getBoundingClientRect(), mapRect), margin, boundsAspect(bounds),
+  )) ?? titleFitPadding(viewport, isPhoneWidth());
   map.setPadding(ZERO_MAP_PADDING);
   map.fitBounds(bounds, { padding, duration: IMMEDIATE_CAMERA_DURATION_MS, maxZoom: MAP_ZOOM });
   map.setPadding(ZERO_MAP_PADDING);

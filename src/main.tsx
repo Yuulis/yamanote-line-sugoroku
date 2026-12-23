@@ -4,6 +4,7 @@ import { App } from "./app/App";
 import "./styles.css";
 // After styles.css so its clear-screen rules keep their original cascade position.
 import "./features/game/components/clearScreen.css";
+import "./features/game/components/titleTicket.css";
 
 const rootElement = document.getElementById("root");
 if (!rootElement) throw new Error("Root element #root not found");

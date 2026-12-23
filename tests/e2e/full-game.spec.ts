@@ -67,7 +67,7 @@ test("[8.3-2/3] play a full game to the clear screen, then play again", async ({
 
   // The result survives a reload and is offered on the title screen.
   await page.reload();
-  await page.getByRole("button", { name: `クリア結果を見る（${save.turn}ターンでクリア）` }).click();
+  await page.getByRole("button", { name: `クリア結果を見る ${save.turn}ターンでクリア` }).click();
   await expect(clear).toBeVisible();
 
   await clear.getByRole("button", { name: "もう一度遊ぶ" }).click();

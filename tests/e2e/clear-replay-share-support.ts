@@ -8,6 +8,7 @@ import { restoreGame } from "../../src/features/game/engine";
 import { createPresentationResolver } from "../../src/features/game/presentationResolver";
 import { loadBundle } from "./fixtures/bundle";
 import { playTurn } from "./fixtures/productGame";
+import { EMPTY_TICKET } from "../unit/fixtures/editionTicket";
 
 export const IMAGE_READY_TIMEOUT_MS = 20_000;
 export const PINNED_SAVE = readFileSync(new URL("./fixtures/tokyo-suburban-before-clear-save.json", import.meta.url), "utf8").trimEnd();
@@ -22,7 +23,7 @@ export const EXPECTED_CLEAR_ROUTE = await (async () => {
     network: bundle.network,
     geometry: buildGeometryIndex(bundle.data.geometry.value),
     presentation: createPresentationResolver(bundle.network),
-    display: { title: "Test", subtitle: "Test", documentTitle: "Test", ruleParagraphs: [] },
+    display: { title: "Test", subtitle: "Test", documentTitle: "Test", ticket: EMPTY_TICKET },
   });
   if (!route) throw new Error("The pinned save must derive a verified route fixture");
   return route;

@@ -41,8 +41,11 @@ export const SOURCE_IDS = {
   corridorSegments: "railway-corridor-segments",
   stations: "railway-stations",
   currentPosition: "game-current-position",
+  titleLoopStations: "title-loop-stations",
+  clearRoute: "clear-traveled-route",
 } as const;
 
+/** Every source the app adds itself; anything else belongs to the basemap. */
 const RAILWAY_SOURCE_IDS: ReadonlySet<string> = new Set(Object.values(SOURCE_IDS));
 
 /**

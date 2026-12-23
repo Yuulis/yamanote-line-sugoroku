@@ -150,10 +150,9 @@ test("[8.3-8] data and map attribution are reachable on the title and play scree
   await expect(titleScreen(page).getByRole("img", { name: "山手線すごろく" })).toBeVisible();
   await expect(titleScreen(page).getByText("東京近郊版", { exact: true })).toBeAttached();
   await expect(titleScreen(page).getByRole("button", { name: "クレジット" })).toBeVisible();
-  await expect(titleScreen(page).getByText(
-    "新橋から出発し、山手線外回りの全30区間を1周するのが目標です。",
-    { exact: true },
-  )).toBeVisible();
+  await expect(titleScreen(page).getByText("乗る路線はサイコロと抽選まかせ。", { exact: true })).toBeVisible();
+  await expect(titleScreen(page).locator(".title-ticket__stop")).toHaveText(["スタート 新橋", "ゴール 新橋"]);
+  await expect(titleScreen(page).locator(".title-ticket__course")).toContainText("外回り 全30区間");
   await titleScreen(page).getByRole("button", { name: "クレジット" }).click();
   const credits = page.getByRole("region", { name: "出典・ライセンス" });
   await expect(credits).toContainText(source.attribution);
