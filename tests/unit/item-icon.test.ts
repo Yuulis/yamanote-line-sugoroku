@@ -17,22 +17,28 @@ describe("ItemIcon", () => {
       expect(document.querySelectorAll("svg"), kind).toHaveLength(1);
       expect(svg?.getAttribute("aria-hidden"), kind).toBe("true");
       expect(svg?.getAttribute("focusable"), kind).toBe("false");
-      expect(svg?.textContent, kind).toBe(kind === "roll-adjust-2" ? "±2" : kind === "roll-adjust-3" ? "±3" : "");
+      // Digits are drawn as strokes, so an icon never adds characters to a toast, chip or slot.
+      expect(svg?.textContent, kind).toBe("");
       expect(document.querySelector("[id], title, use, image, [href], [xlink\\:href]"), kind).toBeNull();
-      expect(svg?.querySelectorAll("text"), kind).toHaveLength(kind === "roll-adjust-2" || kind === "roll-adjust-3" ? 1 : 0);
+      expect(svg?.querySelectorAll("text"), kind).toHaveLength(0);
       expect(svg?.querySelectorAll("path, circle, rect").length, kind).toBeGreaterThan(0);
-      expect(svg?.querySelectorAll(".item-icon__accent, .item-icon__accent-stroke").length, kind).toBeGreaterThan(0);
     }
   });
 
-  it("uses the requested dimensions and a currentColor outline", () => {
+  it("uses the requested dimensions and its own fixed colours", () => {
     const markup: string = renderToStaticMarkup(createElement(ItemIcon, { kind: "delay", size: 32 }));
 
     expect(markup).toContain('width="32"');
     expect(markup).toContain('height="32"');
-    expect(markup).toContain('stroke="currentColor"');
-    // No inline accent value, so a container's --item-icon-accent reaches the drawing.
+    // The icon always sits on a light surface, so text colour (white on a harmful card) must not reach it.
+    expect(markup).not.toContain("currentColor");
     expect(markup).not.toContain("style=");
-    expect(markup).not.toContain("--item-icon-accent");
+    expect(markup).not.toContain("var(");
+  });
+
+  it("draws every item differently", () => {
+    const markups: string[] = ITEM_KINDS.map((kind) => renderToStaticMarkup(createElement(ItemIcon, { kind })));
+
+    expect(new Set(markups).size).toBe(ITEM_KINDS.length);
   });
 });

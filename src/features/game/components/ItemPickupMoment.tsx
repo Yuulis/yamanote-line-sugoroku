@@ -5,6 +5,7 @@ import { ItemIcon } from "./ItemIcon";
 import type { RectBox } from "./TurnMomentHost";
 
 const ICON_SIZE: number = 48;
+const ICON_DRAWING_SIZE: number = 38;
 const ICON_RADIUS: number = ICON_SIZE / 2;
 const ICON_TARGET_SIZE: number = 24;
 const FADE_MOTION: PickupMotion = { kind: "fade", translateX: 0, translateY: 0, scaleX: 1, scaleY: 1 };
@@ -65,7 +66,7 @@ export function ItemPickupMoment({ kind, durationMs, centerX, centerY, targetRef
   } as CSSProperties;
   return (
     <div className={`item-pickup-moment item-pickup-moment--${motion.kind}`} data-stage="pickup" data-motion={motion.kind} style={style}>
-      <ItemIcon kind={kind} size={ICON_SIZE} />
+      <ItemIcon kind={kind} size={ICON_DRAWING_SIZE} />
     </div>
   );
 }

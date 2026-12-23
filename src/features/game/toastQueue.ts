@@ -20,6 +20,8 @@ export interface ToastInput {
   detail?: string;
   tone: ToastTone;
   itemKind?: ItemKind;
+  /** A progress milestone shows a flag where an item toast shows its item. */
+  milestone?: true;
   sticky: boolean;
   /** Absent means "turn": ordered by the `(turn, eventIndex)` cursor. */
   kind?: "turn" | "notice";
@@ -163,7 +165,8 @@ export function progressMilestoneToast(sessionId: number, crossing: ProgressCros
     turn: crossing.turn,
     eventIndex: details.eventIndex,
     text: details.text,
-    tone: "good",
+    tone: "neutral",
+    milestone: true,
     sticky: false,
   };
 }
@@ -183,7 +186,8 @@ export function targetSegmentsMilestoneToast(
     turn: completionTurn,
     eventIndex: MILESTONE_EVENT_INDEX,
     text: `${TARGET_SEGMENTS_MILESTONE}区間を踏破！あとは${goalStationName}に着けばクリア`,
-    tone: "good",
+    tone: "neutral",
+    milestone: true,
     sticky: false,
   };
 }

@@ -5,6 +5,7 @@ import { readFileSync } from "node:fs";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ItemCard, ItemCardPopover, placeItemCard, placeItemSheet, type ItemCardPopoverProps, type ItemCardPlacementRect } from "../../src/features/game/components/ItemCard";
 import {
+  ITEM_TONE_TEXT,
   ITEM_DESCRIPTIONS, ITEM_REPLACEMENT_NOTE, itemHint, itemTiming, itemTone,
   itemUnavailableLabel,
 } from "../../src/features/game/itemPresentation";
@@ -36,6 +37,11 @@ describe("ItemCard", () => {
       expect(container.querySelectorAll("svg"), kind).toHaveLength(1);
       expect(container.querySelector("svg")?.getAttribute("aria-hidden"), kind).toBe("true");
       expect(container.firstElementChild?.classList.contains(`item-card--${itemTone(kind)}`), kind).toBe(true);
+      // Colour alone shows the tone; the words exist only for assistive technology.
+      expect(container.querySelector(".visually-hidden")?.textContent, kind).toBe(ITEM_TONE_TEXT[itemTone(kind)]);
+      container.querySelectorAll(".visually-hidden").forEach((element) => element.remove());
+      // The certificate's own effect text names harmful items, so it is left out of the check.
+      expect(container.textContent?.replace(ITEM_DESCRIPTIONS[kind].effect, ""), kind).not.toMatch(/有利|不利/);
     }
   });
 

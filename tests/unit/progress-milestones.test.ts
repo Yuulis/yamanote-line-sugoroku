@@ -41,7 +41,7 @@ describe("target progress milestones", () => {
   ] as const)("builds the %i-segment milestone toast", (threshold, eventIndex, text) => {
     expect(progressMilestoneToast(7, { turn: 9, threshold })).toEqual({
       key: `7:milestone:target-segments:${threshold}`, sessionId: 7, turn: 9, eventIndex,
-      text, tone: "good", sticky: false,
+      text, tone: "neutral", milestone: true, sticky: false,
     });
   });
 
