@@ -2030,7 +2030,7 @@ button[aria-disabled="true"] {
 .item-slot__short {
   font-size: 13px;
   font-weight: 800;
-  line-height: 1.2;
+  line-height: 1.4;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
