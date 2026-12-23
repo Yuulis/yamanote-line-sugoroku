@@ -1,6 +1,6 @@
 # 一般公開の準備状況
 
-更新日：2026-12-18。進め方と判断の根拠は[提案](proposal.md)にあります。
+更新日：2026-12-23。進め方と判断の根拠は[提案](proposal.md)にあります。
 
 ## v0.25.0（軌跡の再生で赤丸を追いかけるカメラ）として本番公開済み（2026-12-18、PR #163）
 
@@ -58,7 +58,7 @@
   - `/assets/*` が1年の immutable、HTML と `/data/*.json` が `max-age=0, must-revalidate` になっている。
   - 本番の `privacy.html` に「改定日: 2026-11-29」が入っている。
 - Issue #73 は、リリース PR #148 の `Closes` で自動的に閉じた。
-- 公開後の作業（未完了）：GA4 のカスタムディメンション（`milestone`、`speed`、`follow`、`presentation`、`segments_bucket`）の登録（作者）。
+- 公開後の作業：GA4 のカスタムディメンション（`milestone`、`speed`、`follow`、`presentation`、`segments_bucket`）の登録は作者が完了（2026-12-23 に報告、[Issue #177](https://github.com/Yuulis/yamanote-line-sugoroku/issues/177)）。
 - 未確認（実機）：回線が遅い端末での3秒後の表示と20秒後の「再読み込み」、無地のタイトル背景の見え方、スマホでの「再読み込み」ボタンの押しやすさ。
 
 ## v0.22.0（地図の見やすさと軌跡の再生の改善）として本番公開済み（2026-11-28、PR #143）
@@ -306,9 +306,13 @@
 
 ## 告知前に残っていること（提案§2・段階1）
 
-- 配信設定・データ更新方針（D5の残り）：決定済み。[方針](data-update-policy.md)。`vercel.json` は本番反映後にヘッダーを確認する。
-- 実機確認：iPhone Safari・Android での読込、長い旅、共有、ホーム画面アイコン。
-- 商標の手動確認：J-PlatPat（手順は `.claude/docs/research/launch-name-mark-check.md`）。
+v1.0.0 までの作業の一覧は [Issue #180](https://github.com/Yuulis/yamanote-line-sugoroku/issues/180) にまとめています。
+
+- 配信設定・データ更新方針（D5の残り）：決定済み。[方針](data-update-policy.md)（v1.0.0 以降の版番号と凍結の期間は 2026-12-23 に決め直した）。`vercel.json` は本番反映後にヘッダーを確認する。
+- 実機確認（iPhone Safari・Android での読込、長い旅、共有、ホーム画面アイコンなど）：作者が完了（2026-12-23 に報告、[Issue #174](https://github.com/Yuulis/yamanote-line-sugoroku/issues/174)）。
+- 商標の確認：作者が既存の権利との被りはなさそうと判断し、名称とマークは現在のまま使う（2026-12-23、[Issue #175](https://github.com/Yuulis/yamanote-line-sugoroku/issues/175)）。個人の趣味の範囲なので、商標登録はしない。調査の記録は `.claude/docs/research/launch-name-mark-check.md`。
+- GA4 のカスタムディメンションの登録：作者が完了（2026-12-23 に報告、[Issue #177](https://github.com/Yuulis/yamanote-line-sugoroku/issues/177)）。
+- 問い合わせ窓口：GitHub アカウントがない人向けに X アカウントを載せる（2026-12-23 決定、[Issue #173](https://github.com/Yuulis/yamanote-line-sugoroku/issues/173)）。クレジット画面とプライバシーポリシーに @Yuulis04 を追加済み（本番へは次の公開で出る）。
 
 ## その次（段階2：最初の体験）
 
