@@ -254,3 +254,11 @@ The verdict stays "GO with cautions", with more reason for caution than in Octob
 advised against. Whether the marks are similar in law is not for this scan to
 decide. INPIT's 知財総合支援窓口 offers free consultations and is a reasonable next
 step before promotion.
+
+### Outcome (2026-12-23)
+
+The author judged that the name and mark do not appear to overlap with existing
+rights, and decided to keep both as they are and not to register a trademark,
+because this is a personal hobby project. #175 is closed on that basis. This is
+the author's decision, not a legal clearance; revisit it if the game becomes
+commercial or a rights holder gets in touch.
