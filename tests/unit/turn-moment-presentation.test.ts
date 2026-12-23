@@ -104,7 +104,6 @@ describe("shared turn moment publication", () => {
     expect(display.progress.stationId).toBe("shimbashi");
     expect(display.progress.completedSegmentIds).toEqual([]);
     expect(display.ride).toEqual({ serviceId: "jr-yamanote", direction: 1 });
-    expect(display.compactRoll).toBe("—");
     expect(display.rollText).toBe("—");
   });
 
@@ -147,7 +146,6 @@ describe("shared turn moment publication", () => {
       expect(display.phase).toBe(stage);
       expect(display.progress.stationId).toBe("shinagawa");
       expect(display.progress.position).toEqual([139.738535, 35.628135]);
-      expect(display.compactRoll).toBe("4マス");
       expect(display.rollText).toBe("4");
       expect(display.arrivalText).toBe("1ターン目：品川に到着。踏破 4/30");
       expect(display.lotteryText).toBe("—");
@@ -258,13 +256,12 @@ describe("shared turn moment publication", () => {
     attempt.rawRoll = 4;
     const display = deriveTurnMomentDisplay({ session: nextMoved, network, presentation: resolver, progress: progressFor(nextMoved),
       attempt, revealStage: "waiting", restoredOrOmitted: false });
-    expect(display.compactRoll).toBe("—");
     expect(display.rollText).toBe("4");
     expect(display.lotteryText).toBe("品川：山手線・テスト南線から抽選 → テスト南線 ／ 乗車方向は大森方面のみ");
     expect(display.candidateRows.map((row) => row.label)).toEqual(["山手線", "テスト南線"]);
   });
 
-  it("publishes the raw face after tumble and modifier wording only when stamps begin", () => {
+  it("leaves the raw face and the modifier to the dice animation until the arrival", () => {
     const base = itemScenario("double", network);
     const item = base.inventory.find((entry) => entry.kind === "double")!;
     const arrived = playItemTurn(base, { command: { items: [{ kind: "double", instanceId: item.id }] } }, network).state;
@@ -274,20 +271,20 @@ describe("shared turn moment publication", () => {
     const attempt = attemptFor(session, "waiting-roll");
     const waiting = deriveTurnMomentDisplay({ session, network, presentation: resolver, progress: progressFor(session), attempt,
       revealStage: "waiting", restoredOrOmitted: false });
-    expect(waiting.compactRoll).toBe("—");
+    expect(waiting.announcement).toBe("");
     attempt.stage = "tumble";
     attempt.rawRoll = 1;
     const tumble = deriveTurnMomentDisplay({ session, network, presentation: resolver, progress: progressFor(session), attempt,
       revealStage: "waiting", restoredOrOmitted: false });
-    expect(tumble.compactRoll).toBe("—");
+    expect(tumble.announcement).toBe("サイコロを振っています。移動の準備中です。");
     attempt.stage = "awaiting-adjust";
     const afterTumble = deriveTurnMomentDisplay({ session, network, presentation: resolver, progress: progressFor(session), attempt,
       revealStage: "waiting", restoredOrOmitted: false });
-    expect(afterTumble.compactRoll).toBe("1マス");
+    expect(afterTumble.announcement).toBe("");
     attempt.stage = "stamps";
     const stamped = deriveTurnMomentDisplay({ session, network, presentation: resolver, progress: progressFor(session), attempt,
       revealStage: "waiting", restoredOrOmitted: false });
-    expect(stamped.compactRoll).toBe("12マス ×2");
+    expect(stamped.announcement).toBe("移動の準備中です。");
   });
 
   it("withholds item physical hops and unused pips during movement, then publishes the literal detail at arrival", () => {

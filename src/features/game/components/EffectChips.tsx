@@ -246,7 +246,7 @@ export function EffectChips({ models, policy, decisionOpen = false }: EffectChip
             setOpenKey(model.key);
           }}
         >
-          <ItemIcon kind={model.kind} size={20} />
+          <span className="effect-chip__icon"><ItemIcon kind={model.kind} size={26} /></span>
           <span className="effect-chip__label" aria-hidden="true">{model.label}</span>
           {model.lineBadge && <LineBadge model={model.lineBadge} size="sm" showName={false} />}
           {model.countdown && <span className="effect-chip__countdown" aria-hidden="true">{model.countdown}</span>}

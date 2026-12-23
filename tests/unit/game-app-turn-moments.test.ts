@@ -199,7 +199,7 @@ function render(props: HarnessProps): void {
   act(() => mounted!.root.render(createElement(Harness, props)));
 }
 function click(label: string): void {
-  const button = [...mounted!.container.querySelectorAll("button")].find((entry) => entry.textContent?.includes(label));
+  const button = [...mounted!.container.querySelectorAll("button")].find((entry) => (entry.getAttribute("aria-label") ?? entry.textContent)?.includes(label));
   if (!button) throw new Error(`Missing button: ${label}`);
   dispatchReactEvent(button, new MouseEvent("click", { bubbles: true }));
 }
@@ -267,7 +267,7 @@ describe("manual roll readiness", () => {
     render(propsFor(restoredBoundary));
 
     click("サイコロを振る");
-    const nonInteractive = mounted!.container.querySelector(".game-panel__stats dt");
+    const nonInteractive = mounted!.container.querySelector(".hud-hero dt");
     if (!nonInteractive) throw new Error("Missing non-interactive HUD stat label");
     const event = pressKey(" ", nonInteractive);
 
@@ -293,20 +293,19 @@ describe("manual roll readiness", () => {
 
 describe("GameApp goal guidance", () => {
   const goalStationId = (): unknown => railwayMapProps.mock.calls.at(-1)?.[0].goalStationId;
-  const slot = (): HTMLElement => mounted!.container.querySelector<HTMLElement>('[data-stat="progress"]')!.parentElement!;
+  const hero = (): HTMLElement => mounted!.container.querySelector<HTMLElement>(".hud-hero")!;
 
-  it("replaces the progress cells with the guidance text in the same slot once 30/30 is public", () => {
+  it("replaces the distance to the target line with the goal once 30/30 is public, beside the full bar", () => {
     const session = sessionWithCompletedTargetHistory(51, true);
     inject(session); render(propsFor({ attempt: null, revealStage: "done", restoredOrOmitted: true }));
-    const guidance = slot().querySelector<HTMLElement>(".target-progress--guidance")!;
-    expect(guidance.querySelector(".goal-guidance__full")?.textContent).toBe("新橋に着けばクリア");
-    const short = guidance.querySelector(".goal-guidance__short");
-    expect(short?.textContent).toBe("あとは新橋へ");
-    expect(short?.getAttribute("aria-hidden")).toBe("true");
+    const guidance = hero().querySelector<HTMLElement>('[data-stat="goal-guidance"]')!;
+    expect(guidance.querySelector(".visually-hidden")?.textContent).toBe("新橋に着けばクリア");
+    expect([...guidance.parentElement!.querySelectorAll('[aria-hidden="true"]')].map((part) => part.textContent)).toEqual(["あとは", "新橋へ"]);
     expect(guidance.title).toBe("新橋に着けばクリア");
-    expect(slot().querySelector('[data-stat="progress"]')?.textContent).toBe("30/30");
-    expect(slot().querySelector("[role=progressbar], .target-progress__segment")).toBeNull();
-    expect(slot().querySelectorAll(".target-progress")).toHaveLength(1);
+    expect(hero().querySelector('[data-stat="progress"]')?.textContent).toBe("30/30");
+    expect(hero().querySelector('[data-stat="proximity"]')).toBeNull();
+    expect(hero().querySelector("[role=progressbar]")?.getAttribute("aria-valuenow")).toBe("30");
+    expect(hero().querySelectorAll(".target-progress")).toHaveLength(1);
     expect(mounted!.container.querySelectorAll('.game-panel [role="status"]')).toHaveLength(1);
     expect(goalStationId()).toBe("shimbashi");
   });
@@ -314,9 +313,9 @@ describe("GameApp goal guidance", () => {
   it("keeps the bar cells and no goal ring before every target segment is complete", () => {
     inject(sessionWithCompletedTargetHistory(52, false));
     render(propsFor({ attempt: null, revealStage: "done", restoredOrOmitted: true }));
-    expect(slot().querySelector("[role=progressbar]")?.getAttribute("aria-valuenow")).toBe("29");
-    expect(slot().querySelectorAll(".target-progress__segment")).toHaveLength(30);
-    expect(slot().querySelector(".target-progress--guidance")).toBeNull();
+    expect(hero().querySelector("[role=progressbar]")?.getAttribute("aria-valuenow")).toBe("29");
+    expect(hero().querySelectorAll(".target-progress__segment")).toHaveLength(30);
+    expect(hero().querySelector('[data-stat="goal-guidance"]')).toBeNull();
     expect(goalStationId()).toBeNull();
   });
 });
@@ -372,7 +371,7 @@ describe("GameApp 30/30 milestone toast", () => {
     const origin = resumeSession(pending, network, 55);
     inject(origin); render(propsFor({ attempt: null, revealStage: "done", restoredOrOmitted: false }));
     // The guidance is public (the milestone would be eligible), so the empty queue proves the baseline suppression.
-    expect(mounted!.container.querySelector(".target-progress--guidance")).not.toBeNull();
+    expect(mounted!.container.querySelector('[data-stat="goal-guidance"]')).not.toBeNull();
     render(propsFor({ attempt: null, revealStage: "done", restoredOrOmitted: false }));
     expect(toastTexts()).toEqual([]);
     const resolved = completingItemGame(resolveItemDiscard(playItemTurn(itemScenario("discard", network), {}, network).state, pending.pending.item.id).state);
@@ -652,13 +651,13 @@ describe("GameApp publication lifecycle", () => {
     inject(moving); render(propsFor());
     expect(status()).toBe("");
     expect(mounted!.container.querySelector(".game-panel__roll")?.getAttribute("aria-disabled")).toBe("true");
-    expect([...mounted!.container.querySelectorAll<HTMLButtonElement>("button")].find((button) => button.textContent === "演出をスキップ")?.disabled).toBe(false);
+    expect([...mounted!.container.querySelectorAll<HTMLButtonElement>("button")].find((button) => button.getAttribute("aria-label") === "演出をスキップ")?.disabled).toBe(false);
     const arrived = { ...moving, phase: "idle" as const, animation: null };
     inject(arrived); render(propsFor());
     const summary = "1ターン目：出目4、品川に到着。品川：山手線・テスト南線から抽選 → テスト南線 ／ 乗車方向は大森方面のみ。踏破 4/30";
     expect(status()).toBe(summary);
     expect(mounted!.container.querySelector<HTMLButtonElement>(".game-panel__roll")?.getAttribute("aria-disabled")).toBe("false");
-    expect([...mounted!.container.querySelectorAll<HTMLButtonElement>("button")].find((button) => button.textContent === "演出をスキップ")?.disabled).toBe(true);
+    expect([...mounted!.container.querySelectorAll<HTMLButtonElement>("button")].find((button) => button.getAttribute("aria-label") === "演出をスキップ")?.disabled).toBe(true);
     const next = reduceGameSession(arrived, { type: "roll", sessionId: 31, rngSeed: arrived.game.rngSeed, turn: 1 }, origin.game.config, network);
     inject(next); render(propsFor());
     expect(status()).toBe(summary);
@@ -1229,7 +1228,7 @@ function dialogSkip(): HTMLButtonElement {
 
 function panelSkip(): HTMLButtonElement {
   return [...mounted!.container.querySelectorAll<HTMLButtonElement>(".game-panel button")]
-    .find((button) => button.textContent === "演出をスキップ" && !button.closest("dialog"))!;
+    .find((button) => button.getAttribute("aria-label") === "演出をスキップ" && !button.closest("dialog"))!;
 }
 
 function press(element: Element): void {

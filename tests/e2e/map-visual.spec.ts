@@ -5,7 +5,7 @@ import { createItemGame, playItemTurn, resolveItemDiscard, serializeGame } from 
 import { ITEM_GAME_CONFIG } from "../../src/features/game/gameConfig";
 import { displayedHeading } from "../../src/features/game/mapGuidance";
 import type { ItemGameState } from "../../src/types/network";
-import { GOAL_STATION_RING_COLOR, GOAL_STATION_RING_WIDTH, LAYER_IDS, MAP_STYLE_URL } from "../../src/features/map/mapConfig";
+import { GOAL_STATION_RING_COLOR, GOAL_STATION_RING_WIDTH, LAYER_IDS, MAP_STYLE_URL, NETWORK_FIT_PADDING_PHONE, NETWORK_FIT_PANEL_GAP } from "../../src/features/map/mapConfig";
 import { expect, test } from "./fixtures";
 import type { RailwayBundle } from "./fixtures/bundle";
 import { closeGameMenu, diceReady, gamePanel, openGameMenu, openTitle, readMap, rollOnce, startNewGame, writeSaveText } from "./support/app";
@@ -28,6 +28,10 @@ const GOAL_RING_VIEW_ZOOM = 13;
 const TOKYO_OUTER_LOOP_BEARING = 205.15;
 /** Allowed offset of the target line's centre from the free area's centre. */
 const CENTRE_TOLERANCE_SHARE = 0.12;
+/** Rounding between the solved camera and the projected platforms. */
+const FIT_TOLERANCE_PX = 1;
+/** A page background no map colour comes near. */
+const HOLE_COLOR = "#ff00ff";
 
 interface Rect {
   left: number;
@@ -47,6 +51,27 @@ async function freeArea(page: Page): Promise<Rect> {
   return isPhone(page)
     ? { left: 0, top: 0, right: viewport.width, bottom: panel.y }
     : { left: panel.x + panel.width, top: 0, right: viewport.width, bottom: viewport.height };
+}
+
+/** Screen pixels that show the page background, which the map must cover completely. */
+async function countHolePixels(page: Page): Promise<number> {
+  const png = (await page.screenshot()).toString("base64");
+  return page.evaluate(async (source) => {
+    const image = new Image();
+    image.src = source;
+    await image.decode();
+    const canvas = document.createElement("canvas");
+    canvas.width = image.width;
+    canvas.height = image.height;
+    const context = canvas.getContext("2d")!;
+    context.drawImage(image, 0, 0);
+    const { data } = context.getImageData(0, 0, canvas.width, canvas.height);
+    let count = 0;
+    for (let index = 0; index < data.length; index += 4) {
+      if (data[index]! > 200 && data[index + 1]! < 40 && data[index + 2]! > 200) count += 1;
+    }
+    return count;
+  }, `data:image/png;base64,${png}`);
 }
 
 async function project(page: Page, points: [number, number][]): Promise<{ x: number; y: number }[]> {
@@ -213,6 +238,16 @@ test("the target line starts centred in the free map area and 全体 shows every
   if (!isPhone(page)) await screenshotAt(page, JRCR_S7_SCREENSHOT_DIR, "after-desktop-overview.png");
 });
 
+test("the map has no hole under or beside the game panel", { tag: "@layout" }, async ({ page }) => {
+  await openTitle(page);
+  await startNewGame(page);
+  await page.addStyleTag({ content: `html, body, #root { background: ${HOLE_COLOR} !important; }` });
+  await expect.poll(() => countHolePixels(page)).toBe(0);
+
+  await openGameMenu(page);
+  await expect.poll(() => countHolePixels(page)).toBe(0);
+});
+
 test("phone 全体 fits the collapsed-legend map area and remains clear when expanded", { tag: "@layout" }, async ({ page, railwayBundle }) => {
   test.skip(!isPhone(page), "Phone-specific overview fit assertion");
   const allPoints = [...railwayBundle.network.servicesById.values()]
@@ -228,8 +263,6 @@ test("phone 全体 fits the collapsed-legend map area and remains clear when exp
 
   const collapsedBounds = await expectInFreeArea(page, allPoints);
   const collapsedArea = await freeArea(page);
-  const collapsedBottomGap = collapsedArea.bottom - collapsedBounds.bottom;
-  const maxBottomGap = 16 + Math.ceil(page.viewportSize()!.height * 0.1);
 
   const toggle = gamePanel(page).getByRole("button", { name: /路線の凡例/ });
   await openGameMenu(page);
@@ -241,12 +274,16 @@ test("phone 全体 fits the collapsed-legend map area and remains clear when exp
   await screenshotAt(page, JRCR_S7_SCREENSHOT_DIR, "after-expanded.png");
   const expandedBounds = await expectInFreeArea(page, allPoints);
   const expandedArea = await freeArea(page);
-  const expandedBottomGap = expandedArea.bottom - expandedBounds.bottom;
 
-  // The fit leaves 16 px beyond the panel; the 10% viewport allowance covers
-  // the phone's width-limited network aspect ratio and platform extrema.
-  expect(collapsedBottomGap).toBeLessThanOrEqual(maxBottomGap);
-  expect(expandedBottomGap).toBeLessThanOrEqual(maxBottomGap);
+  // The network is limited by the width here: it spans the padded width exactly and sits in the middle of the
+  // height left between the top padding and the panel, whatever that height is.
+  for (const [bounds, area] of [[collapsedBounds, collapsedArea], [expandedBounds, expandedArea]] as const) {
+    expect(Math.abs(bounds.left - (area.left + NETWORK_FIT_PADDING_PHONE.left))).toBeLessThanOrEqual(FIT_TOLERANCE_PX);
+    expect(Math.abs(bounds.right - (area.right - NETWORK_FIT_PADDING_PHONE.right))).toBeLessThanOrEqual(FIT_TOLERANCE_PX);
+    const topGap = bounds.top - (area.top + NETWORK_FIT_PADDING_PHONE.top);
+    const bottomGap = area.bottom - NETWORK_FIT_PANEL_GAP - bounds.bottom;
+    expect(Math.abs(topGap - bottomGap)).toBeLessThanOrEqual(FIT_TOLERANCE_PX);
+  }
 });
 
 test("at overview zoom only transfer and target stations are marked; close zoom shows them all", { tag: "@layout" }, async ({ page, railwayBundle }) => {
@@ -494,7 +531,7 @@ async function readHudGeometry(page: Page): Promise<HudGeometry> {
     };
     return {
       progressSlot: rect(document.querySelector('.game-panel [data-stat="progress"]')?.parentElement),
-      statsContainer: rect(document.querySelector(".game-panel__stats")),
+      statsContainer: rect(document.querySelector(".hud-hero")),
       dice: rect(document.querySelector(".game-panel__roll")),
     };
   });
@@ -520,7 +557,8 @@ async function readGoalRing(page: Page, stationId: string, center: [number, numb
 }
 
 const FULL_GOAL_GUIDANCE = "新橋に着けばクリア";
-const SHORT_GOAL_GUIDANCE = "あとは新橋へ";
+const SHORT_GOAL_LABEL = "あとは";
+const SHORT_GOAL_STATION = "新橋へ";
 // Short-landscape HUD layout at the three reported desktop viewport sizes.
 const MILESTONE_TEST_TIMEOUT_MS = 60_000;
 const MILESTONE_TOAST = "30区間を踏破！あとは新橋に着けばクリア";
@@ -555,8 +593,8 @@ test("short-landscape ride name stays readable at turns zero and one", { tag: "@
     await page.getByRole("button", { name: /つづきから/ }).click();
     await expect(gamePanel(page)).toBeVisible();
 
-    const turn = page.locator('.game-panel__stats [data-stat="turn"]');
-    const rideName = page.locator('.game-panel__stats [data-stat="ride"]');
+    const turn = page.locator('.game-panel [data-stat="turn"]');
+    const rideName = page.locator('.game-panel [data-stat="ride"]');
     for (const expectedTurn of SHORT_LANDSCAPE_TURNS) {
       await expect(turn).toHaveText(String(expectedTurn));
       await expect(rideName).toHaveText("山手線");
@@ -582,15 +620,15 @@ test("30 of 30 return guidance", { tag: "@layout" }, async ({ page, railwayBundl
   expect(completedBefore).toBeLessThan(REQUIRED_TARGET_SEGMENTS);
   await page.emulateMedia({ reducedMotion: "reduce" });
 
-  // Phone portrait and short-landscape HUDs use short wording; desktop at 1280x800 keeps the full sentence.
+  // Every HUD shows the short pill in the place of the distance; the full sentence is its accessible text.
   const phonePortrait = isPhone(page);
   const viewports = [
-    { viewport: phonePortrait ? PHONE_NARROW_VIEWPORT : page.viewportSize()!, compactWording: phonePortrait, phonePortrait },
+    { viewport: phonePortrait ? PHONE_NARROW_VIEWPORT : page.viewportSize()! },
     ...(testInfo.project.name === "desktop-chromium"
-      ? SHORT_LANDSCAPE_VIEWPORTS.map((viewport) => ({ viewport, compactWording: true, phonePortrait: false }))
+      ? SHORT_LANDSCAPE_VIEWPORTS.map((viewport) => ({ viewport }))
       : []),
   ];
-  for (const { viewport, compactWording, phonePortrait: usePhoneGuidanceRow } of viewports) {
+  for (const { viewport } of viewports) {
     await page.setViewportSize(viewport);
     await page.goto("/");
     await writeSaveText(page, serializeGame(before));
@@ -605,7 +643,8 @@ test("30 of 30 return guidance", { tag: "@layout" }, async ({ page, railwayBundl
     await expect(page.locator("[data-map-goal-pulse]")).toHaveCount(0);
     await expect(progressValue).toHaveText(`${completedBefore}/${REQUIRED_TARGET_SEGMENTS}`);
     await expect(slot.locator(".target-progress__segment")).toHaveCount(REQUIRED_TARGET_SEGMENTS);
-    await expect(slot.locator(".target-progress--guidance")).toHaveCount(0);
+    const guidance = gamePanel(page).locator('[data-stat="goal-guidance"]');
+    await expect(guidance).toHaveCount(0);
     const preGeometry = await readHudGeometry(page);
     expect((await readGoalRing(page, goalStationId, goalStation.coordinates)).filter).toEqual(["in", ["get", "id"], ["literal", []]]);
 
@@ -616,44 +655,25 @@ test("30 of 30 return guidance", { tag: "@layout" }, async ({ page, railwayBundl
     await expect(toasts.filter({ hasText: MILESTONE_TOAST })).toHaveCount(1);
     await expect(toasts.first()).toHaveText(MILESTONE_TOAST);
 
-    const guidance = slot.locator(".target-progress--guidance");
     const goalCallout = page.locator("[data-map-goal-callout]");
     const goalPulse = page.locator("[data-map-goal-pulse] .map-goal-pulse__inner");
     await expect(goalCallout).toHaveText("ここに着けばゴール");
     await expect(goalPulse).toHaveCount(1);
     await expect.poll(() => goalPulse.evaluate((element) => getComputedStyle(element).animationName)).toBe("none");
-    const full = guidance.locator(".goal-guidance__full");
-    const progressShort = guidance.locator(".goal-guidance__short");
-    const phoneGuidanceShort = page.locator('.game-panel__stats [data-stat="goal-guidance"] .goal-guidance__short');
-    const short = usePhoneGuidanceRow ? phoneGuidanceShort : progressShort;
-    await expect(full).toHaveText(FULL_GOAL_GUIDANCE);
-    await expect(short).toHaveText(SHORT_GOAL_GUIDANCE);
+    await expect(guidance).toBeVisible();
+    await expect(guidance.locator("[aria-hidden=true]")).toHaveText(SHORT_GOAL_STATION);
+    await expect(guidance.locator("xpath=preceding-sibling::dt")).toHaveText(SHORT_GOAL_LABEL);
     // The full sentence stays the accessible text; the short wording is visual only.
     await expect(guidance).toHaveAttribute("title", FULL_GOAL_GUIDANCE);
-    await expect(progressShort).toHaveAttribute("aria-hidden", "true");
-    await expect(short).toHaveAttribute("aria-hidden", "true");
+    const full = guidance.locator(".visually-hidden");
+    await expect(full).toHaveText(FULL_GOAL_GUIDANCE);
     await expect(full).not.toHaveAttribute("aria-hidden", "true");
-    await expect(slot.getByText(FULL_GOAL_GUIDANCE)).toHaveCount(1);
-    await expect(page.locator('.game-panel__stats dd[data-stat="proximity"]')).toHaveCount(0);
-    if (usePhoneGuidanceRow) {
-      await expect(phoneGuidanceShort).toBeVisible();
-    } else {
-      await expect(phoneGuidanceShort).not.toBeVisible();
-    }
-    const shortDisplay = await short.evaluate((element) => getComputedStyle(element).display);
-    const fullWidth = await full.evaluate((element) => element.getBoundingClientRect().width);
-    if (compactWording) {
-      expect(shortDisplay, "compact HUD shows the short wording").not.toBe("none");
-      const shortFontSize = await short.evaluate((element) => Number.parseFloat(getComputedStyle(element).fontSize));
-      expect(shortFontSize, "compact guidance stays readable").toBeGreaterThanOrEqual(MIN_COMPACT_GUIDANCE_FONT_SIZE_PX);
-      expect(fullWidth, "the full sentence is visually hidden but still exposed").toBeLessThanOrEqual(1);
-    } else {
-      expect(shortDisplay, "desktop keeps the full wording").toBe("none");
-      expect(fullWidth).toBeGreaterThan(1);
-    }
+    await expect(gamePanel(page).locator('[data-stat="proximity"]')).toHaveCount(0);
+    const fontSize = await guidance.evaluate((element) => Number.parseFloat(getComputedStyle(element).fontSize));
+    expect(fontSize, "the guidance stays readable").toBeGreaterThanOrEqual(MIN_COMPACT_GUIDANCE_FONT_SIZE_PX);
     await expect(progressValue).toHaveText(`${REQUIRED_TARGET_SEGMENTS}/${REQUIRED_TARGET_SEGMENTS}`);
-    await expect(slot.locator(".target-progress__segment")).toHaveCount(0);
-    await expect(slot.getByRole("progressbar")).toHaveCount(0);
+    // The bar stays, complete; the guidance no longer replaces it.
+    await expect(slot.locator(".target-progress__segment--completed")).toHaveCount(REQUIRED_TARGET_SEGMENTS);
     await expect(gamePanel(page).getByRole("status")).toHaveCount(1);
     await expect(gamePanel(page).getByRole("heading", { name: "クリア！" })).toHaveCount(0);
 
@@ -661,8 +681,7 @@ test("30 of 30 return guidance", { tag: "@layout" }, async ({ page, railwayBundl
     expect(postGeometry.progressSlot).toEqual(preGeometry.progressSlot);
     expect(postGeometry.statsContainer).toEqual(preGeometry.statsContainer);
     expect(postGeometry.dice).toEqual(preGeometry.dice);
-    const visibleGuidance = usePhoneGuidanceRow ? short : guidance;
-    expect(await fitsOnOneLine(visibleGuidance), "the visible guidance is not ellipsized").toBe(true);
+    expect(await fitsOnOneLine(guidance), "the visible guidance is not ellipsized").toBe(true);
     expect(await fitsOnOneLine(progressValue), "the numeric value is not ellipsized").toBe(true);
 
     await page.evaluate(({ center, zoom }) => {

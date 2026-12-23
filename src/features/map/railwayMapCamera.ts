@@ -1,6 +1,6 @@
 import type { Map as MapLibreMap } from "maplibre-gl";
 import { useEffect, useRef } from "react";
-import { TURN_RESULT_PILL_LAYOUT_EVENT, TURN_RESULT_PILL_SELECTOR } from "../game/turnResultPillLayout";
+import { HUD_FLOATS_LAYOUT_EVENT, HUD_FLOATS_SELECTOR } from "../game/hudFloats";
 import type { Position } from "../../types/data";
 import type { ServicePattern } from "../../types/network";
 import {
@@ -8,13 +8,13 @@ import {
   CURRENT_POSITION_STROKE_WIDTH,
   FOLLOW_EASE_MS,
   MAP_ZOOM,
-  NARROW_LANDSCAPE_MEDIA_QUERY,
-  NARROW_LANDSCAPE_PANEL_GUTTER_PX,
-  NARROW_LANDSCAPE_RIGHT_CLEARANCE_PX,
   NETWORK_FIT_PADDING_DESKTOP,
   NETWORK_FIT_PADDING_PHONE,
   NETWORK_FIT_PANEL_GAP,
   PHONE_PORTRAIT_MEDIA_QUERY,
+  SHORT_SIDE_PANEL_MEDIA_QUERY,
+  SIDE_PANEL_GUTTER_PX,
+  SIDE_PANEL_RIGHT_CLEARANCE_PX,
   isPhoneWidth,
 } from "./mapConfig";
 import {
@@ -36,7 +36,7 @@ const PREVIEW_LAYOUT_SELECTORS = [
   ".maplibregl-ctrl-bottom-left",
   ".maplibregl-ctrl-bottom-right",
   "[data-map-adjustment-callout]",
-  TURN_RESULT_PILL_SELECTOR,
+  HUD_FLOATS_SELECTOR,
 ] as const;
 
 /** Elements whose size can change the camera layout. */
@@ -90,12 +90,12 @@ export function useCameraLayoutObserver(
     for (const target of cameraLayoutTargets(container, panel, previewTargets)) observer?.observe(target);
     window.addEventListener("resize", requestLayoutUpdate);
     window.addEventListener("orientationchange", requestLayoutUpdate);
-    if (previewOpen) window.addEventListener(TURN_RESULT_PILL_LAYOUT_EVENT, requestLayoutUpdate);
+    if (previewOpen) window.addEventListener(HUD_FLOATS_LAYOUT_EVENT, requestLayoutUpdate);
     return () => {
       observer?.disconnect();
       window.removeEventListener("resize", requestLayoutUpdate);
       window.removeEventListener("orientationchange", requestLayoutUpdate);
-      if (previewOpen) window.removeEventListener(TURN_RESULT_PILL_LAYOUT_EVENT, requestLayoutUpdate);
+      if (previewOpen) window.removeEventListener(HUD_FLOATS_LAYOUT_EVENT, requestLayoutUpdate);
       if (animationFrame) window.cancelAnimationFrame(animationFrame);
     };
   }, [map, panelKey, previewOpen, previewKey]);
@@ -103,8 +103,11 @@ export function useCameraLayoutObserver(
 
 export function isVisibleLayoutTarget(element: HTMLElement): boolean {
   if (element instanceof HTMLDialogElement && !element.open) return false;
-  if (element.matches(TURN_RESULT_PILL_SELECTOR) && getComputedStyle(element).visibility === "hidden") return false;
-  return element.getClientRects().length > 0;
+  if (element.getClientRects().length === 0) return false;
+  if (!element.matches(HUD_FLOATS_SELECTOR)) return true;
+  // The floats stay mounted while empty, and hidden while the compact menu covers them.
+  const { width, height } = element.getBoundingClientRect();
+  return width > 0 && height > 0 && getComputedStyle(element).visibility !== "hidden";
 }
 
 export const ZERO_MAP_PADDING = { top: 0, right: 0, bottom: 0, left: 0 };
@@ -116,7 +119,7 @@ const PREVIEW_OBSTRUCTION_SELECTORS = [
   ".maplibregl-ctrl-top-right",
   ".maplibregl-ctrl-bottom-left",
   ".maplibregl-ctrl-bottom-right",
-  TURN_RESULT_PILL_SELECTOR,
+  HUD_FLOATS_SELECTOR,
 ] as const;
 const ORIGIN_MARKER_RADIUS_PX = CURRENT_POSITION_RADIUS + CURRENT_POSITION_STROKE_WIDTH;
 
@@ -263,32 +266,31 @@ export function fitAdjustmentPreview(
   return signature;
 }
 
-export const COMPACT_VIEWPORT_QUERY = "(max-height: 500px)";
 const IMMEDIATE_CAMERA_DURATION_MS = 0;
 
 function matchesMediaQuery(query: string): boolean {
   return typeof window !== "undefined" && typeof window.matchMedia === "function" && window.matchMedia(query).matches;
 }
 
-function usesNarrowLandscapeSidePanel(): boolean {
-  return matchesMediaQuery(NARROW_LANDSCAPE_MEDIA_QUERY);
+function usesSidePanel(): boolean {
+  return matchesMediaQuery(SHORT_SIDE_PANEL_MEDIA_QUERY);
 }
 
-function narrowLandscapeHorizontalPadding(map: MapLibreMap): Pick<typeof ZERO_MAP_PADDING, "left" | "right"> {
+function sidePanelHorizontalPadding(map: MapLibreMap): Pick<typeof ZERO_MAP_PADDING, "left" | "right"> {
   const containerBounds = map.getContainer().getBoundingClientRect();
   const panel = typeof document === "undefined" ? null : document.querySelector<HTMLElement>(".game-panel");
   const panelRight = panel
     ? Math.max(0, panel.getBoundingClientRect().right - containerBounds.left)
     : NETWORK_FIT_PADDING_DESKTOP.left;
   return {
-    left: panelRight + NARROW_LANDSCAPE_PANEL_GUTTER_PX,
-    right: NARROW_LANDSCAPE_RIGHT_CLEARANCE_PX,
+    left: panelRight + SIDE_PANEL_GUTTER_PX,
+    right: SIDE_PANEL_RIGHT_CLEARANCE_PX,
   };
 }
 
 function followCameraPadding(map: MapLibreMap): typeof ZERO_MAP_PADDING {
-  if (usesNarrowLandscapeSidePanel()) {
-    return { top: 0, bottom: 0, ...narrowLandscapeHorizontalPadding(map) };
+  if (usesSidePanel()) {
+    return { top: 0, bottom: 0, ...sidePanelHorizontalPadding(map) };
   }
   return usesBottomPanelCameraPadding()
     ? { top: 0, right: 0, bottom: phonePanelBottomPadding(map), left: 0 }
@@ -305,8 +307,8 @@ export function fitNetworkOverview(map: MapLibreMap, services: readonly ServiceP
     [Math.min(...longitudes), Math.min(...latitudes)],
     [Math.max(...longitudes), Math.max(...latitudes)],
   ];
-  const padding = usesNarrowLandscapeSidePanel()
-    ? { ...NETWORK_FIT_PADDING_DESKTOP, ...narrowLandscapeHorizontalPadding(map) }
+  const padding = usesSidePanel()
+    ? { ...NETWORK_FIT_PADDING_DESKTOP, ...sidePanelHorizontalPadding(map) }
     : isPhoneWidth()
       ? { ...NETWORK_FIT_PADDING_PHONE, bottom: phonePanelBottomPadding(map) }
       : NETWORK_FIT_PADDING_DESKTOP;
@@ -340,8 +342,7 @@ export function phonePanelBottomPadding(map: MapLibreMap): number {
 }
 
 export function usesBottomPanelCameraPadding(): boolean {
-  return matchesMediaQuery(PHONE_PORTRAIT_MEDIA_QUERY) ||
-    (!usesNarrowLandscapeSidePanel() && matchesMediaQuery(COMPACT_VIEWPORT_QUERY));
+  return matchesMediaQuery(PHONE_PORTRAIT_MEDIA_QUERY);
 }
 
 /**

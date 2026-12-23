@@ -254,7 +254,6 @@ describe("item controls", () => {
     const slots = [...mount.container.querySelectorAll<HTMLElement>("li.item-slot")];
     expect(slots).toHaveLength(3);
     expect(mount.container.querySelector("h2.visually-hidden")?.textContent).toBe("アイテム（3枠）");
-    expect(mount.container.querySelector(".item-inventory__label")?.textContent).toBe("持ち物");
     for (const slot of slots.slice(0, 3)) {
       const button = slot.querySelector<HTMLButtonElement>("button")!;
       expect(slot.querySelectorAll("button")).toHaveLength(1);
@@ -270,7 +269,8 @@ describe("item controls", () => {
     const emptyMount = mountInventory({
       view: itemView({ inventory: [], usableItems: [], draft: { items: [] } }), onSelect: vi.fn(),
     });
-    expect(emptyMount.container.querySelectorAll(".item-slot--empty .item-slot__empty")).toHaveLength(3);
+    expect([...emptyMount.container.querySelectorAll(".item-slot--empty .item-slot__empty")].map((slot) => slot.textContent))
+      .toEqual(["空き枠", "空き枠", "空き枠"]);
   });
 
   it("keeps hint, unavailable reason, replacement note, and passive timing in persistent descriptions", () => {
@@ -384,7 +384,7 @@ describe("item controls", () => {
       expect(declarations).not.toMatch(/\b(?:transition|animation)\s*:/);
     }
     const tileRule = rules.find((match) => match[1]!.includes(".item-slot__button") && match[1]!.includes(".item-slot--empty"));
-    expect(tileRule?.[2]).toMatch(/height:\s*56px/);
+    expect(tileRule?.[2]).toMatch(/height:\s*66px/);
     expect(tileRule?.[2]).toMatch(/box-sizing:\s*border-box/);
   });
 
@@ -874,6 +874,9 @@ describe("item controls", () => {
     const confirm = mount.container.querySelector<HTMLButtonElement>(".item-discard__confirm")!;
     expect(confirm.disabled).toBe(true);
     expect(confirm.textContent).toBe("捨てる");
+    // The card itself is the choice: each one holds its radio and no separate 選ぶ control.
+    expect(cards.map((card) => card.querySelector("input"))).toEqual(radios);
+    expect(mount.container.querySelector(".item-discard__list")?.textContent).not.toContain("選ぶ");
     expect(mount.container.querySelectorAll(".item-card__action")).toHaveLength(0);
     expect(mount.container.querySelectorAll("button")).toHaveLength(1);
     expect(mount.container.querySelectorAll(".item-card__marker--new")).toHaveLength(1);
@@ -1209,8 +1212,8 @@ it("feeds the HUD displayed values and the supplied required count, and hides ch
   expect(stat("progress")).toBe("3/4");
   expect(mount.container.querySelector("[role=progressbar]")?.getAttribute("aria-valuenow")).toBe("3");
   expect(mount.container.querySelector("[aria-label='続いている効果']")).toBeNull();
-  const skip = [...mount.container.querySelectorAll("button")].find((button) => button.textContent === "演出をスキップ")!;
-  expect(skip.textContent).toBe("演出をスキップ");
+  const skip = [...mount.container.querySelectorAll("button")].find((button) => button.getAttribute("aria-label") === "演出をスキップ")!;
+  expect(skip.textContent).toBe("スキップ");
   expect(skip.disabled).toBe(false);
   dispatchReactEvent(skip, new MouseEvent("click", { bubbles: true }));
   expect(common.onSkip).toHaveBeenCalledTimes(1);

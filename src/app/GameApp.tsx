@@ -24,6 +24,8 @@ import { usePublishedClearResult } from "../features/game/usePublishedClearResul
 import { useGameSettings } from "../features/game/useGameSettings";
 import { usePrefersReducedMotion } from "../features/game/usePrefersReducedMotion";
 import { ItemEventNotice } from "../features/game/components/ItemEventNotice";
+import { lineBadgeFor } from "../features/game/lineBadge";
+import { deriveRouteRail } from "../features/game/routeRail";
 import { deriveTurnMomentDisplay } from "../features/game/turnMomentPresentation";
 import type { MilestoneAnnouncementCommit, OrdinaryAnnouncement, TurnMomentDisplay, TurnRevealState } from "../features/game/turnMomentPresentation";
 import type { MilestoneAnnouncementLedger } from "../features/game/milestoneAnnouncement";
@@ -526,7 +528,10 @@ export function GameApp({ data, network, edition, picker, turnMomentBoundary, in
     } : null;
   const diceModel = session ? turnMomentDiceModel(presentedAttempt, acceptedRecord, reducedMotion) : null;
   const arrivalModel = turnDisplay ? turnMomentArrivalModel(turnDisplay.phase, presentedRevealStage,
-    stationName(network, turnDisplay.progress.stationId, presentation)) : null;
+    stationName(network, turnDisplay.progress.stationId, presentation),
+    // The published ride is still the one that arrived here: the draw for the next one comes after this banner.
+    deriveRouteRail({ ...turnDisplay.ride, stationId: turnDisplay.progress.stationId }, network),
+    lineBadgeFor(turnDisplay.ride.serviceId, presentation, network.servicesById.get(turnDisplay.ride.serviceId)?.color).color) : null;
 
   const showTitle = useCallback(() => {
     setNotice(null);

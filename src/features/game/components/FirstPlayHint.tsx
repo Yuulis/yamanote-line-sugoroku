@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import type { GuideAcknowledgement, GuideCandidate } from "../firstPlayGuide";
-import { TURN_RESULT_PILL_LAYOUT_EVENT, TURN_RESULT_PILL_SELECTOR } from "../turnResultPillLayout";
+import { HUD_FLOATS_LAYOUT_EVENT, HUD_FLOATS_SELECTOR } from "../hudFloats";
 import { PhraseText } from "./PhraseText";
 import { isFocusRestorable } from "./RulesDialog";
 
@@ -38,7 +38,7 @@ const HINT_OBSTACLE_GAP_PX = 8;
 const HINT_MAX_WIDTH_PX = 360;
 const HINT_OBSTACLE_SELECTOR = [
   ".game-panel",
-  TURN_RESULT_PILL_SELECTOR,
+  HUD_FLOATS_SELECTOR,
   ".map-overview",
   ".maplibregl-ctrl",
 ].join(", ");
@@ -138,7 +138,7 @@ function useHintPlacement(): HintPlacement | null {
     measure();
     window.addEventListener("resize", measure);
     window.addEventListener("scroll", measure, { capture: true, passive: true });
-    window.addEventListener(TURN_RESULT_PILL_LAYOUT_EVENT, measure);
+    window.addEventListener(HUD_FLOATS_LAYOUT_EVENT, measure);
     resizeObserver = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(measure);
     observeObstacles();
     const map = document.querySelector(".map-container") ?? document.body;
@@ -147,7 +147,7 @@ function useHintPlacement(): HintPlacement | null {
     return () => {
       window.removeEventListener("resize", measure);
       window.removeEventListener("scroll", measure, { capture: true });
-      window.removeEventListener(TURN_RESULT_PILL_LAYOUT_EVENT, measure);
+      window.removeEventListener(HUD_FLOATS_LAYOUT_EVENT, measure);
       resizeObserver?.disconnect();
       mutationObserver?.disconnect();
     };

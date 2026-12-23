@@ -516,7 +516,7 @@ export function RailwayMap({ data, mode = "game", presentation, progress, marker
   const previewOriginKey = position?.join(",") ?? "unknown";
   const previewOriginRef = useRef<Position | null>(position);
   previewOriginRef.current = position;
-  const previewFitRef = useRef<{ map: MapLibreMap; signature: string } | null>(null);
+  const previewFitRef = useRef<{ map: MapLibreMap; signature: string; zoomBefore: number } | null>(null);
   const overviewModeRef = useRef<{ map: MapLibreMap; mode: RailwayMapMode } | null>(null);
   useEffect(() => {
     if (!loadedMap) return;
@@ -613,6 +613,8 @@ export function RailwayMap({ data, mode = "game", presentation, progress, marker
 
   const followEnabled = follow?.enabled ?? false;
   const immediate = follow?.immediate ?? false;
+  const followEnabledRef = useRef(followEnabled);
+  followEnabledRef.current = followEnabled;
   const trackCameraLayout = mode === "title" || (mode === "game" && (followEnabled || previewOpen));
   const handledCameraLayoutRevisionRef = useRef(cameraLayoutRevision);
   // Layout last applied by follow; null forces the next observed layout.
@@ -660,13 +662,17 @@ export function RailwayMap({ data, mode = "game", presentation, progress, marker
     if (!previewOpen) {
       const previousFit = previewFitRef.current;
       previewFitRef.current = null;
-      if (previousFit?.map === loadedMap) loadedMap.setPadding(ZERO_MAP_PADDING);
+      if (previousFit?.map !== loadedMap) return;
+      loadedMap.setPadding(ZERO_MAP_PADDING);
+      // A small free area can push the preview far out; the ride continues at the zoom it had, unless the player moved.
+      if (followEnabledRef.current && !userMovedRef.current && loadedMap.getZoom() < previousFit.zoomBefore) {
+        loadedMap.jumpTo({ zoom: previousFit.zoomBefore });
+      }
       return;
     }
     if (previewCameraOverrideRef.current) return;
-    const previousSignature = previewFitRef.current?.map === loadedMap
-      ? previewFitRef.current.signature
-      : null;
+    const previousFit = previewFitRef.current?.map === loadedMap ? previewFitRef.current : null;
+    const zoomBefore = previousFit?.zoomBefore ?? loadedMap.getZoom();
     const signature = fitAdjustmentPreview(
       loadedMap,
       previewOriginRef.current,
@@ -674,9 +680,9 @@ export function RailwayMap({ data, mode = "game", presentation, progress, marker
       panelKey,
       candidatesKey,
       previewOriginKey,
-      previousSignature,
+      previousFit?.signature ?? null,
     );
-    if (signature !== null) previewFitRef.current = { map: loadedMap, signature };
+    if (signature !== null) previewFitRef.current = { map: loadedMap, signature, zoomBefore };
   }, [loadedMap, mode, previewOpen, panelKey, candidatesKey, previewOriginKey, cameraLayoutRevision]);
   // Declared before the camera effect: re-enabling following clears the
   // gesture flag before the camera recentres.

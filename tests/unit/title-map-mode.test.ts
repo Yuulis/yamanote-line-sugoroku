@@ -543,6 +543,26 @@ describe("title map camera", () => {
     expect(map.calls.ease.at(-1)).toMatchObject({ center: FOLLOW_POSITION });
   });
 
+  it.each([
+    { name: "restores the zoom when the landing preview closes", moved: false, previewZoom: 8, restored: true },
+    { name: "keeps the zoom of a preview that did not zoom out", moved: false, previewZoom: 12, restored: false },
+    { name: "keeps the zoom the player chose during the preview", moved: true, previewZoom: 8, restored: false },
+  ])("$name", ({ moved, previewZoom, restored }) => {
+    const follow = { enabled: true, immediate: true, onUserCameraMove: vi.fn(), onResumeFollowing: vi.fn() };
+    const map = ready("game", { follow, progress: FOLLOW_PROGRESS, adjustmentCandidates: [] });
+    const zoomBefore = 10;
+    const getZoom = vi.spyOn(map as unknown as { getZoom(): number }, "getZoom").mockReturnValue(zoomBefore);
+
+    render("game", { follow, progress: FOLLOW_PROGRESS, adjustmentCandidates: PREVIEW });
+    getZoom.mockReturnValue(previewZoom);
+    if (moved) act(() => map.emit("movestart", { originalEvent: new Event("pointerdown") }));
+    const before = map.calls.jump.length;
+    render("game", { follow, progress: FOLLOW_PROGRESS, adjustmentCandidates: [] });
+
+    const zoomJumps = map.calls.jump.slice(before).filter((call) => (call as { zoom?: number }).zoom === zoomBefore);
+    expect(zoomJumps).toHaveLength(restored ? 1 : 0);
+  });
+
   it("follows a changed marker target after the current-location preview recenter", () => {
     const nextProgress = { completedFeatureIds: [], currentPosition: NEXT_FOLLOW_POSITION };
     const follow = {
@@ -735,7 +755,7 @@ describe("title map camera", () => {
     render("game", { overviewKey: 1 });
 
     expect(map.calls.fit.length).toBeGreaterThan(before);
-    expect(fitOptions(map).padding).toEqual({ top: 60, right: 70, bottom: 50, left: 340 });
+    expect(fitOptions(map).padding).toEqual({ top: 60, right: 70, bottom: 50, left: 356 });
   });
 
   it("does not refit the overview when the turn-zero overview key becomes undefined", () => {

@@ -243,7 +243,6 @@ test("inventory shows icon slots with short names, persistent descriptions and a
   const base = await scenario(page, railwayBundle, "double");
   const heading = page.getByRole("heading", { name: "アイテム（3枠）" });
   await expect(heading).toBeAttached();
-  await expect(gamePanel(page).locator(".item-inventory__label")).toHaveText("持ち物");
   for (const item of base.inventory) {
     const slot = inventoryItem(page, ITEM_DESCRIPTIONS[item.kind].name);
     await expect(slot.locator(".item-slot__short")).toHaveText(ITEM_SHORT_NAMES[item.kind]);
@@ -270,8 +269,8 @@ test("inventory shows icon slots with short names, persistent descriptions and a
   // The tooltip never takes the click: whatever it covers stays operable.
   expect(await tooltip.evaluate((element, point) => element.contains(document.elementFromPoint(point.x, point.y)),
     { x: box!.x + box!.width / 2, y: box!.y + box!.height / 2 })).toBe(false);
-  const panelBox = await gamePanel(page).boundingBox();
-  await page.mouse.move(panelBox!.x + panelBox!.width / 2, Math.max(0, panelBox!.y - 20));
+  // The top-left map corner is clear of the slot and of the tooltip in every layout.
+  await page.mouse.move(2, 2);
   await expect(tooltip).toBeHidden();
   await button.focus();
   await expect(tooltip).toBeVisible();
@@ -642,7 +641,9 @@ test("full inventory survives reload and reports the player's chosen discard", a
   };
   await checkDiscardCards();
   const discarded = base.inventory[0]!;
-  await dialog.getByRole("radio").first().check();
+  // Tapping anywhere on the card selects it.
+  await dialog.locator(".item-card__effect").first().click({ position: { x: 4, y: 4 }, force: true });
+  await expect(dialog.getByRole("radio").first()).toBeChecked();
   await expect(confirm).toHaveAccessibleName(`${ITEM_DESCRIPTIONS[discarded.kind].name}を捨てる`);
   await expect(confirm).toBeEnabled();
   await page.reload();

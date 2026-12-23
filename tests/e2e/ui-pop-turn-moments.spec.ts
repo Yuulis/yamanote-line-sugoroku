@@ -1295,7 +1295,7 @@ for (const size of ["normal", "alternative"] as const) {
         };
         const card = box(element.closest(".turn-moment-host__card")!);
         const destination = box(document.querySelector(targetKind === "header"
-          ? ".item-inventory__header" : ".item-slot--empty")!);
+          ? ".item-inventory__slots" : ".item-slot--empty")!);
         const samples = [0, 0.25, 0.5, 0.75, 1].map((fraction) => {
           animation.currentTime = duration * fraction;
           return box(element);
@@ -1308,7 +1308,7 @@ for (const size of ["normal", "alternative"] as const) {
         ({ x: box.x + box.width / 2, y: box.y + box.height / 2 });
       const firstSlot = gamePanel(page).locator(".item-inventory__slots > li").first();
       if (target === "first slot") {
-        // The run starts at 0 items: the destination is slot 0 itself, mounted (hidden on phone portrait) and measurable.
+        // The run starts at 0 items: the destination is slot 0 itself, mounted and measurable.
         const hiddenSlot = await firstSlot.evaluate((element) => {
           const rect = element.getBoundingClientRect();
           return { empty: element.classList.contains("item-slot--empty"), x: rect.x, y: rect.y, width: rect.width, height: rect.height };

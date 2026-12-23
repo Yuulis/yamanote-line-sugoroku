@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode } from "react";
+import { useLayoutEffect, useRef } from "react";
 import { modalDialogOpen } from "./GameMenu";
 
 export interface TurnLogDrawerProps {
@@ -14,7 +14,6 @@ export interface TurnLogDrawerProps {
   routeSummary: React.ReactNode;
   candidates: React.ReactNode;
   effectTexts: readonly string[];
-  progress?: ReactNode;
 }
 
 const LOG_ICON_SIZE = 16;
@@ -27,12 +26,19 @@ function isVisible(element: HTMLElement | null): element is HTMLElement {
   return style.display !== "none" && style.visibility !== "hidden";
 }
 
+/** The box that scrolls the panel content: the desktop panel body, or the compact menu. */
+export function panelScroller(element: Element): HTMLElement | null {
+  return element.closest<HTMLElement>(".phone-menu__content, .game-panel__body");
+}
+
 function revealInPanel(element: HTMLElement): void {
-  const panel = element.closest<HTMLElement>(".game-panel");
-  if (!panel) return;
-  const panelRect = panel.getBoundingClientRect();
+  const scroller = panelScroller(element);
+  if (!scroller) return;
+  const scrollerRect = scroller.getBoundingClientRect();
   const elementRect = element.getBoundingClientRect();
-  if (elementRect.top < panelRect.top || elementRect.bottom > panelRect.bottom) panel.scrollTop += elementRect.top - panelRect.top - LOG_REVEAL_PADDING_PX;
+  if (elementRect.top < scrollerRect.top || elementRect.bottom > scrollerRect.bottom) {
+    scroller.scrollTop += elementRect.top - scrollerRect.top - LOG_REVEAL_PADDING_PX;
+  }
 }
 
 /** Persistent turn transcript and text route view, hidden as one disclosure. */
@@ -49,11 +55,10 @@ export function TurnLogDrawer({
   routeSummary,
   candidates,
   effectTexts,
-  progress,
 }: TurnLogDrawerProps): React.JSX.Element {
   const triggerRef = useRef<HTMLButtonElement>(null);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!expanded || embedded) return;
     // Capture phase so the log closes before the bubbling draft-clear handler.
     const onKeyDown = (event: KeyboardEvent): void => {
@@ -119,8 +124,6 @@ export function TurnLogDrawer({
         </section>}
         {routeSummary}
         {candidates}
-        {/* Last, so opening the log still reveals the lottery line first (short landscape only shows it). */}
-        {progress}
       </section>
     </>
   );
