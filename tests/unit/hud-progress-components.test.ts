@@ -26,7 +26,7 @@ function hudProps(overrides: Partial<GameHudProps> = {}): GameHudProps {
   return {
     title: "山手線すごろく", subtitle: "東京近郊版", headingRef: createRef<HTMLHeadingElement>(),
     station: "東京", ride: "山手線", lineBadge: { groupId: "jr-yamanote", code: "JY", color: "#80c241", name: "山手線", textColor: "#000000" },
-    direction: "外回り", turn: 5, completed: 10, required: 30, compactRoll: "3マス", saveStatus: null,
+    direction: "外回り", turn: 5, completed: 10, required: 30, saveStatus: null,
     saveStatusMessage: "未保存", canRoll: true, canSkip: false, animating: false,
     draftSelected: false, rollButtonRef: createRef<HTMLButtonElement>(), onRoll: () => undefined,
     onSkip: () => undefined, effects: [], ...overrides,
@@ -34,30 +34,44 @@ function hudProps(overrides: Partial<GameHudProps> = {}): GameHudProps {
 }
 
 describe("HUD progress components", () => {
-  it("renders proximity as two lines and both collection counters", () => {
-    const mount = mountReact(createElement(GameHud, hudProps({ proximity: PROXIMITY, collection: COLLECTION })));
+  it.each([
+    ["closer", "（近づく）"], ["farther", "（遠ざかる）"],
+  ] as const)("shows a %s distance by fill and keeps the words for assistive technology", (trend, words) => {
+    const mount = mountReact(createElement(GameHud, hudProps({ proximity: { ...PROXIMITY, trend }, collection: COLLECTION })));
     try {
-      const row = mount.container.querySelector<HTMLElement>(".hud-progress");
-      const proximity = row?.querySelector(".hud-progress__proximity");
-      const proximityLines = proximity?.querySelectorAll("span");
-      expect(row).not.toBeNull();
-      expect(proximityLines?.[0]?.textContent).toBe("山手線まで あと7駅");
-      expect(proximityLines?.[1]?.textContent).toBe("（近づく）");
-      expect(row?.querySelector(".hud-progress__stations")?.textContent).toBe(COLLECTION.stationsText);
-      expect(row?.querySelector(".hud-progress__lines")?.textContent).toBe(COLLECTION.linesText);
+      const pill = mount.container.querySelector<HTMLElement>("[data-stat=proximity]")!;
+      expect(pill.previousElementSibling?.textContent).toBe("山手線まで");
+      expect(pill.firstChild?.textContent).toBe("あと");
+      expect(pill.textContent).toBe(`あと7駅${words}`);
+      expect(pill.querySelector(".visually-hidden")?.textContent).toBe(words);
+      expect(pill.classList.contains(`hud-pill--${trend}`)).toBe(true);
     } finally {
       mount.cleanup();
     }
   });
 
-  it("keeps the row and collection counters when proximity is absent", () => {
+  it("leaves the distance unfilled without a trend, and shows the turn and both collection counters", () => {
+    const mount = mountReact(createElement(GameHud, hudProps({ proximity: { ...PROXIMITY, trend: null }, collection: COLLECTION })));
+    try {
+      const pill = mount.container.querySelector<HTMLElement>("[data-stat=proximity]")!;
+      expect(pill.className).toBe("hud-pill");
+      expect(pill.textContent).toBe("あと7駅");
+      expect(mount.container.querySelector("[data-stat=turn]")?.textContent).toBe("5");
+      expect(mount.container.querySelector("[data-stat=stations]")?.textContent).toBe("4/1,586");
+      expect(mount.container.querySelector("[data-stat=lines]")?.textContent).toBe("2/134");
+    } finally {
+      mount.cleanup();
+    }
+  });
+
+  it("keeps the counters when proximity is absent, and leaves them to the menu on the compact panel", () => {
     const mount = mountReact(createElement(GameHud, hudProps({ proximity: null, collection: COLLECTION })));
     try {
-      const row = mount.container.querySelector<HTMLElement>(".hud-progress");
-      expect(row).not.toBeNull();
-      expect(row?.querySelector(".hud-progress__proximity")?.textContent).toBe("");
-      expect(row?.querySelector(".hud-progress__stations")?.textContent).toBe(COLLECTION.stationsText);
-      expect(row?.querySelector(".hud-progress__lines")?.textContent).toBe(COLLECTION.linesText);
+      expect(mount.container.querySelector("[data-stat=proximity]")).toBeNull();
+      expect(mount.container.querySelector("[data-stat=stations]")?.textContent).toBe("4/1,586");
+      expect(mount.container.querySelector("[data-stat=lines]")?.textContent).toBe("2/134");
+      act(() => mount.root.render(createElement(GameHud, hudProps({ compact: true, collection: COLLECTION }))));
+      expect(mount.container.querySelector(".hud-numbers")).toBeNull();
     } finally {
       mount.cleanup();
     }
@@ -88,18 +102,20 @@ describe("HUD progress components", () => {
     }
   });
 
-  it("omits a null flash and uses guidance instead of the bar at 30", () => {
+  it("omits a null flash, and at 30 replaces the distance by the goal while the full bar stays", () => {
     const mount = mountReact(createElement(GameHud, hudProps({ milestoneFlash: null })));
     try {
       expect(mount.container.querySelector(".target-progress__flash")).toBeNull();
       act(() => mount.root.render(createElement(GameHud, hudProps({ milestoneFlash: FLASH }))));
       expect(mount.container.querySelector(".target-progress__flash")).not.toBeNull();
       act(() => mount.root.render(createElement(GameHud, hudProps({
-        completed: 30, milestoneFlash: FLASH, goalGuidanceText: "山手線を一周しました。",
+        completed: 30, milestoneFlash: FLASH, proximity: PROXIMITY, goalGuidance: { stationName: "新橋", text: "目標区間達成！ 新橋駅へ向かおう" },
       }))));
-      expect(mount.container.querySelector(".target-progress--guidance")).not.toBeNull();
-      expect(mount.container.querySelector("[role=progressbar]")).toBeNull();
-      expect(mount.container.querySelector(".target-progress__flash")).toBeNull();
+      const goal = mount.container.querySelector("[data-stat=goal-guidance]")!;
+      expect(goal.querySelector("[aria-hidden=true]")?.textContent).toBe("新橋へ");
+      expect(goal.querySelector(".visually-hidden")?.textContent).toBe("目標区間達成！ 新橋駅へ向かおう");
+      expect(mount.container.querySelector("[data-stat=proximity]")).toBeNull();
+      expect(mount.container.querySelector("[role=progressbar]")?.getAttribute("aria-valuenow")).toBe("30");
     } finally {
       mount.cleanup();
     }

@@ -1,22 +1,42 @@
-import { useCallback, type ReactNode, type RefObject } from "react";
+import { useCallback, type CSSProperties, type ReactNode, type RefObject } from "react";
 import type { ItemPolicy } from "../../../types/network";
 import type { SaveWriteResult } from "../store/persistence";
 import type { LineBadgeModel } from "../lineBadge";
 import type { EffectChipModel } from "../hudPresentation";
 import type { MilestoneFlash } from "../progressMilestones";
 import type { CollectionProgress } from "../collectionProgress";
+import type { RouteRailModel } from "../routeRail";
+import { stationNameLayout } from "../hudText";
 import { TARGET_PROXIMITY_COPY, type TargetProximity } from "../targetProximity";
 import { setTargetRef, type TurnMomentTargetRef } from "./TurnMomentHost";
 import { EffectChips } from "./EffectChips";
-import { LineBadge } from "./LineBadge";
-import { PhraseText } from "./PhraseText";
-import { SaveStatusPopover } from "./SaveStatusPopover";
+import { HudNumbers } from "./HudNumbers";
+import { HudStrip } from "./HudStrip";
+import { RouteRail } from "./RouteRail";
+import { isSaveWarning, SaveWarning } from "./SaveStatusLine";
 import { TargetProgressBar } from "./TargetProgressBar";
 
+export const SKIP_LABEL = "演出をスキップ";
+
+/** Goal guidance once every target section is done; it takes the place of the distance to the target line. */
+export interface HudGoalGuidance {
+  readonly stationName: string;
+  /** Full sentence for assistive technology. */
+  readonly text: string;
+}
+
 export interface GameHudProps {
-  /** 「前のターン」 slot, rendered after actions and before inventory. */
+  /** Phones and short landscape: a small panel, with changing notices floating above it. */
+  compact?: boolean;
+  /** 「前のターン」: a row of the desktop panel, a pill above the compact one. */
   turnResult?: ReactNode;
   inventory?: ReactNode;
+  /** The chosen, not yet used item. */
+  stagedItem?: ReactNode;
+  /** Log and menu. */
+  disclosures?: ReactNode;
+  /** The compact menu is open and covers the floating notices. */
+  floatsCovered?: boolean;
   title: string;
   subtitle: string;
   headingRef: RefObject<HTMLHeadingElement | null>;
@@ -24,22 +44,21 @@ export interface GameHudProps {
   ride: string;
   lineBadge: LineBadgeModel;
   direction: string;
+  rail?: RouteRailModel | null;
   turn: number;
   completed: number;
   required: number;
   proximity?: TargetProximity | null;
   collection?: CollectionProgress;
   milestoneFlash?: MilestoneFlash | null;
-  /** Reveal-gated goal guidance; replaces the progress bar cells in the same slot once public. */
-  goalGuidanceText?: string | null;
-  /** Shorter wording for the short-landscape HUD; visual only, the full text stays the accessible name. */
-  goalGuidanceShortText?: string | null;
-  compactRoll: string;
+  goalGuidance?: HudGoalGuidance | null;
   saveStatus: SaveWriteResult | null;
   saveStatusMessage: string;
   canRoll: boolean;
   canSkip: boolean;
   animating: boolean;
+  /** The next ride is being drawn. */
+  drawing?: boolean;
   draftSelected: boolean;
   rollButtonRef: RefObject<HTMLButtonElement | null>;
   onRoll: () => void;
@@ -57,106 +76,136 @@ export interface GameHudProps {
   coachProgressTargetRef?: TurnMomentTargetRef;
 }
 
-function SaveIcon({ warning = false }: { warning?: boolean }): React.JSX.Element {
-  return warning ? (
-    <svg className="game-panel__save-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-      <path d="M12 3 1.8 21h20.4L12 3Zm0 5.3v6.2m0 3.1v.1" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  ) : (
-    <svg className="game-panel__save-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-      <path d="m4.5 12.5 5 5L20 7" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
+function DiceIcon(): React.JSX.Element {
+  return (
+    <svg className="game-panel__roll-icon" viewBox="0 0 64 64" aria-hidden="true" focusable="false">
+      <g transform="rotate(-10 32 32)">
+        <rect x="6" y="6" width="52" height="52" rx="12" fill="currentColor" />
+        <circle className="game-panel__roll-pip" cx="19" cy="19" r="6.2" />
+        <circle className="game-panel__roll-pip" cx="45" cy="45" r="6.2" />
+      </g>
     </svg>
   );
 }
 
+function rollLabel(animating: boolean, drawing: boolean, draftSelected: boolean): ReactNode {
+  if (animating) return "移動中…";
+  if (drawing) return "抽選中…";
+  if (!draftSelected) return "サイコロを振る";
+  return <><span className="game-panel__roll-line">この内容で</span><span className="game-panel__roll-line">サイコロを振る</span></>;
+}
+
+function StationName({ name }: { name: string }): React.JSX.Element {
+  const { lines, units } = stationNameLayout(name);
+  return (
+    <dd className={`hud-station${lines.length > 1 ? " hud-station--two-lines" : ""}`} data-stat="station" title={name}
+      style={{ "--station-units": units } as CSSProperties}>
+      {lines.length > 1 ? lines.map((line) => <span className="hud-station__line" key={line}>{line}</span>) : name}
+    </dd>
+  );
+}
+
+function DistanceToTarget({ proximity }: { proximity: TargetProximity }): React.JSX.Element {
+  return (
+    <div className="hud-hero__target">
+      <dt>{TARGET_PROXIMITY_COPY.label}</dt>
+      <dd className={`hud-pill${proximity.trend ? ` hud-pill--${proximity.trend}` : ""}`} data-stat="proximity">
+        {TARGET_PROXIMITY_COPY.countPrefix}{proximity.hops}{TARGET_PROXIMITY_COPY.stationSuffix}
+        {/* The fill alone shows the trend (user decision 2026-12-23); the words stay for assistive technology. */}
+        {proximity.trend && <span className="visually-hidden">{TARGET_PROXIMITY_COPY[proximity.trend]}</span>}
+      </dd>
+    </div>
+  );
+}
+
+function GoalTarget({ guidance }: { guidance: HudGoalGuidance }): React.JSX.Element {
+  return (
+    <div className="hud-hero__target">
+      <dt aria-hidden="true">あとは</dt>
+      <dd className="hud-pill hud-pill--closer" data-stat="goal-guidance" title={guidance.text}>
+        <span aria-hidden="true">{guidance.stationName}へ</span><span className="visually-hidden">{guidance.text}</span>
+      </dd>
+    </div>
+  );
+}
+
 export function GameHud({
-  turnResult,
-  inventory,
+  compact = false, turnResult, inventory, stagedItem, disclosures, floatsCovered = false,
   title, subtitle, headingRef,
-  station, ride, lineBadge, direction, turn, completed, required, proximity = null, collection, milestoneFlash = null, goalGuidanceText = null, goalGuidanceShortText = null, compactRoll, saveStatus, saveStatusMessage,
-  canRoll, canSkip, animating, draftSelected, rollButtonRef, onRoll, onSkip, effects, decisionOpen = false, policy,
+  station, ride, lineBadge, direction, rail = null, turn, completed, required, proximity = null, collection, milestoneFlash = null, goalGuidance = null,
+  saveStatus, saveStatusMessage,
+  canRoll, canSkip, animating, drawing = false, draftSelected, rollButtonRef, onRoll, onSkip, effects, decisionOpen = false, policy,
   rideTargetRef, directionTargetRef, coachDiceTargetRef, coachProgressTargetRef,
 }: GameHudProps): React.JSX.Element {
-  const rideRef = useCallback((element: HTMLSpanElement | null): void => setTargetRef(rideTargetRef, element), [rideTargetRef]);
-  const directionRef = useCallback((element: HTMLSpanElement | null): void => setTargetRef(directionTargetRef, element), [directionTargetRef]);
+  const rideRef = useCallback((element: HTMLElement | null): void => setTargetRef(rideTargetRef, element), [rideTargetRef]);
+  const directionRef = useCallback((element: HTMLElement | null): void => setTargetRef(directionTargetRef, element), [directionTargetRef]);
   const diceRef = useCallback((element: HTMLButtonElement | null): void => {
     rollButtonRef.current = element;
     setTargetRef(coachDiceTargetRef, element);
   }, [rollButtonRef, coachDiceTargetRef]);
   const progressRef = useCallback((element: HTMLElement | null): void => setTargetRef(coachProgressTargetRef, element), [coachProgressTargetRef]);
-  const failed: boolean = saveStatus === "failed" || saveStatus === "unavailable";
-  const saveMark: boolean = saveStatus === "saved";
+  const chips = <EffectChips models={effects} policy={policy} decisionOpen={decisionOpen} />;
+  const saveWarning = isSaveWarning(saveStatus) && <SaveWarning message={saveStatusMessage} compact={compact} />;
   return (
     <>
-      <div className="game-panel__header">
-        <h1 ref={headingRef} className="game-panel__title visually-hidden" tabIndex={-1}>{title}</h1>
-        {saveMark && <SaveStatusPopover
-          status={saveStatus}
-          wrapper={(trigger) => <p className="game-panel__save game-panel__save--inline" title={`セーブ: ${saveStatusMessage}`}>{trigger}</p>}
-        >
-          <SaveIcon /><span className="visually-hidden">セーブ: {saveStatusMessage}</span>
-        </SaveStatusPopover>}
-      </div>
+      <h1 ref={headingRef} className="game-panel__title visually-hidden" tabIndex={-1}>{title}</h1>
       <p className="game-panel__subtitle visually-hidden">{subtitle}</p>
-      <dl className="game-panel__stats">
-        <dt>現在駅</dt>
-        <dd><span className="hud-stat__value" data-stat="station" title={station}>{station}</span></dd>
-        <dt>乗車中</dt>
-        <dd><LineBadge model={lineBadge} showName={false} size="sm" /><span className="hud-stat__value" data-stat="ride" title={ride} ref={rideRef}><PhraseText text={ride} /></span></dd>
-        <dt>進行方向</dt>
-        <dd><span className="hud-stat__value" data-stat="direction" title={direction} ref={directionRef}><PhraseText text={direction} /></span></dd>
-        <dt>ターン数</dt>
-        <dd><span className="hud-stat__value" data-stat="turn" title={String(turn)}>{turn}</span></dd>
-        <dt>踏破区間</dt>
-        <dd><span className="hud-stat__value" data-stat="progress" title={`${completed}/${required}`}>{completed}/{required}</span>{goalGuidanceText
-          ? <span ref={progressRef} className="target-progress target-progress--guidance" title={goalGuidanceText}><span className="goal-guidance__full"><PhraseText text={goalGuidanceText} /></span>
-            {goalGuidanceShortText && <span className="goal-guidance__short" aria-hidden="true"><PhraseText text={goalGuidanceShortText} /></span>}
-          </span>
-          : <TargetProgressBar completed={completed} required={required} milestoneFlash={milestoneFlash} targetRef={progressRef} />}</dd>
-        <dt>出目</dt>
-        <dd><span className="hud-stat__value" data-stat="roll-compact" title={compactRoll}>{compactRoll}</span></dd>
-        {proximity && <>
-          <dt className="visually-hidden">山手線まで</dt>
-          <dd data-stat="proximity">
-            <span><PhraseText text={`${TARGET_PROXIMITY_COPY.prefix}${proximity.hops}${TARGET_PROXIMITY_COPY.stationSuffix}`} /></span>
-            <span>{proximity.trend && <PhraseText text={TARGET_PROXIMITY_COPY[proximity.trend]} />}</span>
-          </dd>
-        </>}
-        {goalGuidanceText && goalGuidanceShortText && <dd data-stat="goal-guidance" aria-hidden="true" title={goalGuidanceText}>
-          <span className="goal-guidance__short" aria-hidden="true"><PhraseText text={goalGuidanceShortText} /></span>
-        </dd>}
-      </dl>
-      {collection && <div className="hud-progress">
-        <div className="hud-progress__proximity">
-          <span>{proximity && <PhraseText text={`${TARGET_PROXIMITY_COPY.prefix}${proximity.hops}${TARGET_PROXIMITY_COPY.stationSuffix}`} />}</span>
-          <span>{proximity?.trend && <PhraseText text={TARGET_PROXIMITY_COPY[proximity.trend]} />}</span>
+      <HudStrip ride={ride} direction={direction} lineBadge={lineBadge} rideRef={rideRef} directionRef={directionRef} />
+      <div className="game-panel__body">
+        {!compact && <RouteRail model={rail} color={lineBadge.color} />}
+        <dl className="hud-hero">
+          <div className="hud-hero__station"><dt className="visually-hidden">現在駅</dt><StationName name={station} /></div>
+          {goalGuidance ? <GoalTarget guidance={goalGuidance} /> : proximity && <DistanceToTarget proximity={proximity} />}
+          <div className="hud-hero__progress">
+            <dt>{compact ? "踏破" : "踏破した区間"}</dt>
+            <dd className="hud-hero__count" data-stat="progress" title={`${completed}/${required}`}>
+              {completed}<span className="hud-hero__required"><span className="hud-hero__slash">/</span>{required}</span>
+            </dd>
+            <dd className="hud-hero__bar">
+              <TargetProgressBar completed={completed} required={required} milestoneFlash={milestoneFlash} targetRef={progressRef} />
+            </dd>
+          </div>
+        </dl>
+        <div className="game-panel__actions">
+          <button
+            ref={diceRef}
+            type="button"
+            className={`game-panel__roll button-cta${draftSelected ? " game-panel__roll--draft" : ""}`}
+            onClick={() => { if (canRoll) onRoll(); }}
+            aria-disabled={!canRoll}
+          >
+            <DiceIcon /><span className="game-panel__roll-label">{rollLabel(animating, drawing, draftSelected)}</span>
+          </button>
+          <button type="button" className="game-panel__skip" aria-label={SKIP_LABEL} onClick={onSkip} disabled={!canSkip}>
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+              <path d="M5 6l7 6-7 6zM13 6l6 6-6 6zM20.5 6v12" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+            <span>スキップ</span>
+          </button>
         </div>
-        <div className="hud-progress__collection">
-          <span className="hud-progress__stations"><PhraseText text={collection.stationsText} /></span>
-          <span className="hud-progress__lines"><PhraseText text={collection.linesText} /></span>
+        <div className="game-panel__lower">
+          {inventory}
+          {!compact && <>
+            {stagedItem}
+            {chips}
+            <div className="game-panel__records">
+              {turnResult}
+              {collection && <HudNumbers turn={turn} collection={collection} />}
+            </div>
+            {saveWarning}
+          </>}
+          {disclosures}
         </div>
-      </div>}
-      <div className="game-panel__actions">
-        <button
-          ref={diceRef}
-          type="button"
-          className={`game-panel__roll button-cta${draftSelected ? " game-panel__roll--draft" : ""}`}
-          onClick={() => { if (canRoll) onRoll(); }}
-          aria-disabled={!canRoll}
-        >
-          {animating ? "移動中…" : draftSelected ? "この内容でサイコロを振る" : "サイコロを振る"}
-        </button>
-        <button type="button" className="game-panel__skip" onClick={onSkip} disabled={!canSkip}><PhraseText text="演出をスキップ" /></button>
       </div>
-      {turnResult}
-      {inventory}
-      <EffectChips models={effects} policy={policy} decisionOpen={decisionOpen} />
-      {!saveMark && <p
-        className={`game-panel__save${failed ? " game-panel__save--warning" : ""}`}
-      >
-        {failed ? <><SaveIcon warning /><span>セーブ: {saveStatusMessage}</span></> :
-            <span>セーブ: {saveStatusMessage}</span>}
-      </p>}
+      {/* Outside the panel's box, so nothing that comes and goes moves the dice; always mounted for its observers. */}
+      <div className={`hud-floats${floatsCovered ? " hud-floats--covered" : ""}`}>
+        {compact && <>
+          {turnResult}
+          {saveWarning}
+          {stagedItem}
+          {chips}
+        </>}
+      </div>
     </>
   );
 }

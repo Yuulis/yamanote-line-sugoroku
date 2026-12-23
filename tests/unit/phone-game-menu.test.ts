@@ -5,17 +5,11 @@ import { translateSurfaceForLayout } from "../../src/features/game/components/Ga
 import { GameMenu, type GameMenuProps } from "../../src/features/game/components/GameMenu";
 import { PhoneGameMenu, type PhoneGameMenuProps } from "../../src/features/game/components/PhoneGameMenu";
 import { TurnLogDrawer, type TurnLogDrawerProps } from "../../src/features/game/components/TurnLogDrawer";
-import type { CollectionProgress } from "../../src/features/game/collectionProgress";
 import { dispatchReactEvent, mountReact } from "./helpers/reactDom";
-
-const COLLECTION: CollectionProgress = {
-  visitedStations: 2, totalStations: 1586, riddenLines: 1, totalLines: 134,
-  stationsText: "訪れた駅 2/1,586", linesText: "乗った路線 1/134",
-};
 
 function phoneMenuProps(overrides: Partial<PhoneGameMenuProps> = {}): PhoneGameMenuProps {
   return {
-    expanded: true, section: "log", collection: COLLECTION,
+    expanded: true, section: "log", numbers: createElement("p", { "data-testid": "numbers" }, "ターン 5"),
     openerRef: createRef<HTMLElement | null>(), triggerRef: createRef<HTMLButtonElement | null>(),
     onExpandedChange: vi.fn(), onSectionChange: vi.fn(),
     log: createElement("section", { "aria-label": "ターンのログ" }, createElement("button", null, "ログ操作")),
@@ -46,9 +40,9 @@ describe("embedded phone disclosures", () => {
     const addEventListener = vi.spyOn(window, "addEventListener");
     const mount = mountReact(createElement("div", null,
       createElement(TurnLogDrawer, {
-        ...logProps({ progress: createElement("p", { "data-testid": "progress" }, "progress") }), embedded: true,
+        ...logProps(), embedded: true,
       }),
-      createElement(GameMenu, { ...menuProps(), embedded: true }),
+      createElement(GameMenu, { ...menuProps({ saveStatus: createElement("p", { "data-testid": "save" }, "セーブ: 自動保存済み") }), embedded: true }),
     ));
     try {
       expect(mount.container.querySelectorAll(".game-panel__log-trigger, .game-panel__menu-trigger")).toHaveLength(0);
@@ -56,7 +50,7 @@ describe("embedded phone disclosures", () => {
       const log = mount.container.querySelector<HTMLElement>("#turn-log")!;
       expect(log.getAttribute("aria-label")).toBe("ターンのログ");
       expect(log.querySelector('[data-stat="roll"]')?.textContent).toBe("1マス");
-      expect(log.lastElementChild?.getAttribute("data-testid")).toBe("progress");
+      expect(mount.container.querySelector(".game-panel__menu")?.firstElementChild?.getAttribute("data-testid")).toBe("save");
       expect(mount.container.querySelector(".game-panel__menu")?.getAttribute("aria-label")).toBe("メニュー");
     } finally {
       mount.cleanup();
@@ -89,6 +83,18 @@ describe("embedded phone disclosures", () => {
       if (!action) throw new Error(`Missing embedded menu action: ${label}`);
       dispatchReactEvent(action, new MouseEvent("click", { bubbles: true }));
       expect(document.activeElement).toBe(parentTriggerRef.current);
+    } finally { mount.cleanup(); }
+  });
+
+  it("names the icon-only trigger, and puts the numbers above the sections", () => {
+    const mount = mountReact(createElement(PhoneGameMenu, phoneMenuProps()));
+    try {
+      const trigger = mount.container.querySelector<HTMLButtonElement>(".phone-menu__trigger")!;
+      expect(trigger.getAttribute("aria-label")).toBe("メニュー");
+      expect(trigger.textContent).toBe("");
+      const summary = mount.container.querySelector(".phone-menu__summary")!;
+      expect(summary.querySelector("[data-testid=numbers]")).not.toBeNull();
+      expect(summary.compareDocumentPosition(mount.container.querySelector(".phone-menu__sections")!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     } finally { mount.cleanup(); }
   });
 
@@ -140,6 +146,29 @@ describe("embedded phone disclosures", () => {
       window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", cancelable: true }));
       expect(document.activeElement).toBe(triggerRef.current);
     } finally { mount.cleanup(); opener.remove(); dialog.remove(); }
+  });
+
+  it.each(["desktop", "phone"] as const)("leaves the first Escape to an open save explanation (%s menu)", (layout) => {
+    const onExpandedChange = vi.fn();
+    const mount = mountReact(createElement("div", { className: "game-panel" },
+      createElement("button", { className: "save-status__trigger", "aria-expanded": true }),
+      layout === "desktop"
+        ? createElement(GameMenu, { ...menuProps(), expanded: true, onExpandedChange })
+        : createElement(PhoneGameMenu, phoneMenuProps({ onExpandedChange })),
+    ));
+    const pressEscape = (): KeyboardEvent => {
+      const escape = new KeyboardEvent("keydown", { key: "Escape", cancelable: true });
+      window.dispatchEvent(escape);
+      return escape;
+    };
+    try {
+      expect(pressEscape().defaultPrevented).toBe(false);
+      expect(onExpandedChange).not.toHaveBeenCalled();
+
+      mount.container.querySelector(".save-status__trigger")!.setAttribute("aria-expanded", "false");
+      expect(pressEscape().defaultPrevented).toBe(true);
+      expect(onExpandedChange).toHaveBeenCalledExactlyOnceWith(false);
+    } finally { mount.cleanup(); }
   });
 });
 

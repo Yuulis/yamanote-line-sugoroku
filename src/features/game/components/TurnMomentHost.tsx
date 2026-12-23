@@ -4,7 +4,9 @@ import type { DeepReadonly, ItemTurnRecord } from "../../../types/network";
 import { SHORT_SIDE_PANEL_MEDIA_QUERY } from "../../map/mapConfig";
 import type { RollAttempt } from "../animation/turnMoments";
 import type { TurnPublicationPhase, TurnRevealState } from "../turnMomentPresentation";
-import { TURN_RESULT_PILL_LAYOUT_EVENT, TURN_RESULT_PILL_SELECTOR } from "../turnResultPillLayout";
+import type { RouteRailModel } from "../routeRail";
+import { HUD_FLOATS_LAYOUT_EVENT, HUD_FLOATS_SELECTOR } from "../hudFloats";
+import { RouteRail } from "./RouteRail";
 import { LotteryReveal, type LotteryRevealProps } from "./LotteryReveal";
 import { ItemPickupMoment } from "./ItemPickupMoment";
 import type { ItemPickupMomentProps } from "./ItemPickupMoment";
@@ -59,7 +61,6 @@ export interface TurnMomentTargets {
 
 export const TURN_MOMENT_MAP_SELECTOR: string = ".map-container";
 export const TURN_MOMENT_PANEL_SELECTOR: string = ".game-panel";
-export { TURN_RESULT_PILL_SELECTOR };
 const LOTTERY_BOARD_SELECTOR: string = ".lottery-reveal";
 
 const EMPTY_RECT: RectBox = { left: 0, top: 0, width: 0, height: 0 };
@@ -271,7 +272,7 @@ export function chooseLotteryBoardRegion(
  * Uniform scale for the lottery card inside the region's content box (`rect` minus `insets`), from unscaled sizes.
  * A drawn `board` that already fits keeps exactly 1, even when the card box (`card`, which also holds the last row's
  * collapsed margin) is a little larger. Otherwise the whole card box is scaled to the free space minus a subpixel
- * guard, so no part of the tappable card reaches the pill or panel, never below `LOTTERY_FIT_MIN_SCALE`.
+ * guard, so no part of the tappable card reaches the floats or panel, never below `LOTTERY_FIT_MIN_SCALE`.
  * An unmeasurable board or free space keeps 1; an unmeasurable card falls back to the board.
  */
 export function lotteryFitScale(board: BoxSize | null | undefined, rect: RectBox, insets: EdgeInsets,
@@ -390,9 +391,11 @@ export function turnMomentDiceModel(
   return { ...diceTumbleModelFor(accepted, attempt.stage, stageMs, reducedMotion), rawRoll: attempt.rawRoll };
 }
 
-/** The arrival banner's content: the arrival station only (the next ride stays unpublished). */
+/** The arrival banner's content: the arrival station on the line that got there (the next ride stays unpublished). */
 export interface ArrivalBannerModel {
   readonly stationName: string;
+  readonly rail: RouteRailModel | null;
+  readonly lineColor: string | null;
 }
 
 /**
@@ -403,9 +406,11 @@ export function turnMomentArrivalModel(
   phase: TurnPublicationPhase,
   revealStage: TurnRevealState,
   stationName: string,
+  rail: RouteRailModel | null = null,
+  lineColor: string | null = null,
 ): ArrivalBannerModel | null {
   if (phase !== "arrival" || revealStage !== "arrival") return null;
-  return { stationName };
+  return { stationName, rail, lineColor };
 }
 
 export interface ArrivalBannerProps {
@@ -418,6 +423,7 @@ export function ArrivalBanner({ model }: ArrivalBannerProps): React.JSX.Element 
     <div className="arrival-banner">
       <span className="arrival-banner__kicker">到着</span>
       <span className="arrival-banner__station">{model.stationName}</span>
+      {model.rail && <RouteRail model={model.rail} color={model.lineColor} />}
     </div>
   );
 }
@@ -426,7 +432,7 @@ export interface TurnMomentRects {
   readonly viewport: RectBox;
   readonly map: RectBox | null;
   readonly panel: RectBox | null;
-  readonly pill: RectBox | null;
+  readonly floats: RectBox | null;
   readonly controls: readonly RectBox[];
   readonly attribution: readonly RectBox[];
 }
@@ -434,17 +440,17 @@ export interface TurnMomentRects {
 export interface TurnMomentRectSources {
   readonly resolveMap?: () => Element | null;
   readonly resolvePanel?: () => Element | null;
-  readonly resolvePill?: () => Element | null;
+  readonly resolveFloats?: () => Element | null;
 }
 
-/** The panel and visible result pill together form the occupied area for moment placement. */
-export function occupiedPanelRect(panel: RectBox | null | undefined, pill: RectBox | null | undefined): RectBox | null {
-  if (!isUsableRect(pill)) return isUsableRect(panel) ? panel : null;
-  if (!isUsableRect(panel)) return pill;
-  const left: number = Math.min(panel.left, pill.left);
-  const top: number = Math.min(panel.top, pill.top);
-  const right: number = Math.max(panel.left + panel.width, pill.left + pill.width);
-  const bottom: number = Math.max(panel.top + panel.height, pill.top + pill.height);
+/** The panel and the notices floating above it together form the occupied area for moment placement. */
+export function occupiedPanelRect(panel: RectBox | null | undefined, floats: RectBox | null | undefined): RectBox | null {
+  if (!isUsableRect(floats)) return isUsableRect(panel) ? panel : null;
+  if (!isUsableRect(panel)) return floats;
+  const left: number = Math.min(panel.left, floats.left);
+  const top: number = Math.min(panel.top, floats.top);
+  const right: number = Math.max(panel.left + panel.width, floats.left + floats.width);
+  const bottom: number = Math.max(panel.top + panel.height, floats.top + floats.height);
   const union: RectBox = { left, top, width: right - left, height: bottom - top };
   return isUsableRect(union) ? union : null;
 }
@@ -476,7 +482,7 @@ function overviewFootprintBox(element: Element, reserveThirdButton: boolean): Re
   return { ...box, height: Math.max(box.height, reservedHeight) };
 }
 
-function visiblePillBox(element: Element | null): RectBox | null {
+function visibleFloatsBox(element: Element | null): RectBox | null {
   if (!element) return null;
   const style: CSSStyleDeclaration = getComputedStyle(element);
   if (style.visibility === "hidden" || style.display === "none") return null;
@@ -495,7 +501,7 @@ function sameBox(a: RectBox | null, b: RectBox | null): boolean {
 
 function sameRects(a: TurnMomentRects | null, b: TurnMomentRects): boolean {
   return a !== null && sameBox(a.viewport, b.viewport) && sameBox(a.map, b.map) && sameBox(a.panel, b.panel)
-    && sameBox(a.pill, b.pill)
+    && sameBox(a.floats, b.floats)
     && a.controls.length === b.controls.length && a.controls.every((rect, index) => sameBox(rect, b.controls[index]!))
     && a.attribution.length === b.attribution.length && a.attribution.every((rect, index) => sameBox(rect, b.attribution[index]!));
 }
@@ -507,7 +513,7 @@ function sameRects(a: TurnMomentRects | null, b: TurnMomentRects): boolean {
  */
 export function useTurnMomentRects(active: boolean, sources: TurnMomentRectSources = {}, reserveThirdOverviewButton: boolean = false): TurnMomentRects | null {
   const [rects, setRects] = useState<TurnMomentRects | null>(null);
-  const { resolveMap, resolvePanel, resolvePill } = sources;
+  const { resolveMap, resolvePanel, resolveFloats } = sources;
   useLayoutEffect(() => {
     if (!active) {
       setRects(null);
@@ -515,31 +521,31 @@ export function useTurnMomentRects(active: boolean, sources: TurnMomentRectSourc
     }
     const mapElement: Element | null = resolveMap ? resolveMap() : document.querySelector(TURN_MOMENT_MAP_SELECTOR);
     const panelElement: Element | null = resolvePanel ? resolvePanel() : document.querySelector(TURN_MOMENT_PANEL_SELECTOR);
-    const pillElement: Element | null = resolvePill ? resolvePill() : document.querySelector(TURN_RESULT_PILL_SELECTOR);
+    const floatsElement: Element | null = resolveFloats ? resolveFloats() : document.querySelector(HUD_FLOATS_SELECTOR);
     const measure = (): void => {
       const controls: readonly RectBox[] = Array.from(document.querySelectorAll(
         ".map-overview, .maplibregl-ctrl-top-right .maplibregl-ctrl-group",
       ), (element) => element.matches(".map-overview") ? overviewFootprintBox(element, reserveThirdOverviewButton) : boxOf(element)).filter(isUsableRect);
       const attribution: readonly RectBox[] = Array.from(document.querySelectorAll(".maplibregl-ctrl-attrib"), boxOf).filter(isUsableRect);
       const next: TurnMomentRects = { viewport: viewportBox(), map: boxOf(mapElement), panel: boxOf(panelElement),
-        pill: visiblePillBox(pillElement), controls, attribution };
+        floats: visibleFloatsBox(floatsElement), controls, attribution };
       setRects((current: TurnMomentRects | null) => sameRects(current, next) ? current : next);
     };
     measure();
     window.addEventListener("resize", measure);
     window.addEventListener("scroll", measure, { capture: true, passive: true });
-    window.addEventListener(TURN_RESULT_PILL_LAYOUT_EVENT, measure);
+    window.addEventListener(HUD_FLOATS_LAYOUT_EVENT, measure);
     const observer: ResizeObserver | null = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(measure);
     if (mapElement) observer?.observe(mapElement);
     if (panelElement) observer?.observe(panelElement);
-    if (pillElement) observer?.observe(pillElement);
+    if (floatsElement) observer?.observe(floatsElement);
     return () => {
       window.removeEventListener("resize", measure);
       window.removeEventListener("scroll", measure, { capture: true });
-      window.removeEventListener(TURN_RESULT_PILL_LAYOUT_EVENT, measure);
+      window.removeEventListener(HUD_FLOATS_LAYOUT_EVENT, measure);
       observer?.disconnect();
     };
-  }, [active, reserveThirdOverviewButton, resolveMap, resolvePanel, resolvePill]);
+  }, [active, reserveThirdOverviewButton, resolveMap, resolvePanel, resolveFloats]);
   return rects;
 }
 
@@ -561,10 +567,10 @@ function preventFocusMove(event: { preventDefault: () => void }): void {
  * no focusable descendants and never takes focus. The host ignores pointer events; only the visible card receives
  * them, and pressing it does not move keyboard focus.
  */
-export function TurnMomentHost({ children, lottery, pickup, onTap, resolveMap, resolvePanel, resolvePill }: TurnMomentHostProps): React.JSX.Element {
+export function TurnMomentHost({ children, lottery, pickup, onTap, resolveMap, resolvePanel, resolveFloats }: TurnMomentHostProps): React.JSX.Element {
   const hasCard: boolean = Boolean(lottery || pickup) || Children.toArray(children).length > 0;
   const isShortSideLottery: boolean = Boolean(lottery) && shortSideViewport();
-  const rects: TurnMomentRects | null = useTurnMomentRects(hasCard, { resolveMap, resolvePanel, resolvePill }, isShortSideLottery);
+  const rects: TurnMomentRects | null = useTurnMomentRects(hasCard, { resolveMap, resolvePanel, resolveFloats }, isShortSideLottery);
   const cardRef = useRef<HTMLDivElement>(null);
   const [cardScale, setCardScale] = useState<number>(1);
   const [cardVisible, setCardVisible] = useState<boolean>(true);
@@ -578,7 +584,7 @@ export function TurnMomentHost({ children, lottery, pickup, onTap, resolveMap, r
     () => {
       if (!hasCard) return null;
       const viewport: RectBox = rects?.viewport ?? viewportBox();
-      const panel: RectBox | null = occupiedPanelRect(rects?.panel, rects?.pill);
+      const panel: RectBox | null = occupiedPanelRect(rects?.panel, rects?.floats);
       const chosen: TurnMomentPlacement = chooseTurnMomentPlacement(viewport, rects?.map, panel);
       if (isShortSideLottery) {
         if (lotteryBoardSize) {
@@ -591,10 +597,11 @@ export function TurnMomentHost({ children, lottery, pickup, onTap, resolveMap, r
     },
     [hasCard, isShortSideLottery, lotteryBoardSize, rects],
   );
-  const fitsLottery: boolean = Boolean(lottery) && !layout?.fit;
+  // The pickup positions itself on the viewport; every other card shrinks into its free space.
+  const fitsRegion: boolean = !pickup && !layout?.fit;
   useLayoutEffect(() => {
     const card: HTMLDivElement | null = cardRef.current;
-    if (pickup || !card || !layout || !(layout.fit || fitsLottery)) return;
+    if (pickup || !card || !layout) return;
     const fit = (): void => {
       // Undo our own scale to retain fractional layout pixels (offset sizes round and can overflow the viewport).
       // The card itself has no decorative animation; its children's transforms do not affect these bounds.
@@ -623,8 +630,8 @@ export function TurnMomentHost({ children, lottery, pickup, onTap, resolveMap, r
         return;
       }
       if (!layout.fit) {
-        // The usual placement keeps the board's own width; only a drawn board taller or wider than the free space
-        // shrinks. Its last row's margin collapses into the card box, so the board itself decides whether it fits.
+        // The usual placement keeps the card's own width; only a card taller or wider than the free space shrinks
+        // (chips above a short phone panel leave little height). For the lottery the drawn board is measured. Its last row's margin collapses into the card box, so the board itself decides whether it fits.
         setCardScale(lotteryFitScale(boardSize, layout.placement.rect, layout.insets, { width, height }));
         setCardVisible(true);
         return;
@@ -639,12 +646,12 @@ export function TurnMomentHost({ children, lottery, pickup, onTap, resolveMap, r
     const observer: ResizeObserver | null = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(fit);
     observer?.observe(card);
     return () => observer?.disconnect();
-  }, [layout, fitsLottery, children, lottery, pickup]);
+  }, [layout, children, lottery, pickup]);
   const cardStyle: CSSProperties | undefined = !layout || pickup ? undefined
     : layout.shortSideLottery ? { maxWidth: "none", maxHeight: "none", flexShrink: 0, scale: cardScale, visibility: cardVisible ? undefined : "hidden" }
     : layout.fit ? { width: "100%", maxHeight: "none", flexShrink: 0, scale: cardScale, visibility: cardVisible ? undefined : "hidden" }
-    // The board is measured at its natural height, so the card must not clamp it to the region.
-    : fitsLottery ? { maxHeight: "none", scale: cardScale }
+    // The card is measured at its natural height, so it must not be clamped to the region.
+    : fitsRegion ? { maxHeight: "none", scale: lottery || cardScale < 1 ? cardScale : undefined }
     : undefined;
   const boardScale: number = cardStyle?.scale === undefined ? 1 : cardScale;
   return (

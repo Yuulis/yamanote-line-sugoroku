@@ -2,7 +2,8 @@ import type { Direction } from "../../types/network";
 import { nextStationId, targetHopDistances, type RailwayNetwork } from "./engine";
 
 export const TARGET_PROXIMITY_COPY = {
-  prefix: "山手線まで あと",
+  label: "山手線まで",
+  countPrefix: "あと",
   stationSuffix: "駅",
   closer: "（近づく）",
   farther: "（遠ざかる）",
@@ -39,6 +40,6 @@ export function deriveTargetProximity(
   return {
     hops,
     trend,
-    text: `${TARGET_PROXIMITY_COPY.prefix}${hops}${TARGET_PROXIMITY_COPY.stationSuffix}${trendText}`,
+    text: `${TARGET_PROXIMITY_COPY.label} ${TARGET_PROXIMITY_COPY.countPrefix}${hops}${TARGET_PROXIMITY_COPY.stationSuffix}${trendText}`,
   };
 }

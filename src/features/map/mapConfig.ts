@@ -12,13 +12,14 @@ export const MAP_MAX_ZOOM = 17;
 export const PHONE_MEDIA_QUERY = "(max-width: 600px)";
 /** Phone panel and controls; width-only consumers keep PHONE_MEDIA_QUERY. */
 export const PHONE_PORTRAIT_MEDIA_QUERY = "(max-width: 600px) and (orientation: portrait), (max-width: 600px) and (height > 500px)";
-/** Narrow, short landscape uses the side-panel layout. */
-export const NARROW_LANDSCAPE_MEDIA_QUERY = "(max-width: 600px) and (max-height: 500px) and (orientation: landscape)";
 /** Every short landscape layout with a side panel. */
 export const SHORT_SIDE_PANEL_MEDIA_QUERY = "(min-width: 601px) and (max-height: 500px), (max-width: 600px) and (max-height: 500px) and (orientation: landscape)";
+/** The compact game panel: phones and every short landscape layout. Must match the compact block in styles.css. */
+export const COMPACT_HUD_MEDIA_QUERY = "(max-width: 600px), (max-height: 500px)";
 
-export const NARROW_LANDSCAPE_PANEL_GUTTER_PX = 8;
-export const NARROW_LANDSCAPE_RIGHT_CLEARANCE_PX = 84;
+export const SIDE_PANEL_GUTTER_PX = 8;
+/** Zoom and overview buttons on the right edge. */
+export const SIDE_PANEL_RIGHT_CLEARANCE_PX = 84;
 
 /** True on a phone-width viewport; false when there is no window to measure. */
 export function isPhoneWidth(): boolean {
@@ -113,9 +114,8 @@ export const FOCUS_OTHER_SERVICE_LINE_OPACITY = 0.40;
 export const LOTTERY_CANDIDATE_LINE_WIDTH = 4;
 export const LOTTERY_CANDIDATE_LINE_OPACITY = 0.85;
 export const CURRENT_SERVICE_LINE_WIDTH = 7;
-export const NETWORK_FIT_PADDING_DESKTOP = { top: 60, right: 70, bottom: 50, left: 340 };
+export const NETWORK_FIT_PADDING_DESKTOP = { top: 60, right: 70, bottom: 50, left: 356 };
 export const NETWORK_FIT_PADDING_PHONE = { top: 100, right: 60, left: 20 };
-export const PHONE_PANEL_MAX_HEIGHT_SHARE = 0.45;
 export const NETWORK_FIT_PANEL_GAP = 16;
 /** Arrival flash: a soft, wide glow over the completed line, pulsed once (never a strobe). */
 export const SEGMENT_FLASH_COLOR = "#fff59d";

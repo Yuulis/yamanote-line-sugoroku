@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { safeExternalUrl } from "../../src/features/map/attribution";
 import { isUserCameraEvent, needsRecentre, USER_CAMERA_EVENTS } from "../../src/features/map/camera";
 import { cameraLayoutKey, fitNetworkOverview, recentre } from "../../src/features/map/railwayMapCamera";
-import { NARROW_LANDSCAPE_MEDIA_QUERY } from "../../src/features/map/mapConfig";
+import { SHORT_SIDE_PANEL_MEDIA_QUERY } from "../../src/features/map/mapConfig";
 import type { Map as MapLibreMap } from "maplibre-gl";
 
 const NARROW_LANDSCAPE_VIEWPORT = { width: 568, height: 320 } as const;
@@ -35,7 +35,7 @@ describe("narrow landscape camera padding", () => {
     } as unknown as MapLibreMap;
     vi.stubGlobal("window", {
       matchMedia: (query: string) => ({
-        matches: query === NARROW_LANDSCAPE_MEDIA_QUERY || query === "(max-height: 500px)",
+        matches: query === SHORT_SIDE_PANEL_MEDIA_QUERY,
       }),
     });
     vi.stubGlobal("document", { querySelector: () => panel });

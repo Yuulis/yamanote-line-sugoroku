@@ -5,7 +5,8 @@ import type { ItemGameState } from "../../src/types/network";
 import { expect, test } from "./fixtures";
 import type { RailwayBundle } from "./fixtures/bundle";
 import { longestRideState } from "./support/textWrappingState";
-import { closeGameLog, diceButton, gamePanel, hudCompactRoll, openGameLog, openTitle, panelStat, rollOnce, startNewGame, writeSaveText } from "./support/app";
+import { openPopulatedResult, populatedResultState } from "./support/turnResult";
+import { closeGameLog, diceButton, gamePanel, openGameLog, openTitle, panelStat, rollOnce, startNewGame, writeSaveText } from "./support/app";
 
 // Real data: its long line names are what overflow the phone value columns.
 test.use({ dataset: "real", reducedMotion: "reduce" });
@@ -22,7 +23,8 @@ async function measureDice(page: Page, state: string): Promise<DicePosition> {
     const panel = document.querySelector<HTMLElement>(".game-panel");
     const button = document.querySelector<HTMLElement>(".game-panel__roll");
     if (!panel || !button) throw new Error("HUD panel or dice button is missing");
-    if (panel.scrollTop !== 0) throw new Error(`HUD panel scrolled before measuring: ${panel.scrollTop}`);
+    const body = panel.querySelector<HTMLElement>(".game-panel__body");
+    if (panel.scrollTop !== 0 || body?.scrollTop !== 0) throw new Error("HUD panel scrolled before measuring");
     const panelY = panel.getBoundingClientRect().y;
     const buttonY = button.getBoundingClientRect().y;
     return { state: label, offset: buttonY - panelY, viewportY: buttonY };
@@ -62,11 +64,7 @@ test("keeps the dice button at one HUD position across variable content and save
 
   await rollOnce(page);
   positions.push(await measureDice(page, "after roll"));
-  const afterRollText: string = await hudCompactRoll(page).innerText();
-  expect(afterRollText.length).toBeGreaterThan(2);
-  expect(await hudCompactRoll(page).getAttribute("title")).toBe(afterRollText);
   if (testInfo.project.name === "phone-chromium") {
-    await expect.poll(() => hudCompactRoll(page).evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true);
     await openGameLog(page);
     const fullRoll = panelStat(page, "出目");
     await expect(fullRoll).toBeVisible();
@@ -85,7 +83,8 @@ test("keeps the dice button at one HUD position across variable content and save
     };
   });
   await diceButton(page).click();
-  await expect(page.locator(".game-panel__save")).toContainText("失敗");
+  await expect(page.locator(".game-panel__save--warning")).toContainText("失敗");
+  await expect(page.locator(".game-panel__save--warning")).toBeVisible();
   await expect(diceButton(page)).toHaveText("サイコロを振る");
   positions.push(await measureDice(page, "failed save"));
   await page.evaluate(() => {
@@ -96,18 +95,8 @@ test("keeps the dice button at one HUD position across variable content and save
   await diceButton(page).click();
   await expect(page.locator(".game-panel__save")).toContainText("自動保存済み");
   await expect(diceButton(page)).toHaveText("サイコロを振る");
-  // The saved mark sits inline in the header corner and never covers a stat value.
-  const overlaps: string[] = await page.evaluate(() => {
-    const mark = document.querySelector<HTMLElement>(".game-panel__header .game-panel__save");
-    if (!mark) return ["missing saved mark"];
-    const box = mark.getBoundingClientRect();
-    return [...document.querySelectorAll<HTMLElement>(".hud-stat__value")].flatMap((value) => {
-      const other = value.getBoundingClientRect();
-      const intersects = box.left < other.right && other.left < box.right && box.top < other.bottom && other.top < box.bottom;
-      return intersects ? [value.dataset.stat ?? "?"] : [];
-    });
-  });
-  expect(overlaps).toEqual([]);
+  // Saving works again: the warning leaves the panel and only the menu states the saved state.
+  await expect(page.locator(".game-panel__save--warning")).toHaveCount(0);
   positions.push(await measureDice(page, "saved"));
 
   const effectSave: ItemGameState = gameWithActiveSuspension(railwayBundle);
@@ -120,8 +109,7 @@ test("keeps the dice button at one HUD position across variable content and save
   await restore(page, longRide);
   const ride = panelStat(page, "乗車中");
   if (testInfo.project.name === "phone-chromium") {
-    // S23 (user decision 2026-10-30): the phone ride row spans the HUD width. Full text stays in the DOM and title;
-    // phone paint may ellipsize after two lines (S10b asserted old narrow-column overflow).
+    // The full name stays in the DOM and title; the strip shrinks it and may paint two lines.
     await expect.poll(() => ride.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true);
     // The display name can differ from the raw service name; any truncation is CSS-only, so the span keeps the
     // whole name as text and title.
@@ -136,6 +124,34 @@ test("keeps the dice button at one HUD position across variable content and save
   expect(offsets.every((value) => Math.abs(value - offsets[0]!) <= 1), JSON.stringify(positions)).toBe(true);
   expect(viewportYs.every((value) => Math.abs(value - viewportYs[0]!) <= 1), JSON.stringify(positions)).toBe(true);
   testInfo.annotations.push({ type: "dice-positions", description: JSON.stringify(positions) });
+});
+
+test("the dice keep one position while items, a chosen item and a log come and go", { tag: "@layout" }, async ({ page, railwayBundle }, testInfo) => {
+  // Each state differs in what surrounds the dice: inventory, chosen item, effects, save warning, previous turn.
+  const populated = populatedResultState(railwayBundle.network);
+  await openTitle(page);
+  await startNewGame(page);
+  const box = async (): Promise<{ x: number; y: number; width: number; height: number }> => {
+    const rect = await diceButton(page).boundingBox();
+    if (!rect) throw new Error("The dice button has no box");
+    return rect;
+  };
+  const states: { state: string; rect: Awaited<ReturnType<typeof box>> }[] = [{ state: "new game", rect: await box() }];
+  await restore(page, populated.state);
+  states.push({ state: "inventory", rect: await box() });
+  await openPopulatedResult(page, populated);
+  await expect(gamePanel(page).locator(".item-staged-summary")).toBeVisible();
+  await expect(gamePanel(page).locator(".game-panel__save--warning")).toBeVisible();
+  states.push({ state: "items, effects, chosen item and failed save", rect: await box() });
+  if (testInfo.project.name === "phone-chromium") {
+    await openGameLog(page);
+    states.push({ state: "open log", rect: await box() });
+  }
+  for (const { state, rect } of states) {
+    for (const key of ["x", "y", "width", "height"] as const) {
+      expect(Math.abs(rect[key] - states[0]!.rect[key]), `${state}: ${key} ${JSON.stringify(states)}`).toBeLessThanOrEqual(1);
+    }
+  }
 });
 
 test("fits both action labels on one line from phone to compact landscape", { tag: "@layout" }, async ({ page }) => {
@@ -154,7 +170,7 @@ test("fits both action labels on one line from phone to compact landscape", { ta
     await page.setViewportSize(viewport);
     const measureLabels = async () => actions.locator("button").evaluateAll((buttons) => buttons.map((button) => {
       const range = document.createRange();
-      range.selectNodeContents(button);
+      range.selectNodeContents(button.querySelector("span")!);
       return {
         text: button.textContent?.trim(),
         widthFits: button.scrollWidth <= button.clientWidth,
@@ -162,14 +178,14 @@ test("fits both action labels on one line from phone to compact landscape", { ta
       };
     }));
     const labels = await measureLabels();
-    expect(labels.map(({ text }) => text)).toEqual(["サイコロを振る", "演出をスキップ"]);
+    expect(labels.map(({ text }) => text)).toEqual(["サイコロを振る", "スキップ"]);
     expect(labels.every(({ widthFits, lines }) => widthFits && lines === 1), `${viewport.width}x${viewport.height}: ${JSON.stringify(labels)}`).toBe(true);
-    expect(await actions.evaluate((element) => getComputedStyle(element).height)).toBe("56px");
-    if (viewport.width <= 600) {
-      const columns = await actions.evaluate((element) => getComputedStyle(element).gridTemplateColumns.split(" ").map(Number.parseFloat));
-      expect(columns).toHaveLength(2);
-      expect(Math.abs(columns[0]! - columns[1]!)).toBeLessThanOrEqual(1);
-    }
+    expect(await actions.evaluate((element) => getComputedStyle(element).height)).toBe("52px");
+    // The dice take the row; skip keeps a fixed column of its own.
+    const columns = await actions.evaluate((element) => getComputedStyle(element).gridTemplateColumns.split(" ").map(Number.parseFloat));
+    expect(columns).toHaveLength(2);
+    expect(columns[1]).toBe(64);
+    expect(columns[0]!).toBeGreaterThan(columns[1]! * 2);
   }
   await expect(actions.getByRole("button", { name: "演出をスキップ", exact: true })).toBeDisabled();
 });

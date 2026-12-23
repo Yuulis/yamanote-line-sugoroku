@@ -16,6 +16,7 @@ interface MapEvent {
   readonly sourceDataType?: string;
   readonly isSourceLoaded?: boolean;
   readonly error?: unknown;
+  readonly originalEvent?: unknown;
   readonly tile?: { readonly state: string };
 }
 

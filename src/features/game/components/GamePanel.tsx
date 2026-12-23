@@ -33,19 +33,21 @@ import { isFocusRestorable } from "./RulesDialog";
 import { lineBadgeFor } from "../lineBadge";
 import { InventoryPanel } from "./InventoryPanel";
 import { GameHud } from "./GameHud";
+import { HudNumbers } from "./HudNumbers";
+import { SaveStatusLine } from "./SaveStatusLine";
 import type { TurnMomentTargets } from "./TurnMomentHost";
 import { ItemUseDialog } from "./ItemUseDialog";
 import { RollAdjustment } from "./RollAdjustment";
 import { ItemEventNotice } from "./ItemEventNotice";
 import { FirstPlayHint } from "./FirstPlayHint";
 import { DiscardChoice } from "./DiscardChoice";
-import { LOG_REVEAL_PADDING_PX, TurnLogDrawer } from "./TurnLogDrawer";
+import { LOG_REVEAL_PADDING_PX, panelScroller, TurnLogDrawer } from "./TurnLogDrawer";
 import { useGameShortcuts } from "../useGameShortcuts";
 import { PhraseText } from "./PhraseText";
 import { TurnResultCard, TurnResultPill } from "./TurnResultCard";
-import { PHONE_PORTRAIT_MEDIA_QUERY } from "../../map/mapConfig";
-import { useTurnResultPillLayout } from "../useTurnResultPillLayout";
-import { TARGET_PROXIMITY_COPY } from "../targetProximity";
+import { COMPACT_HUD_MEDIA_QUERY } from "../../map/mapConfig";
+import { useHudFloatsLayoutEvent } from "../hudFloats";
+import { deriveRouteRail } from "../routeRail";
 import {
   isNoticeAnnouncementOwned,
   noticeAnnouncementIdentity,
@@ -118,11 +120,6 @@ export interface GamePanelProps {
   turnMomentTargets?: TurnMomentTargets;
 }
 
-/** Short-landscape wording of the goal guidance, built from the same reveal-gated station name. */
-function goalGuidanceShortText(stationName: string): string {
-  return `あとは${stationName}へ`;
-}
-
 type DisclosureSurface = "log" | "menu" | "card" | "phone-menu";
 type BreakpointFocusTarget =
   | { kind: "log-region" }
@@ -130,7 +127,7 @@ type BreakpointFocusTarget =
   | { kind: "surface-trigger"; section: PhoneMenuSection };
 
 interface BreakpointLayoutContext {
-  isPhone: boolean;
+  isCompact: boolean;
   activeSurface: DisclosureSurface | null;
   phoneSection: PhoneMenuSection;
 }
@@ -142,7 +139,7 @@ interface PendingBreakpointFocus {
   section: PhoneMenuSection;
 }
 
-/** Maps the open disclosure to its equivalent on the other side of the phone breakpoint. */
+/** Maps the open disclosure to its equivalent on the other side of the compact breakpoint. */
 export function translateSurfaceForLayout(
   current: DisclosureSurface | null,
   phone: boolean,
@@ -169,7 +166,7 @@ function captureBreakpointFocusTarget(activeElement: Element | null, context: Br
   if (activeElement.closest(".phone-menu__trigger")) {
     return { kind: "surface-trigger", section: context.phoneSection };
   }
-  if (activeElement.closest(".game-panel__log-trigger")) return { kind: "surface-trigger", section: "log" };
+  if (activeElement.closest(".game-panel__log-trigger, .turn-result__pill")) return { kind: "surface-trigger", section: "log" };
   if (activeElement.closest(".game-panel__menu-trigger")) return { kind: "surface-trigger", section: "settings" };
   return null;
 }
@@ -178,9 +175,9 @@ function showAllLineGroups(): void {
   setVisibleLineGroupIds(null);
 }
 
-function phoneMediaQuery(): MediaQueryList | null {
+function compactMediaQuery(): MediaQueryList | null {
   return typeof window !== "undefined" && typeof window.matchMedia === "function"
-    ? window.matchMedia(PHONE_PORTRAIT_MEDIA_QUERY)
+    ? window.matchMedia(COMPACT_HUD_MEDIA_QUERY)
     : null;
 }
 
@@ -199,8 +196,8 @@ function useDocumentVisibility(): boolean {
   return visible;
 }
 
-function getPhoneLayoutSnapshot(): boolean {
-  return phoneMediaQuery()?.matches ?? false;
+function getCompactLayoutSnapshot(): boolean {
+  return compactMediaQuery()?.matches ?? false;
 }
 
 /**
@@ -208,13 +205,13 @@ function getPhoneLayoutSnapshot(): boolean {
  * a resize by many ms). The snapshot therefore advances only from the change handler, after
  * `onBreakpointChange` has captured focus, so no unrelated render can flip the layout first.
  */
-function usePhoneLayout(onBreakpointChange: (phone: boolean) => void): boolean {
+function useCompactLayout(onBreakpointChange: (compact: boolean) => void): boolean {
   const onBreakpointChangeRef = useRef(onBreakpointChange);
   onBreakpointChangeRef.current = onBreakpointChange;
   const deliveredRef = useRef<boolean | null>(null);
-  if (deliveredRef.current === null) deliveredRef.current = getPhoneLayoutSnapshot();
+  if (deliveredRef.current === null) deliveredRef.current = getCompactLayoutSnapshot();
   const subscribe = useCallback((onChange: () => void) => {
-    const query = phoneMediaQuery();
+    const query = compactMediaQuery();
     const handleChange = (): void => {
       const next = query?.matches ?? false;
       if (next === deliveredRef.current) return;
@@ -313,6 +310,10 @@ export const GamePanel = memo(function GamePanel(props: GamePanelProps) {
     }
     return ids;
   }, [network, turnDisplay.progress.stationId, ride.direction, ride.serviceId]);
+  const rail = useMemo(
+    () => deriveRouteRail({ serviceId: ride.serviceId, stationId: turnDisplay.progress.stationId, direction: ride.direction }, network),
+    [network, ride.serviceId, ride.direction, turnDisplay.progress.stationId],
+  );
   const panelRef = useRef<HTMLElement>(null);
   const logRegionId = useId();
   const logOpenerRef = useRef<HTMLElement | null>(null);
@@ -333,19 +334,18 @@ export const GamePanel = memo(function GamePanel(props: GamePanelProps) {
   const [activeSurface, setActiveSurface] = useState<DisclosureSurface | null>(null);
   const [phoneSection, setPhoneSection] = useState<PhoneMenuSection>("log");
   const phoneTriggerRef = useRef<HTMLButtonElement>(null);
-  const layoutContextRef = useRef<BreakpointLayoutContext>({ isPhone: false, activeSurface: null, phoneSection: "log" });
+  const layoutContextRef = useRef<BreakpointLayoutContext>({ isCompact: false, activeSurface: null, phoneSection: "log" });
   const pendingBreakpointFocusRef = useRef<PendingBreakpointFocus | null>(null);
-  const isPhone = usePhoneLayout((phone) => {
+  const isCompact = useCompactLayout((phone) => {
     const context = layoutContextRef.current;
-    if (phone === context.isPhone) return;
+    if (phone === context.isCompact) return;
     const focusTarget = captureBreakpointFocusTarget(document.activeElement, context);
     const next = translateSurfaceForLayout(context.activeSurface, phone, context.phoneSection);
     pendingBreakpointFocusRef.current = focusTarget ? { target: focusTarget, phone, surface: next.surface, section: next.section } : null;
     logOpenerRef.current = null;
   });
-  layoutContextRef.current = { isPhone, activeSurface, phoneSection };
-  const pillActive = isPhone && turnDisplay.turnResult !== null;
-  const pillPosition = useTurnResultPillLayout(panelRef, pillActive);
+  layoutContextRef.current = { isCompact, activeSurface, phoneSection };
+  useHudFloatsLayoutEvent(panelRef);
   const phoneLogOpen = activeSurface === "phone-menu" && phoneSection === "log";
   const phoneSettingsOpen = activeSurface === "phone-menu" && phoneSection === "settings";
   const [openCardId, setOpenCardId] = useState<string | null>(null);
@@ -376,22 +376,22 @@ export const GamePanel = memo(function GamePanel(props: GamePanelProps) {
     setActiveSurface("phone-menu");
     setLogRevealRequest((request) => request + 1);
   }, []);
-  const wasPhoneRef = useRef(isPhone);
+  const wasPhoneRef = useRef(isCompact);
   useLayoutEffect(() => {
-    if (wasPhoneRef.current === isPhone) return;
-    wasPhoneRef.current = isPhone;
-    const next = translateSurfaceForLayout(activeSurface, isPhone, phoneSection);
+    if (wasPhoneRef.current === isCompact) return;
+    wasPhoneRef.current = isCompact;
+    const next = translateSurfaceForLayout(activeSurface, isCompact, phoneSection);
     logOpenerRef.current = null;
     setActiveSurface(next.surface);
     setPhoneSection(next.section);
-  }, [isPhone, activeSurface, phoneSection]);
+  }, [isCompact, activeSurface, phoneSection]);
   useLayoutEffect(() => {
     const pending = pendingBreakpointFocusRef.current;
-    if (!pending || pending.phone !== isPhone || pending.surface !== activeSurface || pending.section !== phoneSection) return;
+    if (!pending || pending.phone !== isCompact || pending.surface !== activeSurface || pending.section !== phoneSection) return;
     pendingBreakpointFocusRef.current = null;
 
     const focusTrigger = (): void => {
-      if (isPhone) {
+      if (isCompact) {
         phoneTriggerRef.current?.focus({ preventScroll: true });
         return;
       }
@@ -406,7 +406,7 @@ export const GamePanel = memo(function GamePanel(props: GamePanelProps) {
       return;
     }
     if (pending.target.kind === "settings-control") {
-      const settingsRegion = panelRef.current?.querySelector<HTMLElement>(".game-panel__menu");
+      const settingsRegion = panelRef.current?.querySelector<HTMLElement>(".game-panel__menu .game-panel__options");
       const firstControl = settingsRegion?.querySelector<HTMLElement>(
         'button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
       );
@@ -415,12 +415,24 @@ export const GamePanel = memo(function GamePanel(props: GamePanelProps) {
       return;
     }
     focusTrigger();
-  }, [isPhone, activeSurface, phoneSection, logRegionId]);
+  }, [isCompact, activeSurface, phoneSection, logRegionId]);
   const setMenuExpanded = useCallback((expanded: boolean) => {
     if (expanded) logOpenerRef.current = null;
     if (expanded) { setOpenCardId(null); setActiveSurface("menu"); }
     else setActiveSurface((current) => current === "menu" ? null : current);
   }, []);
+  // Desktop: the opened log or menu unfolds below the fold on a full panel. Scroll it into view, but never the dice out.
+  useLayoutEffect(() => {
+    const body = panelRef.current?.querySelector<HTMLElement>(".game-panel__body");
+    if (isCompact || activeSurface === null || !body) return;
+    const region = body.querySelector<HTMLElement>(".game-panel__log:not([hidden]), .game-panel__menu:not([hidden])");
+    const actions = body.querySelector<HTMLElement>(".game-panel__actions");
+    if (!region || !actions) return;
+    const bodyRect = body.getBoundingClientRect();
+    const hidden = region.getBoundingClientRect().bottom + LOG_REVEAL_PADDING_PX - bodyRect.bottom;
+    const room = actions.getBoundingClientRect().top - LOG_REVEAL_PADDING_PX - bodyRect.top;
+    if (hidden > 0 && room > 0) body.scrollTop += Math.min(hidden, room);
+  }, [isCompact, activeSurface]);
   const itemDialogOpen = Boolean(itemView && itemDialog);
   const rulesOpen = props.rulesOpen ?? false;
   const [noticeAnnouncementState, setNoticeAnnouncementState] = useState<NoticeAnnouncementState>({
@@ -643,40 +655,38 @@ export const GamePanel = memo(function GamePanel(props: GamePanelProps) {
 
   useLayoutEffect(() => {
     if (logRevealRequest === 0) return;
-    const panel = panelRef.current;
     const region = document.getElementById(logRegionId);
-    if (!panel || !region || region.hidden) return;
-    const panelRect = panel.getBoundingClientRect();
+    const scroller = region && panelScroller(region);
+    if (!scroller || region.hidden) return;
+    const scrollerRect = scroller.getBoundingClientRect();
     const regionRect = region.getBoundingClientRect();
-    if (regionRect.top < panelRect.top || regionRect.top >= panelRect.bottom) panel.scrollTop += regionRect.top - panelRect.top - LOG_REVEAL_PADDING_PX;
+    if (regionRect.top < scrollerRect.top || regionRect.top >= scrollerRect.bottom) {
+      scroller.scrollTop += regionRect.top - scrollerRect.top - LOG_REVEAL_PADDING_PX;
+    }
     region.focus({ preventScroll: true });
   }, [logRevealRequest, logRegionId]);
 
   useLayoutEffect(() => {
-    if (!panelRef.current || !headingRef.current) return;
-    panelRef.current.scrollTop = 0;
-    if (!presentedDecision) headingRef.current.focus({ preventScroll: true });
+    if (!presentedDecision) headingRef.current?.focus({ preventScroll: true });
   }, []);
+
+  // The pill gives way to other notices on short screens; its focus then moves to the visible menu trigger.
+  useLayoutEffect(() => {
+    const active = document.activeElement;
+    if (active?.classList.contains("turn-result__pill") && getComputedStyle(active).display === "none") {
+      phoneTriggerRef.current?.focus({ preventScroll: true });
+    }
+  });
 
   const turnLog = (
     <TurnLogDrawer
-      embedded={isPhone}
-      expanded={isPhone ? phoneLogOpen : activeSurface === "log"}
-      onExpandedChange={isPhone ? setPhoneMenuExpanded : setLogExpanded}
+      embedded={isCompact}
+      expanded={isCompact ? phoneLogOpen : activeSurface === "log"}
+      onExpandedChange={isCompact ? setPhoneMenuExpanded : setLogExpanded}
       logRegionId={logRegionId}
       logOpenerRef={logOpenerRef}
       arrival={itemView ? turnDisplay.arrivalText : null}
       roll={turnDisplay.rollText}
-      progress={<div className="hud-progress--log">
-        <div className="hud-progress__proximity">
-          <span>{turnDisplay.proximity && <PhraseText text={`${TARGET_PROXIMITY_COPY.prefix}${turnDisplay.proximity.hops}${TARGET_PROXIMITY_COPY.stationSuffix}`} />}</span>
-          <span>{turnDisplay.proximity?.trend && <PhraseText text={TARGET_PROXIMITY_COPY[turnDisplay.proximity.trend]} />}</span>
-        </div>
-        <div className="hud-progress__collection">
-          <span className="hud-progress--log__stations"><PhraseText text={turnDisplay.collection.stationsText} /></span>
-          <span className="hud-progress--log__lines"><PhraseText text={turnDisplay.collection.linesText} /></span>
-        </div>
-      </div>}
       lottery={<div className="game-panel__lottery-row">
         <p className="game-panel__lottery"><span>抽選: </span><PhraseText text={turnDisplay.lotteryDisplayText} /></p>
         {onOpenRules && <button type="button" className="rules-opener" aria-label={LOTTERY_RULES_LABEL}
@@ -712,10 +722,11 @@ export const GamePanel = memo(function GamePanel(props: GamePanelProps) {
   );
   const gameMenu = (
     <GameMenu
-      embedded={isPhone}
+      embedded={isCompact}
       parentTriggerRef={phoneTriggerRef}
-      expanded={isPhone ? phoneSettingsOpen : activeSurface === "menu"}
-      onExpandedChange={isPhone ? setPhoneMenuExpanded : setMenuExpanded}
+      expanded={isCompact ? phoneSettingsOpen : activeSurface === "menu"}
+      onExpandedChange={isCompact ? setPhoneMenuExpanded : setMenuExpanded}
+      saveStatus={<SaveStatusLine status={saveStatus} message={saveStatusMessage(saveStatus)} />}
       follow={follow}
       reducedMotion={reducedMotion}
       speedLabel={props.speedLabel}
@@ -737,28 +748,31 @@ export const GamePanel = memo(function GamePanel(props: GamePanelProps) {
 
   return (
     <>
-    <main ref={panelRef} className="game-panel" aria-label="ゲーム操作" inert={Boolean(adjustmentDecision)}>
+    <main ref={panelRef} className={`game-panel${isCompact ? " game-panel--compact" : ""}`} aria-label="ゲーム操作" inert={Boolean(adjustmentDecision)}>
       <GameHud
-        turnResult={<TurnResultCard model={turnDisplay.turnResult} />}
+        compact={isCompact}
+        floatsCovered={activeSurface === "phone-menu"}
+        turnResult={isCompact
+          ? <TurnResultPill model={turnDisplay.turnResult} logRegionId={logRegionId} expanded={phoneLogOpen} onActivate={activateLogPill} />
+          : <TurnResultCard model={turnDisplay.turnResult} />}
         milestoneFlash={turnDisplay.milestoneFlash}
         proximity={turnDisplay.proximity}
         collection={turnDisplay.collection}
-        inventory={<>
-          {itemView && <InventoryPanel
-            view={itemView} openItemId={openCardId} onOpenItemChange={setOpenItemCard} onUse={activateInventoryItem}
-            itemUseLocked={turnDisplay.itemUseLocked} decisionOpen={presentedDecision !== null}
-            slotTargetRefs={props.turnMomentTargets?.slots} headerTargetRef={props.turnMomentTargets?.inventoryHeader}
-            onOpenRules={onOpenRules ? openRules : undefined}
-          />}
-          {draftItem && itemView && <div className="item-staged-summary">
-            <span className="item-staged-summary__label">選択中：</span>
+        inventory={itemView && <InventoryPanel
+          view={itemView} openItemId={openCardId} onOpenItemChange={setOpenItemCard} onUse={activateInventoryItem}
+          itemUseLocked={turnDisplay.itemUseLocked} decisionOpen={presentedDecision !== null}
+          slotTargetRefs={props.turnMomentTargets?.slots} headerTargetRef={props.turnMomentTargets?.inventoryHeader}
+          onOpenRules={onOpenRules ? openRules : undefined}
+        />}
+        stagedItem={draftItem && itemView && <div className="item-staged-summary">
+          <p className="item-staged-summary__text"><span className="item-staged-summary__label">選択中：</span>
             <strong><PhraseText text={ITEM_DESCRIPTIONS[draftItem.kind].name} /></strong>
             {draftItem.kind === "route-ticket" && <span><PhraseText text={`（${serviceName(network, draftItem.serviceId, presentation)}。向きは抽選）`} /></span>}
             {draftItem.kind === "direction-ticket" && <span><PhraseText text={`（${directionLabel(network, itemView.position.currentServiceId, draftItem.direction)}）`} /></span>}
-            <button type="button" onClick={clearDraft} disabled={phase !== "idle" || turnDisplay.itemUseLocked}>選択を解除</button>
-            <span className="visually-hidden">Escapeキーで選択を解除できます。</span>
-          </div>}
-        </>}
+          </p>
+          <button type="button" onClick={clearDraft} disabled={phase !== "idle" || turnDisplay.itemUseLocked}>選択を解除</button>
+          <span className="visually-hidden">Escapeキーで選択を解除できます。</span>
+        </div>}
         title={display.title}
         subtitle={display.subtitle}
         headingRef={headingRef}
@@ -766,16 +780,16 @@ export const GamePanel = memo(function GamePanel(props: GamePanelProps) {
         ride={currentRideName}
         lineBadge={lineBadge}
         direction={directionLabel(network, ride.serviceId, ride.direction)}
+        rail={rail}
         turn={turnDisplay.turn}
         completed={turnDisplay.progress.completedSegmentIds.filter((id) => requiredTargetIds.includes(id)).length}
         required={props.requiredCount}
-        goalGuidanceText={turnDisplay.goalGuidance?.text ?? null}
-        goalGuidanceShortText={turnDisplay.goalGuidance ? goalGuidanceShortText(turnDisplay.goalGuidance.stationName) : null}
-        compactRoll={turnDisplay.compactRoll}
+        goalGuidance={turnDisplay.goalGuidance}
         saveStatus={saveStatus}
         saveStatusMessage={saveStatusMessage(saveStatus)}
         canRoll={canRoll}
         animating={animating}
+        drawing={turnDisplay.phase === "lottery-flip" || turnDisplay.phase === "lottery-settle"}
         draftSelected={Boolean(draftItem)}
         rollButtonRef={rollButtonRef}
         onRoll={requestRoll}
@@ -788,12 +802,13 @@ export const GamePanel = memo(function GamePanel(props: GamePanelProps) {
         directionTargetRef={props.turnMomentTargets?.direction}
         coachDiceTargetRef={props.coachTargets?.dice}
         coachProgressTargetRef={props.coachTargets?.progress}
+        disclosures={isCompact
+          ? <PhoneGameMenu expanded={activeSurface === "phone-menu"} section={phoneSection}
+            numbers={<HudNumbers turn={turnDisplay.turn} collection={turnDisplay.collection} />}
+            openerRef={logOpenerRef} triggerRef={phoneTriggerRef} onExpandedChange={setPhoneMenuExpanded}
+            onSectionChange={setPhoneSection} log={turnLog} settings={gameMenu} />
+          : <div className="game-panel__disclosures">{turnLog}{gameMenu}</div>}
       />
-      <div className="game-panel__disclosures">
-        {isPhone ? <PhoneGameMenu expanded={activeSurface === "phone-menu"} section={phoneSection} collection={turnDisplay.collection}
-          openerRef={logOpenerRef} triggerRef={phoneTriggerRef} onExpandedChange={setPhoneMenuExpanded}
-          onSectionChange={setPhoneSection} log={turnLog} settings={gameMenu} /> : <>{turnLog}{gameMenu}</>}
-      </div>
       {announcementSurface === "panel" && <p className="visually-hidden" role="status" aria-live="polite" aria-atomic="true">
         {statusText}
       </p>}
@@ -836,8 +851,6 @@ export const GamePanel = memo(function GamePanel(props: GamePanelProps) {
         onDetailsFocusRestored={restoreHintDetails ? completeHintDetailsFocus : undefined}
       />
     )}
-    <TurnResultPill model={turnDisplay.turnResult} active={pillActive} position={pillPosition}
-      logRegionId={logRegionId} expanded={phoneLogOpen} onActivate={activateLogPill} inert={Boolean(adjustmentDecision)} />
     </>
   );
 });

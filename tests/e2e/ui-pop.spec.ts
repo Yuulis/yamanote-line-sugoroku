@@ -5,11 +5,13 @@ import { ITEM_GAME_CONFIG } from "../../src/features/game/gameConfig";
 import type { ItemGameState } from "../../src/types/network";
 import { diceButton, freezeClock, gamePanel, inventoryItem, openGameLog, openGameMenu, readSaveText, revealUnadjustedRoll, writeSaveText } from "./support/app";
 import type { RailwayBundle } from "./fixtures/bundle";
+import { COMPACT_PANEL_HEIGHT_PX, COMPACT_PANEL_HEIGHT_TOLERANCE_PX } from "./support/layout";
 
 test.use({ dataset: "fixture" });
 
 // Matches PHONE_MEDIA_QUERY: at or below this width one hamburger replaces the log and menu triggers.
 const PHONE_MAX_WIDTH_PX = 600;
+const COMPACT_MAX_HEIGHT_PX = 500;
 // Distance above the phone panel for a light-dismiss map tap: beyond Chromium's ~10px touch-adjustment band.
 const LIGHT_DISMISS_MAP_GAP_PX = 40;
 
@@ -311,8 +313,8 @@ test("keyboard opening, Escape focus return, and light dismiss keep the slot too
   await expect(opener).toBeFocused();
   await expect(slot.locator(".item-slot__tooltip")).toHaveCount(0);
   await opener.click();
-  // A non-interactive panel area; the title heading is visually hidden since #65 step 7b.
-  await gamePanel(page).locator(".game-panel__stats dt").first().click();
+  // A non-interactive panel area that the card does not cover.
+  await gamePanel(page).locator(".hud-strip__code").click();
   await expect(card).toBeHidden();
   await expect(opener).not.toBeFocused();
 });
@@ -393,13 +395,11 @@ test("effect chip explains on hover and tap", { tag: "@layout" }, async ({ page,
     await expect(chip).toBeFocused();
     await chip.tap();
     await expect(card).toBeVisible();
-    // Light dismiss: a tap outside the card closes it. #71 Step 2.1 moved the phone sheet up 18px, so the stats labels
-    // now sit inside Chromium's touch-adjustment band above the sheet (taps there are retargeted into it); tap the map
-    // above the panel instead, well clear of the sheet.
-    const panelBox = (await gamePanel(page).boundingBox())!;
+    // Light dismiss: a tap outside the card closes it. The sheet covers the panel and the chips above it, so tap the
+    // map above the sheet, clear of Chromium's touch-adjustment band (taps in it are retargeted into the sheet).
     const cardBox = (await card.boundingBox())!;
-    const tapPoint = { x: panelBox.x + panelBox.width / 2, y: panelBox.y - LIGHT_DISMISS_MAP_GAP_PX };
-    expect(cardBox.y - tapPoint.y, "light-dismiss tap clears the sheet").toBeGreaterThanOrEqual(LIGHT_DISMISS_MAP_GAP_PX);
+    const tapPoint = { x: cardBox.x + cardBox.width / 2, y: cardBox.y - LIGHT_DISMISS_MAP_GAP_PX };
+    expect(tapPoint.y, "light-dismiss tap is on the screen").toBeGreaterThan(0);
     expect(await page.evaluate(({ x, y }) => document.elementFromPoint(x, y)?.closest(".maplibregl-canvas-container") !== null, tapPoint),
       "light-dismiss tap lands on the map").toBe(true);
     await page.touchscreen.tap(tapPoint.x, tapPoint.y);
@@ -496,8 +496,8 @@ test.describe("S23 populated responsive HUD", { tag: "@layout" }, () => {
         return box.top >= parent.top - 1 && box.bottom <= parent.bottom + 1;
       };
       return {
-        scrollHeight: panel.scrollHeight,
-        clientHeight: panel.clientHeight,
+        scrollHeight: panel.querySelector(".game-panel__body")!.scrollHeight,
+        clientHeight: panel.querySelector(".game-panel__body")!.clientHeight,
         dice: inside(".game-panel__roll"),
         slots: [...panel.querySelectorAll<HTMLElement>(".item-slot")].every((slot) => inside(`.item-slot:nth-child(${[...slot.parentElement!.children].indexOf(slot) + 1})`)),
         staged: inside(".item-staged-summary"),
@@ -550,12 +550,12 @@ test.describe("S23 populated responsive HUD", { tag: "@layout" }, () => {
           chipOverflowX: chipStyle.overflowX, chipWrap: chipStyle.flexWrap, chipCount: chipList.length,
           chipScrollLeft, lastChipInside, chipScrolls, offenders, rideFits: ride.scrollWidth <= ride.clientWidth,
           rideText: ride.textContent ?? "", rideTitle: ride.title,
-          badgeOverlap: overlap(box(panel.querySelector<HTMLElement>(".line-badge")!), box(ride)),
+          codeOverlap: overlap(box(panel.querySelector<HTMLElement>(".hud-strip__code")!), box(ride)),
           zoomOverlap: overlap(box(zoom), p), diceOffset: box(dice).top - p.top,
-          gridAreas: getComputedStyle(panel).gridTemplateAreas, gridRows: getComputedStyle(panel).gridTemplateRows,
+          chipsAbovePanel: box(chips).bottom <= p.top && box(chips).top >= 0,
         };
       });
-      expect(result.panelHeight).toBeLessThanOrEqual(viewport.height * 0.45 + 1);
+      expect(Math.abs(result.panelHeight - COMPACT_PANEL_HEIGHT_PX)).toBeLessThanOrEqual(COMPACT_PANEL_HEIGHT_TOLERANCE_PX);
       expect(result.panelShare).toBeLessThan(0.5);
       expect(result.horizontalOverflow).toBe(false);
       expect(result.stationInside).toBe(true);
@@ -569,10 +569,10 @@ test.describe("S23 populated responsive HUD", { tag: "@layout" }, () => {
       expect(result.offenders, `undersized buttons at ${viewport.width}: ${result.offenders.join(", ")}`).toEqual([]);
       expect(result.rideFits).toBe(true);
       expect(result.rideTitle).toBe(result.rideText);
-      expect(result.badgeOverlap).toBe(false);
+      expect(result.codeOverlap).toBe(false);
+      expect(result.chipsAbovePanel).toBe(true);
       expect(result.zoomOverlap).toBe(false);
-      expect(Math.abs(result.diceOffset - idleDiceOffset), `${viewport.width}px idle ${idleDiceOffset}, staged ${result.diceOffset}, grid ${result.gridRows}`).toBeLessThanOrEqual(1);
-      test.info().annotations.push({ type: `phone-grid-${viewport.width}`, description: `${result.gridAreas}; rows ${result.gridRows}` });
+      expect(Math.abs(result.diceOffset - idleDiceOffset), `${viewport.width}px idle ${idleDiceOffset}, staged ${result.diceOffset}`).toBeLessThanOrEqual(1);
     }
     const selectedButton = inventoryItem(page, populated.itemName).first().getByRole("button");
     await diceButton(page).focus();
@@ -628,36 +628,30 @@ test.describe("S23 populated responsive HUD", { tag: "@layout" }, () => {
             const zoom = document.querySelector<HTMLElement>(".maplibregl-ctrl-zoom-in")?.getBoundingClientRect();
             return Boolean(zoom && zoom.left < p.right && zoom.right > p.left && zoom.top < p.bottom && zoom.bottom > p.top);
           })(),
-          gridAreas: getComputedStyle(element).gridTemplateAreas, gridRows: getComputedStyle(element).gridTemplateRows,
         };
       });
-      expect(result.panelHeight).toBeLessThanOrEqual(viewport.height * 0.75 + 1);
+      expect(Math.abs(result.panelHeight - COMPACT_PANEL_HEIGHT_PX)).toBeLessThanOrEqual(COMPACT_PANEL_HEIGHT_TOLERANCE_PX);
       expect(result.scrollTop).toBe(0);
       expect(result.stationInside).toBe(true);
       expect(result.slotsInside).toBe(true);
       expect(result.diceOverflow).toBe(false);
       expect(result.zoomOverlap).toBe(false);
-      expect(Math.abs(result.diceOffset - idleOffset), `${viewport.width}px idle ${idleOffset}, staged ${result.diceOffset}, grid ${result.gridRows}`).toBeLessThanOrEqual(1);
-      testInfo.annotations.push({ type: `landscape-grid-${viewport.width}`, description: `${result.gridAreas}; rows ${result.gridRows}` });
+      expect(Math.abs(result.diceOffset - idleOffset), `${viewport.width}px idle ${idleOffset}, staged ${result.diceOffset}`).toBeLessThanOrEqual(1);
 
-      // Effect chips with the item staged: fully inside the visible panel,
-      // scrolling the panel if needed (user decision 2026-11-03).
+      // Effect chips with the item staged: fully on screen above the panel, without scrolling it.
       const chips = panel.locator(".effect-chips");
       await expect(chips).toBeVisible();
-      await chips.scrollIntoViewIfNeeded();
       const chipsGeometry = await panel.evaluate((element) => {
-        const chipsElement = element.querySelector<HTMLElement>(".effect-chips")!;
-        const panelRect = element.getBoundingClientRect();
-        const chipsRect = chipsElement.getBoundingClientRect();
-        return {
-          panel: { top: panelRect.top, bottom: panelRect.bottom },
-          chips: { top: chipsRect.top, bottom: chipsRect.bottom },
-          inside: chipsRect.height > 0 && chipsRect.top >= panelRect.top && chipsRect.bottom <= panelRect.bottom,
-        };
+        const chipsRect = element.querySelector<HTMLElement>(".effect-chips")!.getBoundingClientRect();
+        return { top: chipsRect.top, bottom: chipsRect.bottom, left: chipsRect.left, right: chipsRect.right,
+          height: chipsRect.height, panelTop: element.getBoundingClientRect().top, viewportWidth: innerWidth };
       });
-      expect(chipsGeometry.inside, `${viewport.width}x${viewport.height} chips inside the visible panel: ${JSON.stringify(chipsGeometry)}`).toBe(true);
-      testInfo.annotations.push({ type: "chips-geometry", description: `${viewport.width}x${viewport.height}: ${JSON.stringify(chipsGeometry)}` });
-      await panel.evaluate((element) => { element.scrollTop = 0; });
+      const chipsMessage = `${viewport.width}x${viewport.height} chips above the panel: ${JSON.stringify(chipsGeometry)}`;
+      expect(chipsGeometry.height, chipsMessage).toBeGreaterThan(0);
+      expect(chipsGeometry.top, chipsMessage).toBeGreaterThanOrEqual(0);
+      expect(chipsGeometry.bottom, chipsMessage).toBeLessThanOrEqual(chipsGeometry.panelTop);
+      expect(chipsGeometry.left, chipsMessage).toBeGreaterThanOrEqual(0);
+      expect(chipsGeometry.right, chipsMessage).toBeLessThanOrEqual(chipsGeometry.viewportWidth);
 
       const slot = inventoryItem(page, populated.itemName).first();
       const opener = slot.getByRole("button");
@@ -876,16 +870,21 @@ test.describe("S23 populated responsive HUD", { tag: "@layout" }, () => {
   test("tab order follows the visual inventory, staged, effects, and disclosure order", async ({ page, railwayBundle }, testInfo) => {
     await buildPopulatedState(page, railwayBundle);
     // Every effect chip is its own button, so the chips row is no longer a single scroller stop in any engine:
-    // one tab stop per chip, in visual order, between 「選択を解除」 and the disclosure triggers.
+    // one tab stop per chip, in visual order, right after 「選択を解除」. In the compact layouts both float above
+    // the panel and follow its own controls; on desktop they sit between the inventory and the disclosures.
     for (const viewport of [{ width: 320, height: 568 }, { width: 667, height: 375 }, { width: 1280, height: 800 }]) {
       await page.setViewportSize(viewport);
       const panel = gamePanel(page);
       await diceButton(page).focus();
-      const visited: Array<{ name: string; top: number; left: number; chipVisible: boolean }> = [];
+      const visited: Array<{ name: string; top: number; left: number; chipVisible: boolean; floats: boolean }> = [];
       const expectedSlots = await panel.locator(".item-slot:not(.item-slot--empty) h3").allTextContents();
       const expectedChips = (await panel.locator(".effect-chip .visually-hidden").allTextContents()).map((text) => text.trim());
       expect(expectedChips.length).toBeGreaterThanOrEqual(2);
-      const expected = [...expectedSlots.map((name) => name.trim()), "選択を解除", ...expectedChips, ...(viewport.width <= PHONE_MAX_WIDTH_PX ? ["メニュー"] : ["ログ", "メニュー"])];
+      const compact = viewport.width <= PHONE_MAX_WIDTH_PX || viewport.height <= COMPACT_MAX_HEIGHT_PX;
+      const slots = expectedSlots.map((name) => name.trim());
+      const expected = compact
+        ? [...slots, "メニュー", "選択を解除", ...expectedChips]
+        : [...slots, "選択を解除", ...expectedChips, "ログ", "メニュー"];
       for (let index = 0; index < expected.length; index += 1) {
         await page.keyboard.press("Tab");
         const active = await page.evaluate(() => {
@@ -893,7 +892,7 @@ test.describe("S23 populated responsive HUD", { tag: "@layout" }, () => {
           if (!element) throw new Error("no focused element");
           const slot = element.closest<HTMLElement>(".item-slot");
           const name = slot?.querySelector("h3")?.textContent?.trim()
-            ?? (element.matches(".effect-chip") ? element.querySelector(".visually-hidden")?.textContent?.trim() ?? "" : element.textContent?.trim() ?? "");
+            ?? (element.matches(".effect-chip") ? element.querySelector(".visually-hidden")?.textContent?.trim() ?? "" : element.textContent?.trim() || element.getAttribute("aria-label") || "");
           const rect = element.getBoundingClientRect();
           const panel = element.closest<HTMLElement>(".game-panel");
           const row = element.closest<HTMLElement>(".effect-chips");
@@ -902,7 +901,7 @@ test.describe("S23 populated responsive HUD", { tag: "@layout" }, () => {
           return { name, top: rect.top + (panel?.scrollTop ?? 0), left: rect.left + (row?.scrollLeft ?? 0),
             // Focusing an off-screen chip must scroll it into the row's visible area.
             chipVisible: !row || !rowRect || (rect.left >= rowRect.left - 1 && rect.right <= rowRect.right + 1),
-            inPanel: Boolean(element.closest(".game-panel")), className: element.className };
+            floats: element.closest(".hud-floats") !== null, inPanel: Boolean(element.closest(".game-panel")), className: element.className };
         });
         expect(active.inPanel, `${viewport.width}px ${active.name} stays in the game panel`).toBe(true);
         expect(active.chipVisible, `${viewport.width}px ${active.name} is scrolled into the chip row`).toBe(true);
@@ -913,6 +912,8 @@ test.describe("S23 populated responsive HUD", { tag: "@layout" }, () => {
         testInfo.annotations.push({ type: "landscape-disclosure-positions", description: JSON.stringify(visited.slice(-2)) });
       }
       for (let index = 1; index < visited.length; index += 1) {
+        // The step from the panel's controls to the floats above it is the one upward move.
+        if (compact && visited[index]!.floats && !visited[index - 1]!.floats) continue;
         expect(visited[index]!.top).toBeGreaterThanOrEqual(visited[index - 1]!.top - 1);
         if (Math.abs(visited[index]!.top - visited[index - 1]!.top) <= 1) {
           expect(visited[index]!.left).toBeGreaterThanOrEqual(visited[index - 1]!.left);
@@ -924,10 +925,10 @@ test.describe("S23 populated responsive HUD", { tag: "@layout" }, () => {
         reversed.push(await page.evaluate(() => {
           const element = document.activeElement as HTMLElement;
           return element.closest<HTMLElement>(".item-slot")?.querySelector("h3")?.textContent?.trim()
-            ?? (element.matches(".effect-chip") ? element.querySelector(".visually-hidden")?.textContent?.trim() ?? "" : element.textContent?.trim() ?? "");
+            ?? (element.matches(".effect-chip") ? element.querySelector(".visually-hidden")?.textContent?.trim() ?? "" : element.textContent?.trim() || element.getAttribute("aria-label") || "");
         }));
       }
-      expect(reversed).toEqual([...expected.slice(0, -1)].reverse().concat((await diceButton(page).innerText()).trim()));
+      expect(reversed).toEqual([...expected.slice(0, -1)].reverse().concat((await diceButton(page).textContent() ?? "").trim()));
     }
   });
 });

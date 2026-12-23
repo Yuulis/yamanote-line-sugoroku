@@ -3,19 +3,19 @@ import { act, createElement, createRef } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { buildRailwayNetwork } from "../../src/features/game/engine";
 import { createPresentationResolver } from "../../src/features/game/presentationResolver";
-import { TURN_RESULT_PILL_LAYOUT_EVENT } from "../../src/features/game/turnResultPillLayout";
+import { HUD_FLOATS_LAYOUT_EVENT, HUD_FLOATS_SELECTOR } from "../../src/features/game/hudFloats";
 import { LotteryReveal, type LotteryRevealProps } from "../../src/features/game/components/LotteryReveal";
 import {
   LOTTERY_FIT_MIN_SCALE,
   LOTTERY_SHORT_SIDE_FIT_MIN_SCALE,
   chooseLotteryBoardRegion,
   lotteryFitScale,
-  TURN_RESULT_PILL_SELECTOR,
   TurnMomentHost,
   type EdgeInsets,
   type PlacementRegion,
   type RectBox,
   type TurnMomentPlacement,
+  type TurnMomentRectSources,
 } from "../../src/features/game/components/TurnMomentHost";
 import { multiServiceInput } from "./fixtures/multiService";
 import { mountReact, type MountedReact } from "./helpers/reactDom";
@@ -217,19 +217,21 @@ describe("LotteryReveal settle flight under a board scale", () => {
 });
 
 describe("TurnMomentHost lottery board fit", () => {
-  let pillTop = 204;
+  let floatsTop = 204;
 
-  function mountLotteryHost(height: number): { readonly mount: MountedReact; readonly card: () => HTMLElement } {
+  function mountLotteryHost(height: number): {
+    readonly mount: MountedReact; readonly card: () => HTMLElement; readonly sources: TurnMomentRectSources;
+  } {
     vi.stubGlobal("innerWidth", 320);
     vi.stubGlobal("innerHeight", height);
     const map = document.createElement("div");
     const panel = document.createElement("main");
-    const pill = document.createElement("button");
-    pill.className = TURN_RESULT_PILL_SELECTOR.slice(1);
-    document.body.append(map, panel, pill);
+    const floats = document.createElement("div");
+    floats.className = HUD_FLOATS_SELECTOR.slice(1);
+    document.body.append(map, panel, floats);
     vi.spyOn(map, "getBoundingClientRect").mockImplementation(() => new DOMRect(0, 0, 320, height));
-    vi.spyOn(panel, "getBoundingClientRect").mockImplementation(() => new DOMRect(8, pillTop + 52, 304, height - pillTop - 60));
-    vi.spyOn(pill, "getBoundingClientRect").mockImplementation(() => new DOMRect(8, pillTop, 124, 44));
+    vi.spyOn(panel, "getBoundingClientRect").mockImplementation(() => new DOMRect(8, floatsTop + 52, 304, height - floatsTop - 60));
+    vi.spyOn(floats, "getBoundingClientRect").mockImplementation(() => new DOMRect(8, floatsTop, 124, 44));
     // Boxes report their drawn (scaled) size, as browsers do; the host must undo its own scale. The card box is
     // taller than the board by the collapsed margin, which must not count against the free space.
     vi.spyOn(HTMLDivElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLDivElement): DOMRect {
@@ -241,19 +243,17 @@ describe("TurnMomentHost lottery board fit", () => {
       if (this.classList.contains("lottery-reveal")) return new DOMRect(0, 0, BOARD_WIDTH_PX * scale, BOARD_HEIGHT_PX * scale);
       return new DOMRect(0, 0, 0, 0);
     });
-    const mount = mountReact(createElement(TurnMomentHost, {
-      lottery: lotteryProps("lottery-flip"),
-      resolveMap: () => map, resolvePanel: () => panel, resolvePill: () => pill,
-    }));
+    const sources = { resolveMap: () => map, resolvePanel: () => panel, resolveFloats: () => floats };
+    const mount = mountReact(createElement(TurnMomentHost, { lottery: lotteryProps("lottery-flip"), ...sources }));
     mounted.push(mount);
-    return { mount, card: () => mount.container.querySelector<HTMLElement>(".turn-moment-host__card")! };
+    return { mount, sources, card: () => mount.container.querySelector<HTMLElement>(".turn-moment-host__card")! };
   }
 
   beforeEach(() => {
-    pillTop = 204;
+    floatsTop = 204;
   });
 
-  it("scales the board into the space above the pill at 320x480 without clamping its height", () => {
+  it("scales the board into the space above the floats at 320x480 without clamping its height", () => {
     const { card } = mountLotteryHost(480);
 
     expect(Number(card().style.scale)).toBeCloseTo((204 - 56 - 1) / CARD.height, 10);
@@ -262,26 +262,38 @@ describe("TurnMomentHost lottery board fit", () => {
   });
 
   it("keeps scale 1 where the drawn board fits even though the card box with its collapsed margin does not", () => {
-    pillTop = 56 + BOARD_HEIGHT_PX + 1;
+    floatsTop = 56 + BOARD_HEIGHT_PX + 1;
     const { card } = mountLotteryHost(568);
 
     expect(card().style.scale).toBe("1");
   });
 
-  it("re-fits on the pill layout event and on card resize, settling back to 1 when space returns", () => {
+  it("re-fits on the floats layout event and on card resize, settling back to 1 when space returns", () => {
     const { card } = mountLotteryHost(480);
     const fitted = Number(card().style.scale);
 
-    pillTop = 180;
-    act(() => window.dispatchEvent(new Event(TURN_RESULT_PILL_LAYOUT_EVENT)));
+    floatsTop = 180;
+    act(() => window.dispatchEvent(new Event(HUD_FLOATS_LAYOUT_EVENT)));
     expect(Number(card().style.scale)).toBeCloseTo((180 - 56 - 1) / CARD.height, 10);
     expect(Number(card().style.scale)).toBeLessThan(fitted);
 
-    pillTop = 300;
+    floatsTop = 300;
     act(() => window.dispatchEvent(new Event("resize")));
     expect(card().style.scale).toBe("1");
 
     act(() => FakeResizeObserver.instances.at(-1)?.trigger());
     expect(card().style.scale).toBe("1");
+  });
+
+  it("fits any other card into the same space, and leaves one that already fits unstyled", () => {
+    const { mount, card, sources } = mountLotteryHost(480);
+    const arrival = createElement("p", null, "到着");
+    mount.render(createElement(TurnMomentHost, { ...sources, children: arrival }));
+    expect(Number(card().style.scale)).toBeCloseTo((204 - 56 - 1) / CARD.height, 10);
+    expect(card().style.maxHeight).toBe("none");
+
+    floatsTop = 400;
+    act(() => window.dispatchEvent(new Event("resize")));
+    expect(card().style.scale).toBe("");
   });
 });

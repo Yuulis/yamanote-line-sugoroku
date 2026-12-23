@@ -133,7 +133,7 @@ it("keeps settings for a new game and never persists manual camera panning", () 
 
 function click(label: string): void {
   const button = [...mounted!.container.querySelectorAll("button")]
-    .find((candidate) => candidate.textContent?.includes(label));
+    .find((candidate) => (candidate.getAttribute("aria-label") ?? candidate.textContent)?.includes(label));
   if (!button) throw new Error(`Missing button: ${label}`);
   dispatchReactEvent(button, new MouseEvent("click", { bubbles: true }));
 }
@@ -282,8 +282,7 @@ function gameBefore(seed: string, turn: number): ItemGameState {
 
 function stat(label: string): string | null {
   return [...mounted!.container.querySelectorAll("dt")]
-    .find((term) => term.textContent === label)?.nextElementSibling
-    ?.querySelector<HTMLElement>(".hud-stat__value")?.textContent ?? null;
+    .find((term) => term.textContent === label)?.nextElementSibling?.textContent ?? null;
 }
 
 describe("item progress in GameApp", () => {
@@ -523,7 +522,7 @@ describe("item progress in GameApp", () => {
       const saved = JSON.parse(value) as ItemGameState;
       if (saved.turn === 1 && saved.pending === null) {
         expect(saved.currentStationId).not.toBe(game.currentStationId);
-        duringSave.push({ station: stat("現在駅"), progress: stat("踏破区間") });
+        duringSave.push({ station: stat("現在駅"), progress: stat("踏破した区間") });
         if (outcome === "failed") throw new Error("quota");
       }
       write.call(this, key, value);
@@ -533,7 +532,7 @@ describe("item progress in GameApp", () => {
 
     expect(duringSave).toEqual([{ station: "新橋", progress: "0/30" }]);
     expect(stat("現在駅")).toBe("新橋");
-    expect(stat("踏破区間")).toBe("0/30");
+    expect(stat("踏破した区間")).toBe("0/30");
     // S11 re-point: no movement frame while the tumble gates the move, then the frame after its release.
     expectNoStampsNext(game);
     expect(window.requestAnimationFrame).not.toHaveBeenCalled();
@@ -542,7 +541,7 @@ describe("item progress in GameApp", () => {
     expect(window.requestAnimationFrame).toHaveBeenCalled();
     click("演出をスキップ");
     expect(stat("現在駅")).toBe("浜松町");
-    expect(stat("踏破区間")).toBe("1/30");
+    expect(stat("踏破した区間")).toBe("1/30");
   });
 });
 
@@ -570,7 +569,7 @@ interface ScreenReading {
 function readScreen(): ScreenReading {
   const dice = mounted!.container.querySelector(".game-panel__roll");
   return {
-    station: stat("現在駅"), progress: stat("踏破区間"), dice: dice?.textContent ?? null,
+    station: stat("現在駅"), progress: stat("踏破した区間"), dice: dice?.textContent ?? null,
     diceDisabled: dice?.getAttribute("aria-disabled") ?? null,
     frames: vi.mocked(window.requestAnimationFrame).mock.calls.length,
   };

@@ -316,7 +316,7 @@ describe("first-play guide pure model", () => {
 
   it("keeps verified control copy exact", () => {
     expect(buildGuideCopy({ kind: "control", copyId: "skip-label" })?.text).toBe("演出をスキップ");
-    expect(buildGuideCopy({ kind: "control", copyId: "skip-help" })?.text).toBe("「演出をスキップ」で、移動の演出を飛ばせます。");
+    expect(buildGuideCopy({ kind: "control", copyId: "skip-help" })?.text).toBe("「スキップ」で、移動の演出を飛ばせます。");
     expect(buildGuideCopy({ kind: "control", copyId: "shortcut-help" })?.text).toBe("Space / Enter：サイコロを振る　S / Escape：演出をスキップ");
     expect(buildGuideCopy({ kind: "control", copyId: "adjustment-escape" })?.text).toBe("Escapeキーでも「そのまま」で続けます。");
     expect(buildGuideCopy({ kind: "control", copyId: "adjustment-caution" })?.text).toBe("出目を見た後はターンを取り消せません。");
