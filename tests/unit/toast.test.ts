@@ -367,10 +367,10 @@ describe("bounded toast queue", () => {
 describe("target-segment milestone toast", () => {
   const milestone = (turn: number, sessionId = 7): ToastInput => targetSegmentsMilestoneToast(sessionId, turn, "新橋");
 
-  it("is a stable, text-only good toast queued at the completion turn before item events", () => {
+  it("is a stable neutral flag toast queued at the completion turn before item events", () => {
     expect(milestone(9)).toEqual({
       key: "7:milestone:target-segments:30", sessionId: 7, turn: 9, eventIndex: -1,
-      text: "30区間を踏破！あとは新橋に着けばクリア", tone: "good", sticky: false,
+      text: "30区間を踏破！あとは新橋に着けばクリア", tone: "neutral", milestone: true, sticky: false,
     });
     expect(milestone(9, 8).key).toBe("8:milestone:target-segments:30");
   });

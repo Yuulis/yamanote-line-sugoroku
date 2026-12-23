@@ -1,5 +1,5 @@
 import { useRef } from "react";
-import { itemTone } from "../itemPresentation";
+import { ITEM_TONE_TEXT, itemTone } from "../itemPresentation";
 import type { RulesGuideModel, RulesSectionId } from "../rulesGuide";
 import { ItemIcon } from "./ItemIcon";
 import { PhraseText } from "./PhraseText";
@@ -11,7 +11,7 @@ export interface RulesGuideProps {
   canReplayCoach?: boolean;
 }
 
-const ITEM_ICON_SIZE = 28;
+const ITEM_ICON_SIZE = 34;
 const SHORTCUTS_HEADING = "キーボードショートカット";
 const NAV_LABEL = "ルールの目次";
 /** Marks detail that phones drop because another element already conveys it (harmful timing: the items paragraph). */
@@ -74,6 +74,7 @@ export function RulesGuide({ model, idPrefix, onReplayCoach, canReplayCoach = fa
                 <li key={item.kind} className={`rules-guide__item rules-guide__item--${itemTone(item.kind)}`} data-item-kind={item.kind}>
                   <span className="rules-guide__item-icon"><ItemIcon kind={item.kind} size={ITEM_ICON_SIZE} /></span>
                   <span className="rules-guide__item-name"><PhraseText text={item.name} /></span>
+                  <span className="visually-hidden">{ITEM_TONE_TEXT[itemTone(item.kind)]}</span>
                   <span className="rules-guide__item-effect"><PhraseText text={item.effect} /></span>
                   <span className={`rules-guide__item-timing${itemTone(item.kind) === "bad" ? ` ${PHONE_REDUCED_CLASS}` : ""}`}><PhraseText text={item.timing} /></span>
                 </li>

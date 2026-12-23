@@ -5,7 +5,7 @@ import { RulesGuide, focusRulesSection, type RulesGuideProps } from "../../src/f
 import { TitleScreen } from "../../src/features/game/components/TitleScreen";
 import { EDITIONS } from "../../src/features/editions/registry";
 import { ITEM_GAME_CONFIG } from "../../src/features/game/gameConfig";
-import { ITEM_DESCRIPTIONS } from "../../src/features/game/itemPresentation";
+import { ITEM_DESCRIPTIONS, ITEM_TONE_TEXT, itemTone } from "../../src/features/game/itemPresentation";
 import { buildRulesGuide, type RulesSectionId } from "../../src/features/game/rulesGuide";
 import { dispatchReactEvent, mountReact, type MountedReact } from "./helpers/reactDom";
 
@@ -56,6 +56,9 @@ describe("RulesGuide", () => {
       expect(row.querySelector(".rules-guide__item-name")?.textContent).toBe(item.name);
       expect(row.querySelector(".rules-guide__item-effect")?.textContent).toBe(item.effect);
       expect(row.querySelector(".rules-guide__item-timing")?.textContent).toBe(item.timing);
+      // The tone is a fill for sighted players and words for assistive technology only.
+      expect(row.classList.contains(`rules-guide__item--${itemTone(item.kind)}`)).toBe(true);
+      expect(row.querySelector(".visually-hidden")?.textContent).toBe(ITEM_TONE_TEXT[itemTone(item.kind)]);
     });
     expect(container.querySelector(`#${ID_PREFIX}-items`)?.textContent).toContain(ITEM_DESCRIPTIONS.double.name);
   });

@@ -28,6 +28,13 @@ body {
   --color-border: #c7c7c7;
   --color-good: #236b2a;
   --color-bad: #b71c1c;
+  /* Filled tones: light green against dark red also differ in lightness, so they do not depend on hue. */
+  --color-good-surface: #dcefc8;
+  --color-good-border: #236b2a;
+  --color-on-good: #263238;
+  --color-bad-surface: #8f1717;
+  --color-bad-border: #8f1717;
+  --color-on-bad: #ffffff;
   --color-warning: #8a3b00;
   --color-focus-ring: #b83f24;
   --color-surface-disabled: #eeeeee;
@@ -35,6 +42,7 @@ body {
   --radius-sm: 4px;
   --radius-md: 6px;
   --radius-lg: 8px;
+  --radius-xl: 12px;
   --radius-pill: 999px;
   --shadow-sm: 0 1px 4px rgb(0 0 0 / 20%);
   --shadow-md: 0 1px 6px rgb(0 0 0 / 30%);
@@ -99,13 +107,12 @@ body {
   min-height: 44px;
   box-sizing: border-box;
   align-items: center;
-  gap: 8px;
-  padding: 6px 12px;
+  gap: 12px;
+  padding: 7px 14px 7px 8px;
   font-size: 14px;
   line-height: 1.4;
-  border: 1px solid var(--color-border);
-  border-left: 4px solid var(--toast-accent, var(--color-ink));
-  border-radius: var(--radius-md);
+  border: 2px solid var(--color-ink);
+  border-radius: var(--radius-xl);
   background: var(--color-cream);
   box-shadow: var(--shadow-md);
   color: var(--color-ink);
@@ -113,20 +120,23 @@ body {
   pointer-events: none;
 }
 
+.toast-host__toast:not(:has(> .toast-host__icon)) {
+  padding-left: 14px;
+}
+
 .toast-host__toast--good {
-  --toast-accent: var(--color-good);
+  border-color: var(--color-good-border);
+  background: var(--color-good-surface);
+  color: var(--color-on-good);
 }
 
 .toast-host__toast--bad {
-  --toast-accent: var(--color-bad);
-}
-
-.toast-host__toast--neutral {
-  --toast-accent: var(--color-ink);
+  border-color: var(--color-bad-border);
+  background: var(--color-bad-surface);
+  color: var(--color-on-bad);
 }
 
 .toast-host__toast--sticky {
-  border-width: 2px 2px 2px 5px;
   font-weight: 700;
 }
 
@@ -146,6 +156,20 @@ body {
   flex: 0 0 auto;
   align-items: center;
   justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+}
+
+.toast-host__icon--milestone {
+  background: var(--color-ink);
+  color: var(--color-surface);
+}
+
+.toast-host__title {
+  font-size: 15px;
+  font-weight: 700;
 }
 
 .toast-host__text {
@@ -172,16 +196,34 @@ body {
   max-height: calc(100vh - 24px);
   overflow-y: auto;
   transform: translateX(-50%);
-  padding: 12px;
-  border: 1px solid var(--color-border);
-  border-left: 4px solid var(--color-good);
-  border-radius: var(--radius-md);
+  padding: 12px 14px;
+  border: 2px solid var(--color-ink);
+  border-radius: var(--radius-xl);
   background: var(--color-cream);
   box-shadow: var(--shadow-md);
   color: var(--color-ink);
 }
 
+.first-play-hint__body {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.first-play-hint__icon {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--color-ink);
+  color: var(--color-surface);
+}
+
 .first-play-hint__copy {
+  min-width: 0;
   margin: 0;
   font-size: 14px;
   line-height: 1.5;
@@ -199,6 +241,12 @@ body {
 .first-play-hint__actions button {
   min-height: 44px;
   padding: 6px 10px;
+}
+
+.first-play-hint__actions .first-play-hint__close {
+  border-color: var(--color-ink);
+  background: var(--color-ink);
+  color: var(--color-surface);
 }
 
 @keyframes toast-host-enter {
@@ -535,7 +583,6 @@ body {
   min-width: min(208px, 100%);
   max-width: 100%;
   padding: 14px 24px;
-  border-top: 4px solid var(--color-brand);
   border-radius: var(--radius-lg);
   color: var(--color-ink);
   text-align: center;
@@ -1136,14 +1183,37 @@ button[aria-disabled="true"] {
   max-width: 100%;
   min-height: 0;
   margin: 0;
-  padding: 4px 8px;
+  padding: 4px 10px 4px 5px;
   border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-pill);
   background: var(--color-cream);
   color: var(--color-text);
   font: inherit;
+  font-weight: 700;
   text-align: left;
   cursor: pointer;
+}
+
+.effect-chip--good {
+  border-color: var(--color-good-border);
+  background: var(--color-good-surface);
+  color: var(--color-on-good);
+}
+
+.effect-chip--bad {
+  border-color: var(--color-bad-border);
+  background: var(--color-bad-surface);
+  color: var(--color-on-bad);
+}
+
+/* Keep the fill while pressed: the shared pressed fill is cream, which would hide white text. */
+.effect-chip--bad:active:not(:disabled) { background-color: var(--color-bad-surface); }
+.effect-chip--good:active:not(:disabled) { background-color: var(--color-good-surface); }
+
+.effect-chip .item-icon {
+  padding: 3px;
+  border-radius: 50%;
+  background: var(--color-surface);
 }
 
 /* Fixed and outside the scrolling chip row, so the row's overflow never clips it. */
@@ -1898,14 +1968,25 @@ button[aria-disabled="true"] {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 2px;
+  gap: 1px;
   padding: 4px;
   color: var(--color-text);
   cursor: pointer;
 }
 
-.item-slot--good .item-slot__icon { --item-icon-accent: var(--color-good); }
-.item-slot--bad .item-slot__icon { --item-icon-accent: var(--color-bad); }
+.item-slot--good .item-slot__button {
+  border: 2px solid var(--color-good-border);
+  padding: 3px;
+  background: var(--color-good-surface);
+  color: var(--color-on-good);
+}
+
+.item-slot--bad .item-slot__button {
+  border: 2px solid var(--color-bad-border);
+  padding: 3px;
+  background: var(--color-bad-surface);
+  color: var(--color-on-bad);
+}
 
 .item-slot__short {
   font-size: 12px;
@@ -1918,19 +1999,11 @@ button[aria-disabled="true"] {
 }
 
 .item-slot--selected .item-slot__button {
-  border: 2px solid var(--color-brand);
-  padding: 3px;
-  background: var(--color-brand-tint);
-  color: var(--color-text);
+  border: 3px solid var(--color-brand);
+  padding: 2px;
 }
 
 .item-slot--unavailable .item-slot__icon { opacity: 0.72; }
-
-.item-slot--passive .item-slot__button {
-  background: var(--color-surface);
-  color: var(--color-text);
-  cursor: pointer;
-}
 
 .item-slot--empty {
   display: flex;
@@ -2137,6 +2210,8 @@ button[aria-disabled="true"] {
 }
 
 .item-discard__radio {
+  background: var(--color-surface);
+  color: var(--color-text);
   display: flex;
   min-width: 0;
   min-height: 44px;
@@ -2208,30 +2283,32 @@ button[aria-disabled="true"] {
 }
 
 .item-card {
-  --item-card-accent: var(--color-good);
   box-sizing: border-box;
   min-width: 0;
   max-width: 100%;
-  padding: 10px;
+  padding: 12px;
   overflow-wrap: anywhere;
-  border: 1px solid var(--color-border);
-  border-left: 4px solid var(--item-card-accent);
-  border-radius: var(--radius-md);
+  border: 2px solid var(--color-border);
+  border-radius: var(--radius-xl);
   background: var(--color-surface);
   color: var(--color-text);
 }
 
 .item-card--good {
-  --item-card-accent: var(--color-good);
+  border-color: var(--color-good-border);
+  background: var(--color-good-surface);
+  color: var(--color-on-good);
 }
 
 .item-card--bad {
-  --item-card-accent: var(--color-bad);
+  border-color: var(--color-bad-border);
+  background: var(--color-bad-surface);
+  color: var(--color-on-bad);
 }
 
 .item-card--selected {
   border-color: var(--color-brand);
-  background: var(--color-brand-tint);
+  box-shadow: inset 0 0 0 1px var(--color-brand);
 }
 
 .item-card__header {
@@ -2242,21 +2319,31 @@ button[aria-disabled="true"] {
 }
 
 .item-card__icon {
-  --item-icon-accent: var(--item-card-accent);
   display: inline-flex;
   flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
 }
 
 .item-card__name {
   min-width: 0;
   margin: 0;
-  font-size: 15px;
-  font-weight: bold;
+  font-size: 18px;
+  font-weight: 800;
+  line-height: 1.35;
 }
 
 .item-card__name:focus-visible {
   outline: 3px solid var(--color-focus-ring);
   outline-offset: 2px;
+}
+
+.item-card--bad .item-card__name:focus-visible {
+  outline-color: var(--color-on-bad);
 }
 
 .item-card__markers {
@@ -2269,15 +2356,10 @@ button[aria-disabled="true"] {
 .item-card__marker {
   padding: 2px 7px;
   border-radius: var(--radius-pill);
-  background: var(--color-brand-tint);
+  background: var(--color-surface);
   color: var(--color-brand-strong);
   font-size: 12px;
   font-weight: bold;
-}
-
-/* The selected card already uses the tint, so its markers sit on the surface colour. */
-.item-card--selected .item-card__marker {
-  background: var(--color-surface);
 }
 
 .item-card__effect,
@@ -2290,9 +2372,8 @@ button[aria-disabled="true"] {
 }
 
 .item-card__timing,
-.item-card__status,
-.item-card__note {
-  color: var(--color-text-muted);
+.item-card__status {
+  font-weight: 600;
 }
 
 .item-card__hint {
@@ -2302,6 +2383,11 @@ button[aria-disabled="true"] {
 .item-card__hint--caution,
 .item-card__reason {
   color: var(--color-warning);
+}
+
+.item-card--bad .item-card__hint,
+.item-card--bad .item-card__reason {
+  color: inherit;
 }
 
 .item-card__action {
@@ -2314,10 +2400,10 @@ button[aria-disabled="true"] {
 
 .item-card-popover {
   box-sizing: border-box;
-  padding: 8px;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-  background: var(--color-surface);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-xl);
+  background: transparent;
   color: var(--color-text);
   box-shadow: var(--shadow-md);
   overflow-y: auto;
@@ -2344,8 +2430,7 @@ button[aria-disabled="true"] {
   max-width: none;
   max-height: min(70vh, calc(100vh - 16px));
   max-height: min(70dvh, calc(100dvh - 16px));
-  border-radius: var(--radius-lg);
-  padding-bottom: calc(8px + env(safe-area-inset-bottom, 0px));
+  padding-bottom: env(safe-area-inset-bottom, 0px);
 }
 
 .item-card-popover--inline {
@@ -3298,6 +3383,8 @@ button[aria-disabled="true"] {
      Firefox counts the overflowing text frame as scrollable overflow (#71). */
   .item-slot__button { gap: 0; }
   .item-slot__short { line-height: 18px; }
+  /* The low slot has no room for the regular 30px icon next to an uncut label. */
+  .item-slot__icon .item-icon { width: 28px; height: 28px; }
 
   .item-inventory {
     grid-area: inventory;
@@ -3497,13 +3584,8 @@ button[aria-disabled="true"] {
 .item-icon {
   display: inline-block;
   flex: 0 0 auto;
-  color: currentColor;
   vertical-align: middle;
 }
-
-/* Callers may set --item-icon-accent on any ancestor; the brand colour is the default. */
-.item-icon__accent { fill: var(--item-icon-accent, var(--color-brand)); stroke: var(--item-icon-accent, var(--color-brand)); }
-.item-icon__accent-stroke { stroke: var(--item-icon-accent, var(--color-brand)); }
 
 /* The saved lottery result settles into the measured HUD values. */
 .turn-moment-host__region--settling { overflow: visible; }
@@ -3719,6 +3801,9 @@ button[aria-disabled="true"] {
   transform-origin: center;
   pointer-events: auto;
   user-select: none;
+  border-radius: var(--radius-xl);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-md);
   animation: item-pickup-flight var(--pickup-ms) cubic-bezier(0.2, 0.7, 0.25, 1) both;
 }
 .item-pickup-moment--fade { animation-name: item-pickup-fade; }
@@ -3737,7 +3822,7 @@ button[aria-disabled="true"] {
 .rules-guide {
   --rules-guide-gap: 12px;
   --rules-guide-target: 44px;
-  --rules-guide-icon-column: 36px;
+  --rules-guide-icon-column: 44px;
   --rules-guide-row-gap: 4px 12px;
   display: flex;
   flex-direction: column;
@@ -3812,19 +3897,27 @@ button[aria-disabled="true"] {
   grid-template-columns: var(--rules-guide-icon-column) minmax(0, 1fr);
   gap: var(--rules-guide-row-gap);
   align-items: center;
-  padding: 8px;
-  border-radius: var(--radius-md);
-  background: var(--color-cream);
-  --item-icon-accent: var(--color-good);
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--color-good-surface);
+  color: var(--color-on-good);
 }
 
 .rules-guide__item--bad {
-  --item-icon-accent: var(--color-bad);
+  background: var(--color-bad-surface);
+  color: var(--color-on-bad);
 }
 
 .rules-guide__item-icon {
+  display: inline-flex;
   grid-row: span 3;
   align-self: start;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
 }
 
 .rules-guide__item-name {
@@ -3832,8 +3925,8 @@ button[aria-disabled="true"] {
 }
 
 .rules-guide__item-timing {
-  color: var(--color-text-muted);
   font-size: 13px;
+  font-weight: 600;
 }
 
 /* Keyboard shortcuts only make sense with a hover-capable fine pointer. */
@@ -4029,11 +4122,18 @@ button[aria-disabled="true"] {
   }
 
   .rules-guide__item {
-    grid-template-columns: minmax(0, 1fr);
+    --rules-guide-icon-column: 38px;
   }
 
   .rules-guide__item-icon {
     grid-row: auto;
+    width: 38px;
+    height: 38px;
+  }
+
+  .rules-guide__item-effect,
+  .rules-guide__item-timing {
+    grid-column: 1 / -1;
   }
 }
 

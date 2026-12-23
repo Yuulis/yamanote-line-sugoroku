@@ -1,7 +1,7 @@
 import { useId, useLayoutEffect, useRef, useState } from "react";
 import { ItemIcon } from "./ItemIcon";
 import {
-  ITEM_DESCRIPTIONS, ITEM_REPLACEMENT_NOTE, itemEffectText, itemTiming, itemTone, itemUnavailableText,
+  ITEM_DESCRIPTIONS, ITEM_REPLACEMENT_NOTE, ITEM_TONE_TEXT, itemEffectText, itemTiming, itemTone, itemUnavailableText,
   type ItemHint,
 } from "../itemPresentation";
 import type { ItemKind, ItemPolicy } from "../../../types/network";
@@ -313,11 +313,12 @@ export function ItemCard({
 
   const body: React.ReactNode = <>
       <div className="item-card__header">
-        <span className="item-card__icon"><ItemIcon kind={kind} size={32} /></span>
+        <span className="item-card__icon"><ItemIcon kind={kind} size={36} /></span>
         <h3 className="item-card__name" id={actualHeadingId} tabIndex={-1}>{description.name}</h3>
         {footer && markers}
       </div>
       {!footer && markers}
+      <p className="visually-hidden">{ITEM_TONE_TEXT[itemTone(kind)]}</p>
       <p className="item-card__effect">{policy ? itemEffectText(kind, policy) : description.effect}</p>
       <p className="item-card__timing">{itemTiming(kind)}</p>
       {statusLine && <p className="item-card__status">{statusLine}</p>}

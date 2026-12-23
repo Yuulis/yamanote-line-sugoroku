@@ -320,7 +320,7 @@ export function InventoryPanel({
                 onOpenItemChange(item.id);
               }}
             >
-              <span className="item-slot__icon"><ItemIcon kind={kind} size={28} /></span>
+              <span className="item-slot__icon"><ItemIcon kind={kind} size={30} /></span>
               <span className="item-slot__short" aria-hidden="true">{ITEM_SHORT_NAMES[kind]}</span>
               <span className="visually-hidden">{description.name}{selected ? "（選択中）" : ""}の詳細</span>
             </button>

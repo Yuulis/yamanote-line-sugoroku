@@ -67,6 +67,40 @@ describe("light-theme design tokens", () => {
     }
   });
 
+  it("keeps the filled tones readable and apart in lightness, not only in hue", () => {
+    const token = (name: string): string => {
+      const value = STYLES.match(new RegExp(`--${name}:\\s*(#[0-9a-f]{6});`))?.[1];
+      expect(value, name).toBeDefined();
+      return value!;
+    };
+    const good = token("color-good-surface");
+    const bad = token("color-bad-surface");
+    // Body text, the helper hint and the caution/unavailable lines sit directly on the good surface.
+    for (const text of ["color-on-good", "color-good", "color-warning"]) {
+      expect(contrastRatio(token(text), good), text).toBeGreaterThanOrEqual(4.5);
+    }
+    expect(contrastRatio(token("color-on-bad"), bad)).toBeGreaterThanOrEqual(4.5);
+    expect(contrastRatio(good, bad)).toBeGreaterThanOrEqual(4.5);
+    // The good surface is light, so its border must carry the shape on a white panel.
+    expect(contrastRatio(token("color-good-border"), "#ffffff")).toBeGreaterThanOrEqual(3);
+  });
+
+  it("uses no one-sided accent border on a card", () => {
+    for (const selector of [".toast-host__toast", ".first-play-hint", ".item-card", ".arrival-banner"]) {
+      const rule = STYLES.match(new RegExp(`\\n\\${selector} \\{([^}]*)\\}`))?.[1];
+      expect(rule, selector).toBeDefined();
+      expect(rule, selector).not.toMatch(/border-(?:left|right|top|bottom|inline|block)/);
+    }
+  });
+
+  it("uses the app palette on the standalone privacy page", () => {
+    const privacy = readFileSync(resolve(process.cwd(), "public/privacy.html"), "utf8");
+    const style = privacy.match(/<style>([\s\S]*?)<\/style>/)?.[1] ?? "";
+    expect(style).not.toMatch(/#1976d2|#1565c0/i);
+    expect(style).toContain("#faf7ef");
+    expect(contrastRatio("#b83f24", "#faf7ef")).toBeGreaterThanOrEqual(4.5);
+  });
+
   it("removes green UI primaries and zeroes each motion token for reduced motion", () => {
     expect(STYLES).not.toContain("#2e7d32");
     expect(STYLES).not.toContain("#1b5e20");

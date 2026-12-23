@@ -24,6 +24,12 @@ export function itemTone(kind: ItemKind): ItemTone {
   return HARMFUL_ITEM_KINDS.includes(kind as (typeof HARMFUL_ITEM_KINDS)[number]) ? "bad" : "good";
 }
 
+/** The tone is shown by colour only; assistive technology gets it in words. */
+export const ITEM_TONE_TEXT: Readonly<Record<ItemTone, string>> = {
+  good: "有利なアイテム",
+  bad: "不利なアイテム",
+};
+
 export interface ItemHint {
   readonly text: string;
   readonly caution: boolean;
