@@ -642,7 +642,9 @@ test("full inventory survives reload and reports the player's chosen discard", a
   };
   await checkDiscardCards();
   const discarded = base.inventory[0]!;
-  await dialog.getByRole("radio").first().check();
+  // Tapping anywhere on the card selects it.
+  await dialog.locator(".item-card__effect").first().click({ position: { x: 4, y: 4 }, force: true });
+  await expect(dialog.getByRole("radio").first()).toBeChecked();
   await expect(confirm).toHaveAccessibleName(`${ITEM_DESCRIPTIONS[discarded.kind].name}を捨てる`);
   await expect(confirm).toBeEnabled();
   await page.reload();

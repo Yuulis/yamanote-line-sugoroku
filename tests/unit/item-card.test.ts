@@ -102,16 +102,17 @@ describe("ItemCard", () => {
     expect(container.querySelector(".item-card__reason")).toBeNull();
   });
 
-  it("describes an after-roll action with its unavailable reason", () => {
+  it("describes an after-roll action with the timing line instead of a repeated reason", () => {
     const container: HTMLDivElement = document.createElement("div");
     container.innerHTML = markup("roll-adjust", {
       unavailableReason: "after-roll", action: { label: "使う", disabled: true, onActivate: () => undefined },
     });
     const button: HTMLButtonElement | null = container.querySelector("button");
     const reasonId: string | null = button?.getAttribute("aria-describedby") ?? null;
+    expect(container.querySelector(".item-card__reason")).toBeNull();
     expect(button?.disabled).toBe(true);
     expect(reasonId).toBeTruthy();
-    expect(container.querySelector(`#${CSS.escape(reasonId ?? "")}`)?.textContent).toBe("出目が出た後に使えるアイテムです");
+    expect(container.querySelector(`#${CSS.escape(reasonId ?? "")}`)?.textContent).toBe("出目を見てから使う");
   });
 
   it("renders each unavailable reason label", () => {

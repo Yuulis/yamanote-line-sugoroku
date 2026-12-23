@@ -243,7 +243,8 @@ test("unusable and passive items remain inspectable with the right card actions"
   await adjust.getByRole("button").click();
   const adjustCard = gamePanel(page).getByRole("dialog", { name: "出目調整券±1" });
   await expect(adjustCard.getByRole("button", { name: "使う" })).toBeDisabled();
-  await expect(adjustCard).toContainText("出目が出た後に使えるアイテムです");
+  await expect(adjustCard).toContainText("出目を見てから使う");
+  await expect(adjustCard.locator(".item-card__reason")).toHaveCount(0);
   await scenario(page, "certificate", railwayBundle);
   await page.setViewportSize({ width: 667, height: 375 });
   const certificate = inventoryItem(page, "遅延証明書");

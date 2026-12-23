@@ -874,6 +874,9 @@ describe("item controls", () => {
     const confirm = mount.container.querySelector<HTMLButtonElement>(".item-discard__confirm")!;
     expect(confirm.disabled).toBe(true);
     expect(confirm.textContent).toBe("捨てる");
+    // The card itself is the choice: each one holds its radio and no separate 選ぶ control.
+    expect(cards.map((card) => card.querySelector("input"))).toEqual(radios);
+    expect(mount.container.querySelector(".item-discard__list")?.textContent).not.toContain("選ぶ");
     expect(mount.container.querySelectorAll(".item-card__action")).toHaveLength(0);
     expect(mount.container.querySelectorAll("button")).toHaveLength(1);
     expect(mount.container.querySelectorAll(".item-card__marker--new")).toHaveLength(1);

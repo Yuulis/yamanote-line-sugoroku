@@ -303,6 +303,7 @@ export function ItemCard({
   const generatedId: string = useId();
   const actualHeadingId: string = headingId ?? `item-card-heading-${generatedId}`;
   const reasonId: string = `item-card-reason-${generatedId}`;
+  const timingId: string = `item-card-timing-${generatedId}`;
   const description = ITEM_DESCRIPTIONS[kind];
   const unavailableText: string | null = itemUnavailableText(kind, unavailableReason);
 
@@ -320,7 +321,7 @@ export function ItemCard({
       {!footer && markers}
       <p className="visually-hidden">{ITEM_TONE_TEXT[itemTone(kind)]}</p>
       <p className="item-card__effect">{policy ? itemEffectText(kind, policy) : description.effect}</p>
-      <p className="item-card__timing">{itemTiming(kind)}</p>
+      <p className="item-card__timing" id={timingId}>{itemTiming(kind)}</p>
       {statusLine && <p className="item-card__status">{statusLine}</p>}
       {hint && <p className={`item-card__hint${hint.caution ? " item-card__hint--caution" : ""}`}>{hint.text}</p>}
       {replacesSelection && !selected && <p className="item-card__note">{ITEM_REPLACEMENT_NOTE}</p>}
@@ -330,7 +331,7 @@ export function ItemCard({
     type="button"
     className="button-primary item-card__action"
     disabled={action.disabled}
-    aria-describedby={unavailableText ? reasonId : undefined}
+    aria-describedby={unavailableText ? reasonId : unavailableReason ? timingId : undefined}
     onClick={() => action.onActivate()}
   >{action.label}</button>;
   const rulesButton: React.ReactNode = onOpenRules && <button
