@@ -272,8 +272,10 @@ jobs:
   # Firefox uses the same versioned official image as WebKit. Playwright's
   # Noble dependency list supplies Xvfb and libegl1, which pulls in Mesa EGL.
   # The warm-up launch retains the runner fix for Firefox's cold GL probe.
+  # Split into two shards (2026-12-24): one leg took 19.9 min and then hit the
+  # 20-minute limit with every test passing.
   e2e-firefox:
-    name: E2E leg (desktop-firefox)
+    name: E2E leg (desktop-firefox ${{ matrix.shard_index }}/2)
     needs: changes
     if: needs.changes.outputs.e2e == 'true' && needs.changes.outputs.scope == 'full'
     runs-on: ubuntu-24.04
@@ -281,6 +283,10 @@ jobs:
       image: mcr.microsoft.com/playwright:v${{ needs.changes.outputs.playwright_version }}-noble
       options: --ipc=host
     timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        shard_index: [1, 2]
     env:
       PLAYWRIGHT_BROWSERS_PATH: /ms-playwright
       PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: "1"
@@ -328,19 +334,16 @@ jobs:
       - name: Run E2E tests
         env:
           PROJECT: desktop-firefox
-          SHARD_INDEX: ""
-          SHARD_TOTAL: ""
+          SHARD_INDEX: ${{ matrix.shard_index }}
+          SHARD_TOTAL: 2
         run: |
-          args=(--project="$PROJECT")
-          if [ -n "$SHARD_INDEX" ]; then
-            args+=(--shard="$SHARD_INDEX/$SHARD_TOTAL")
-          fi
+          args=(--project="$PROJECT" --shard="$SHARD_INDEX/$SHARD_TOTAL")
           xvfb-run --auto-servernum npm run test:e2e -- "${args[@]}"
       - name: Upload Playwright report and traces
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: playwright-artifacts-desktop-firefox
+          name: playwright-artifacts-desktop-firefox-${{ matrix.shard_index }}
           path: |
             playwright-report/
             test-results/
