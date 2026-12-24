@@ -436,8 +436,7 @@ describe("title map camera", () => {
     panel.className = "game-panel";
     panel.tabIndex = -1;
     document.body.append(panel);
-    const coachTargetRef = { current: null as HTMLElement | null };
-    const map = ready("game", { coachTargetRef });
+    const map = ready("game");
 
     act(() => map.emit("error", { sourceId: "basemap" }));
 
@@ -462,7 +461,6 @@ describe("title map camera", () => {
     expect(document.querySelector(".map-error")).toBeNull();
     expect(document.querySelector(".map-overview")).not.toBeNull();
     expect(navigationControlCount(map)).toBe(1);
-    expect(coachTargetRef.current).toBe(document.querySelector(".map-container"));
     expect(document.activeElement).toBe(panel);
   });
 

@@ -172,17 +172,7 @@ describe("first-turn notice hook", () => {
     expect(current.notice).toBeNull();
 
     render(options({ saveAttempt, storage: store }));
-    expect(current.notice?.text).toBe("自動で保存しています。いつでも閉じて、続きから遊べます");
-  });
-
-  it("holds the first-turn notice until the first-play coach closes", () => {
-    const store = storage();
-    const saveAttempt = attempt(1);
-    render(options({ saveAttempt, storage: store, coachOpen: true }));
-    expect(current.notice).toBeNull();
-
-    render(options({ saveAttempt, storage: store, coachOpen: false }));
-    expect(current.notice?.text).toBe(FIRST_TURN_NOTICE_TEXT);
+    expect(current.notice?.text).toBe("自動で保存しています。閉じても続きから遊べます");
   });
 
   it("cancels a waiting notice after a later same-session save failure", () => {
@@ -479,24 +469,6 @@ describe("first-turn notice announcement region", () => {
 
       expect(mount.container.querySelector(".game-panel [role=status]")?.textContent).toBe(hintAnnouncement.text);
       expect(onHintStatusAcknowledged).toHaveBeenCalledExactlyOnceWith(acknowledgement);
-    } finally {
-      mount.cleanup();
-    }
-  });
-
-  it("does not select or acknowledge a hint while the coach owns the panel", () => {
-    const onHintStatusAcknowledged = vi.fn();
-    const acknowledgement = { sessionId: SESSION_ID, candidateKey: `${SESSION_ID}:1:lottery`, displayGeneration: 1 };
-    const hintAnnouncement: GuideAnnouncement = {
-      key: `guide-hint:${SESSION_ID}:${SESSION_ID}:1:lottery:1`,
-      text: "抽選のヒント本文です。",
-      acknowledgement,
-    };
-    const value = noticePanelValue({ coachOpen: true, hintAnnouncement, onHintStatusAcknowledged });
-    const mount = mountReact(createElement(NoticePanel, value));
-    try {
-      expect(mount.container.querySelector(".game-panel [role=status]")?.textContent).toBe("1ターン目：駅に到着");
-      expect(onHintStatusAcknowledged).not.toHaveBeenCalled();
     } finally {
       mount.cleanup();
     }

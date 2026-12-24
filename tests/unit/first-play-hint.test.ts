@@ -191,6 +191,7 @@ describe("FirstPlayHint card", () => {
     const options: UseFirstPlayGuideOptions = {
       sessionId: SESSION_ID,
       candidates: [item],
+      turn: 1,
       storage: store,
       obscured: false,
       showClear: false,

@@ -136,7 +136,7 @@ jobs:
             *) scope=quick ;;
           esac
           if [ "$scope" = full ]; then
-            matrix='{"include":[{"project":"desktop-chromium","browser":"chromium","shard_index":1,"shard_total":2},{"project":"desktop-chromium","browser":"chromium","shard_index":2,"shard_total":2},{"project":"phone-chromium","browser":"chromium"}]}'
+            matrix='{"include":[{"project":"desktop-chromium","browser":"chromium","shard_index":1,"shard_total":2},{"project":"desktop-chromium","browser":"chromium","shard_index":2,"shard_total":2},{"project":"phone-chromium","browser":"chromium","shard_index":1,"shard_total":2},{"project":"phone-chromium","browser":"chromium","shard_index":2,"shard_total":2}]}'
           else
             matrix='{"include":[{"project":"desktop-chromium","browser":"chromium","shard_index":1,"shard_total":2},{"project":"desktop-chromium","browser":"chromium","shard_index":2,"shard_total":2}]}'
           fi
@@ -203,6 +203,8 @@ jobs:
   # container; quick scope still runs desktop Chromium only.
   # desktop-chromium is split into two shards in both scopes (2026-11-12):
   # one leg took 9-11 min; two shards were estimated at ~3.2 / 5.8 min of tests.
+  # phone-chromium is split into two shards (2026-12-24): one leg took 13-18 min
+  # and once hit the 20-minute limit after a slow setup.
   # desktop-webkit remains split into three Playwright shards (issue #83
   # follow-up, 2026-11-12): --shard splits by test count, not time; two shards
   # were estimated at ~5.6 / ~9.5 min of tests, three at ~3.9 / 4.7 / 6.5.

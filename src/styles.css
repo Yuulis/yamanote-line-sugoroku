@@ -227,7 +227,15 @@ body {
   margin: 0;
   font-size: 14px;
   line-height: 1.5;
+  /* PhraseText marks the breaks; a phrase longer than the card may still split. */
+  word-break: keep-all;
   overflow-wrap: anywhere;
+}
+
+@supports (word-break: auto-phrase) {
+  .first-play-hint__copy {
+    word-break: auto-phrase;
+  }
 }
 
 .first-play-hint__actions {
@@ -3394,6 +3402,7 @@ button[aria-disabled="true"] {
 /* Names and the shortcut list stay on keep-all + PhraseText hints (see the game-panel stats note). */
 @supports (word-break: auto-phrase) {
   .rules-guide__section p,
+  .rules-guide__summary,
   .rules-guide__item-effect {
     word-break: auto-phrase;
   }
@@ -3410,13 +3419,6 @@ button[aria-disabled="true"] {
   padding: 0 14px;
   border-radius: var(--radius-pill);
   font: inherit;
-}
-
-.rules-guide__replay {
-  align-self: flex-start;
-  max-width: 100%;
-  padding: 0 14px;
-  white-space: normal;
 }
 
 .rules-guide__section {
@@ -3438,6 +3440,40 @@ button[aria-disabled="true"] {
 
 .rules-guide__section p {
   margin: 0 0 8px;
+}
+
+/* The whole game in three lines; the sections below add the rest. */
+.rules-guide__summary {
+  margin: 0 0 8px;
+  padding: 10px 12px 10px 32px;
+  border-radius: var(--radius-lg);
+  background: var(--color-cream);
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.rules-guide__summary li + li {
+  margin-top: 4px;
+}
+
+.rules-guide__details {
+  margin: 0 0 8px;
+}
+
+.rules-guide__details summary {
+  box-sizing: border-box;
+  width: fit-content;
+  max-width: 100%;
+  min-height: var(--rules-guide-target);
+  padding: 10px 0;
+  color: var(--color-brand-strong);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.rules-guide__details summary:focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: 2px;
 }
 
 .rules-guide__content {
@@ -3516,92 +3552,6 @@ button[aria-disabled="true"] {
     margin: 0;
     padding-left: 20px;
   }
-}
-
-/* The coach dialog owns modality while leaving the game visible behind a decorative spotlight. */
-.first-play-coach {
-  position: fixed;
-  inset: 0;
-  box-sizing: border-box;
-  width: 100vw;
-  max-width: none;
-  height: 100dvh;
-  max-height: none;
-  margin: 0;
-  padding: 0;
-  overflow: hidden;
-  border: 0;
-  background: transparent;
-  color: var(--color-ink);
-  pointer-events: none;
-  word-break: keep-all;
-  overflow-wrap: anywhere;
-}
-
-.first-play-coach[open] {
-  display: block;
-}
-
-.first-play-coach::backdrop {
-  background: transparent;
-}
-
-.first-play-coach__spotlight {
-  position: absolute;
-  box-sizing: border-box;
-  border: 3px solid #ffffff;
-  border-radius: var(--radius-md);
-  box-shadow: 0 0 0 100vmax rgb(21 28 32 / 48%);
-  pointer-events: none;
-}
-
-.first-play-coach__bubble {
-  position: absolute;
-  box-sizing: border-box;
-  width: min(360px, calc(100vw - 32px));
-  max-height: calc(100dvh - 32px);
-  padding: 16px;
-  overflow-y: auto;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
-  background: var(--color-surface);
-  box-shadow: var(--shadow-md);
-  color: var(--color-ink);
-  pointer-events: auto;
-}
-
-.first-play-coach__bubble:focus {
-  outline: 3px solid var(--color-focus-ring);
-  outline-offset: 2px;
-}
-
-.first-play-coach__step {
-  margin: 0 0 8px;
-  color: var(--color-text-muted);
-  font-size: 13px;
-  font-weight: 700;
-}
-
-.first-play-coach__copy {
-  margin: 0;
-  font-size: 16px;
-  line-height: 1.6;
-}
-
-.first-play-coach__actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 16px;
-}
-
-.first-play-coach__actions button {
-  min-width: 64px;
-  min-height: 44px;
-}
-
-.first-play-coach__skip {
-  margin-inline-start: auto;
 }
 
 /* Rules dialog: wider than .dialog; the header stays put and only the body scrolls, so section targeting needs no sticky offset. */

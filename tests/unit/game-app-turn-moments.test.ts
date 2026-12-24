@@ -1258,7 +1258,7 @@ describe("S11 tumble, adjustment and stamps in GameApp", () => {
     expect(tumble()).toEqual({ stage: "tumble", raw: String(pending.rawRoll), stamps: [] });
     expect(adjustmentDialog()).toBeNull();
     expect(dice().getAttribute("aria-disabled")).toBe("true");
-    expect(status()).toBe("サイコロを振っています。移動の準備中です。");
+    expect(status()).toBe("サイコロを振っています。");
     expect(document.activeElement?.closest(".turn-moment-host")).toBeNull();
     advance(TUMBLE_MS - 1);
     expect(adjustmentDialog()).toBeNull();
@@ -1482,10 +1482,10 @@ describe("S11 review round 2: reduced-motion latches and discard turns", () => {
 
     expect(tumble()?.stage).toBe("tumble");
     expect(adjustmentDialog()).toBeNull();
-    expect(status()).toBe("サイコロを振っています。移動の準備中です。");
+    expect(status()).toBe("サイコロを振っています。");
     advance(TUMBLE_MS - 1);
     expect(adjustmentDialog()).toBeNull();
-    expect(status()).toBe("サイコロを振っています。移動の準備中です。");
+    expect(status()).toBe("サイコロを振っています。");
     advance(1);
     expect(adjustmentDialog()).not.toBeNull();
   });
@@ -1754,7 +1754,7 @@ describe("S12 arrival banner in GameApp", () => {
     openWithFrames(itemScenario("route", network));
     const origin = storedGame();
     click("サイコロを振る");
-    expect(status()).toBe("サイコロを振っています。移動の準備中です。");
+    expect(status()).toBe("サイコロを振っています。");
     advance(TUMBLE_MS);
     const record = storedGame().movementHistory.at(-1)!;
     // The engine-built turn: raw 4, two stations to the area end (two pips unused), a forced reversal, a pickup.

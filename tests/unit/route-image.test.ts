@@ -82,7 +82,12 @@ class MapDouble {
   }
 
   getCanvas(): HTMLCanvasElement { return this.canvas; }
-  getStyle(): { layers: never[] } { return { layers: [] }; }
+  getStyle(): { layers: unknown[] } {
+    return { layers: [{ id: "water", type: "fill", source: "basemap", "source-layer": "water" }] };
+  }
+  setPaintProperty(id: string, property: string): void { this.calls.push(`setPaintProperty:${id}:${property}`); }
+  setLayoutProperty(): void {}
+  setFilter(): void {}
   getSource(): undefined { return undefined; }
   getLayer(): undefined { return undefined; }
   addSource(_id: string, source: { data: unknown }): void { this.calls.push("addSource"); this.sourceData = source.data; }
@@ -138,6 +143,9 @@ describe("renderRouteImage", () => {
       attributionControl: false,
       canvasContextAttributes: { preserveDrawingBuffer: true },
     });
+    // The shared image uses the same quiet basemap as the game.
+    expect(map.calls.indexOf("setPaintProperty:water:fill-color")).toBeGreaterThanOrEqual(0);
+    expect(map.calls.indexOf("setPaintProperty:water:fill-color")).toBeLessThan(map.calls.indexOf("addSource"));
     expect(map.calls.indexOf("addSource")).toBeLessThan(map.calls.indexOf("addLayer:clear-traveled-route-outline"));
     expect(map.calls.indexOf("addLayer:clear-traveled-route-outline")).toBeLessThan(map.calls.indexOf("addLayer:clear-traveled-route-line"));
     expect(map.calls.indexOf("addLayer:clear-traveled-route-line")).toBeLessThan(map.calls.indexOf("fitBounds"));

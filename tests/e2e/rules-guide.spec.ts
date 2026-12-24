@@ -57,8 +57,16 @@ test("rules retain essential content on phone", { tag: "@layout" }, async ({ pag
   for (const section of model.sections) {
     await expect(rules.getByRole("heading", { level: 2, name: section.heading })).toBeAttached();
     // The live model also carries names and the direction, so it has at least the count-free paragraphs.
-    const paragraphCount = await rules.locator(`#title-rules-${section.id} p`).count();
-    expect(paragraphCount).toBeGreaterThanOrEqual(section.paragraphs.length);
+    const lines = rules.locator(`#title-rules-${section.id}`).locator(".rules-guide__summary li, p");
+    expect(await lines.count()).toBeGreaterThanOrEqual(section.paragraphs.length + (section.details?.paragraphs.length ?? 0));
+    if (!section.details) continue;
+    const details = rules.locator(`#title-rules-${section.id} .rules-guide__details`);
+    const folded = details.locator("p").first();
+    await expect(folded).toBeHidden();
+    await details.locator("summary").click();
+    await expect(folded).toBeVisible();
+    await details.locator("summary").click();
+    await expect(folded).toBeHidden();
   }
   const rows = rules.locator(".rules-guide__item");
   await expect(rows).toHaveCount(model.items.length);
@@ -215,7 +223,7 @@ test("title keeps the start button above the fold with a save on phone", { tag: 
 test.describe("combined decision preservation", () => {
   test.use({ reducedMotion: "no-preference" });
 
-  test("rules preserve pending roll and discard decisions", async ({ page, railwayBundle }) => {
+  test("rules preserve a pending roll decision", async ({ page, railwayBundle }) => {
     await page.clock.install();
     await resumeScenario(page, "adjust", railwayBundle);
     await freezeClock(page);
@@ -239,18 +247,21 @@ test.describe("combined decision preservation", () => {
     await expect(adjustment).toBeVisible();
     expect((await readSave(page))?.pending).toEqual(pendingRoll?.pending);
     await adjustment.getByRole("button", { name: "そのまま続ける" }).click();
+    await expect(adjustment).toHaveCount(0);
+  });
 
-    await page.goto("/");
-    await writeSaveText(page, serializeGame(itemScenario("discard", railwayBundle.network)));
-    await page.reload();
-    await page.getByRole("button", { name: /つづきから/ }).click();
-    await expect(gamePanel(page)).toBeVisible();
+  test("rules preserve a pending discard decision", async ({ page, railwayBundle }) => {
+    await page.clock.install();
+    await resumeScenario(page, "discard", railwayBundle);
     await freezeClock(page);
     await diceButton(page).click();
     await expect(diceMoment(page)).toHaveAttribute("data-stage", "tumble");
     await openGameMenu(page);
     await menuRulesButton(page).click();
+
+    const rules = rulesDialog(page);
     await expect(rules).toBeVisible();
+
     await advanceTumble(page);
 
     const possibleRoll = await readSave(page);
@@ -356,6 +367,7 @@ test("title, lottery and item rule entry points reach visible sections", async (
     const heading = rulesDialog(page).getByRole("heading", { level: 2, name: lottery.heading });
     await expect(heading).toBeFocused();
     await expect(heading).toBeInViewport();
+    await expect(rulesDialog(page).getByText("2分の1の確率")).toBeVisible();
     await page.keyboard.press("Escape");
     await expect(rulesDialog(page)).toHaveCount(0);
     await expect(opener).toBeFocused();

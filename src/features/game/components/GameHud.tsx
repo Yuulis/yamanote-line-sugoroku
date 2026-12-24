@@ -71,9 +71,6 @@ export interface GameHudProps {
   /** Optional animation targets; measured only, they add no elements and change no markup. */
   rideTargetRef?: TurnMomentTargetRef;
   directionTargetRef?: TurnMomentTargetRef;
-  /** Coach targets are measured only and never receive pointer or focus ownership. */
-  coachDiceTargetRef?: TurnMomentTargetRef;
-  coachProgressTargetRef?: TurnMomentTargetRef;
 }
 
 function DiceIcon(): React.JSX.Element {
@@ -135,15 +132,10 @@ export function GameHud({
   station, ride, lineBadge, direction, rail = null, turn, completed, required, proximity = null, collection, milestoneFlash = null, goalGuidance = null,
   saveStatus, saveStatusMessage,
   canRoll, canSkip, animating, drawing = false, draftSelected, rollButtonRef, onRoll, onSkip, effects, decisionOpen = false, policy,
-  rideTargetRef, directionTargetRef, coachDiceTargetRef, coachProgressTargetRef,
+  rideTargetRef, directionTargetRef,
 }: GameHudProps): React.JSX.Element {
   const rideRef = useCallback((element: HTMLElement | null): void => setTargetRef(rideTargetRef, element), [rideTargetRef]);
   const directionRef = useCallback((element: HTMLElement | null): void => setTargetRef(directionTargetRef, element), [directionTargetRef]);
-  const diceRef = useCallback((element: HTMLButtonElement | null): void => {
-    rollButtonRef.current = element;
-    setTargetRef(coachDiceTargetRef, element);
-  }, [rollButtonRef, coachDiceTargetRef]);
-  const progressRef = useCallback((element: HTMLElement | null): void => setTargetRef(coachProgressTargetRef, element), [coachProgressTargetRef]);
   const chips = <EffectChips models={effects} policy={policy} decisionOpen={decisionOpen} />;
   const saveWarning = isSaveWarning(saveStatus) && <SaveWarning message={saveStatusMessage} compact={compact} />;
   return (
@@ -162,13 +154,13 @@ export function GameHud({
               {completed}<span className="hud-hero__required"><span className="hud-hero__slash">/</span>{required}</span>
             </dd>
             <dd className="hud-hero__bar">
-              <TargetProgressBar completed={completed} required={required} milestoneFlash={milestoneFlash} targetRef={progressRef} />
+              <TargetProgressBar completed={completed} required={required} milestoneFlash={milestoneFlash} />
             </dd>
           </div>
         </dl>
         <div className="game-panel__actions">
           <button
-            ref={diceRef}
+            ref={rollButtonRef}
             type="button"
             className={`game-panel__roll button-cta${draftSelected ? " game-panel__roll--draft" : ""}`}
             onClick={() => { if (canRoll) onRoll(); }}

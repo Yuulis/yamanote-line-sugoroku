@@ -624,7 +624,7 @@ describe("item controls", () => {
     mounted.push(mount);
 
     expect(mount.container.textContent).toContain("路線指定券で山手線に乗れます");
-    expect(mount.container.textContent).toContain("乗車時間ではなく");
+    expect(mount.container.textContent).toContain("山手線までの駅数の目安です");
     expect(mount.container.querySelector(".item-route-option--target")).not.toBeNull();
     expect(mount.container.textContent).toContain("正方向");
     expect(mount.container.textContent).toContain("短い方向はありません");
@@ -929,8 +929,8 @@ describe("item controls", () => {
       showModal.mockRestore();
     }
     expect(document.activeElement).toBe(mount.container.querySelector("h2"));
-    expect(mount.container.textContent).toContain("持ち物がいっぱいです。捨てるアイテムを選び、確定してください。");
-    expect(mount.container.textContent).toContain("選ぶだけではターンは確定しません。");
+    expect(mount.container.textContent).toContain("持ち物がいっぱいです。1つ選んで捨てます。");
+    expect(mount.container.textContent).toContain("「捨てる」を押すとターンが確定します。");
     expect(mount.container.querySelectorAll('[role="status"]')).toHaveLength(1);
     expect(mount.container.querySelector('[role="status"]')?.textContent).toBe("新しいアイテムを拾いました");
 

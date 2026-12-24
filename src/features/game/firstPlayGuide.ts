@@ -2,6 +2,7 @@ import type { EndpointKind, GameConfig, StopReason } from "../../types/network";
 import type { RulesSectionId } from "./rulesGuide";
 
 export const FIRST_PLAY_HINT_IDS = [
+  "start",
   "lottery",
   "off-target",
   "item",
@@ -10,39 +11,6 @@ export const FIRST_PLAY_HINT_IDS = [
 ] as const;
 
 export type GuideHintId = (typeof FIRST_PLAY_HINT_IDS)[number];
-
-export const COACH_STEPS = ["dice", "progress", "map"] as const;
-export type CoachStep = (typeof COACH_STEPS)[number];
-
-export interface CoachStepCopy {
-  readonly step: CoachStep;
-  readonly copy: GuideCopy;
-}
-
-export type CoachStepSequence = readonly [CoachStepCopy, CoachStepCopy, CoachStepCopy];
-
-export interface CoachRect {
-  readonly left: number;
-  readonly top: number;
-  readonly width: number;
-  readonly height: number;
-}
-
-export interface CoachSize {
-  readonly width: number;
-  readonly height: number;
-}
-
-export type CoachPlacementSide = "top" | "right" | "bottom" | "left" | "center";
-
-export interface CoachBubblePlacement {
-  readonly left: number;
-  readonly top: number;
-  readonly side: CoachPlacementSide;
-}
-
-export const COACH_VIEWPORT_MARGIN_PX = 16;
-export const COACH_TARGET_GAP_PX = 16;
 
 export interface GuideStorageRead {
   readonly readable: boolean;
@@ -79,10 +47,7 @@ export function isFirstPlayEligible(input: FirstPlayEligibilityInput): boolean {
 }
 
 export type GuideCopyId =
-  | "coach-dice"
-  | "coach-progress"
-  | "coach-map-yamanote"
-  | "coach-map-other"
+  | "start"
   | "lottery-service"
   | "lottery-direction"
   | "lottery-service-direction"
@@ -91,12 +56,7 @@ export type GuideCopyId =
   | "item-pending-discard"
   | "harmful-item"
   | "harmful-item-cancelled"
-  | "terminus"
-  | "skip-label"
-  | "skip-help"
-  | "shortcut-help"
-  | "adjustment-escape"
-  | "adjustment-caution";
+  | "terminus";
 
 export interface GuideCopy {
   readonly copyId: GuideCopyId;
@@ -324,19 +284,11 @@ export interface PublishedOffTargetLanding {
   readonly directionDistancesToTarget: readonly number[];
 }
 
-type ControlCopyId =
-  | "skip-label"
-  | "skip-help"
-  | "shortcut-help"
-  | "adjustment-escape"
-  | "adjustment-caution";
-
 export type GuideCopyRequest =
   | {
-    readonly kind: "coach";
-    readonly step: CoachStep;
-    readonly config: Pick<GameConfig, "targetServiceId" | "startStationId">;
+    readonly kind: "start";
     readonly targetName: string;
+    readonly targetSegmentCount: number;
     readonly startName: string;
   }
   | {
@@ -360,16 +312,7 @@ export type GuideCopyRequest =
     readonly stopReason: StopReason;
     readonly endpointKind: EndpointKind | null;
     readonly unusedPips: number;
-  }
-  | { readonly kind: "control"; readonly copyId: ControlCopyId };
-
-const CONTROL_COPY: Readonly<Record<ControlCopyId, string>> = {
-  "skip-label": "演出をスキップ",
-  "skip-help": "「スキップ」で、移動の演出を飛ばせます。",
-  "shortcut-help": "Space / Enter：サイコロを振る　S / Escape：演出をスキップ",
-  "adjustment-escape": "Escapeキーでも「そのまま」で続けます。",
-  "adjustment-caution": "出目を見た後はターンを取り消せません。",
-};
+  };
 
 function copy(
   copyId: GuideCopyId,
@@ -380,19 +323,6 @@ function copy(
   return { copyId, hintId, sectionId, text };
 }
 
-function coachCopy(request: Extract<GuideCopyRequest, { kind: "coach" }>): GuideCopy {
-  if (request.step === "dice") {
-    return copy("coach-dice", null, "goal", "サイコロを振ると、出た目の数だけ駅を進みます。");
-  }
-  if (request.step === "progress") {
-    return copy("coach-progress", null, "goal", `踏破区間のバーを埋めて、${request.targetName}の全区間をめぐりましょう。`);
-  }
-  if (request.config.targetServiceId === "jr-yamanote" && request.config.startStationId === "shimbashi") {
-    return copy("coach-map-yamanote", null, "goal", "サイコロと抽選まかせで、山手線を一周して新橋へ。");
-  }
-  return copy("coach-map-other", null, "goal", `${request.targetName}の全区間をめぐって、${request.startName}を目指しましょう。`);
-}
-
 function lotteryCopy(request: Extract<GuideCopyRequest, { kind: "lottery" }>): GuideCopy | null {
   if (!request.resultPublished || (!request.serviceDrawRequired && !request.directionDrawRequired)) return null;
   if (request.serviceDrawRequired && request.directionDrawRequired) {
@@ -400,13 +330,13 @@ function lotteryCopy(request: Extract<GuideCopyRequest, { kind: "lottery" }>): G
       "lottery-service-direction",
       "lottery",
       "lottery",
-      "乗換駅で移動を終えると、候補の中から次に乗る路線と進む向きを抽選します。",
+      "乗換駅で止まると、次に乗る路線と進む向きを抽選します。",
     );
   }
   if (request.serviceDrawRequired) {
-    return copy("lottery-service", "lottery", "lottery", "乗換駅で移動を終えると、候補の中から次に乗る路線を抽選します。");
+    return copy("lottery-service", "lottery", "lottery", "乗換駅で止まると、次に乗る路線を抽選します。");
   }
-  return copy("lottery-direction", "lottery", "lottery", "移動を終えた駅で、次に進む向きを抽選します。");
+  return copy("lottery-direction", "lottery", "lottery", "止まった駅で、次に進む向きを抽選します。");
 }
 
 function hasTwoDistinctDistances(distances: readonly number[]): boolean {
@@ -424,15 +354,16 @@ function offTargetCopy(request: Extract<GuideCopyRequest, { kind: "off-target" }
     "off-target",
     "off-target",
     "lottery",
-    `${request.targetName}以外の路線では、${request.targetName}に近づく向きが抽選で出やすくなっています。`,
+    `${request.targetName}以外の路線では、${request.targetName}に近づく向きが出やすくなっています。`,
   );
 }
 
 /** Resolve a verified Japanese copy line from config and already-published event data. */
 export function buildGuideCopy(request: GuideCopyRequest): GuideCopy | null {
   switch (request.kind) {
-    case "coach":
-      return coachCopy(request);
+    case "start":
+      return copy("start", "start", "goal",
+        `出た目の数だけ駅を進みます。${request.targetName}の全${request.targetSegmentCount}区間を踏破して、${request.startName}に着くとクリアです。`);
     case "lottery":
       return lotteryCopy(request);
     case "off-target":
@@ -440,107 +371,15 @@ export function buildGuideCopy(request: GuideCopyRequest): GuideCopy | null {
     case "item":
       if (!request.resultPublished) return null;
       return request.pendingDiscard
-        ? copy("item-pending-discard", "item", "items", "持ち物がいっぱいのときは、持っているものと新しいものから、捨てるものを1つ選びます。")
-        : copy("item", "item", "items", "アイテムを手に入れました。使うタイミングは、持ち物の説明で確認できます。");
+        ? copy("item-pending-discard", "item", "items", "持ち物がいっぱいです。新しいものも含めて、捨てるものを1つ選びます。")
+        : copy("item", "item", "items", "アイテムを手に入れました。持ち物を押すと、効果と使うタイミングが分かります。");
     case "harmful-item":
       if (!request.resultPublished) return null;
       return request.cancelled
-        ? copy("harmful-item-cancelled", "harmful-item", "items", "遅延証明書が、不利なアイテムを打ち消しました。")
-        : copy("harmful-item", "harmful-item", "items", "不利なアイテムは持ち物には入らず、それぞれ決まったタイミングで自動で効きます。");
+        ? copy("harmful-item-cancelled", "harmful-item", "items", "遅延証明書が不利なアイテムを打ち消しました。")
+        : copy("harmful-item", "harmful-item", "items", "不利なアイテムは持ち物に入らず、自動で発動します。");
     case "terminus":
       if (!request.resultPublished || request.stopReason !== "endpoint" || request.endpointKind !== "terminus" || request.unusedPips <= 0) return null;
-      return copy("terminus", "terminus", "goal", "終点に着くと、出目が余っていてもそこで止まります。");
-    case "control":
-      return copy(request.copyId, null, "controls", CONTROL_COPY[request.copyId]);
+      return copy("terminus", "terminus", "goal", "終点に着くと、出目が余っていても止まります。");
   }
-}
-
-/** Build the fixed dice → progress → map sequence from the verified, edition-aware coach copy. */
-export function buildCoachSteps(
-  request: Omit<Extract<GuideCopyRequest, { kind: "coach" }>, "kind" | "step">,
-): CoachStepSequence {
-  return [
-    { step: "dice", copy: coachCopy({ ...request, kind: "coach", step: "dice" }) },
-    { step: "progress", copy: coachCopy({ ...request, kind: "coach", step: "progress" }) },
-    { step: "map", copy: coachCopy({ ...request, kind: "coach", step: "map" }) },
-  ];
-}
-
-function isUsableCoachRect(rect: CoachRect | null | undefined): rect is CoachRect {
-  return rect !== null && rect !== undefined
-    && Number.isFinite(rect.left) && Number.isFinite(rect.top)
-    && Number.isFinite(rect.width) && Number.isFinite(rect.height)
-    && rect.width > 0 && rect.height > 0;
-}
-
-function safeSize(size: CoachSize): CoachSize {
-  return {
-    width: Number.isFinite(size.width) ? Math.max(0, size.width) : 0,
-    height: Number.isFinite(size.height) ? Math.max(0, size.height) : 0,
-  };
-}
-
-function clampBubblePosition(value: number, bubbleLength: number, viewportLength: number, margin: number): number {
-  const max = viewportLength - bubbleLength - margin;
-  if (max >= margin) return Math.min(max, Math.max(margin, value));
-  if (viewportLength >= bubbleLength) return (viewportLength - bubbleLength) / 2;
-  return 0;
-}
-
-function centeredCoachPlacement(bubble: CoachSize, viewport: CoachSize, margin: number): CoachBubblePlacement {
-  return {
-    left: clampBubblePosition((viewport.width - bubble.width) / 2, bubble.width, viewport.width, margin),
-    top: clampBubblePosition((viewport.height - bubble.height) / 2, bubble.height, viewport.height, margin),
-    side: "center",
-  };
-}
-
-/** Position a measured coach bubble beside its target, keeping it inside the visible viewport. */
-export function placeCoachBubble(
-  targetRect: CoachRect | null | undefined,
-  bubbleSize: CoachSize,
-  viewportSize: CoachSize,
-): CoachBubblePlacement {
-  const bubble = safeSize(bubbleSize);
-  const viewport = safeSize(viewportSize);
-  if (!isUsableCoachRect(targetRect)) {
-    return centeredCoachPlacement(bubble, viewport, COACH_VIEWPORT_MARGIN_PX);
-  }
-
-  const margin = COACH_VIEWPORT_MARGIN_PX;
-  const gap = COACH_TARGET_GAP_PX;
-  const target = targetRect;
-  const candidates: readonly {
-    readonly side: Exclude<CoachPlacementSide, "center">;
-    readonly space: number;
-    readonly required: number;
-    readonly left: number;
-    readonly top: number;
-  }[] = [
-    {
-      side: "top", space: target.top - margin, required: bubble.height + gap,
-      left: target.left + target.width / 2 - bubble.width / 2, top: target.top - gap - bubble.height,
-    },
-    {
-      side: "right", space: viewport.width - margin - (target.left + target.width), required: bubble.width + gap,
-      left: target.left + target.width + gap, top: target.top + target.height / 2 - bubble.height / 2,
-    },
-    {
-      side: "bottom", space: viewport.height - margin - (target.top + target.height), required: bubble.height + gap,
-      left: target.left + target.width / 2 - bubble.width / 2, top: target.top + target.height + gap,
-    },
-    {
-      side: "left", space: target.left - margin, required: bubble.width + gap,
-      left: target.left - gap - bubble.width, top: target.top + target.height / 2 - bubble.height / 2,
-    },
-  ];
-  const fitting = candidates.filter((candidate) => candidate.space >= candidate.required);
-  const available = fitting.length > 0 ? fitting : candidates;
-  const selected = available.reduce((best, candidate) => candidate.space > best.space ? candidate : best);
-
-  return {
-    left: clampBubblePosition(selected.left, bubble.width, viewport.width, margin),
-    top: clampBubblePosition(selected.top, bubble.height, viewport.height, margin),
-    side: selected.side,
-  };
 }

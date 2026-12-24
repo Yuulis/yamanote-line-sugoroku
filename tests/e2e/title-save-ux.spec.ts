@@ -73,7 +73,7 @@ test("resume shows progress and next turn", async ({ page, railwayBundle }) => {
   await expect(page.getByRole("button", { name: label, exact: true })).toBeVisible();
   await page.getByRole("button", { name: "はじめから", exact: true }).click();
   const overwrite = page.getByRole("alertdialog", { name: "新しく始めますか？" });
-  await expect(overwrite).toContainText(`保存中のゲーム（${game.turn + 1}ターン目から再開）は上書きされます。はじめから始めますか？`);
+  await expect(overwrite).toContainText(`保存中のゲーム（${game.turn + 1}ターン目から再開）は上書きされます。`);
   const overwriteWidth: number = (await overwrite.boundingBox())?.width ?? 0;
   expect(Math.abs(overwriteWidth - CONFIRM_DIALOG_WIDTH_PX)).toBeLessThanOrEqual(CONFIRM_DIALOG_WIDTH_TOLERANCE_PX);
   await overwrite.getByRole("button", { name: "キャンセル", exact: true }).click();

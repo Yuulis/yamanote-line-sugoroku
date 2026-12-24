@@ -354,7 +354,7 @@ describe("turn moment item publication", () => {
     const view = itemSessionView(session, network);
     const common = { session, view, decision: view?.decision ?? null, completedCount: 0, requiredCount: 30, network, presentation, canRoll: false };
     expect(turnMomentAnnouncement({ ...common, stage: "waiting-roll" })).toBe("");
-    expect(turnMomentAnnouncement({ ...common, stage: "tumble" })).toBe("サイコロを振っています。移動の準備中です。");
+    expect(turnMomentAnnouncement({ ...common, stage: "tumble" })).toBe("サイコロを振っています。");
     expect(turnMomentAnnouncement({ ...common, stage: "waiting-record" })).toBe("");
     expect(turnMomentAnnouncement({ ...common, stage: "stamps" })).toBe("移動の準備中です。");
     expect(turnMomentAnnouncement({ ...common, stage: "movement" })).toBe("出目は3マスです。移動中です。演出をスキップできます。");
@@ -368,7 +368,7 @@ describe("turn moment item publication", () => {
     const snapshot = view!;
     const beforeDecision = display(session, snapshot, releasedAttempt(session, snapshot, "tumble"), "waiting");
     expect(beforeDecision.decision).toBeNull();
-    expect(beforeDecision.announcement).toBe("サイコロを振っています。移動の準備中です。");
+    expect(beforeDecision.announcement).toBe("サイコロを振っています。");
     const presentedDecision = display(session, snapshot, releasedAttempt(session, snapshot, "awaiting-adjust"), "waiting");
     expect(presentedDecision.decision?.kind).toBe("adjust");
     expect(presentedDecision.announcement).toBe("出目は2です。出目調整券で調整するか、そのまま続けるか選んでください。");

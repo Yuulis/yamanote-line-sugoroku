@@ -6,7 +6,7 @@ import {
 } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 import "./maplibreWorker";
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import type { MutableRefObject, RefObject } from "react";
 import type { RailwayData } from "../../data/loaders";
 import type { Position } from "../../types/data";
@@ -54,6 +54,7 @@ import {
   buildBasemapLabelPatches,
   type BasemapOpacityPatch,
 } from "./basemapLabels";
+import { applyQuietBasemap } from "./basemapStyle";
 import { createHeadingMarker, type HeadingMarkerController } from "./headingMarker";
 import {
   cameraLayoutKey,
@@ -123,8 +124,6 @@ interface RailwayMapProps {
   follow?: MapFollow;
   /** Session identity for rebinding layout observation when the panel is replaced. */
   panelKey?: number;
-  /** Coach target: the map viewport, or its readable fallback when WebGL/style loading fails. */
-  coachTargetRef?: RefObject<HTMLElement | null>;
   /** New/resumed turn-0 session: fit the entire network even on a reused map. */
   overviewKey?: number;
   /** Remove map controls from keyboard and assistive technology while another screen is active. */
@@ -216,7 +215,7 @@ function navigationControlsContainFocus(mapContainer: HTMLElement | null): boole
 
 const NO_ADJUSTMENT_CANDIDATES: readonly AdjustmentCandidate[] = [];
 
-export function RailwayMap({ data, mode = "game", presentation, progress, markerBearing: displayedBearing, goalStationId = null, adjustmentCandidates = NO_ADJUSTMENT_CANDIDATES, lotteryCandidateServiceIds, segmentFlash = null, livePosition = NO_LIVE_POSITION, follow, panelKey, coachTargetRef, overviewKey, inert = false, clearRoute = null, clearRouteKey, clearCardRef, clearReplayStore, clearHistoryRows = [], targetServiceId = DEFAULT_GAME_CONFIG.targetServiceId, startStationId = DEFAULT_GAME_CONFIG.startStationId, titleTicket = null, minZoom = MAP_MIN_ZOOM }: RailwayMapProps) {
+export function RailwayMap({ data, mode = "game", presentation, progress, markerBearing: displayedBearing, goalStationId = null, adjustmentCandidates = NO_ADJUSTMENT_CANDIDATES, lotteryCandidateServiceIds, segmentFlash = null, livePosition = NO_LIVE_POSITION, follow, panelKey, overviewKey, inert = false, clearRoute = null, clearRouteKey, clearCardRef, clearReplayStore, clearHistoryRows = [], targetServiceId = DEFAULT_GAME_CONFIG.targetServiceId, startStationId = DEFAULT_GAME_CONFIG.startStationId, titleTicket = null, minZoom = MAP_MIN_ZOOM }: RailwayMapProps) {
   const services = data.services.ok ? data.services.value.services : [];
   const lines = data.services.ok ? data.services.value.lines : [];
   const segments = data.segments.ok ? data.segments.value : [];
@@ -258,13 +257,6 @@ export function RailwayMap({ data, mode = "game", presentation, progress, marker
   const [layersRevision, setLayersRevision] = useState(0);
   const basemapLabelPatchesRef = useRef<readonly BasemapOpacityPatch[]>([]);
   const [cameraLayoutRevision, setCameraLayoutRevision] = useState(0);
-  const setCoachTarget = useCallback((element: HTMLElement | null): void => {
-    if (coachTargetRef) coachTargetRef.current = element;
-  }, [coachTargetRef]);
-  const setMapContainer = useCallback((element: HTMLDivElement | null): void => {
-    containerRef.current = element;
-    if (!unsupported && !styleFailed) setCoachTarget(element);
-  }, [setCoachTarget, styleFailed, unsupported]);
   // Set synchronously by a user camera gesture, before React re-renders with
   // following off, so no queued follow update can cancel the gesture.
   const userMovedRef = useRef(false);
@@ -406,6 +398,7 @@ export function RailwayMap({ data, mode = "game", presentation, progress, marker
       if (map.getSource(SOURCE_IDS.currentPosition)) return;
       styleLifetime.abort();
       const lifetime = styleLifetime = new AbortController();
+      applyQuietBasemap(map);
       // Capture this style's own values before railway station labels are added.
       // Reloads replace this baseline, so opacity never compounds across styles.
       basemapLabelPatchesRef.current = buildBasemapLabelPatches(map.getStyle().layers, {
@@ -782,7 +775,7 @@ export function RailwayMap({ data, mode = "game", presentation, progress, marker
   return (
     <>
       <div inert={inert && mode !== "clear"}>
-        <div ref={setMapContainer} className="map-container" />
+        <div ref={containerRef} className="map-container" />
         {showNavigationControls && <div className="map-overview" aria-label="地図表示範囲">
           <button type="button" disabled={!loadedMap} onClick={() => requestOverview("all")}>全体</button>
           <button type="button" disabled={!loadedMap} onClick={() => requestOverview("goal")}>目標路線</button>
@@ -794,7 +787,7 @@ export function RailwayMap({ data, mode = "game", presentation, progress, marker
       )}
       {unsupported && (
         // The clear screen owns the only polite live region, so the notice stays visible there without one.
-        <div ref={setCoachTarget} className="map-error" role={mode === "clear" ? undefined : "status"}>
+        <div className="map-error" role={mode === "clear" ? undefined : "status"}>
           <p>
             この端末・ブラウザでは地図を表示できません（WebGL2 が必要です）。
             地図なしでゲームを続けられます。
@@ -802,7 +795,7 @@ export function RailwayMap({ data, mode = "game", presentation, progress, marker
         </div>
       )}
       {styleFailed && !unsupported && (
-        <div ref={setCoachTarget} className="map-error" role="alert">
+        <div className="map-error" role="alert">
           <p>地図の読み込みに失敗しました。</p>
           <button type="button" onClick={retry}>
             再試行
