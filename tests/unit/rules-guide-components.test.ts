@@ -7,6 +7,7 @@ import { EDITIONS } from "../../src/features/editions/registry";
 import { ITEM_GAME_CONFIG } from "../../src/features/game/gameConfig";
 import { ITEM_DESCRIPTIONS, ITEM_TONE_TEXT, itemTone } from "../../src/features/game/itemPresentation";
 import { buildRulesGuide, type RulesSectionId } from "../../src/features/game/rulesGuide";
+import type { ItemKind } from "../../src/types/network";
 import { dispatchReactEvent, mountReact, type MountedReact } from "./helpers/reactDom";
 
 const ID_PREFIX = "test-rules";
@@ -75,6 +76,47 @@ describe("RulesGuide", () => {
 
     expect(document.activeElement).toBe(container.querySelector(`#${ID_PREFIX}-items h2`));
     expect(scrollIntoView).toHaveBeenCalledWith({ block: "start" });
+  });
+
+  it("groups the items by tone under named lists", () => {
+    const container = mountGuide();
+
+    const lists = [...container.querySelectorAll<HTMLElement>(".rules-guide__items")];
+    const names = lists.map((list) => container.querySelector(`#${list.getAttribute("aria-labelledby")}`)?.textContent);
+    expect(names).toEqual(["持ち物に入り、選んで使う", "拾うと自動で発動"]);
+    const tones = lists.map((list) => new Set([...list.children].map((row) => itemTone((row as HTMLElement).dataset.itemKind as ItemKind))));
+    expect(tones).toEqual([new Set(["good"]), new Set(["bad"])]);
+  });
+
+  it("marks one section as current and follows the focused heading", () => {
+    const container = mountGuide();
+    const current = () => [...container.querySelectorAll('.rules-guide__nav [aria-current="true"]')].map((button) => button.textContent);
+    expect(current()).toEqual(["ゴール"]);
+
+    Element.prototype.scrollIntoView = vi.fn();
+    scrollStubbed = true;
+    act(() => { focusRulesSection(container, ID_PREFIX, "save"); });
+
+    expect(current()).toEqual(["セーブ"]);
+  });
+
+  it("keeps a section reached by focus current until the player scrolls on", () => {
+    const container = mountGuide();
+    const scroller = container.querySelector(".rules-guide")!.parentElement!;
+    const scrollTo = (top: number) => {
+      scroller.scrollTop = top;
+      act(() => { scroller.dispatchEvent(new Event("scroll")); });
+    };
+    const current = () => container.querySelector('.rules-guide__nav [aria-current="true"]')?.textContent;
+    Element.prototype.scrollIntoView = vi.fn();
+    scrollStubbed = true;
+    act(() => { focusRulesSection(container, ID_PREFIX, "controls"); });
+
+    // jsdom has no layout, so every position counts as the end of the content: the last section.
+    scrollTo(500);
+    expect(current()).toBe("操作と設定");
+    scrollTo(510);
+    expect(current()).toBe("セーブ");
   });
 
   it("keeps shortcut content semantically separate", () => {

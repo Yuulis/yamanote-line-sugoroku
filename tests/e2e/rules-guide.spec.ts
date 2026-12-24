@@ -301,7 +301,7 @@ test("menu rules preserves draft and saved progress", async ({ page, railwayBund
   await expect(shortcuts).toBeVisible({ visible: finePointer });
   await expect(rulesDialog(page).getByRole("heading", { level: 1, name: RULES_BUTTON_NAME })).toBeFocused();
   await capture(page, "dialog-desktop", "6a");
-  await rulesDialog(page).getByRole("button", { name: "閉じる" }).click();
+  await rulesDialog(page).getByRole("button", { name: "ゲームに戻る", exact: true }).click();
   await expect(rulesDialog(page)).toHaveCount(0);
   await expect(menuRulesButton(page)).toBeFocused();
   await expect(staged).toContainText("倍速券");

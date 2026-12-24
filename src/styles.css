@@ -1770,6 +1770,25 @@ button[aria-disabled="true"] {
   font-size: 14px;
 }
 
+/* The heading and the way back lead the screen in the document. Small screens draw the button under the text;
+   guideScreens.css puts both in one bar on wide screens. */
+.title-screen__guide-header {
+  display: contents;
+}
+
+.title-screen__guide-header button {
+  order: 1;
+}
+
+.title-screen__credits-screen {
+  display: flex;
+  flex-direction: column;
+}
+
+.title-screen__credits-screen .title-screen__guide-header button {
+  align-self: flex-start;
+}
+
 .title-screen__credits-screen h1 {
   margin: 0 0 12px;
   font-size: 24px;
@@ -3421,6 +3440,18 @@ button[aria-disabled="true"] {
   margin: 0 0 8px;
 }
 
+.rules-guide__content {
+  display: contents;
+}
+
+.rules-guide__group-heading {
+  display: none;
+}
+
+.rules-guide__items + .rules-guide__group-heading + .rules-guide__items {
+  margin-top: 8px;
+}
+
 .rules-guide__items {
   display: flex;
   flex-direction: column;
@@ -3431,6 +3462,8 @@ button[aria-disabled="true"] {
 }
 
 .rules-guide__item {
+  /* Contains the visually hidden tone; otherwise it stretches the title screen, which then scrolls too. */
+  position: relative;
   display: grid;
   grid-template-columns: var(--rules-guide-icon-column) minmax(0, 1fr);
   gap: var(--rules-guide-row-gap);
@@ -3619,6 +3652,10 @@ button[aria-disabled="true"] {
   margin: 4px 0 0;
   font-size: 13px;
   line-height: 1.6;
+}
+
+.rules-dialog__close-label--wide {
+  display: none;
 }
 
 .rules-dialog__close {

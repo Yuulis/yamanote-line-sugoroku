@@ -105,69 +105,73 @@ function Credits({ manifest, onBack }: { manifest: Manifest | null; onBack: () =
   useLayoutEffect(() => { headingRef.current?.focus({ preventScroll: true }); }, []);
   return (
     <section className="title-screen__credits title-screen__credits-screen" aria-labelledby="credits-title">
-      <h1 ref={headingRef} id="credits-title" tabIndex={-1}>クレジット</h1>
-      <section aria-labelledby="credits-about"><h2 id="credits-about">このゲームについて</h2>
-        <p>本作は非公式の個人制作ゲームで、各鉄道事業者・国土交通省とは関係ありません。</p>
-        <p>無料で遊べ、すべての処理はお使いのブラウザー内で行われます。</p>
-      </section>
-      <section aria-labelledby="credits-sources"><h2 id="credits-sources">出典・ライセンス</h2>
-      <ul>
-        {manifest && (
+      <header className="title-screen__guide-header">
+        <h1 ref={headingRef} id="credits-title" tabIndex={-1}>クレジット</h1>
+        <button type="button" onClick={onBack}>タイトルへ戻る</button>
+      </header>
+      <div className="title-screen__credits-body">
+        <section aria-labelledby="credits-about"><h2 id="credits-about">このゲームについて</h2>
+          <p>本作は非公式の個人制作ゲームで、各鉄道事業者・国土交通省とは関係ありません。</p>
+          <p>無料で遊べ、すべての処理はお使いのブラウザー内で行われます。</p>
+        </section>
+        <section aria-labelledby="credits-sources"><h2 id="credits-sources">出典・ライセンス</h2>
+        <ul>
+          {manifest && (
+            <li>
+              鉄道データ:{" "}
+              {dataUrl ? (
+                <a href={dataUrl} target="_blank" rel="noopener noreferrer">
+                  {manifest.source.attribution}
+                </a>
+              ) : (
+                manifest.source.attribution
+              )}
+              （
+              {manifest.source.license === CC_BY_LICENSE_NAME ? (
+                <a href={CC_BY_URL} target="_blank" rel="noopener noreferrer">
+                  {manifest.source.license}
+                </a>
+              ) : (
+                manifest.source.license
+              )}
+              、基準日 {manifest.source.baseDate}）
+            </li>
+          )}
           <li>
-            鉄道データ:{" "}
-            {dataUrl ? (
-              <a href={dataUrl} target="_blank" rel="noopener noreferrer">
-                {manifest.source.attribution}
-              </a>
-            ) : (
-              manifest.source.attribution
-            )}
-            （
-            {manifest.source.license === CC_BY_LICENSE_NAME ? (
-              <a href={CC_BY_URL} target="_blank" rel="noopener noreferrer">
-                {manifest.source.license}
-              </a>
-            ) : (
-              manifest.source.license
-            )}
-            、基準日 {manifest.source.baseDate}）
+            背景地図:{" "}
+            {MAP_CREDITS.map((credit, index) => (
+              <span key={credit.url}>
+                {index > 0 && " / "}
+                <a href={credit.url} target="_blank" rel="noopener noreferrer">
+                  {credit.label}
+                </a>
+              </span>
+            ))}
           </li>
-        )}
-        <li>
-          背景地図:{" "}
-          {MAP_CREDITS.map((credit, index) => (
-            <span key={credit.url}>
-              {index > 0 && " / "}
-              <a href={credit.url} target="_blank" rel="noopener noreferrer">
-                {credit.label}
-              </a>
-            </span>
-          ))}
-        </li>
-        <li>
-          <a href={THIRD_PARTY_LICENSES_URL} target="_blank" rel="noopener noreferrer">
-            使用ライブラリのライセンス
-          </a>
-        </li>
-        <li><a href={FONT_LICENSE_URL} target="_blank" rel="noopener noreferrer">ロゴ書体: Zen Maru Gothic（SIL Open Font License 1.1）</a></li>
-      </ul>
-      </section>
-      <section aria-labelledby="credits-contact"><h2 id="credits-contact">ソースコード・お問い合わせ</h2>
-        <p><a href={X_ACCOUNT_URL} target="_blank" rel="noopener noreferrer">お問い合わせ（X @{X_ACCOUNT}）</a> / <a href={ISSUES_URL} target="_blank" rel="noopener noreferrer">不具合の報告（GitHub Issues）</a></p>
-        <p><a href={REPOSITORY_URL} target="_blank" rel="noopener noreferrer">ソースコード（GitHub）</a></p>
-      </section>
-      <section aria-labelledby="credits-privacy"><h2 id="credits-privacy">プライバシー</h2>
-        <p><a href={PRIVACY_POLICY_URL}>プライバシーポリシー</a></p>
-        <label><input type="checkbox" checked={analyticsAllowed} onChange={(event) => {
-          const allowed = event.currentTarget.checked;
-          setAnalyticsAllowed(allowed);
-          setAnalyticsOptOut(!allowed);
-        }} /> アクセス解析を許可する</label>
-      </section>
-      <section aria-labelledby="credits-version"><h2 id="credits-version">バージョン</h2>
-        <p>{formatAppVersion(__APP_VERSION__, __APP_COMMIT__, manifest?.dataVersion).map((line) => <span key={line}>{line}<br /></span>)}</p>
-      </section>
-      <button type="button" onClick={onBack}>タイトルへ戻る</button>
+          <li>
+            <a href={THIRD_PARTY_LICENSES_URL} target="_blank" rel="noopener noreferrer">
+              使用ライブラリのライセンス
+            </a>
+          </li>
+          <li><a href={FONT_LICENSE_URL} target="_blank" rel="noopener noreferrer">ロゴ書体: Zen Maru Gothic（SIL Open Font License 1.1）</a></li>
+        </ul>
+        </section>
+        <section aria-labelledby="credits-contact"><h2 id="credits-contact">ソースコード・お問い合わせ</h2>
+          <p><a href={X_ACCOUNT_URL} target="_blank" rel="noopener noreferrer">お問い合わせ（X @{X_ACCOUNT}）</a><span className="title-screen__credits-separator"> / </span><a href={ISSUES_URL} target="_blank" rel="noopener noreferrer">不具合の報告（GitHub Issues）</a></p>
+          <p><a href={REPOSITORY_URL} target="_blank" rel="noopener noreferrer">ソースコード（GitHub）</a></p>
+        </section>
+        <section aria-labelledby="credits-privacy"><h2 id="credits-privacy">プライバシー</h2>
+          <p><a href={PRIVACY_POLICY_URL}>プライバシーポリシー</a></p>
+          <label><input type="checkbox" checked={analyticsAllowed} onChange={(event) => {
+            const allowed = event.currentTarget.checked;
+            setAnalyticsAllowed(allowed);
+            setAnalyticsOptOut(!allowed);
+          }} /> アクセス解析を許可する</label>
+        </section>
+        <section className="title-screen__credits-version" aria-labelledby="credits-version"><h2 id="credits-version">バージョン</h2>
+          <p>{formatAppVersion(__APP_VERSION__, __APP_COMMIT__, manifest?.dataVersion).map((line) => <span key={line}>{line}<br /></span>)}</p>
+        </section>
+      </div>
     </section>
   );
 }
@@ -178,11 +182,13 @@ function TitleRules({ model, onBack }: { model: RulesGuideModel; onBack: () => v
   useLayoutEffect(() => { headingRef.current?.focus({ preventScroll: true }); }, []);
   return (
     <section className="title-screen__rules-screen" aria-labelledby={RULES_TITLE_ID}>
-      <h1 ref={headingRef} id={RULES_TITLE_ID} tabIndex={-1}>遊び方</h1>
+      <header className="title-screen__guide-header">
+        <h1 ref={headingRef} id={RULES_TITLE_ID} tabIndex={-1}>遊び方</h1>
+        <button type="button" onClick={onBack}>タイトルへ戻る</button>
+      </header>
       <div className="title-screen__rules-body" tabIndex={0}>
         <RulesGuide model={model} idPrefix={RULES_ID_PREFIX} />
       </div>
-      <button type="button" onClick={onBack}>タイトルへ戻る</button>
     </section>
   );
 }
@@ -235,7 +241,7 @@ export function TitleScreen(props: TitleScreenProps): React.JSX.Element {
     : null;
   const activeView: TitleView = view === "rules" && !props.rulesModel ? "title" : view;
   return (
-    <main className={`title-screen${activeView === "title" ? " title-screen--ticket" : ""}`} aria-labelledby={MAIN_LABEL_ID[activeView]}>
+    <main className={`title-screen title-screen--${activeView === "title" ? "ticket" : "guide"}`} aria-labelledby={MAIN_LABEL_ID[activeView]}>
       {activeView === "credits" ? (
         <div className="title-screen__card"><Credits manifest={props.manifest} onBack={() => setView("title")} /></div>
       ) : activeView === "rules" && props.rulesModel ? (
