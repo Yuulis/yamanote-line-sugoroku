@@ -49,3 +49,7 @@
   color: var(--color-text-muted);
   font-size: 14px;
 }
+
+.render-error__phrase {
+  white-space: nowrap;
+}

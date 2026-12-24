@@ -38,11 +38,11 @@ function RenderErrorScreen({ headingRef, saved, onReload }: {
         <h1 ref={headingRef} id="render-error-title" tabIndex={-1}>画面を表示できませんでした</h1>
         <p>エラーが起きたため、ゲームを止めました。</p>
         <p>{saved
-          ? "セーブは残っています。再読み込みして「つづきから」を選ぶと、続きから遊べます。"
+          ? <>セーブは残っています。再読み込みして<span className="render-error__phrase">「つづきから」</span>を選ぶと、途中から遊べます。</>
           : "再読み込みすると、タイトル画面に戻ります。"}</p>
         <button type="button" className="button-primary render-error__reload" onClick={onReload}>再読み込み</button>
         <p className="render-error__contact">
-          何度も起きるときは、<a href={ISSUES_URL} target="_blank" rel="noopener noreferrer">GitHub Issues</a>か<a href={X_ACCOUNT_URL} target="_blank" rel="noopener noreferrer">X（@{X_ACCOUNT}）</a>で知らせてください。
+          何度も起きるときは、<a className="render-error__phrase" href={ISSUES_URL} target="_blank" rel="noopener noreferrer">GitHub Issues</a> か <a className="render-error__phrase" href={X_ACCOUNT_URL} target="_blank" rel="noopener noreferrer">X @{X_ACCOUNT}</a> で知らせてください。
         </p>
       </div>
     </main>
