@@ -54,6 +54,7 @@ import {
   buildBasemapLabelPatches,
   type BasemapOpacityPatch,
 } from "./basemapLabels";
+import { applyQuietBasemap } from "./basemapStyle";
 import { createHeadingMarker, type HeadingMarkerController } from "./headingMarker";
 import {
   cameraLayoutKey,
@@ -397,6 +398,7 @@ export function RailwayMap({ data, mode = "game", presentation, progress, marker
       if (map.getSource(SOURCE_IDS.currentPosition)) return;
       styleLifetime.abort();
       const lifetime = styleLifetime = new AbortController();
+      applyQuietBasemap(map);
       // Capture this style's own values before railway station labels are added.
       // Reloads replace this baseline, so opacity never compounds across styles.
       basemapLabelPatchesRef.current = buildBasemapLabelPatches(map.getStyle().layers, {

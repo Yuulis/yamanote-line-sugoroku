@@ -45,6 +45,9 @@ class MapDouble {
   getStyle(): { layers: never[] } { return { layers: [] }; }
   getSource(): undefined { return undefined; }
   getLayer(): undefined { return undefined; }
+  setPaintProperty(): void {}
+  setLayoutProperty(): void {}
+  setFilter(): void {}
   addSource(): void {}
   addLayer(): void {}
   fitBounds(): void {}
