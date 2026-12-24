@@ -300,7 +300,7 @@ test("the shipped Tokyo suburban product network starts, moves and restores with
   await diceButton(page).scrollIntoViewIfNeeded();
   await expect(diceButton(page)).toBeInViewport();
   await expect(diceButton(page)).toHaveAttribute("aria-disabled", "false");
-  await page.getByRole("button", { name: "目標路線", exact: true }).click();
+  await page.getByRole("button", { name: "山手線", exact: true }).click();
   const yamanotePoints = Object.values(railwayBundle.network.servicesById.get("jr-yamanote")!.platformCoordinates);
   await expectPlatformsInView(page, yamanotePoints);
   const allPlatforms = [...railwayBundle.network.servicesById.values()]

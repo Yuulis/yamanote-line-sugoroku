@@ -506,7 +506,7 @@ describe("title map camera", () => {
     expect(mapState.instances).toHaveLength(1);
   });
 
-  it("places 現在地 after both overview buttons without changing the first overview target", () => {
+  it("names the target button 目標路線 without presentation data and places 現在地 last, without changing the first overview target", () => {
     const map = ready("game", { progress: FOLLOW_PROGRESS });
     const buttons = [...document.querySelectorAll<HTMLButtonElement>(".map-overview button")];
 

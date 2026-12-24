@@ -203,7 +203,7 @@ test("regional target view and full overview fit outside the panel; operator lin
   await group.locator("summary").click();
   await expect(group.locator("details")).not.toHaveAttribute("open");
   await closeGameMenu(page);
-  await page.getByRole("button", { name: "目標路線", exact: true }).click();
+  await page.getByRole("button", { name: "山手線", exact: true }).click();
   await expectFit(page, railwayBundle, true);
   const viewport = page.viewportSize()!;
   const panel = (await gamePanel(page).boundingBox())!;

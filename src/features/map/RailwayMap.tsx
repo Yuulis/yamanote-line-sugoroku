@@ -14,6 +14,8 @@ import type { LivePosition } from "../game/animation/livePosition";
 import type { PresentationResolver } from "../game/presentationResolver";
 import { ATTRIBUTION_SELECTOR, buildDataAttribution, watchCompactAttribution } from "./attribution";
 import { exposeMapForE2E } from "./e2eHook";
+import { MapOverviewControls } from "./MapOverviewControls";
+import { lineBadgeFor } from "../game/lineBadge";
 import { DEFAULT_GAME_CONFIG } from "../game/gameConfig";
 import { indexServiceGeometry } from "./serviceGeometry";
 import { buildMapPresentationIndex } from "./mapPresentation";
@@ -749,6 +751,9 @@ export function RailwayMap({ data, mode = "game", presentation, progress, marker
   };
 
   const showNavigationControls = mode === "game" && loadedMap !== null && !styleFailed && !unsupported;
+  const targetBadge = presentation
+    ? lineBadgeFor(targetServiceId, presentation, services.find((service) => service.id === targetServiceId)?.color)
+    : null;
   useEffect(() => {
     if (!loadedMap || !showNavigationControls) return;
     const navigationControl = new NavigationControl({ showCompass: false });
@@ -776,11 +781,14 @@ export function RailwayMap({ data, mode = "game", presentation, progress, marker
     <>
       <div inert={inert && mode !== "clear"}>
         <div ref={containerRef} className="map-container" />
-        {showNavigationControls && <div className="map-overview" aria-label="地図表示範囲">
-          <button type="button" disabled={!loadedMap} onClick={() => requestOverview("all")}>全体</button>
-          <button type="button" disabled={!loadedMap} onClick={() => requestOverview("goal")}>目標路線</button>
-          <button type="button" disabled={!loadedMap || !displayedPosition} onClick={resumeAtDisplayedPosition}>現在地</button>
-        </div>}
+        {showNavigationControls && <MapOverviewControls
+          disabled={!loadedMap}
+          locationDisabled={!loadedMap || !displayedPosition}
+          target={targetBadge}
+          onShowAll={() => requestOverview("all")}
+          onShowTarget={() => requestOverview("goal")}
+          onShowLocation={resumeAtDisplayedPosition}
+        />}
       </div>
       {mode === "clear" && clearRoute && clearReplayStore && (
         <ClearReplayMapCaption store={clearReplayStore} rows={clearHistoryRows} />

@@ -331,8 +331,8 @@ body {
 /* Phones: the attribution sits top-left. RailwayMap publishes its bottom edge
    (--map-attribution-bottom, collapsed 44px toggle or expanded credit) and the
    stack starts 8px below it, aligned with its left edge. The column ends left of
-   the zoom group and the overview buttons (10px + ~70px + 4px gap), so the stack
-   clears the attribution, the zoom group and 全体 / 目標路線 at any length. */
+   the zoom group and the overview buttons (10px + 56px + 18px gap), so the stack
+   clears the attribution, the zoom group and 全体 / 山手線 at any length. */
 @media (max-width: 600px) and (orientation: portrait), (max-width: 600px) and (height > 500px) {
   .toast-host {
     top: max(calc(env(safe-area-inset-top, 0px) + 12px), calc(var(--map-attribution-bottom, 0px) + 8px));
@@ -415,6 +415,7 @@ body {
    and the toast/hint column. Reserve the map controls and safe-area insets at every width. */
 :root {
   --compact-panel-height: 216px;
+  --map-control-width: 56px;
   --short-side-panel-width: min(392px, calc(100vw - 224px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)));
 }
 
@@ -2706,17 +2707,64 @@ details[open] > summary > .chevron-icon { transform: rotate(180deg); }
   top: calc(106px + env(safe-area-inset-top, 0px));
   right: calc(10px + env(safe-area-inset-right, 0px));
   display: grid;
-  width: 70px;
-  gap: 4px;
+  width: var(--map-control-width);
+}
+
+/* Zoom and overview read as one column of cream cards. `.map-container` outranks MapLibre's own rules. */
+.map-overview,
+.map-container .maplibregl-ctrl-top-right .maplibregl-ctrl-group {
+  border-radius: var(--radius-lg);
+  background: var(--color-cream);
+  box-shadow: var(--shadow-md);
+  overflow: hidden;
+}
+
+.map-container .maplibregl-ctrl-top-right .maplibregl-ctrl-group button {
+  width: var(--map-control-width);
+  height: 44px;
+  border-radius: 0;
+  background: transparent;
 }
 
 .map-overview button {
+  display: grid;
   height: 44px;
   box-sizing: border-box;
-  background: #ffffff;
-  border: 1px solid #aaaaaa;
-  border-radius: 4px;
+  align-content: center;
+  justify-items: center;
+  gap: 2px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--color-ink);
 }
+
+.map-overview button + button,
+.map-container .maplibregl-ctrl-top-right .maplibregl-ctrl-group button + button { border-top: 1px solid var(--color-rule); }
+
+/* The card clips its corners, so the focus ring goes inside. */
+.map-overview button:focus-visible,
+.map-container .maplibregl-ctrl-top-right .maplibregl-ctrl-group button:focus-visible {
+  outline: 3px solid var(--color-focus-ring);
+  outline-offset: -3px;
+  box-shadow: none;
+}
+
+.map-overview button:active:where(:not(:disabled)),
+.map-container .maplibregl-ctrl-top-right .maplibregl-ctrl-group button:active:where(:not(:disabled)) {
+  transform: none;
+  background: var(--color-rule);
+}
+
+@media (hover: hover) {
+  .map-overview button:hover:where(:not(:disabled)),
+  .map-container .maplibregl-ctrl-top-right .maplibregl-ctrl-group button:hover:where(:not(:disabled)) { background: #efe9db; }
+}
+
+.map-overview button:disabled { color: var(--color-text-disabled); }
+.map-overview__icon { display: block; }
+.map-overview__label { font-size: 11px; font-weight: 700; line-height: 1.1; white-space: nowrap; }
 
 /* Every line of the map, by operator. It scrolls inside the menu, so the rows after it stay close. */
 .game-panel__legend-groups {
