@@ -6,15 +6,11 @@ import { GameApp } from "../../src/app/GameApp";
 import { loadRailwayData } from "../../src/data/loaders";
 import { EDITIONS, saveKeyForEdition } from "../../src/features/editions/registry";
 import type { EditionRegistry } from "../../src/features/editions/types";
-import * as turnMomentsModule from "../../src/features/game/animation/useTurnMoments";
 import { createItemGame, serializeGame } from "../../src/features/game/engine";
 import { FIRST_PLAY_HINT_IDS, type GuideCandidate } from "../../src/features/game/firstPlayGuide";
-import { isFirstPlayCoachReplayAllowed } from "../../src/app/GameApp";
 import { networkFromData } from "../../src/features/game/networkFromData";
 import * as turnMomentPresentation from "../../src/features/game/turnMomentPresentation";
 import {
-  GUIDE_COACH_KEY,
-  GUIDE_HINTS_DISABLED_KEY,
   GUIDE_STARTED_KEY,
   guideHintStorageKey,
 } from "../../src/features/game/store/guide";
@@ -152,7 +148,7 @@ describe("GameApp first-play eligibility", () => {
         copyId: "item",
         hintId: "item",
         sectionId: "items",
-        text: "アイテムを手に入れました。使うタイミングは、持ち物の説明で確認できます。",
+        text: "アイテムを手に入れました。持ち物を押すと、効果と使うタイミングが分かります。",
       },
     };
     const toastText = "出目調整券±1を手に入れた！";
@@ -171,7 +167,6 @@ describe("GameApp first-play eligibility", () => {
     });
     mountApp();
     click("はじめから");
-    click("とばす");
     click("サイコロを振る");
 
     const published = guideSnapshots.filter(({ candidateKeys }) => candidateKeys.includes(candidate.key));
@@ -192,7 +187,7 @@ describe("GameApp first-play eligibility", () => {
         copyId: "lottery-service",
         hintId: "lottery",
         sectionId: "lottery",
-        text: "乗換駅で移動を終えると、候補の中から次に乗る路線を抽選します。",
+        text: "乗換駅で止まると、次に乗る路線を抽選します。",
       },
     };
     const derive = turnMomentPresentation.deriveTurnMomentDisplay;
@@ -207,13 +202,8 @@ describe("GameApp first-play eligibility", () => {
     expect(lastGuideOptions()).toMatchObject({
       sessionId: 1,
       candidateKeys: [candidate.key],
-      obscured: true,
       showClear: false,
     });
-    expect(mounted!.container.querySelector(".first-play-hint")).toBeNull();
-    expect(localStorage.getItem(guideHintStorageKey("lottery"))).toBeNull();
-
-    click("とばす");
     await new Promise<void>((resolve) => queueMicrotask(resolve));
 
     const card = mounted!.container.querySelector<HTMLElement>(".first-play-hint");
@@ -265,189 +255,9 @@ describe("GameApp first-play eligibility", () => {
     expect(localStorage.getItem(guideHintStorageKey("lottery"))).toBeNull();
   });
 
-  it("allows coach replay only for a ready, unobscured playing turn", () => {
-    const ready = {
-      sessionId: 7,
-      panelShown: true,
-      gameStatus: "playing" as const,
-      turnCanRoll: true,
-      pendingDecision: false,
-      itemUseDialogOpen: false,
-      confirmationOpen: false,
-      showClear: false,
-    };
-
-    expect(isFirstPlayCoachReplayAllowed(ready)).toBe(true);
-    for (const blocked of [
-      { sessionId: null },
-      { panelShown: false },
-      { gameStatus: "completed" as const },
-      { turnCanRoll: false },
-      { pendingDecision: true },
-      { itemUseDialogOpen: true },
-      { confirmationOpen: true },
-      { showClear: true },
-    ]) {
-      expect(isFirstPlayCoachReplayAllowed({ ...ready, ...blocked })).toBe(false);
-    }
-  });
-
-  it("hands rules focus to a replayed coach for an ineligible player without changing guide state", async () => {
-    const guideKeys = [GUIDE_STARTED_KEY, GUIDE_COACH_KEY, GUIDE_HINTS_DISABLED_KEY,
-      ...FIRST_PLAY_HINT_IDS.map(guideHintStorageKey)];
-    localStorage.setItem(GUIDE_STARTED_KEY, "1");
-    localStorage.setItem(GUIDE_HINTS_DISABLED_KEY, "1");
-    const before = new Map(guideKeys.map((key) => [key, localStorage.getItem(key)]));
-    mountApp();
-
-    click("はじめから");
-    expect(mounted!.container.querySelector(".first-play-coach")).toBeNull();
-    click("メニュー");
-    click("遊び方");
-
-    const rules = mounted!.container.querySelector<HTMLDialogElement>(".rules-dialog");
-    const replay = [...rules!.querySelectorAll<HTMLButtonElement>("button")]
-      .find((candidate) => candidate.textContent === "最初のガイドをもう一度見る");
-    expect(rules?.open).toBe(true);
-    expect(replay?.disabled).toBe(false);
-    dispatchReactEvent(replay!, new MouseEvent("click", { bubbles: true }));
-
-    const coach = mounted!.container.querySelector<HTMLDialogElement>(".first-play-coach");
-    expect(mounted!.container.querySelector(".rules-dialog")).toBeNull();
-    expect(coach?.open).toBe(true);
-    expect(document.activeElement).toBe(coach?.querySelector(".first-play-coach__bubble"));
-    await new Promise<void>((resolve) => queueMicrotask(resolve));
-    expect(document.activeElement).toBe(coach?.querySelector(".first-play-coach__bubble"));
-
-    click("とばす");
-    await new Promise<void>((resolve) => queueMicrotask(resolve));
-    expect(mounted!.container.querySelector(".first-play-coach")).toBeNull();
-    expect(document.activeElement).toBe(mounted!.container.querySelector(".game-panel__roll"));
-    expect(new Map(guideKeys.map((key) => [key, localStorage.getItem(key)]))).toEqual(before);
-  });
-
-  it("does not mark an eligible coach seen when it is first shown from replay after a hidden close", () => {
-    const visibilityDescriptor = Object.getOwnPropertyDescriptor(document, "visibilityState");
-    const setVisibility = (visibilityState: DocumentVisibilityState): void => {
-      Object.defineProperty(document, "visibilityState", { configurable: true, value: visibilityState });
-    };
-
-    try {
-      mountApp();
-      setVisibility("hidden");
-      click("はじめから");
-
-      const initialCoach = mounted!.container.querySelector<HTMLDialogElement>(".first-play-coach");
-      expect(initialCoach?.open).toBe(true);
-      expect(localStorage.getItem(GUIDE_COACH_KEY)).toBeNull();
-      click("とばす");
-      expect(mounted!.container.querySelector(".first-play-coach")).toBeNull();
-      expect(localStorage.getItem(GUIDE_COACH_KEY)).toBeNull();
-
-      setVisibility("visible");
-      click("メニュー");
-      click("遊び方");
-      const rules = mounted!.container.querySelector<HTMLDialogElement>(".rules-dialog");
-      const replay = [...rules!.querySelectorAll<HTMLButtonElement>("button")]
-        .find((candidate) => candidate.textContent === "最初のガイドをもう一度見る");
-      expect(replay?.disabled).toBe(false);
-      dispatchReactEvent(replay!, new MouseEvent("click", { bubbles: true }));
-
-      expect(mounted!.container.querySelector<HTMLDialogElement>(".first-play-coach")?.open).toBe(true);
-      expect(localStorage.getItem(GUIDE_COACH_KEY)).toBeNull();
-    } finally {
-      if (visibilityDescriptor) Object.defineProperty(document, "visibilityState", visibilityDescriptor);
-      else Reflect.deleteProperty(document, "visibilityState");
-    }
-  });
-
-  it("rejects replay in the handler when an item-use dialog opens after render", () => {
-    localStorage.setItem(GUIDE_STARTED_KEY, "1");
-    mountApp();
-    click("はじめから");
-    click("メニュー");
-    click("遊び方");
-
-    const rules = mounted!.container.querySelector<HTMLDialogElement>(".rules-dialog");
-    const replay = [...rules!.querySelectorAll<HTMLButtonElement>("button")]
-      .find((candidate) => candidate.textContent === "最初のガイドをもう一度見る");
-    expect(replay?.disabled).toBe(false);
-
-    const itemUseDialog = document.createElement("dialog");
-    itemUseDialog.className = "item-dialog";
-    itemUseDialog.setAttribute("open", "");
-    document.body.append(itemUseDialog);
-    const querySelector = vi.spyOn(document, "querySelector");
-    try {
-      dispatchReactEvent(replay!, new MouseEvent("click", { bubbles: true }));
-
-      expect(querySelector).toHaveBeenCalledWith("dialog.item-dialog[open]:not(.item-adjustment):not(.item-discard)");
-      expect(rules?.open).toBe(true);
-      expect(mounted!.container.querySelector(".first-play-coach")).toBeNull();
-    } finally {
-      itemUseDialog.remove();
-      querySelector.mockRestore();
-    }
-  });
-
-  it("blocks dice and Space/Enter before showModal opens on the first eligible render", () => {
-    let coachWasClosedDuringAttempts = false;
-    let turnDuringAttempts: string | null = null;
-    Object.defineProperty(HTMLDialogElement.prototype, "showModal", {
-      configurable: true,
-      value(this: HTMLDialogElement): void {
-        if (this.classList.contains("first-play-coach")) {
-          coachWasClosedDuringAttempts = !this.open;
-          const dice = mounted!.container.querySelector<HTMLButtonElement>(".game-panel__roll");
-          if (!dice) throw new Error("Expected the dice button before the coach opens");
-          dispatchReactEvent(dice, new MouseEvent("click", { bubbles: true }));
-          for (const key of [" ", "Enter"]) {
-            dispatchReactEvent(mounted!.container, new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }));
-          }
-          turnDuringAttempts = mounted!.container.querySelector('[data-stat="turn"]')?.textContent ?? null;
-        }
-        this.setAttribute("open", "");
-      },
-    });
-    mountApp();
-
-    click("はじめから");
-
-    expect(coachWasClosedDuringAttempts).toBe(true);
-    expect(turnDuringAttempts).toBe("0");
-    expect(mounted!.container.querySelector('[data-stat="turn"]')?.textContent).toBe("0");
-    expect(mounted!.container.querySelector(".first-play-coach[open]")).not.toBeNull();
-  });
-
-  it("routes an enabled skip button through the guarded handler while the coach is open", () => {
-    const skipTurnMoment = vi.fn();
-    const actualUseTurnMoments = turnMomentsModule.useTurnMoments;
-    vi.spyOn(turnMomentsModule, "useTurnMoments").mockImplementation((options) => ({
-      ...actualUseTurnMoments(options),
-      skip: skipTurnMoment,
-    }));
-    const actualDeriveTurnMomentDisplay = turnMomentPresentation.deriveTurnMomentDisplay;
-    vi.spyOn(turnMomentPresentation, "deriveTurnMomentDisplay").mockImplementation((input) => {
-      const display = actualDeriveTurnMomentDisplay(input);
-      return display ? { ...display, canSkip: true } : display;
-    });
-    mountApp();
-
-    click("はじめから");
-
-    const skip = mounted!.container.querySelector<HTMLButtonElement>(".game-panel__skip");
-    expect(skip?.disabled).toBe(false);
-    dispatchReactEvent(skip!, new MouseEvent("click", { bubbles: true }));
-
-    expect(skipTurnMoment).not.toHaveBeenCalled();
-    expect(mounted!.container.querySelector('[data-stat="turn"]')?.textContent).toBe("0");
-    expect(mounted!.container.querySelector(".first-play-coach[open]")).not.toBeNull();
-  });
-
   it("fixes eligibility before the turn-zero save and binds it to that new session", () => {
     const writeOrder: string[] = [];
     let startedReads = 0;
-    let coachWasWrittenAfterDialogOpened = false;
     const setItem = Storage.prototype.setItem;
     const getItem = Storage.prototype.getItem;
     vi.spyOn(Storage.prototype, "getItem").mockImplementation(function (this: Storage, key) {
@@ -456,9 +266,6 @@ describe("GameApp first-play eligibility", () => {
     });
     vi.spyOn(Storage.prototype, "setItem").mockImplementation(function (this: Storage, key, value) {
       writeOrder.push(key);
-      if (key === GUIDE_COACH_KEY) {
-        coachWasWrittenAfterDialogOpened = Boolean(document.querySelector("dialog.first-play-coach[open]"));
-      }
       setItem.call(this, key, value);
     });
     mountApp(true);
@@ -472,12 +279,9 @@ describe("GameApp first-play eligibility", () => {
     expect(lastGuideSnapshot()).toEqual({ sessionId: 1 });
     expect(localStorage.getItem(edition.saveKey)).not.toBeNull();
     expect(JSON.parse(localStorage.getItem(edition.saveKey)!).turn).toBe(0);
-    expect(mounted!.container.querySelector(".first-play-coach[open]")).not.toBeNull();
-    expect(localStorage.getItem(GUIDE_COACH_KEY)).toBe("1");
-    expect(coachWasWrittenAfterDialogOpened).toBe(true);
+    expect(mounted!.container.querySelector(".first-play-hint")).not.toBeNull();
 
     localStorage.setItem(FIRST_TURN_NOTICE_KEY, "1");
-    click("とばす");
     click("メニュー");
     expect(lastGuideSnapshot()).toEqual({ sessionId: 1 });
     expect(startedReads).toBe(2);
@@ -610,7 +414,6 @@ describe("first-play unit seed helper", () => {
     seedFirstPlayGuide(store);
 
     expect(store.getItem(GUIDE_STARTED_KEY)).toBe("1");
-    expect(store.getItem(GUIDE_COACH_KEY)).toBe("1");
     for (const hintId of FIRST_PLAY_HINT_IDS) {
       expect(store.getItem(guideHintStorageKey(hintId))).toBe("1");
     }

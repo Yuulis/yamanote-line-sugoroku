@@ -16,7 +16,7 @@ export interface SaveAttempt {
   readonly entryTurn: number;
 }
 
-export const FIRST_TURN_NOTICE_TEXT = "自動で保存しています。いつでも閉じて、続きから遊べます";
+export const FIRST_TURN_NOTICE_TEXT = "自動で保存しています。閉じても続きから遊べます";
 
 /**
  * Whether the latest save attempt earns the one-time auto-save notice: a successful write of a resolved
@@ -54,12 +54,11 @@ export interface NoticeOwnershipInput {
   readonly rulesOpen: boolean;
   readonly confirmationOpen: boolean;
   readonly itemDialogOpen: boolean;
-  readonly coachOpen: boolean;
 }
 
 export function isNoticeAnnouncementOwned(input: NoticeOwnershipInput): boolean {
   return input.engineDecisionOpen || input.rulesOpen || input.confirmationOpen
-    || input.itemDialogOpen || input.coachOpen;
+    || input.itemDialogOpen;
 }
 
 export interface NoticeAnnouncementCopy {
@@ -82,7 +81,7 @@ export interface NoticeAnnouncementInput {
   readonly previousOrdinary: string | null;
   readonly firstTurnNotice: NoticeAnnouncementCopy | null;
   readonly hintAnnouncement: GuideAnnouncement | null;
-  /** A decision, modal, coach, or local item dialog owns the panel. */
+  /** A decision, modal, or local item dialog owns the panel. */
   readonly decisionOwned: boolean;
 }
 
@@ -125,7 +124,7 @@ function selection(
  * Edge-aware arbitration for the single status region. Fresh turn text wins first; once it stands, an undelivered
  * #68 notice wins before the current hint. A selected notice keeps the exact key and copy that were chosen together.
  * Already spoken #68 text stays until ordinary text changes; a hint stays only while its same display generation is
- * current. Modal, item-dialog, decision, and coach ownership leave the ordinary status in place without an ack.
+ * current. Modal, item-dialog, and decision ownership leave the ordinary status in place without an ack.
  */
 export function selectAnnouncement(input: NoticeAnnouncementInput): NoticeAnnouncementSelection {
   const {

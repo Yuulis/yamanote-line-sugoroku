@@ -42,8 +42,7 @@ function seedFirstTurnNotice(): void {
 /** Self-contained: Playwright serializes this function into each document. */
 function seedFirstPlayGuide(): void {
   localStorage.setItem("yamanote-line-sugoroku:guide:started:v1", "1");
-  localStorage.setItem("yamanote-line-sugoroku:guide:coach:v1", "1");
-  for (const hintId of ["lottery", "off-target", "item", "harmful-item", "terminus"]) {
+  for (const hintId of ["start", "lottery", "off-target", "item", "harmful-item", "terminus"]) {
     localStorage.setItem(`yamanote-line-sugoroku:guide:hint:${hintId}:v1`, "1");
   }
 }

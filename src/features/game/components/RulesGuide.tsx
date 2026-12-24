@@ -1,6 +1,6 @@
 import { useMemo, useRef } from "react";
 import { ITEM_TONE_TEXT, itemTone, type ItemTone } from "../itemPresentation";
-import type { RulesGuideItem, RulesGuideModel, RulesSectionId } from "../rulesGuide";
+import type { RulesGuideDetails, RulesGuideItem, RulesGuideModel, RulesSectionId } from "../rulesGuide";
 import { ItemIcon } from "./ItemIcon";
 import { PhraseText } from "./PhraseText";
 import { useCurrentSection } from "./useCurrentSection";
@@ -8,8 +8,6 @@ import { useCurrentSection } from "./useCurrentSection";
 export interface RulesGuideProps {
   model: RulesGuideModel;
   idPrefix: string;
-  onReplayCoach?: () => void;
-  canReplayCoach?: boolean;
 }
 
 const ITEM_ICON_SIZE = 34;
@@ -31,16 +29,32 @@ function headingDomId(idPrefix: string, sectionId: RulesSectionId): string {
   return `${rulesSectionDomId(idPrefix, sectionId)}-heading`;
 }
 
-/** Focuses a section heading and scrolls its section into view. Returns false when the section is not under `root`. */
-export function focusRulesSection(root: ParentNode, idPrefix: string, sectionId: RulesSectionId): boolean {
+/**
+ * Focuses a section heading and scrolls its section into view. Returns false when the section is not under `root`.
+ * `openDetails` also unfolds the section, for a player who asked for more about it.
+ */
+export function focusRulesSection(
+  root: ParentNode, idPrefix: string, sectionId: RulesSectionId, openDetails = false,
+): boolean {
   const domId = rulesSectionDomId(idPrefix, sectionId);
   const sections = root.querySelectorAll<HTMLElement>("section.rules-guide__section");
   const section = [...sections].find((candidate) => candidate.id === domId);
   const heading = section?.querySelector<HTMLElement>("h2");
   if (!section || !heading) return false;
+  const details = section.querySelector("details");
+  if (details && openDetails) details.open = true;
   heading.focus({ preventScroll: true });
   section.scrollIntoView({ block: "start" });
   return true;
+}
+
+function SectionDetails({ label, paragraphs }: RulesGuideDetails): React.JSX.Element {
+  return (
+    <details className="rules-guide__details">
+      <summary><PhraseText text={label} /></summary>
+      {paragraphs.map((paragraph) => <p key={paragraph}><PhraseText text={paragraph} /></p>)}
+    </details>
+  );
 }
 
 function ItemGroup({ heading, headingId, items }: { heading: string; headingId: string; items: readonly RulesGuideItem[] }): React.JSX.Element {
@@ -67,7 +81,7 @@ function ItemGroup({ heading, headingId, items }: { heading: string; headingId: 
  * section headings are h2 and focusable so a host or the section nav can move focus to them. It must be a direct
  * child of the host's scroll container, which the section nav follows.
  */
-export function RulesGuide({ model, idPrefix, onReplayCoach, canReplayCoach = false }: RulesGuideProps): React.JSX.Element {
+export function RulesGuide({ model, idPrefix }: RulesGuideProps): React.JSX.Element {
   const rootRef = useRef<HTMLDivElement>(null);
   const sectionIds = useMemo(() => model.sections.map((section) => section.id), [model.sections]);
   const { currentId, onFocus } = useCurrentSection(rootRef, sectionIds);
@@ -97,7 +111,12 @@ export function RulesGuide({ model, idPrefix, onReplayCoach, canReplayCoach = fa
             aria-labelledby={headingDomId(idPrefix, section.id)}
           >
             <h2 id={headingDomId(idPrefix, section.id)} tabIndex={-1}>{section.heading}</h2>
-            {section.paragraphs.map((paragraph) => <p key={paragraph}><PhraseText text={paragraph} /></p>)}
+            {section.id === "goal" ? (
+              <ol className="rules-guide__summary">
+                {section.paragraphs.map((paragraph) => <li key={paragraph}><PhraseText text={paragraph} /></li>)}
+              </ol>
+            ) : section.paragraphs.map((paragraph) => <p key={paragraph}><PhraseText text={paragraph} /></p>)}
+            {section.details && <SectionDetails {...section.details} />}
             {section.id === "items" && model.items.length > 0 ? ITEM_GROUPS.map(({ tone, heading }) => {
               const items = model.items.filter((item) => itemTone(item.kind) === tone);
               return items.length > 0
@@ -113,16 +132,6 @@ export function RulesGuide({ model, idPrefix, onReplayCoach, canReplayCoach = fa
               {model.shortcuts.map((shortcut) => <li key={shortcut}><PhraseText text={shortcut} /></li>)}
             </ul>
           </aside>
-        ) : null}
-        {onReplayCoach ? (
-          <button
-            type="button"
-            className="rules-guide__replay"
-            disabled={!canReplayCoach}
-            onClick={onReplayCoach}
-          >
-            最初のガイドをもう一度見る
-          </button>
         ) : null}
       </div>
     </div>

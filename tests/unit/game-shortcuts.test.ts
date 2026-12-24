@@ -231,7 +231,7 @@ describe.each([false, true])("useGameShortcuts (StrictMode: %s)", (strict) => {
     expect(onSkip).not.toHaveBeenCalled();
   });
 
-  it("does not invoke the skip handler while the coach is open even when skipping is otherwise available", () => {
+  it("does not invoke the skip handler while a surface is open even when skipping is otherwise available", () => {
     const onSkip = vi.fn();
     render({ ...PRESENTING, surfaceOpen: true }, vi.fn(() => true), onSkip);
 

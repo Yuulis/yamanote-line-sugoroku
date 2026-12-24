@@ -7,7 +7,6 @@ import {
 } from "../firstPlayGuide";
 
 export const GUIDE_STARTED_KEY = "yamanote-line-sugoroku:guide:started:v1";
-export const GUIDE_COACH_KEY = "yamanote-line-sugoroku:guide:coach:v1";
 export const GUIDE_HINTS_DISABLED_KEY = "yamanote-line-sugoroku:guide:hints-disabled:v1";
 
 const GUIDE_VALUE = "1";
@@ -41,14 +40,6 @@ export function readGuideStarted(storage: StorageLike | null): GuideStorageRead 
 
 export function writeGuideStarted(storage: StorageLike | null): boolean {
   return writeValue(storage, GUIDE_STARTED_KEY);
-}
-
-export function readGuideCoachSeen(storage: StorageLike | null): GuideStorageRead {
-  return readValue(storage, GUIDE_COACH_KEY);
-}
-
-export function writeGuideCoachSeen(storage: StorageLike | null): boolean {
-  return writeValue(storage, GUIDE_COACH_KEY);
 }
 
 export function readGuideHintsDisabled(storage: StorageLike | null): GuideStorageRead {

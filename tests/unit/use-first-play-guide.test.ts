@@ -42,6 +42,7 @@ function options(overrides: Partial<UseFirstPlayGuideOptions> = {}): UseFirstPla
   return {
     sessionId: SESSION_ID,
     candidates: [],
+    turn: 1,
     storage: storage(),
     obscured: false,
     showClear: false,
@@ -87,6 +88,38 @@ describe("first-play guide session hook", () => {
     expect(current.currentCandidate?.copy.hintId).toBe("lottery");
     expect(current.queuedCandidates.map((entry) => entry.copy.hintId)).toEqual(["off-target", "item"]);
     expect(current.card?.candidate.key).toBe(firstKey);
+  });
+
+  it("closes the start hint on the first roll and moves on to that turn's hints", () => {
+    const start = candidate("start", 0);
+    render(options({ candidates: [start], turn: 0 }));
+    expect(current.card?.candidate.key).toBe(start.key);
+
+    // The roll is animating: nothing new is published, yet the hint is already out of date.
+    render(options({ candidates: [], turn: 1 }));
+    expect(current.card).toBeNull();
+    expect(current.currentCandidate).toBeNull();
+    expect(current.closedIds).toEqual(["start"]);
+
+    render(options({ candidates: [candidate("lottery")], turn: 1 }));
+    expect(current.card?.candidate.copy.hintId).toBe("lottery");
+  });
+
+  it("never presents a start hint that was covered until after the first roll", () => {
+    const start = candidate("start", 0);
+    const store = storage();
+    render(options({ candidates: [start], turn: 0, obscured: true, storage: store }));
+    render(options({ candidates: [], turn: 1, storage: store }));
+
+    expect(current.card).toBeNull();
+    expect(current.announcement).toBeNull();
+    expect(store.values.get(guideHintStorageKey("start"))).toBeUndefined();
+  });
+
+  it("keeps other hints open while the turns go on", () => {
+    render(options({ candidates: [candidate("lottery")], turn: 1 }));
+    render(options({ candidates: [], turn: 4 }));
+    expect(current.card?.candidate.copy.hintId).toBe("lottery");
   });
 
   it("keeps an acknowledged card until closed without repeating its announcement or persistence", () => {

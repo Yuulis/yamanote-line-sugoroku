@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
   buildGuideCopy,
-  COACH_STEPS,
   FIRST_PLAY_HINT_IDS,
   isFirstPlayEligible,
   type FirstPlayEligibilityInput,
@@ -16,12 +15,10 @@ import {
   resolveLandingEvent,
 } from "../../src/features/game/engine";
 import {
-  GUIDE_COACH_KEY,
   GUIDE_HINTS_DISABLED_KEY,
   GUIDE_STARTED_KEY,
   guideHintStorageKey,
   readFirstTurnNoticeForGuide,
-  readGuideCoachSeen,
   readGuideHintSeen,
   readGuideHintsDisabled,
   readGuideStarted,
@@ -57,9 +54,9 @@ function eligibleInput(overrides: Partial<FirstPlayEligibilityInput> = {}): Firs
 }
 
 describe("first-play guide pure model", () => {
-  it("defines the three coach steps and five stable hint ids", () => {
-    expect(COACH_STEPS).toEqual(["dice", "progress", "map"]);
+  it("defines the stable hint ids, starting with the opening hint", () => {
     expect(FIRST_PLAY_HINT_IDS).toEqual([
+      "start",
       "lottery",
       "off-target",
       "item",
@@ -95,18 +92,16 @@ describe("first-play guide pure model", () => {
     }))).toBe(true);
   });
 
-  it("keeps coach and hint preferences separate from new-session eligibility", () => {
+  it("keeps hint preferences separate from new-session eligibility", () => {
     const storage = memoryStorage({
       [GUIDE_STARTED_KEY]: "0",
       [FIRST_TURN_NOTICE_KEY]: "0",
-      [GUIDE_COACH_KEY]: "1",
       [GUIDE_HINTS_DISABLED_KEY]: "1",
       ...Object.fromEntries(FIRST_PLAY_HINT_IDS.map((hintId) => [guideHintStorageKey(hintId), "1"])),
     });
     const guideStarted = readGuideStarted(storage);
     const firstTurnNotice = readFirstTurnNoticeForGuide(storage);
 
-    expect(readGuideCoachSeen(storage)).toEqual({ readable: true, value: "1" });
     expect(readGuideHintsDisabled(storage)).toEqual({ readable: true, value: "1" });
     for (const hintId of FIRST_PLAY_HINT_IDS) {
       expect(readGuideHintSeen(storage, hintId)).toEqual({ readable: true, value: "1" });
@@ -116,48 +111,16 @@ describe("first-play guide pure model", () => {
     expect(isFirstPlayEligible(eligibleInput({ guideStarted, firstTurnNotice }))).toBe(true);
   });
 
-  it("builds edition-aware coach copy using resolved display names", () => {
-    expect(buildGuideCopy({
-      kind: "coach",
-      step: "dice",
-      config: ITEM_GAME_CONFIG,
-      targetName: "山手線",
-      startName: "新橋",
-    })).toMatchObject({
-      copyId: "coach-dice",
-      hintId: null,
+  it("states the whole game in the start hint, using resolved display names", () => {
+    expect(buildGuideCopy({ kind: "start", targetName: "山手線", targetSegmentCount: 30, startName: "新橋" })).toEqual({
+      copyId: "start",
+      hintId: "start",
       sectionId: "goal",
-      text: "サイコロを振ると、出た目の数だけ駅を進みます。",
+      text: "出た目の数だけ駅を進みます。山手線の全30区間を踏破して、新橋に着くとクリアです。",
     });
-    expect(buildGuideCopy({
-      kind: "coach",
-      step: "progress",
-      config: ITEM_GAME_CONFIG,
-      targetName: "山手線",
-      startName: "新橋",
-    })?.text).toBe("踏破区間のバーを埋めて、山手線の全区間をめぐりましょう。");
-    expect(buildGuideCopy({
-      kind: "coach",
-      step: "map",
-      config: ITEM_GAME_CONFIG,
-      targetName: "山手線",
-      startName: "新橋",
-    })).toMatchObject({
-      copyId: "coach-map-yamanote",
-      text: "サイコロと抽選まかせで、山手線を一周して新橋へ。",
-    });
-    expect(buildGuideCopy({
-      kind: "coach",
-      step: "map",
-      config: { ...ITEM_GAME_CONFIG, targetServiceId: "local-loop", startStationId: "kashiwa" },
-      targetName: "常磐線",
-      startName: "柏",
-    })).toMatchObject({
-      copyId: "coach-map-other",
-      text: "常磐線の全区間をめぐって、柏を目指しましょう。",
-    });
+    expect(buildGuideCopy({ kind: "start", targetName: "常磐線", targetSegmentCount: 8, startName: "柏" })?.text)
+      .toBe("出た目の数だけ駅を進みます。常磐線の全8区間を踏破して、柏に着くとクリアです。");
   });
-
   it("selects lottery copy only for the published draw types that occurred", () => {
     const service = buildGuideCopy({ kind: "lottery", resultPublished: true, serviceDrawRequired: true, directionDrawRequired: false });
     const direction = buildGuideCopy({ kind: "lottery", resultPublished: true, serviceDrawRequired: false, directionDrawRequired: true });
@@ -167,15 +130,15 @@ describe("first-play guide pure model", () => {
       copyId: "lottery-service",
       hintId: "lottery",
       sectionId: "lottery",
-      text: "乗換駅で移動を終えると、候補の中から次に乗る路線を抽選します。",
+      text: "乗換駅で止まると、次に乗る路線を抽選します。",
     });
     expect(direction).toMatchObject({
       copyId: "lottery-direction",
-      text: "移動を終えた駅で、次に進む向きを抽選します。",
+      text: "止まった駅で、次に進む向きを抽選します。",
     });
     expect(both).toMatchObject({
       copyId: "lottery-service-direction",
-      text: "乗換駅で移動を終えると、候補の中から次に乗る路線と進む向きを抽選します。",
+      text: "乗換駅で止まると、次に乗る路線と進む向きを抽選します。",
     });
     expect(buildGuideCopy({ kind: "lottery", resultPublished: false, serviceDrawRequired: true, directionDrawRequired: true })).toBeNull();
     expect(buildGuideCopy({ kind: "lottery", resultPublished: true, serviceDrawRequired: false, directionDrawRequired: false })).toBeNull();
@@ -217,7 +180,7 @@ describe("first-play guide pure model", () => {
       directionDrawRequired: event.directionDrawRequired,
     })).toMatchObject({
       copyId: "lottery-direction",
-      text: "移動を終えた駅で、次に進む向きを抽選します。",
+      text: "止まった駅で、次に進む向きを抽選します。",
     });
   });
 
@@ -244,7 +207,7 @@ describe("first-play guide pure model", () => {
         copyId: "off-target",
         hintId: "off-target",
         sectionId: "lottery",
-        text: "山手線以外の路線では、山手線に近づく向きが抽選で出やすくなっています。",
+        text: "山手線以外の路線では、山手線に近づく向きが出やすくなっています。",
       });
     }
   });
@@ -266,22 +229,22 @@ describe("first-play guide pure model", () => {
       copyId: "item",
       hintId: "item",
       sectionId: "items",
-      text: "アイテムを手に入れました。使うタイミングは、持ち物の説明で確認できます。",
+      text: "アイテムを手に入れました。持ち物を押すと、効果と使うタイミングが分かります。",
     });
     expect(buildGuideCopy({ kind: "item", resultPublished: true, pendingDiscard: true })).toMatchObject({
       copyId: "item-pending-discard",
       hintId: "item",
-      text: "持ち物がいっぱいのときは、持っているものと新しいものから、捨てるものを1つ選びます。",
+      text: "持ち物がいっぱいです。新しいものも含めて、捨てるものを1つ選びます。",
     });
     expect(buildGuideCopy({ kind: "harmful-item", resultPublished: true })).toMatchObject({
       copyId: "harmful-item",
       hintId: "harmful-item",
-      text: "不利なアイテムは持ち物には入らず、それぞれ決まったタイミングで自動で効きます。",
+      text: "不利なアイテムは持ち物に入らず、自動で発動します。",
     });
     expect(buildGuideCopy({ kind: "harmful-item", resultPublished: true, cancelled: true })).toMatchObject({
       copyId: "harmful-item-cancelled",
       hintId: "harmful-item",
-      text: "遅延証明書が、不利なアイテムを打ち消しました。",
+      text: "遅延証明書が不利なアイテムを打ち消しました。",
     });
   });
 
@@ -306,19 +269,11 @@ describe("first-play guide pure model", () => {
       copyId: "terminus",
       hintId: "terminus",
       sectionId: "goal",
-      text: "終点に着くと、出目が余っていてもそこで止まります。",
+      text: "終点に着くと、出目が余っていても止まります。",
     });
     expect(buildGuideCopy({ ...base, endpointKind: "area-boundary" })).toBeNull();
     expect(buildGuideCopy({ ...base, endpointKind: "service-boundary" })).toBeNull();
     expect(buildGuideCopy({ ...base, unusedPips: 0 })).toBeNull();
     expect(buildGuideCopy({ ...base, stopReason: "roll" })).toBeNull();
-  });
-
-  it("keeps verified control copy exact", () => {
-    expect(buildGuideCopy({ kind: "control", copyId: "skip-label" })?.text).toBe("演出をスキップ");
-    expect(buildGuideCopy({ kind: "control", copyId: "skip-help" })?.text).toBe("「スキップ」で、移動の演出を飛ばせます。");
-    expect(buildGuideCopy({ kind: "control", copyId: "shortcut-help" })?.text).toBe("Space / Enter：サイコロを振る　S / Escape：演出をスキップ");
-    expect(buildGuideCopy({ kind: "control", copyId: "adjustment-escape" })?.text).toBe("Escapeキーでも「そのまま」で続けます。");
-    expect(buildGuideCopy({ kind: "control", copyId: "adjustment-caution" })?.text).toBe("出目を見た後はターンを取り消せません。");
   });
 });

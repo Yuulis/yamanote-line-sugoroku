@@ -75,7 +75,7 @@ async function expectWideGuide(panel: Locator, nav: "above" | "beside", back: st
   const [navBox, sectionBox] = [await boxOf(navigation), await boxOf(panel.locator(".rules-guide__section").first())];
   if (nav === "beside") expect(navBox.x + navBox.width).toBeLessThanOrEqual(sectionBox.x);
   else expect(navBox.y + navBox.height).toBeLessThanOrEqual(sectionBox.y);
-  await expect(currentEntry(panel)).toHaveText("ゴール");
+  await expect(currentEntry(panel)).toHaveText("ゲームの流れ");
 
   // Every entry shows its section; the bar and the list stay where they are.
   const backButton = panel.getByRole("button", { name: back, exact: true });
@@ -95,7 +95,7 @@ async function expectWideGuide(panel: Locator, nav: "above" | "beside", back: st
   // Scrolling moves the mark as well.
   const body = panel.locator(".rules-guide").locator("..");
   await body.evaluate((element) => { element.scrollTop = 0; });
-  await expect(currentEntry(panel)).toHaveText("ゴール");
+  await expect(currentEntry(panel)).toHaveText("ゲームの流れ");
   await body.evaluate((element) => { element.scrollTop = element.scrollHeight; });
   await expect(currentEntry(panel)).toHaveText("セーブ");
 }
@@ -154,7 +154,7 @@ for (const viewport of SMALL) {
     const dialog = await openGameRules(page, railwayBundle);
     const close = dialog.getByRole("button", { name: "閉じる", exact: true });
     const closeBox = await boxOf(close);
-    await expect(dialog.getByText("ゲームの進行はそのままです。")).toBeVisible();
+    await expect(dialog.getByText("閉じると、ゲームの続きに戻ります。")).toBeVisible();
     await dialog.locator(".rules-guide__section").nth(2).evaluate((section) => section.scrollIntoView({ block: "start" }));
     expect(await boxOf(close)).toEqual(closeBox);
     await expect(close).toBeInViewport({ ratio: 1 });

@@ -280,12 +280,10 @@ function visibleTurnResult(
   });
 }
 
-type PublishedHintRequest = Exclude<GuideCopyRequest, { kind: "coach" | "control" }>;
-
 function publishedHintCandidate(
   input: TurnMomentDisplayInput,
   turn: number,
-  request: PublishedHintRequest,
+  request: GuideCopyRequest,
 ): GuideCandidate | null {
   return createGuideCandidate(
     input.session.sessionId,
@@ -313,14 +311,25 @@ function publishedGuideCandidates(
   input: TurnMomentDisplayInput,
   current: LastMove | null,
   resultPublished: boolean,
+  requiredCount: number,
 ): readonly GuideCandidate[] {
+  const { game } = input.session;
+  if (resultPublished && !current && game.turn === 0) {
+    const start = publishedHintCandidate(input, 0, {
+      kind: "start",
+      targetName: input.presentation.serviceName(game.config.targetServiceId),
+      targetSegmentCount: requiredCount,
+      startName: input.presentation.stationName(game.config.startStationId),
+    });
+    return start ? [start] : [];
+  }
   if (!resultPublished || !current) return [];
   const turn = current.itemRecord?.turn ?? input.session.game.turn;
   if (turn <= (input.entryTurn ?? 0)) return [];
 
   const { config } = input.session.game;
   const result: GuideCandidate[] = [];
-  const add = (request: PublishedHintRequest): void => {
+  const add = (request: GuideCopyRequest): void => {
     const candidate = publishedHintCandidate(input, turn, request);
     if (candidate) result.push(candidate);
   };
@@ -419,7 +428,7 @@ export function deriveTurnMomentDisplay(input: TurnMomentDisplayInput): TurnMome
   // Ride results publish after lottery settle; item results have their own later pickup boundary when present.
   const resultPublished = isPublished;
   const turnResult = visibleTurnResult(input, lotteryPublished, resultPublished, targetIds);
-  const guideCandidates = publishedGuideCandidates(input, current, resultPublished);
+  const guideCandidates = publishedGuideCandidates(input, current, resultPublished, requiredCount);
   const originView = attempt?.origin.itemView ?? liveView;
   const observedRecord = input.session.lastMove?.itemRecord;
   const record = observedRecord && (!attempt || observedRecord.turn === attempt.recordTurn) ? observedRecord : null;

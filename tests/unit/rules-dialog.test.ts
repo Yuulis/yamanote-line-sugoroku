@@ -7,7 +7,7 @@ import { buildRulesGuide } from "../../src/features/game/rulesGuide";
 import { useGameShortcuts } from "../../src/features/game/useGameShortcuts";
 import { dispatchReactEvent, mountReact, type MountedReact } from "./helpers/reactDom";
 
-const SUBTITLE = "ゲームの進行はそのままです。閉じると続きから遊べます。";
+const SUBTITLE = "閉じると、ゲームの続きに戻ります。";
 const model = buildRulesGuide(ITEM_GAME_CONFIG);
 const mounts: MountedReact[] = [];
 const extraNodes: HTMLElement[] = [];
@@ -91,25 +91,9 @@ describe("RulesDialog", () => {
 
     const section = dialogOf(mount).querySelector("section.rules-guide__section[id$='-items']");
     expect(document.activeElement).toBe(section?.querySelector("h2"));
+    expect(section?.querySelector("details")?.open).toBe(true);
     expect(scrollIntoView).toHaveBeenCalledWith({ block: "start" });
     expect(scrollIntoView.mock.contexts[0]).toBe(section);
-  });
-
-  it("forwards the in-game coach replay action and render-time guard", () => {
-    const onReplayCoach = vi.fn();
-    const mount = mountDialog({ onReplayCoach, canReplayCoach: true });
-    const replay = [...dialogOf(mount).querySelectorAll<HTMLButtonElement>("button")]
-      .find((button) => button.textContent === "最初のガイドをもう一度見る");
-
-    expect(replay).toBeDefined();
-    expect(replay?.disabled).toBe(false);
-    dispatchReactEvent(replay!, new MouseEvent("click", { bubbles: true }));
-    expect(onReplayCoach).toHaveBeenCalledTimes(1);
-
-    const disabledMount = mountDialog({ onReplayCoach, canReplayCoach: false });
-    const disabledReplay = [...dialogOf(disabledMount).querySelectorAll<HTMLButtonElement>("button")]
-      .find((button) => button.textContent === "最初のガイドをもう一度見る");
-    expect(disabledReplay?.disabled).toBe(true);
   });
 
   it("cancel requests React closure without closing early", () => {

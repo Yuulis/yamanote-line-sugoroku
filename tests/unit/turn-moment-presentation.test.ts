@@ -276,7 +276,7 @@ describe("shared turn moment publication", () => {
     attempt.rawRoll = 1;
     const tumble = deriveTurnMomentDisplay({ session, network, presentation: resolver, progress: progressFor(session), attempt,
       revealStage: "waiting", restoredOrOmitted: false });
-    expect(tumble.announcement).toBe("サイコロを振っています。移動の準備中です。");
+    expect(tumble.announcement).toBe("サイコロを振っています。");
     attempt.stage = "awaiting-adjust";
     const afterTumble = deriveTurnMomentDisplay({ session, network, presentation: resolver, progress: progressFor(session), attempt,
       revealStage: "waiting", restoredOrOmitted: false });

@@ -9,12 +9,10 @@ export interface RulesDialogProps {
   returnFocus: HTMLElement | null;
   getFallbackFocus: () => HTMLElement | null;
   onClose: () => void;
-  onReplayCoach?: () => void;
-  canReplayCoach?: boolean;
 }
 
 const DIALOG_TITLE = "遊び方";
-const DIALOG_SUBTITLE = "ゲームの進行はそのままです。閉じると続きから遊べます。";
+const DIALOG_SUBTITLE = "閉じると、ゲームの続きに戻ります。";
 const CLOSE_LABEL = "閉じる";
 const WIDE_CLOSE_LABEL = "ゲームに戻る";
 const HIDDEN_VISIBILITY_VALUES: ReadonlySet<string> = new Set(["hidden", "collapse"]);
@@ -45,7 +43,7 @@ export function isFocusRestorable(
  * behind stays mounted, so no game action is dispatched on open or close.
  */
 export function RulesDialog({
-  model, sectionId, returnFocus, getFallbackFocus, onClose, onReplayCoach, canReplayCoach,
+  model, sectionId, returnFocus, getFallbackFocus, onClose
 }: RulesDialogProps): React.JSX.Element {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const titleRef = useRef<HTMLHeadingElement>(null);
@@ -61,7 +59,7 @@ export function RulesDialog({
     if (!dialog || dialog.open) return;
     dialog.showModal();
     const requested = latest.current.sectionId;
-    if (!requested || !focusRulesSection(dialog, idPrefix, requested)) {
+    if (!requested || !focusRulesSection(dialog, idPrefix, requested, true)) {
       titleRef.current?.focus({ preventScroll: true });
     }
     return () => {
@@ -117,7 +115,7 @@ export function RulesDialog({
         </button>
       </header>
       <div className="rules-dialog__body" tabIndex={0}>
-        <RulesGuide model={model} idPrefix={idPrefix} onReplayCoach={onReplayCoach} canReplayCoach={canReplayCoach} />
+        <RulesGuide model={model} idPrefix={idPrefix} />
       </div>
     </dialog>
   );
