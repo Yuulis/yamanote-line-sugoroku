@@ -85,8 +85,8 @@ test.describe("turn-synced replay", () => {
   test.use({ reducedMotion: "no-preference" });
 
   test("keeps the caption and partial route in the same turn, completes, and replays", async ({ page }) => {
-    // Measured 24-30 s on two local workers once the strip adds explicit results steps; 30 s flaked.
-    test.setTimeout(60_000);
+    // WebKit on CI takes 38 s to over 60 s, so 60 s flaked.
+    test.setTimeout(120_000);
     await page.setViewportSize(DESKTOP);
     const clear = await clearWithOneRoll(page);
     // The route source is filled asynchronously after the clear (WebKit can lag a frame), so wait for it.
