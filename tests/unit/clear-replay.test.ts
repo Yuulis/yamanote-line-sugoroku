@@ -3,10 +3,15 @@ import { FakeScheduler, FakeVisibility } from "./support/clearReplayFakes";
 import type { StepPath } from "../../src/features/game/animation/movePath";
 import {
   createClearReplayStore,
+  REPLAY_MIN_TURN_MS,
+  replayTurnDurationMs,
   resolveReplaySeekIndex,
 } from "../../src/features/game/clearReplayStore";
 import type { ClearRoute } from "../../src/features/game/clearResult";
 import { buildClearRouteGeoJson } from "../../src/features/game/clearRoute";
+
+/** Every fixture turn is short, so it takes the shortest viewing time. */
+const TURN_MS = REPLAY_MIN_TURN_MS;
 
 function step(index: number, distanceKm = 1): StepPath {
   return {
@@ -40,7 +45,50 @@ function route(spans: readonly [number, number][]): ClearRoute {
   };
 }
 
+describe("replay turn duration", () => {
+  it("grows in proportion to the distance, whatever the number of stations", () => {
+    expect(replayTurnDurationMs([step(0, 4)])).toBe(960);
+    expect(replayTurnDurationMs([step(0, 8)])).toBe(1_920);
+    expect(replayTurnDurationMs([step(0, 2), step(1, 1), step(2, 5)])).toBe(1_920);
+  });
+
+  it("keeps short and rideless turns visible and caps very long rides", () => {
+    expect(replayTurnDurationMs([])).toBe(600);
+    expect(replayTurnDurationMs([step(0, 0.5)])).toBe(600);
+    expect(replayTurnDurationMs([step(0, 53)])).toBe(5_000);
+  });
+});
+
 describe("clear replay store", () => {
+  it("plays a long turn longer than a short one, and seeks to its start", () => {
+    const scheduler = new FakeScheduler();
+    const base = route([[0, 1], [1, 2], [2, 3]]);
+    const store = createClearReplayStore({ route: { ...base, steps: [step(0, 1), step(1, 10), step(2, 1)] }, scheduler });
+    store.start();
+    scheduler.frameAt(0);
+    scheduler.advance(TURN_MS);
+    expect(store.getSnapshot()).toMatchObject({ recordIndex: 1, fraction: 0 });
+    scheduler.advance(2_399);
+    expect(store.getSnapshot()).toMatchObject({ recordIndex: 1 });
+    scheduler.advance(1);
+    expect(store.getSnapshot()).toMatchObject({ recordIndex: 2, fraction: 0 });
+    store.seek(1);
+    scheduler.advance(2_399);
+    expect(store.getSnapshot()).toMatchObject({ phase: "playing", recordIndex: 1 });
+  });
+
+  it.each([["slow", 960], ["normal", 600], ["fast", 300]] as const)("plays the shortest turn at %s in %i ms", (speed, turnMs) => {
+    const scheduler = new FakeScheduler();
+    const store = createClearReplayStore({ route: route([[0, 1], [1, 2]]), scheduler });
+    store.setSpeed(speed);
+    store.start();
+    scheduler.frameAt(0);
+    scheduler.advance(turnMs - 1);
+    expect(store.getSnapshot()).toMatchObject({ recordIndex: 0 });
+    scheduler.advance(1);
+    expect(store.getSnapshot()).toMatchObject({ recordIndex: 1 });
+  });
+
   it("keeps exact saved-turn and step boundaries, including multi-hop and empty deadhead turns", () => {
     const scheduler = new FakeScheduler();
     const replayRoute = route([[0, 2], [2, 2], [2, 3]]);
@@ -48,13 +96,13 @@ describe("clear replay store", () => {
     store.start();
     expect(store.getSnapshot()).toEqual({ phase: "playing", recordIndex: 0, stepIndex: 0, fraction: 0 });
     scheduler.frameAt(0);
-    scheduler.advance(275);
+    scheduler.advance(TURN_MS / 2);
     expect(store.getSnapshot()).toEqual({ phase: "playing", recordIndex: 0, stepIndex: 1, fraction: 0 });
-    scheduler.advance(275);
+    scheduler.advance(TURN_MS / 2);
     expect(store.getSnapshot()).toEqual({ phase: "playing", recordIndex: 1, stepIndex: 2, fraction: 0 });
-    scheduler.advance(550);
+    scheduler.advance(TURN_MS);
     expect(store.getSnapshot()).toEqual({ phase: "playing", recordIndex: 2, stepIndex: 2, fraction: 0 });
-    scheduler.advance(550);
+    scheduler.advance(TURN_MS);
     expect(store.getSnapshot()).toEqual({ phase: "done", recordIndex: 3, stepIndex: 3, fraction: 1 });
   });
 
@@ -63,12 +111,12 @@ describe("clear replay store", () => {
     const store = createClearReplayStore({ route: route([[0, 1], [1, 1], [1, 1]]), scheduler });
     store.start();
     scheduler.frameAt(0);
-    scheduler.advance(550);
+    scheduler.advance(TURN_MS);
     const afterRide = store.getSnapshot();
     expect(afterRide).toEqual({ phase: "playing", recordIndex: 1, stepIndex: 1, fraction: 0 });
-    scheduler.advance(550);
+    scheduler.advance(TURN_MS);
     expect(store.getSnapshot()).toEqual({ phase: "playing", recordIndex: 2, stepIndex: 1, fraction: 0 });
-    scheduler.advance(550);
+    scheduler.advance(TURN_MS);
     expect(store.getSnapshot()).toEqual({ phase: "done", recordIndex: 3, stepIndex: 1, fraction: 1 });
     expect(afterRide.stepIndex).toBe(store.getSnapshot().stepIndex);
   });
@@ -78,11 +126,11 @@ describe("clear replay store", () => {
     const store = createClearReplayStore({ route: route([[0, 1], [1, 2]]), scheduler });
     store.start();
     scheduler.frameAt(0);
-    scheduler.advance(275);
+    scheduler.advance(TURN_MS / 2);
     const beforeSpeedChange = store.getSnapshot();
     store.setSpeed("fast");
     expect(store.getSnapshot()).toEqual(beforeSpeedChange);
-    scheduler.advance(125);
+    scheduler.advance(TURN_MS / 4);
     expect(store.getSnapshot()).toEqual({ phase: "playing", recordIndex: 1, stepIndex: 1, fraction: 0 });
   });
 
@@ -110,7 +158,7 @@ describe("clear replay store", () => {
     const store = createClearReplayStore({ route: route([[0, 1], [1, 2]]), scheduler });
     store.start();
     scheduler.frameAt(0);
-    scheduler.advance(1_100);
+    scheduler.advance(2 * TURN_MS);
     expect(store.getSnapshot().phase).toBe("done");
     store.start();
     expect(store.getSnapshot()).toEqual({ phase: "playing", recordIndex: 0, stepIndex: 0, fraction: 0 });
@@ -127,7 +175,7 @@ describe("clear replay store", () => {
     });
     store.start();
     scheduler.frameAt(0);
-    scheduler.advance(1_100);
+    scheduler.advance(2 * TURN_MS);
 
     expect(doneNotifications).toBe(1);
     expect(store.getSnapshot()).toMatchObject({ phase: "paused", recordIndex: 0 });
@@ -197,7 +245,7 @@ describe("clear replay store", () => {
     expect(store.getUiSnapshot()).toBe(before);
     expect(uiNotifications).toBe(1);
     expect(frameNotifications).toBeGreaterThan(uiNotifications);
-    scheduler.advance(450);
+    scheduler.advance(TURN_MS - 100);
     expect(store.getUiSnapshot()).toEqual({ phase: "playing", recordIndex: 1, turnCount: 2, cardExpanded: false, seekRevision: 0 });
     expect(uiNotifications).toBe(2);
   });
@@ -226,8 +274,8 @@ describe("clear replay store", () => {
     store.start();
     scheduler.frameAt(0);
     scheduler.advance(12_001);
-    expect(store.getSnapshot()).toMatchObject({ phase: "playing", recordIndex: 21 });
-    scheduler.advance(1_749);
+    expect(store.getSnapshot()).toMatchObject({ phase: "playing", recordIndex: 20 });
+    scheduler.advance(25 * TURN_MS - 12_001);
     expect(store.getSnapshot().phase).toBe("done");
   });
 
@@ -315,7 +363,7 @@ describe("clear replay store", () => {
     expect(store.getSnapshot()).toMatchObject({ phase: "playing", recordIndex: 2, stepIndex: 2, fraction: 0 });
     expect(store.getUiSnapshot()).toMatchObject({ phase: "playing", recordIndex: 2, seekRevision: 1 });
     expect(observed.at(-1)).toEqual([2, 2]);
-    scheduler.advance(549);
+    scheduler.advance(TURN_MS - 1);
     expect(store.getSnapshot()).toMatchObject({ phase: "playing", recordIndex: 2 });
     scheduler.advance(1);
     expect(store.getSnapshot().phase).toBe("done");
@@ -372,7 +420,7 @@ describe("clear replay store", () => {
     scheduler.time = 200;
     store.seek(1);
 
-    scheduler.advance(524);
+    scheduler.advance(TURN_MS - 26);
     expect(store.getSnapshot()).toMatchObject({ phase: "playing", recordIndex: 1 });
     scheduler.advance(1);
     expect(store.getSnapshot()).toMatchObject({ phase: "playing", recordIndex: 2 });
@@ -393,7 +441,7 @@ describe("clear replay store", () => {
 
     expect(store.getSnapshot()).toMatchObject({ phase: "playing", recordIndex: 2 });
     expect(scheduler.liveFrameCount).toBe(1);
-    scheduler.advance(549);
+    scheduler.advance(TURN_MS - 1);
     expect(store.getSnapshot()).toMatchObject({ phase: "playing", recordIndex: 2 });
     scheduler.advance(1);
     expect(store.getSnapshot()).toMatchObject({ phase: "playing", recordIndex: 3 });
@@ -417,7 +465,7 @@ describe("clear replay store", () => {
 
     expect(store.getSnapshot()).toMatchObject({ phase: "playing", recordIndex: 2 });
     expect(scheduler.liveFrameCount).toBe(1);
-    scheduler.advance(549);
+    scheduler.advance(TURN_MS - 1);
     expect(store.getSnapshot()).toMatchObject({ phase: "playing", recordIndex: 2 });
     scheduler.advance(1);
     expect(store.getSnapshot()).toMatchObject({ phase: "playing", recordIndex: 3 });
@@ -462,7 +510,7 @@ describe("clear replay store", () => {
     const store = createClearReplayStore({ route: route([[0, 1], [1, 2]]), scheduler, visibility });
     store.start();
     scheduler.frameAt(0);
-    scheduler.advance(1_100);
+    scheduler.advance(2 * TURN_MS);
     expect(store.getSnapshot().phase).toBe("done");
     expect(visibility.listenerCount).toBe(0);
     store.seek(1);
@@ -528,7 +576,7 @@ describe("clear replay store", () => {
     store.resume();
     expect(store.getUiSnapshot().seekRevision).toBe(1);
     scheduler.frameAt(scheduler.time);
-    scheduler.advance(249);
+    scheduler.advance(TURN_MS / 2 - 1);
     expect(store.getSnapshot()).toMatchObject({ phase: "playing", recordIndex: 1 });
     scheduler.advance(1);
     expect(store.getSnapshot()).toMatchObject({ phase: "playing", recordIndex: 2 });
@@ -546,7 +594,7 @@ describe("clear replay store", () => {
     store.setSpeed("fast");
     store.resume();
     scheduler.frameAt(scheduler.time);
-    scheduler.advance(500);
+    scheduler.advance(TURN_MS);
     expect(store.getSnapshot().phase).toBe("done");
     store.start();
     store.finish();

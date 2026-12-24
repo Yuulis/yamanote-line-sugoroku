@@ -8,6 +8,7 @@ import {
 } from "./presentation";
 import { ITEM_SHORT_NAMES } from "./itemPresentation";
 import { isRollAdjustKind } from "./itemRollAdjust";
+import { lineBadgeFor, type LineBadgeModel } from "./lineBadge";
 import type { PresentationResolver } from "./presentationResolver";
 import type { RailwayNetwork } from "./engine";
 
@@ -41,7 +42,9 @@ export interface HistoryRow {
   readonly hopCount: number;
   readonly lineName: string | null;
   readonly directionText: string | null;
-  /** Short roll form shared by the dialog and map caption. */
+  /** Mark and colour of the ridden line; null for a deadhead. */
+  readonly lineBadge: LineBadgeModel | null;
+  /** Short roll form shared by the dialog and the replay card. */
   readonly rollText: string;
   /** `永田町 → 半蔵門（3駅）`, resolved for the line that was ridden. */
   readonly moveText: string;
@@ -131,6 +134,7 @@ function classicRow(
     hopCount: record.traversedSegmentIds.length,
     lineName: line.lineName,
     directionText: line.directionText,
+    lineBadge: lineBadgeFor(record.serviceId, presentation, network.servicesById.get(record.serviceId)?.color),
     rollText: shortRollText("ride", record.roll, record.roll, false, effectKinds),
     moveText: `${endpointNames(record.serviceId, record.fromStationId, record.toStationId, presentation)}（${record.traversedSegmentIds.length}駅）`,
     lineText: line.lineText,
@@ -187,6 +191,7 @@ function itemRow(
     hopCount: record.traversedSegmentIds.length,
     lineName: line?.lineName ?? null,
     directionText: line?.directionText ?? null,
+    lineBadge: isDeadhead ? null : lineBadgeFor(move.serviceId, presentation, network.servicesById.get(move.serviceId)?.color),
     rollText: shortRollText(isDeadhead ? "deadhead" : "item-ride", rawRoll, effectiveRoll, adjusted, effectKinds),
     moveText: `${endpointNames(move.serviceId, record.fromStationId, record.toStationId, presentation)}（${record.traversedSegmentIds.length}駅）`,
     lineText: line?.lineText ?? null,

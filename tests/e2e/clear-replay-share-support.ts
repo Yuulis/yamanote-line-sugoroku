@@ -387,7 +387,7 @@ export function activeTurnFramingProblem(reading: ClearRouteReading | null, reco
 
 /**
  * Reads the caption turn and the camera target in one evaluate: separate round trips straddle a turn change
- * while playback advances (550 ms a turn) and compare two different moments.
+ * while playback advances (0.6 s for a short turn) and compare two different moments.
  */
 export async function expectCaptionTurnFramed(page: Page): Promise<void> {
   await expect.poll(async () => {
@@ -433,7 +433,8 @@ export async function measureCollapsedBand(clear: Locator): Promise<{
     const controls = [...element.querySelectorAll<HTMLElement>(".clear-replay-controls__active button")]
       .map((button) => button.getBoundingClientRect())
       .filter((rect) => rect.height > 0);
-    const rowTops = new Set(controls.map((rect) => Math.round(rect.top)));
+    // The play button is larger than its neighbours, so compare the centres.
+    const rowTops = new Set(controls.map((rect) => Math.round((rect.top + rect.bottom) / 2)));
     const regions = [
       { left: 0, top: 0, right: innerWidth, bottom: Math.max(0, card.top) },
       { left: 0, top: Math.min(innerHeight, card.bottom), right: innerWidth, bottom: innerHeight },

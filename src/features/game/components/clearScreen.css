@@ -161,54 +161,129 @@
   white-space: nowrap;
 }
 
-.clear-replay-controls__active {
-  display: flex;
-  flex: 1 0 100%;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
-}
-
+/* The player: turn, seek bar, transport, speed and links. Phones stack it; see the media queries below. */
+.clear-replay-controls__active,
 .clear-replay-controls__done {
-  display: flex;
+  display: grid;
   flex: 1 0 100%;
-  flex-wrap: wrap;
+  grid-template-areas:
+    "head head head"
+    "seek seek seek"
+    "speeds transport links";
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   align-items: center;
-  gap: 6px;
-}
-
-.clear-replay-controls__turn {
-  display: flex;
-  flex: 1 1 250px;
+  gap: 6px 12px;
   min-width: 0;
-  align-items: center;
-  gap: 6px;
 }
 
-.clear-replay-controls__turn-label {
+.clear-replay-controls__head {
+  display: flex;
+  grid-area: head;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+  min-height: 48px;
+}
+
+.clear-replay-controls__complete { margin: 0; font-size: 20px; font-weight: 700; }
+.clear-replay-controls__complete span { margin-left: 8px; color: var(--color-text-muted); font-size: 13px; }
+
+.clear-replay-controls__turn { display: contents; }
+
+.clear-replay-controls__seek {
+  --seek-fill: calc(11px + (100% - 22px) * var(--seek-progress, 0));
+  grid-area: seek;
+  width: 100%;
+  height: 28px;
+  margin: 0;
+  background: transparent;
+  cursor: pointer;
+  appearance: none;
+}
+
+.clear-replay-controls__seek::-webkit-slider-runnable-track {
+  height: 8px;
+  border-radius: var(--radius-pill);
+  background: linear-gradient(to right, var(--seek-color, var(--color-ink)) var(--seek-fill), #d9d2c1 var(--seek-fill));
+}
+
+.clear-replay-controls__seek::-moz-range-track {
+  height: 8px;
+  border-radius: var(--radius-pill);
+  background: linear-gradient(to right, var(--seek-color, var(--color-ink)) var(--seek-fill), #d9d2c1 var(--seek-fill));
+}
+
+.clear-replay-controls__seek::-webkit-slider-thumb {
+  box-sizing: border-box;
+  width: 22px;
+  height: 22px;
+  margin-top: -7px;
+  border: 5px solid var(--color-brand);
+  border-radius: 50%;
+  background: #ffffff;
+  appearance: none;
+}
+
+.clear-replay-controls__seek::-moz-range-thumb {
+  box-sizing: border-box;
+  width: 22px;
+  height: 22px;
+  border: 5px solid var(--color-brand);
+  border-radius: 50%;
+  background: #ffffff;
+}
+
+.clear-replay-controls__seek:focus-visible {
+  outline: 3px solid var(--color-focus-ring);
+  outline-offset: 2px;
+  border-radius: var(--radius-md);
+}
+
+.clear-replay-controls__transport {
+  display: flex;
+  grid-area: transport;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.clear-replay-controls__step,
+.clear-replay-controls__toggle {
+  display: grid;
+  box-sizing: border-box;
   flex: 0 0 auto;
-  color: #444444;
-  font-size: 12px;
+  width: 44px;
+  height: 44px;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--color-ink);
+}
+
+.clear-replay-controls__step:disabled { background: transparent; color: #a7a393; }
+.clear-replay-controls__toggle { width: 52px; height: 52px; background: var(--color-brand-strong); color: #ffffff; }
+.clear-replay-controls__toggle:active:where(:not(:disabled)) { background: var(--color-brand-strong); }
+
+.clear-replay-controls__links {
+  display: flex;
+  grid-area: links;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.clear-replay-controls__links button,
+.clear-replay-controls__results {
+  flex: 0 0 auto;
+  min-height: 44px;
+  padding-inline: 12px;
+  font-weight: 700;
   white-space: nowrap;
 }
 
-.clear-replay-controls__seek {
-  flex: 1 1 auto;
-  min-width: 48px;
-  margin: 0;
-  accent-color: #1f547e;
-}
-
-.clear-replay-controls__step {
-  box-sizing: border-box;
-  flex: 0 0 auto;
-  min-width: 44px;
-  min-height: 44px;
-}
-
-.clear-replay-controls__secondary {
-  display: contents;
-}
+.clear-replay-controls__results { display: inline-flex; align-items: center; gap: 4px; padding-right: 8px; }
 
 /* Replay keeps the measured card as a compact bottom obstruction on both layouts. */
 .clear-screen--replay-collapsed {
@@ -216,10 +291,12 @@
   bottom: calc(12px + env(safe-area-inset-bottom, 0px));
   left: 50%;
   transform: translateX(-50%);
-  width: min(840px, calc(100% - 32px));
+  width: min(620px, calc(100% - 32px));
   max-height: none;
   overflow: visible;
-  padding: 8px 12px;
+  padding: 12px 18px;
+  border-radius: var(--radius-xl);
+  background: var(--color-cream);
 }
 
 .clear-screen--replay-collapsed .clear-screen__share {
@@ -237,14 +314,6 @@
   display: none;
 }
 
-.clear-screen--replay-collapsed .clear-replay-controls__history {
-  flex: 0 0 auto;
-}
-
-.clear-screen--replay-collapsed .clear-replay-controls__results {
-  flex: 0 0 auto;
-}
-
 /* On desktop the bottom-right attribution stays readable above the replay strip. The offset is
    measured from the strip's live top edge so the paused strip can grow without covering credits. */
 @media (min-width: 601px) and (min-height: 501px) {
@@ -254,26 +323,32 @@
 }
 
 .clear-replay-controls__speeds {
-  display: inline-flex;
-  flex: 0 1 auto;
-  gap: 2px;
+  display: flex;
+  grid-area: speeds;
+  justify-self: start;
+  min-width: 0;
+  padding: 3px;
+  border-radius: var(--radius-lg);
+  background: #ebe5d6;
 }
 
 .clear-replay-controls__speeds button {
-  padding: 4px 7px;
-  font-size: 12px;
+  flex: 1 1 auto;
+  min-width: 52px;
+  min-height: 44px;
+  padding: 0 6px;
+  border: 0;
+  background: transparent;
+  color: #465056;
+  font-size: 13px;
+  font-weight: 600;
   white-space: nowrap;
 }
 
 .clear-replay-controls__speeds button[aria-pressed="true"] {
-  border: 2px solid #163b5c;
-  background: #1f547e;
-  color: #fff;
+  background: var(--color-ink);
+  color: #ffffff;
   font-weight: 700;
-}
-
-.clear-replay-controls__speeds button[aria-pressed="true"]::after {
-  content: " ✓";
 }
 
 .clear-screen__replay-unavailable {
@@ -281,38 +356,24 @@
   font-size: 12px;
 }
 
-.clear-replay-caption {
-  position: fixed;
-  z-index: var(--layer-turn-moment);
-  top: calc(12px + env(safe-area-inset-top, 0px));
-  left: max(72px, calc(env(safe-area-inset-left, 0px) + 64px));
-  right: calc(12px + env(safe-area-inset-right, 0px));
+.clear-replay-caption { flex: 1 1 auto; min-width: 0; }
+.clear-replay-caption__visual { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.clear-replay-caption__text { display: grid; min-width: 0; gap: 1px; }
+.clear-replay-caption__turn { color: var(--color-text-muted); font-size: 13px; font-weight: 600; line-height: 1.1; }
+.clear-replay-caption__turn strong { color: var(--color-ink); font-size: 20px; }
+
+.clear-replay-caption__move {
   display: flex;
-  align-items: baseline;
-  box-sizing: border-box;
+  align-items: center;
   min-width: 0;
-  margin: 0 auto;
-  padding: 5px 10px;
-  border-radius: 6px;
-  background: rgb(255 255 255 / 94%);
-  box-shadow: 0 1px 6px rgb(0 0 0 / 24%);
-  color: #202124;
-  font-size: 14px;
-  font-weight: 600;
-  line-height: 1.35;
+  font-size: 16px;
+  font-weight: 700;
   white-space: nowrap;
-  pointer-events: none;
 }
 
-.clear-replay-caption__turn,
-.clear-replay-caption__roll {
-  flex: 0 0 auto;
-}
-
-.clear-replay-caption__arrow {
-  flex: 0 0 auto;
-  margin-inline: 0.3em;
-}
+.clear-replay-caption__roll { display: inline-flex; flex: 0 0 auto; align-items: center; gap: 4px; }
+.clear-replay-caption__effect { font-size: 13px; }
+.clear-replay-caption__arrow { flex: 0 0 auto; margin-inline: 6px; }
 
 .clear-replay-caption__station {
   flex: 0 1 auto;
@@ -542,14 +603,7 @@
     gap: 6px;
   }
 
-  .clear-replay-caption {
-    right: calc(8px + env(safe-area-inset-right, 0px));
-    left: max(64px, calc(env(safe-area-inset-left, 0px) + 56px));
-    padding: 4px 7px;
-    font-size: 12px;
-  }
-
-  /* During replay the measured card becomes a bottom-anchored control band. The hidden wrappers use the native
+  /* During replay the measured card becomes a bottom-anchored player. The hidden wrappers use the native
      hidden/inert semantics as well as display:none, so their actions leave both layout and keyboard navigation. */
   .clear-screen--replay-collapsed {
     bottom: calc(8px + env(safe-area-inset-bottom, 0px));
@@ -560,103 +614,23 @@
     padding: 8px 12px;
   }
 
-  .clear-screen--replay-collapsed .clear-replay-controls__active {
-    display: grid;
-    flex: 1 0 100%;
-    grid-template-columns: minmax(0, 1fr) max-content;
-    align-items: stretch;
-    gap: 6px;
-    min-width: 0;
+  .clear-replay-controls__active,
+  .clear-replay-controls__done {
+    grid-template-areas:
+      "head head head"
+      "seek seek seek"
+      "history transport finish"
+      "speeds speeds speeds";
+    gap: 4px 6px;
   }
 
-  .clear-screen--replay-collapsed .clear-replay-controls__done {
-    display: grid;
-    flex: 1 0 100%;
-    grid-template-columns: minmax(0, 1fr);
-    align-items: stretch;
-    gap: 6px;
-    min-width: 0;
-  }
-
-  .clear-screen--replay-collapsed .clear-replay-controls__turn {
-    grid-column: 1;
-    grid-row: 1;
-    gap: 4px;
-  }
-
-  .clear-screen--replay-collapsed .clear-replay-controls__done .clear-replay-controls__turn {
-    grid-column: 1;
-  }
-
-  .clear-screen--replay-collapsed .clear-replay-controls__seek {
-    min-width: 44px;
-  }
-
-  .clear-screen--replay-collapsed .clear-replay-controls__toggle {
-    grid-column: 2;
-    grid-row: 1;
-    padding-inline: 6px;
-    white-space: nowrap;
-  }
-
-  .clear-screen--replay-collapsed .clear-replay-controls__secondary {
-    display: grid;
-    grid-column: 1 / -1;
-    grid-row: 2;
-    grid-template-columns: minmax(0, 1fr) max-content max-content;
-    align-items: stretch;
-    gap: 4px;
-    min-width: 0;
-  }
-
-  .clear-screen--replay-collapsed .clear-replay-controls__active > button,
-  .clear-screen--replay-collapsed .clear-replay-controls__speeds button {
-    box-sizing: border-box;
-    min-width: 44px;
-    min-height: 44px;
-  }
-
-  .clear-screen--replay-collapsed .clear-replay-controls__speeds {
-    display: grid;
-    flex: initial;
-    grid-template-columns: repeat(3, minmax(44px, 1fr));
-    gap: 0;
-    min-width: 0;
-  }
-
-  .clear-screen--replay-collapsed .clear-replay-controls__speeds button {
-    box-sizing: border-box;
-    min-width: 44px;
-    min-height: 44px;
-    padding: 1px 0;
-    font-size: 10px;
-  }
-
-  .clear-screen--replay-collapsed .clear-replay-controls__finish {
-    grid-column: 2;
-    width: auto;
-    padding-inline: 2px;
-    font-size: 10px;
-  }
-
-  .clear-screen--replay-collapsed .clear-replay-controls__results {
-    grid-column: 3;
-    box-sizing: border-box;
-    width: auto;
-    min-height: 44px;
-    padding-inline: 2px;
-    font-size: 10px;
-    white-space: nowrap;
-  }
-
-  .clear-screen--replay-collapsed .clear-replay-controls__done .clear-replay-controls__results {
-    grid-column: 1;
-    width: 100%;
-  }
-
-  .clear-screen--replay-collapsed .clear-replay-controls__history {
-    display: none;
-  }
+  .clear-replay-controls__links { display: contents; }
+  .clear-replay-controls__links button { padding-inline: 8px; font-size: 13px; }
+  .clear-replay-controls__history { grid-area: history; justify-self: start; }
+  .clear-replay-controls__finish { grid-area: finish; justify-self: end; }
+  .clear-replay-controls__transport { gap: 4px; }
+  .clear-replay-controls__speeds { justify-self: stretch; }
+  .clear-replay-caption__visual { gap: 8px; }
 
   /* The history dialog stacks each turn: same DOM, one column, names wrap in full. */
   .clear-history__row {
@@ -666,4 +640,23 @@
   .clear-history__notes {
     grid-column: auto;
   }
+}
+
+/* Short screens: the turn, the transport and the links share one row, so the map keeps its height. */
+@media (max-height: 500px) {
+  .clear-screen--replay-collapsed { width: min(760px, calc(100% - 16px)); padding: 8px 12px; }
+  .clear-replay-controls__active,
+  .clear-replay-controls__done {
+    grid-template-areas:
+      "head transport links"
+      "speeds seek seek";
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    gap: 4px 10px;
+  }
+
+  .clear-replay-controls__links { display: flex; gap: 4px; }
+  .clear-replay-controls__links button,
+  .clear-replay-controls__results { padding-inline: 8px; font-size: 13px; }
+  .clear-replay-controls__transport { gap: 0; }
+  .clear-replay-caption__visual { gap: 8px; }
 }

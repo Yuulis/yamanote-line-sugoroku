@@ -133,24 +133,10 @@ export function ClearScreen({ game, network, presentation, result, historyRows, 
     // element being removed keeps the last region so the collapse/expand handoff can still restore focus.
     const onFocusOut = (event: FocusEvent): void => {
       const target = event.target instanceof HTMLElement ? event.target : null;
-      const isHistoryTrigger = target?.matches(".clear-replay-controls__history") ?? false;
-      if (!target || (event.relatedTarget !== null && !isHistoryTrigger)) return;
+      if (!target || event.relatedTarget !== null) return;
       queueMicrotask(() => {
         const active = document.activeElement;
         if (!target.isConnected || (active !== null && active !== document.body)) return;
-        // Keep the lost-control marker until the breakpoint effect can hand off focus from the
-        // desktop history trigger that the phone layout just hid with display:none.
-        if (getPhoneWidth() && target.matches(".clear-replay-controls__history")) {
-          const card = clearCardRef.current;
-          if (card?.querySelector<HTMLDialogElement>("dialog.clear-history")?.open) return;
-          const fallback = [...(card?.querySelectorAll<HTMLButtonElement>(".clear-replay-controls__toggle, .clear-replay-controls__results") ?? [])]
-            .find(isVisibleInLayout);
-          if (fallback) {
-            fallback.focus({ preventScroll: true });
-            return;
-          }
-        }
-        if (event.relatedTarget !== null) return;
         focusedRegionRef.current = "other";
         focusedElementRef.current = null;
       });
@@ -208,8 +194,8 @@ export function ClearScreen({ game, network, presentation, result, historyRows, 
     if (!wasOpen || historyDialogOpen) return;
     const card = clearCardRef.current;
     if (!card || isVisibleInLayout(historyOpenerRef.current)) return;
-    const target = [...card.querySelectorAll<HTMLButtonElement>(".clear-replay-controls__toggle, .clear-replay-controls__results")]
-      .find(isVisibleInLayout);
+    const target = [".clear-replay-controls__toggle", ".clear-replay-controls__results"]
+      .map((selector) => card.querySelector<HTMLButtonElement>(selector)).find(isVisibleInLayout);
     target?.focus({ preventScroll: true });
   }, [historyDialogOpen, phoneWidth, replayCollapsed, replayPhase, replayUi.cardExpanded]);
   useLayoutEffect(() => {
@@ -372,6 +358,7 @@ export function ClearScreen({ game, network, presentation, result, historyRows, 
         {result.route !== null && (
           <ClearReplayControls
             store={activeReplayStore}
+            rows={savedRows}
             reducedMotion={reducedMotion}
             onAnnounce={announce}
             onShowHistory={openHistoryFromReplay}

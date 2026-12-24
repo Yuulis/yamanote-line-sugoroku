@@ -1,14 +1,24 @@
 import type { ClearRoute } from "./clearResult";
 import { browserFrameScheduler, type FrameScheduler } from "./animation/runner";
+import type { StepPath } from "./animation/movePath";
 import { easeInOut, hopDurationMs } from "./animation/timeline";
 
 export type ClearReplayPhase = "idle" | "playing" | "paused" | "done";
 export type ClearReplaySpeed = "slow" | "normal" | "fast";
 
-export const CLEAR_REPLAY_SPEEDS: Readonly<Record<ClearReplaySpeed, number>> = {
-  slow: 900,
-  normal: 550,
-  fast: 250,
+/** Viewing time per kilometre at the normal speed. A median turn is about 4 km. */
+const REPLAY_MS_PER_KM = 240;
+/** Short rides and turns without a ride stay long enough to notice; the rare 50 km ride does not stall the replay. */
+export const REPLAY_MIN_TURN_MS = 600;
+export const REPLAY_MAX_TURN_MS = 5_000;
+/** A hop whose geometry has no length counts as this distance. */
+const REPLAY_DEFAULT_HOP_KM = 1;
+
+/** Viewing time relative to the normal speed. */
+const REPLAY_TIME_SCALE: Readonly<Record<ClearReplaySpeed, number>> = {
+  slow: 1.6,
+  normal: 1,
+  fast: 0.5,
 };
 
 export const CLEAR_REPLAY_SPEED_LABELS: Readonly<Record<ClearReplaySpeed, string>> = {
@@ -79,12 +89,6 @@ export function resolveReplaySeekIndex(turnCount: number, recordIndex: number): 
   return Math.min(turnCount - 1, Math.max(0, Math.trunc(recordIndex)));
 }
 
-interface TurnProgress {
-  readonly snapshot: ClearReplaySnapshot;
-  /** Elapsed part of this saved turn, from 0 to 1; also tracks empty spans. */
-  readonly turnFraction: number;
-}
-
 function sameSnapshot(first: ClearReplaySnapshot, second: ClearReplaySnapshot): boolean {
   return first.phase === second.phase && first.recordIndex === second.recordIndex &&
     first.stepIndex === second.stepIndex && first.fraction === second.fraction;
@@ -94,48 +98,50 @@ function normalizedHopWeights(route: ClearRoute, first: number, end: number): nu
   return route.steps.slice(first, end).map((step) => hopDurationMs(step, 1));
 }
 
-function atElapsed(route: ClearRoute | null, elapsedMs: number, speed: ClearReplaySpeed, phase: ClearReplayPhase): TurnProgress {
-  if (!route || route.turnSpans.length === 0) {
-    return { snapshot: { ...IDLE_SNAPSHOT, phase: phase === "done" ? "done" : "idle" }, turnFraction: 0 };
+/** Viewing time of one saved turn at the normal speed: proportional to its distance, within bounds. */
+export function replayTurnDurationMs(steps: readonly Pick<StepPath, "distanceKm">[]): number {
+  const distanceKm = steps.reduce((sum, step) => sum + (step.distanceKm ?? REPLAY_DEFAULT_HOP_KM), 0);
+  return Math.min(REPLAY_MAX_TURN_MS, Math.max(REPLAY_MIN_TURN_MS, distanceKm * REPLAY_MS_PER_KM));
+}
+
+/** Start of each saved turn at the normal speed, followed by the end of the last one. */
+function turnBoundaries(route: ClearRoute | null): readonly number[] {
+  const boundaries = [0];
+  for (const span of route?.turnSpans ?? []) {
+    const steps = route!.steps.slice(span.firstStepIndex, span.endStepIndexExclusive);
+    boundaries.push(boundaries.at(-1)! + replayTurnDurationMs(steps));
   }
-  const turnDuration = CLEAR_REPLAY_SPEEDS[speed];
-  const totalDuration = route.turnSpans.length * turnDuration;
-  if (phase === "done" || elapsedMs >= totalDuration) {
-    return {
-      snapshot: { phase: "done", recordIndex: route.turnSpans.length, stepIndex: route.steps.length, fraction: 1 },
-      turnFraction: 1,
-    };
+  return boundaries;
+}
+
+/** `elapsedMs` runs at the normal speed; other speeds only change how fast it advances. */
+function atElapsed(
+  route: ClearRoute | null, boundaries: readonly number[], elapsedMs: number, phase: ClearReplayPhase,
+): ClearReplaySnapshot {
+  if (!route || route.turnSpans.length === 0) return { ...IDLE_SNAPSHOT, phase: phase === "done" ? "done" : "idle" };
+  const turnCount = route.turnSpans.length;
+  if (phase === "done" || elapsedMs >= boundaries[turnCount]!) {
+    return { phase: "done", recordIndex: turnCount, stepIndex: route.steps.length, fraction: 1 };
   }
   const safeElapsed = Math.max(0, elapsedMs);
-  const recordIndex = Math.min(route.turnSpans.length - 1, Math.floor(safeElapsed / turnDuration));
-  const turnElapsed = safeElapsed - recordIndex * turnDuration;
+  const recordIndex = boundaries.findIndex((_, index) => safeElapsed < boundaries[index + 1]!);
+  const turnDuration = boundaries[recordIndex + 1]! - boundaries[recordIndex]!;
+  const turnElapsed = safeElapsed - boundaries[recordIndex]!;
   const span = route.turnSpans[recordIndex]!;
   const weights = normalizedHopWeights(route, span.firstStepIndex, span.endStepIndexExclusive);
-  if (weights.length === 0) {
-    return {
-      snapshot: { phase, recordIndex, stepIndex: span.firstStepIndex, fraction: 0 },
-      turnFraction: turnElapsed / turnDuration,
-    };
-  }
+  if (weights.length === 0) return { phase, recordIndex, stepIndex: span.firstStepIndex, fraction: 0 };
 
   const weightTotal = weights.reduce((sum, weight) => sum + weight, 0);
   let turnCursor = 0;
   for (const [offset, weight] of weights.entries()) {
     const stepDuration = turnDuration * weight / weightTotal;
-    const stepIndex = span.firstStepIndex + offset;
     if (turnElapsed < turnCursor + stepDuration || offset === weights.length - 1) {
       const progress = Math.max(0, Math.min(1, (turnElapsed - turnCursor) / stepDuration));
-      return {
-        snapshot: { phase, recordIndex, stepIndex, fraction: easeInOut(progress) },
-        turnFraction: turnElapsed / turnDuration,
-      };
+      return { phase, recordIndex, stepIndex: span.firstStepIndex + offset, fraction: easeInOut(progress) };
     }
     turnCursor += stepDuration;
   }
-  return {
-    snapshot: { phase, recordIndex, stepIndex: span.endStepIndexExclusive, fraction: 0 },
-    turnFraction: turnElapsed / turnDuration,
-  };
+  return { phase, recordIndex, stepIndex: span.endStepIndexExclusive, fraction: 0 };
 }
 
 /** A per-saved-turn timeline. Its clock and document are injectable for deterministic lifecycle tests. */
@@ -143,6 +149,7 @@ export function createClearReplayStore(input: ClearReplayStoreInput): ClearRepla
   const scheduler: FrameScheduler & { readonly now?: () => number } = input.scheduler ?? browserFrameScheduler;
   const visibility = input.visibility ?? (typeof document === "undefined" ? null : document);
   let route = input.route;
+  let boundaries = turnBoundaries(route);
   let speed: ClearReplaySpeed = "normal";
   let reducedMotion = input.reducedMotion ?? false;
   let snapshot = IDLE_SNAPSHOT;
@@ -161,7 +168,6 @@ export function createClearReplayStore(input: ClearReplayStoreInput): ClearRepla
   };
   let phase: ClearReplayPhase = "idle";
   let elapsedMs = 0;
-  let turnFraction = 0;
   let anchorAt: number | null = null;
   let frameHandle: number | null = null;
   let runId = 0;
@@ -252,24 +258,23 @@ export function createClearReplayStore(input: ClearReplayStoreInput): ClearRepla
     phase = "done";
     cardExpanded = expandCard;
     detachVisibility();
-    publish(atElapsed(route, 0, speed, "done").snapshot);
+    publish(atElapsed(route, boundaries, 0, "done"));
   };
   const setElapsed = (value: number): void => {
     elapsedMs = value;
-    const progress = atElapsed(route, elapsedMs, speed, phase);
-    turnFraction = progress.turnFraction;
-    if (progress.snapshot.phase === "done") {
+    const progress = atElapsed(route, boundaries, elapsedMs, phase);
+    if (progress.phase === "done") {
       completeNaturally();
       return;
     }
-    publish(progress.snapshot);
+    publish(progress);
   };
   const tick = (id: number, now: number): void => {
     if (disposed || id !== runId || phase !== "playing") return;
     frameHandle = null;
     if (anchorAt === null) anchorAt = now;
     else {
-      elapsedMs += Math.max(0, now - anchorAt);
+      elapsedMs += Math.max(0, now - anchorAt) / REPLAY_TIME_SCALE[speed];
       anchorAt = now;
     }
     setElapsed(elapsedMs);
@@ -295,7 +300,7 @@ export function createClearReplayStore(input: ClearReplayStoreInput): ClearRepla
   const syncClock = (): void => {
     const now = scheduler.now?.();
     if (phase === "playing" && anchorAt !== null && now !== undefined) {
-      elapsedMs += Math.max(0, now - anchorAt);
+      elapsedMs += Math.max(0, now - anchorAt) / REPLAY_TIME_SCALE[speed];
       anchorAt = now;
       setElapsed(elapsedMs);
     }
@@ -308,11 +313,10 @@ export function createClearReplayStore(input: ClearReplayStoreInput): ClearRepla
     const seekTime = wasPlaying ? scheduler.now?.() ?? null : null;
     phase = wasPlaying ? "playing" : "paused";
     cardExpanded = reducedMotion;
-    elapsedMs = recordIndex * CLEAR_REPLAY_SPEEDS[speed];
-    turnFraction = 0;
+    elapsedMs = boundaries[recordIndex]!;
     anchorAt = seekTime;
     seekRevision += 1;
-    publish(atElapsed(route, elapsedMs, speed, phase).snapshot);
+    publish(atElapsed(route, boundaries, elapsedMs, phase));
     if (!wasPlaying || runId !== seekGeneration || phase !== "playing") return;
     frameHandle = scheduler.request((now) => tick(seekGeneration, now));
   };
@@ -346,7 +350,6 @@ export function createClearReplayStore(input: ClearReplayStoreInput): ClearRepla
         phase = "paused";
         cardExpanded = false;
         elapsedMs = 0;
-        turnFraction = 0;
         attachVisibility();
         publish({ ...IDLE_SNAPSHOT, phase: "paused" });
         return;
@@ -355,7 +358,6 @@ export function createClearReplayStore(input: ClearReplayStoreInput): ClearRepla
       phase = "playing";
       cardExpanded = false;
       elapsedMs = 0;
-      turnFraction = 0;
       attachVisibility();
       const startGeneration = runId;
       publish({ ...IDLE_SNAPSHOT, phase: "playing" });
@@ -420,10 +422,7 @@ export function createClearReplayStore(input: ClearReplayStoreInput): ClearRepla
     setSpeed(nextSpeed) {
       if (disposed || nextSpeed === speed) return;
       syncClock();
-      const current = atElapsed(route, elapsedMs, speed, phase);
-      turnFraction = current.turnFraction;
       speed = nextSpeed;
-      elapsedMs = (current.snapshot.recordIndex + turnFraction) * CLEAR_REPLAY_SPEEDS[speed];
     },
     getSpeed: () => speed,
     setReducedMotion(reduced) {
@@ -436,10 +435,10 @@ export function createClearReplayStore(input: ClearReplayStoreInput): ClearRepla
       runId += 1;
       detachVisibility();
       route = nextRoute;
+      boundaries = turnBoundaries(route);
       phase = "idle";
       cardExpanded = false;
       elapsedMs = 0;
-      turnFraction = 0;
       anchorAt = null;
       publish(IDLE_SNAPSHOT);
     },
@@ -456,7 +455,6 @@ export function createClearReplayStore(input: ClearReplayStoreInput): ClearRepla
       disposed = true;
       cardExpanded = false;
       elapsedMs = 0;
-      turnFraction = 0;
       anchorAt = null;
       // Deliver idle to current subscribers first; inside a notification, clear after that flush.
       if (flushing) clearListenersAfterFlush = true;

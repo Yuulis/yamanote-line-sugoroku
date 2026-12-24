@@ -35,6 +35,8 @@ function useItem(name: Parameters<typeof itemScenario>[0], kind: "deadhead" | "r
   return buildHistoryRow(state.movementHistory.at(-1)!, network, presentation);
 }
 
+const YAMANOTE_BADGE = expect.objectContaining({ name: "山手線" });
+
 describe("history rows from a classic save", () => {
   const game = classicGame();
   const rows = buildHistoryRows(game.movementHistory, network, presentation);
@@ -49,7 +51,7 @@ describe("history rows from a classic save", () => {
     expect(rows[0]).toEqual({
       kind: "ride", recordIndex: 0, turn: 1, turnText: "1ターン目", rawRoll: 4, effectiveRoll: 4, adjusted: false,
       effectKinds: [], effectText: "", fromStationName: "新橋", toStationName: "品川", hopCount: 4,
-      lineName: "山手線", directionText: "外回り", rollText: "出目4", moveText: "新橋 → 品川（4駅）", lineText: "山手線・外回り",
+      lineName: "山手線", directionText: "外回り", lineBadge: YAMANOTE_BADGE, rollText: "出目4", moveText: "新橋 → 品川（4駅）", lineText: "山手線・外回り",
       notes: [{ kind: "transfer", label: null, text: "乗換: テスト南線（大森方面）" }],
     });
   });
@@ -75,7 +77,7 @@ describe("history rows from an item save", () => {
     expect(rows[0]).toEqual({
       kind: "item-ride", recordIndex: 0, turn: 1, turnText: "1ターン目", rawRoll: 6, effectiveRoll: 6, adjusted: false,
       effectKinds: [], effectText: "", fromStationName: "新橋", toStationName: "五反田", hopCount: 6,
-      lineName: "山手線", directionText: "外回り", rollText: "出目6", moveText: "新橋 → 五反田（6駅）", lineText: "山手線・外回り",
+      lineName: "山手線", directionText: "外回り", lineBadge: YAMANOTE_BADGE, rollText: "出目6", moveText: "新橋 → 五反田（6駅）", lineText: "山手線・外回り",
       notes: [{ kind: "landing", label: "到着", text: "山手線のみ ／ 外回りに固定" }],
     });
     expect(rows.every((row) => !row.rollText.includes("残り-"))).toBe(true);
@@ -96,7 +98,7 @@ describe("history rows from an item save", () => {
     expect(rows.at(-1)).toEqual({
       kind: "item-ride", recordIndex: 9, turn: 10, turnText: "10ターン目", rawRoll: 1, effectiveRoll: 1, adjusted: false,
       effectKinds: [], effectText: "", fromStationName: "有楽町", toStationName: "新橋", hopCount: 1,
-      lineName: "山手線", directionText: "外回り", rollText: "出目1", moveText: "有楽町 → 新橋（1駅）", lineText: "山手線・外回り",
+      lineName: "山手線", directionText: "外回り", lineBadge: YAMANOTE_BADGE, rollText: "出目1", moveText: "有楽町 → 新橋（1駅）", lineText: "山手線・外回り",
       notes: [{ kind: "goal", label: null, text: "ゴールに到着しました" }],
     });
   });
@@ -148,7 +150,7 @@ describe("history rows from an item save", () => {
     expect(useItem("deadhead", "deadhead")).toEqual({
       kind: "deadhead", recordIndex: 0, turn: 9, turnText: "9ターン目", rawRoll: null, effectiveRoll: null, adjusted: false,
       effectKinds: ["deadhead"], effectText: "回送", fromStationName: "大森", toStationName: "品川", hopCount: 0,
-      lineName: null, directionText: null, rollText: "回送", moveText: "大森 → 品川（0駅）", lineText: null,
+      lineName: null, directionText: null, lineBadge: null, rollText: "回送", moveText: "大森 → 品川（0駅）", lineText: null,
       notes: [
         { kind: "landing", label: null, text: "回送列車で品川へ移りました（走行区間なし）" },
         { kind: "item", label: "アイテム", text: "回送列車を使いました" },

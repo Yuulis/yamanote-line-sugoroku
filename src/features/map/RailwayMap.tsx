@@ -75,8 +75,6 @@ import { createStationPopupContent } from "./stationPopup";
 import { trackException } from "../analytics/analytics";
 import type { ClearRoute } from "../game/clearResult";
 import type { ClearReplayStore } from "../game/clearReplayStore";
-import type { HistoryRow } from "../game/historyRows";
-import { ClearReplayMapCaption } from "../game/components/ClearReplayControls";
 import { useClearRouteMap } from "./useClearRouteMap";
 import { useClearReplayCamera } from "./useClearReplayCamera";
 import { useClearMapInteraction } from "./useClearMapInteraction";
@@ -138,7 +136,6 @@ interface RailwayMapProps {
   clearCardRef?: RefObject<HTMLElement | null>;
   /** Store drives partial route frames imperatively while the map remains outside React state. */
   clearReplayStore?: ClearReplayStore;
-  clearHistoryRows?: readonly HistoryRow[];
   targetServiceId?: string;
   /** The station the title pins on the loop. */
   startStationId?: string;
@@ -217,7 +214,7 @@ function navigationControlsContainFocus(mapContainer: HTMLElement | null): boole
 
 const NO_ADJUSTMENT_CANDIDATES: readonly AdjustmentCandidate[] = [];
 
-export function RailwayMap({ data, mode = "game", presentation, progress, markerBearing: displayedBearing, goalStationId = null, adjustmentCandidates = NO_ADJUSTMENT_CANDIDATES, lotteryCandidateServiceIds, segmentFlash = null, livePosition = NO_LIVE_POSITION, follow, panelKey, overviewKey, inert = false, clearRoute = null, clearRouteKey, clearCardRef, clearReplayStore, clearHistoryRows = [], targetServiceId = DEFAULT_GAME_CONFIG.targetServiceId, startStationId = DEFAULT_GAME_CONFIG.startStationId, titleTicket = null, minZoom = MAP_MIN_ZOOM }: RailwayMapProps) {
+export function RailwayMap({ data, mode = "game", presentation, progress, markerBearing: displayedBearing, goalStationId = null, adjustmentCandidates = NO_ADJUSTMENT_CANDIDATES, lotteryCandidateServiceIds, segmentFlash = null, livePosition = NO_LIVE_POSITION, follow, panelKey, overviewKey, inert = false, clearRoute = null, clearRouteKey, clearCardRef, clearReplayStore, targetServiceId = DEFAULT_GAME_CONFIG.targetServiceId, startStationId = DEFAULT_GAME_CONFIG.startStationId, titleTicket = null, minZoom = MAP_MIN_ZOOM }: RailwayMapProps) {
   const services = data.services.ok ? data.services.value.services : [];
   const lines = data.services.ok ? data.services.value.lines : [];
   const segments = data.segments.ok ? data.segments.value : [];
@@ -790,9 +787,6 @@ export function RailwayMap({ data, mode = "game", presentation, progress, marker
           onShowLocation={resumeAtDisplayedPosition}
         />}
       </div>
-      {mode === "clear" && clearRoute && clearReplayStore && (
-        <ClearReplayMapCaption store={clearReplayStore} rows={clearHistoryRows} />
-      )}
       {unsupported && (
         // The clear screen owns the only polite live region, so the notice stays visible there without one.
         <div className="map-error" role={mode === "clear" ? undefined : "status"}>
