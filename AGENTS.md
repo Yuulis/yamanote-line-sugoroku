@@ -16,7 +16,8 @@ Layout:
 - `scripts/data_pipeline/` - Python pipeline that builds and validates `public/data/`
 - `data/` - pipeline overrides and the data README (generation and verification steps)
 - `tests/unit/`, `tests/simulation/` - Vitest suites; `tests/e2e/` - Playwright; `tests/data_pipeline/` - pytest
-- `docs/manual/` - Japanese user-facing rules and implementation status
+- `docs/manual/` - Japanese user-facing rules, development guides and status; `docs/images/` - README images
+- Finished plans, prompts, handoffs and research notes live in the git tag `archive/dev-docs-2026-12-24`, not in the tree; remove a feature's plan files once it is released
 
 ## Commands
 

@@ -7,9 +7,9 @@
 
 ## 1. 前提と優先順位
 
-根拠は[公開準備の監査](../../../.claude/docs/research/public-launch-readiness-audit.md)と[外部調査](../../../.claude/docs/research/public-launch-external-research.md)です。
+根拠は[公開準備の監査](https://github.com/Yuulis/yamanote-line-sugoroku/blob/archive/dev-docs-2026-12-24/.claude/docs/research/public-launch-readiness-audit.md)と[外部調査](https://github.com/Yuulis/yamanote-line-sugoroku/blob/archive/dev-docs-2026-12-24/.claude/docs/research/public-launch-external-research.md)です。
 前者に現行コードの`file:line`と計測条件、後者に事例・出典があります。以下では両者を踏まえて優先順位を付け直しています。
-[既存ロードマップ](../development-roadmap/proposal.md)§5・§7と[設計の決定履歴](../../../.claude/docs/DESIGN.md)も前提とします。
+[既存ロードマップ](https://github.com/Yuulis/yamanote-line-sugoroku/blob/archive/dev-docs-2026-12-24/docs/manual/development-roadmap/proposal.md)§5・§7と[設計の決定履歴](../../../.claude/docs/DESIGN.md)も前提とします。
 
 - 現行の東京近郊版は、サイコロと到着時の抽選で進む1人用ゲームです。プレイヤーが路線や進行方向を選ぶ場面はありません。
 - 面白さの中心は腕前より運と寄り道です。「早く帰れた」だけでなく「なぜそこまで行った」を成果にします。

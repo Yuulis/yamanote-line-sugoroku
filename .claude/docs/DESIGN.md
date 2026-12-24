@@ -1,171 +1,110 @@
 # Design Document — 要件定義書 (Requirements & Macro Design)
 
 > **Role:** Macro-level requirements and design — *what* this project builds and *why*.
-> Written at `/init`, kept current by `/design-tracker` (also invoked from `/checkpointing`).
+> Kept current by `/design-tracker` (also invoked from `/checkpointing`).
 >
 > **Document map:** Shared rules → [rules/](../rules/) ·
-> Root contract → [AGENTS.md](../../AGENTS.md) · State → [STATE.md](../STATE.md) ·
-> Micro work progress (latest 5 checkpoints) → [PROGRESS.md](../../PROGRESS.md)
+> Root contract → [AGENTS.md](../../AGENTS.md) · State → [STATE.md](../STATE.md)
+>
+> **Archive:** finished plans, prompts, handoffs, research notes and the original MVP
+> specification were removed on 2026-12-24. A path named below that is no longer in the
+> tree is in the git tag `archive/dev-docs-2026-12-24`
+> (`git show archive/dev-docs-2026-12-24:<path>`), which also holds the earlier versions
+> of the sections above Key Decisions.
 
 ## 背景・目的 (Background & Purpose)
 
-<!-- Why does this project exist? What problem does it solve, for whom?
-     State the business/technical context and the goal in a few sentences. -->
+現実の鉄道駅をマスとし、サイコロの出目だけ駅を進むブラウザ向けの1人用すごろく「山手線すごろく — 東京近郊版」。実地図（MapLibre GL JS）の上で移動し、次に乗る路線と向きは到着駅の抽選で決まる。既存作品から着想を得た独立作品であり、原作の題名・キャラクター・イラスト・セリフ等は使用しない。非公式のファンメイド作品である。
 
-現実の鉄道駅をマスとし、サイコロの出目だけ駅を進むブラウザ向けオリジナルすごろくゲーム。実地図（MapLibre GL JS）上で現在地と移動履歴を可視化する。既存作品から着想を得た独立作品であり、原作の題名・キャラクター・イラスト・セリフ・指令カード等は使用しない。
+Current product (v0.28.0, 2026-12-24): ruleset `tokyo-suburban-items-3`, save format v5, `dataVersion` `n02-2025-7974da15af8e`. The bundle has 1,586 stations, 135 engine services and 3,988 directed segments, shown as 15 operators and 134 line groups. The player starts at Shimbashi, must traverse all 30 Yamanote outer segments, and clears by arriving at Shimbashi. Rules and odds: `docs/manual/tokyo-suburban/rules.md`.
 
-MVPのゴール: 山手線のみを対象に、ソロプレイヤーが新橋から外回りで全30駅間区間を踏破し、新橋に到着してクリアする体験を実地図上で完結させる。MVPは将来の複数路線・強制乗換システムに備えた基礎実装と位置付ける。
-
-一次資料: `railway_sugoroku_mvp_spec.md`（v0.1.0, 2026-10-10）。
-
-An original browser railway board game on a real MapLibre map. The current edition is “山手線すごろく — JR東日本 東京23区版”: five reviewed JR East all-stop service patterns inside Tokyo's 23 wards, 67 shared station identities and 22 transfer stations. A solo player starts at Shimbashi on Yamanote outer and must traverse all 30 Yamanote outer directed segments, then arrive at Shimbashi. Arrival lotteries may change the next service and direction. The original Yamanote-only MVP remains the historical baseline in `railway_sugoroku_mvp_spec.md`; its dated JR expansion addendum and the Key Decisions below define the current edition. No original-work characters, art or text are used.
-
-Current edition (2026-10-15; supersedes the 東京23区版 paragraph above; primary source `railway_sugoroku_mvp_spec.md` v0.4.0): “山手線すごろく — JR東日本 1都3県版”, in production since 2026-10-15. 40 JR East conventional service patterns (one per track system; weekday base stop patterns) across 東京都 (excluding islands), 千葉県, 神奈川県 and 埼玉県, with 472 shared station identities. A solo player starts at Shimbashi on Yamanote outer and must traverse all 30 Yamanote outer directed segments, then arrive at Shimbashi. Arrival lotteries choose the next service (山手線 1/2 at its stations, the rest uniform) and direction (toward 山手線 2:1) under ruleset `jr-east-capital-1`.
-
-Current edition (2026-10-19, S7 on branch `feature/tokyo-suburban-network`, not yet released; supersedes the 1都3県版 paragraph above; primary source `railway_sugoroku_mvp_spec.md` Tokyo suburban addendum): “山手線すごろく — 東京近郊版”. The bundle (`dataVersion` `n02-2025-8a0970069659`) has 135 engine services (東京近郊区間 JR plus the approved subway and private railways), 1,586 station identities, 3,988 directed segments and 30 Yamanote outer target segments; the UI groups them into 15 operators and 134 line groups (大江戸線 is one UI line over two engine services). The goal is unchanged: traverse all 30 Yamanote outer segments, then arrive at Shimbashi. Ruleset `tokyo-suburban-1`: 山手線 2/3 when it is among at least two candidates (the rest uniform), and on other services the direction toward 山手線 has twice the weight. Save format v3; older saves are rejected and can be discarded. S7 5,000-game observation: median 55 / p90 146 / p99 261 turns, realised 山手線 share 0.6684 and toward-target share 0.6671 (expected 0.6667). Release (S8) is pending.
-
-Current product (2026-11-29, v0.22.0; supersedes the 2026-10-19 Current edition paragraph above): the released 東京近郊版 with items, ruleset `tokyo-suburban-items-2`, save format v5, `dataVersion` `n02-2025-7974da15af8e`; bundle size and goal as above (1,586 stations, 135 services, 3,988 segments, 30 Yamanote outer targets, finish at Shimbashi). Game length from the 2026-11-26 Issue #61 baseline (production engine, 5,000 seeds `s1m-20261012-*`, not re-run): greedy policy median 65 / p90 144 / p99 245 turns, random policy 109 / 234 / 374 (`.claude/docs/research/item-system-simulation.md`, section "Issue #61 roll-range baseline").
+Game length: the last 5,000-game baseline (2026-11-26, ruleset `tokyo-suburban-items-2`) is median 65 / p90 144 / p99 245 turns for the greedy policy and 109 / 234 / 374 for the random policy (`.claude/docs/research/item-system-simulation.md`). It has not been re-run at that size for `tokyo-suburban-items-3`.
 
 ## スコープ (Scope)
 
 ### In Scope
 
-<!-- What this project explicitly delivers. -->
-
-- 
-
-- 山手線30駅・30区間（外回り有向区間）の実地図表示
-- 1人用の新規開始、1〜6のサイコロ（シード付き疑似乱数）、駅単位の移動アニメーション
-- 現在駅・方向・出目・ターン数・踏破区間数の表示、踏破区間の地図上強調
-- ゴール判定、クリア画面、リスタート
-- localStorage によるセーブ／再開／削除
-- 地図の拡大縮小・移動、自動追尾ON/OFF、アニメーションスキップ
-- 乱数シードとイベント履歴による再現可能なゲームロジック
-- PC・スマートフォンの基本レイアウト対応
-- 国土数値情報 N02（2025年度）から山手線データを切り出すPythonデータ加工パイプライン
-- 地図・鉄道データの出典とライセンスの画面表示
-
-Current edition (2026-10-12): the following statements supersede the historical MVP / pending items above.
-
-- Five services: Yamanote (30), Keihin-Tohoku Akabane–Kamata (22), Chuo-Sobu local Nishi-Ogikubo–Koiwa (24), Saikyo Osaki–Ukima-Funado (10), Keiyo Tokyo–Kasai-Rinkai-Koen (6).
-- 67 shared stations, 146 directed gameplay segments and 88 shared LineString geometry features, generated deterministically from N02 2025 and curated overrides.
-- Uniform arrival-only service and direction lotteries with a seeded PRNG; forced outcomes consume no draws; non-Yamanote direction is re-drawn at every landing.
-- Terminus and area-boundary truncation; unchanged Yamanote outer-segment goal, with exact-stop arrival on other services.
-- Atomic save v2 with whole-record structural and seeded replay; unsupported old saves can be discarded.
-- Platform-aware movement, service/direction/lottery text, target-only map progress and multi-service legend, responsive title/play/clear screens.
-- Runtime guards, 17-rule pipeline validator, hermetic fixture E2E and real-data playthrough/smoke tests.
-- Existing source attribution and licences remain visible; raw N02 is never shipped.
+- One playable edition with items; dice, movement, arrival lotteries (service, then direction), item pickup and use.
+- Real map with line visibility, follow camera, goal guidance and per-turn presentation.
+- Automatic save and resume in localStorage, including a pending choice; unsupported saves can be discarded.
+- Clear screen with route replay, history, and text and image sharing.
+- Rules guide, first-play hints, credits, privacy page, desktop and phone layouts, keyboard and screen-reader support.
+- Deterministic Python pipeline from MLIT N02 2025 plus reviewed overrides to `public/data/`.
 
 ### Out of Scope
 
-<!-- What is explicitly NOT covered, to prevent scope creep. -->
-
-- 
-
-- 山手線以外の路線、乗換抽選UI、方向抽選UI（データモデル・インターフェースのみ先に考慮）
-- 内回りモード、指定駅訪問モード、CPU、ローカル対戦、オンライン対戦
-- 駅イベント、スコアランキング、アカウント、サーバー保存
-- 列車時刻・運賃・列車位置などのリアルタイム鉄道情報、路線・駅の動的更新
-- 有料地図API、独自ドメイン、独自サーバー、DB
-
-Current edition (2026-10-12): the following statements supersede the historical MVP / pending items above.
-
-- Rapid/medium-distance services, Joban local (disconnected in-area island), Shinkansen, private railways, subways and through-running outside the reviewed service list.
-- Migrating old saves, a separate Yamanote-only mode, inner-loop mode, multiplayer, CPU, station events and rankings.
-- Dynamic timetables, fares or train positions; accounts, servers, databases and remote saves.
-- Lottery animation beyond accessible text, game-length weighting and pass-through goals on all services.
-- Publishing to production before explicit user approval.
+- Accounts, servers, databases and remote saves; multiplayer and CPU opponents.
+- Timetables, fares, train positions or any live railway data; paid map APIs.
+- Save migration across rulesets, data versions or save formats.
+- Upper train types as separate services, Shinkansen, and lines outside the reviewed catalogue.
+- Rankings are an open idea only (issue #124).
 
 ## 機能要件 (Functional Requirements)
 
-<!-- What the system must do. Each requirement gets a stable ID (FR-1, FR-2, ...). -->
-
 | ID | Requirement | Priority | Notes |
 |----|-------------|----------|-------|
-| FR-1 | 山手線30駅・外回り30有向区間を実地図上に表示し、外回り順に接続する | Must | S[0]=新橋, E[i]=S[i]->S[(i+1) mod 30] |
-| FR-2 | 1〜6均等のサイコロを振り、外回りに出目の駅数だけ進む | Must | 移動中は二重入力を禁止 |
-| FR-3 | 移動で通過した全区間を踏破集合に追加し、地図上で強調する | Must | 駅訪問ではなく有向区間の通過で判定 |
-| FR-4 | 全30区間踏破かつ新橋到着でクリアし、クリア画面とリスタートを提供する | Must | 山手線乗車中は新橋到着で残りの出目を打ち切ってクリア、他路線（将来）は exact-stop。goalArrivalPolicy として設定値に隔離 |
-| FR-5 | localStorage へのセーブ・再開・削除（スキーマバージョン付き） | Must | 乱数状態も復元し、ロード前後で出目列が変わらない |
-| FR-6 | シード付き疑似乱数と操作列から同一結果を再現できる | Must | ゲームエンジンは純粋関数、乱数生成は分離 |
-| FR-7 | 現在駅・方向・出目・ターン数・踏破区間数（例 12/30）を表示する | Must |  |
-| FR-8 | 地図の拡大縮小・移動、自動追尾ON/OFF、アニメーションスキップ | Must | 経路アニメはGeoJSON形状に沿う |
-| FR-9 | 駅タップで駅名・路線情報の簡易ポップアップを表示する | Should | ゲーム状態は変更しない |
-| FR-10 | 地図・鉄道データの出典とライセンスを常に確認可能にする | Must | N02 は CC BY 4.0 |
-| FR-11 | Play the reviewed five-service JR East 23-ward network with shared station identity and arrival lotteries | Must | Supersedes the Yamanote-only scope of the historical MVP FR-1/FR-2; goal remains 30 Yamanote outer segments plus Shimbashi arrival. |
-| FR-12 | Persist atomic save v2 records and validate structural and seeded replay of all lotteries | Must | Old saves are rejected with an unsupported-version message and discard action. |
-| FR-13 | Render service-specific platform positions, directions and endpoint reasons; reveal the next ride only after animation finishes | Must | Target-only directed progress; canonical shared geometry; responsive network overview. |
+| FR-1 | Move by the die along the ridden service on a real map; stop at a terminus, area boundary or service boundary | Must | Remaining pips are discarded |
+| FR-2 | Draw the next service and direction at the arrival station | Must | Odds in `rules.md`; forced outcomes consume no draw |
+| FR-3 | Track the 30 Yamanote outer directed segments and clear on arrival at Shimbashi | Must | On Yamanote the move stops at Shimbashi; on other services the stop must be exact |
+| FR-4 | Pick up, hold (3 slots), use (1 per turn) and discard items; apply harmful effects | Must | 13 kinds |
+| FR-5 | Save every committed step and resume with identical results | Must | Structural and seeded replay validation |
+| FR-6 | Reproduce a game from its seed and choices | Must | The engine is pure |
+| FR-7 | Replay the route, show the history and share the result as text or image after clearing | Should | Attribution stays on the image |
+| FR-8 | Show map and data sources, licences and the unofficial-work notice in the app | Must | N02 is CC BY 4.0 |
 
 ## 非機能要件 (Non-Functional Requirements)
 
-<!-- Quality attributes: performance, availability, security, maintainability, etc.
-     Prefer measurable targets in the Metric column. -->
-
 | Category | Requirement | Metric / Target |
 |----------|-------------|-----------------|
-| Performance | | |
-| Availability | | |
-| Security | | |
-| Maintainability | 路線追加でゲームエンジンを書き直さない。抽選・分岐・境界は独立ルールモジュールで追加 | 地図表示データ／鉄道ネットワーク／ゲームロジックを分離 |
-| Usability | PC・スマートフォンの基本レイアウト対応、操作UIが地図を覆いすぎない | E2E で PC 幅・スマホ幅の表示を確認 |
-| Accessibility | 色だけに頼らず線種・凡例・テキストで踏破状況を示す。prefers-reduced-motion を考慮 | 結果のテキスト表示、アニメ短縮・スキップあり |
-| Reliability | 地図タイル取得失敗時もゲーム状態を失わず、再試行メッセージを表示 | E2E テストで確認 |
-| Data Quality | 駅30・区間30、ID一意、区間が新橋で閉じる、欠損・重複・未参照なし | データ検証スクリプトがパス |
-| Testability | ゲームエンジンの単体テストと E2E テストを整備 | 仕様書 §8.2 / §8.3 のチェック項目がすべてパス |
+| Performance | Keep the data bundle inside the pipeline budget | `capital-region` profile, checked by `validate` |
+| Availability | A map, data or rendering failure never loses the game | Retry or reload is offered; covered by E2E |
+| Security | No secrets, no user input sent to a server | Static site; analytics only in production and can be disabled |
+| Maintainability | Map data, engine and presentation stay separate layers | Presentation never changes engine results |
+| Usability | Playable on desktop and phone in both orientations | `@layout` E2E tests |
+| Accessibility | Never rely on colour alone; respect reduced motion; one live region | E2E and unit tests |
+| Data Quality | Identical input gives byte-identical output | Pinned input and catalogue hashes, `validate` in CI |
+| Testability | Unit, pipeline and E2E suites gate every merge | `docs/manual/development/testing-and-ci.md` |
 
 ## アーキテクチャ (Architecture)
 
-<!-- High-level architecture: components, data flow, boundaries.
-     Add a diagram or description here. -->
-
 ### Agent Roles
 
-| Agent | Role | Responsibilities |
-|-------|------|------------------|
-| Claude Code (main) | Orchestrator | User interaction, routing, integration, verification of delegated work, final Japanese report |
-| general-purpose-sonnet | Implementer | Well-scoped implementation, tests, mechanical edits |
-| general-purpose-opus | Analyst / difficult implementer | Codebase-wide investigation, external research, cross-cutting changes |
-| Codex CLI (sol / luna) | Tier 2 peer | Design, planning, code review, complex implementation; Sol low as the base, Luna for simple mechanical work |
-| codex-debugger | Debugger | Root-cause analysis of failing tests, builds, and unexpected behaviour |
-| fable-advisor | Tier 3 escalation | Rare arbitration, unblocking, final review of large changes |
+Roles and routing are defined in `.claude/rules/tiers.md` and `.claude/rules/delegation.md`; the lane for each feature is chosen with the user.
 
-### Current runtime architecture (2026-10-12)
+### Current runtime architecture
 
-Static React/TypeScript application with three independent layers: generated railway data (`public/data`, schema v2), a pure game engine (`engine`), and presentation/animation around atomic committed turns. Curated shared station ids define transfers; per-service platform coordinates define marker positions. Directed gameplay segments reference one canonical +1 geometry feature per adjacent service pair. Both map progress layers are limited to Yamanote and receive feature ids, while goal progress uses directed segment ids.
+Static React/TypeScript application with three independent layers.
 
-`playTurn` draws a die, advances, and resolves the landing in one transaction. The app saves that committed result before animation; presentation reveals the next ride and lottery only after the accepted finish. Save v2 replays complete records structurally and with the seed. Python routes each service using open-chain or cycle dynamic programming with selector/filter/via constraints, then validates the published artifacts without raw N02. E2E reads a selected bundle and pinned 128-bit seed; actual data has separate smoke and playthrough checks.
+- **Data** (`public/data`, schema v3, loaded by `src/data`): stations, services, directed segments, shared GeoJSON geometry, manifest. A gameplay segment references an ordered list of geometry features, so services that share a track share coordinates.
+- **Engine** (`src/features/game/engine`): pure functions. A turn (roll, movement, landing lottery, item effects) is resolved in one transaction from the seeded generator and the player's choices.
+- **Presentation** (`src/features/game`, `src/features/map`, `src/app`): the committed result is saved first, then animated. Animation only reveals what is already decided.
+
+An edition (`src/features/editions`) binds a data directory, a `GameConfig`, display copy and a save key. The Python pipeline (`scripts/data_pipeline`) routes each service over N02 geometry with reviewed overrides and validates the published files without the raw data; see `data/README.md`.
 
 ## 技術選定 (Tech Stack & Rationale)
 
-<!-- Chosen technologies and why. Record alternatives considered. -->
-
 | Area | Technology | Rationale | Alternatives Considered |
 |------|------------|-----------|-------------------------|
-| Frontend | React + TypeScript + Vite | 仕様書 §7 で指定 |  |
-| Map | MapLibre GL JS | 無料で実地図と GeoJSON レイヤーを重ねられる | 有料地図API（不採用） |
-| Tiles | OpenFreeMap | 無料タイル。利用条件を公開前に確認し、差し替え可能な設定にする |  |
-| State | Zustand（初期は React 組込みも可） | UI状態と永続化を軽量に管理 | React 組込み state |
-| Game Engine | TypeScript 純粋関数 | UIから分離し、再現性とテスト容易性を確保 |  |
-| Testing | Vitest + Playwright | ゲーム・データ検証は Vitest、E2E は Playwright |  |
-| Data Pipeline | Python + GeoPandas / Shapely / pyproj | N02 GIS データの切り出し・軽量化を再現可能にする |  |
-| Persistence | localStorage（スキーマバージョン付き） | サーバー・DB不要 | サーバー保存（対象外） |
-| Hosting | Vercel Hobby | 非商用個人用途、GitHub 連携でプレビュー／本番デプロイ |  |
-| Railway Data | 国土数値情報 N02 2025年度版 | 公的データ、CC BY 4.0、基準日 2025-12-31 |  |
-| Runtime | Node.js 24 LTS（.nvmrc で固定） | 開発開始時点の Active LTS | Node.js 22（Maintenance LTS） |
-| Area Boundary | キュレーションした区内駅リスト（駅レジストリの ward 列）＋国土数値情報 N03 行政区域による一度きりの監査 | 決定的で CI で検証可能。N03 は配信データに含めない | N03 ポリゴンをパイプライン入力にする |
+| Frontend | React + TypeScript + Vite | Typed UI on a static site |  |
+| Map | MapLibre GL JS | Free real map with GeoJSON layers | Paid map APIs (rejected) |
+| Tiles | OpenFreeMap | Free; replaceable in `src/features/map/mapConfig.ts` |  |
+| State | React built-in state | One session object is enough; no extra dependency | Zustand |
+| Testing | Vitest, Playwright, pytest | Engine and UI, browser behaviour, pipeline |  |
+| Data Pipeline | Python + uv, GeoPandas / Shapely / pyproj | Reproducible extraction from N02 |  |
+| Persistence | localStorage, versioned | No server or database | Server-side saves (out of scope) |
+| Hosting | Vercel Hobby | Non-commercial personal project; Git integration |  |
+| Railway Data | MLIT N02 2025 | Official data, CC BY 4.0, base date 2025-12-31 |  |
+| Runtime | Node.js 24 LTS (`.nvmrc`) | Active LTS at the start of development | Node.js 22 |
 
 ## 制約 (Constraints)
-
-<!-- Technical, organizational, regulatory, or resource constraints. -->
-
-- 
 
 - 非商用の個人利用（Vercel Hobby プランの利用条件内）。
 - サーバー・DBを持たない静的サイト構成。状態はブラウザの localStorage のみ。
 - 鉄道データは国土数値情報 N02 2025年度版（基準日 2025-12-31, CC BY 4.0）に固定し、出典を画面に表示する。
-- 背景タイル（OpenFreeMap 等）の利用規約・アクセス負荷・帰属表示に従い、代替可能な設定にする。
+- 背景タイル（OpenFreeMap）の利用規約・アクセス負荷・帰属表示に従い、代替可能な設定にする。
 - 駅順はGIS線形から無検証で推測せず、公式の路線図・駅情報と突合して固定する。
-- 元データ（`N02-25_GML/`, 約112MB）はそのまま配信せず、対象範囲に切り出して軽量化する。原本はGit管理外でもよいが、取得手順と検証方法はリポジトリに残す。
+- N02 の原本（`N02-25_GML/`）は配信も git 管理もしない。取得手順と検証方法は `data/README.md` に残す。
+- 宣伝の開始後は、路線データ・ルール・セーブ形式を次の大型更新まで変えない（`docs/manual/public-launch/data-update-policy.md`）。
 - 原作の題名・キャラクター・画像・テキスト素材は使用しない。
 
 ## Key Decisions
@@ -370,66 +309,11 @@ Static React/TypeScript application with three independent layers: generated rai
 
 ## TODO / Open Questions
 
-<!-- Open design questions and deferred decisions for this project. -->
+Open work is tracked in GitHub issues; the v1.0.0 checklist is issue #180.
 
-- 
-
-- 移動アニメーション速度: 暫定 1駅 0.3〜0.6 秒（設定可能）。
-- セーブタイミング: 暫定 各ターン確定直後とクリア直後。
-- 駅アイコンの最小表示ズーム: 地図上で確認して調整。
-- 駅代表点と区間端点のズレ許容閾値: データ検証後に確定。
-- 状態管理: Zustand か React 組込みかを初期段階で決定。
-- OpenFreeMap の利用条件・提供状況を公開前に確認。
-- 将来拡張（強制乗換）: 非環状線端点の方向抽選省略、分岐系統の扱い、乗換・歩行連絡の定義、直通運転・範囲境界・終着折返し。
-
-- JR東日本・東京23区版（2026-10-12、設計: `.claude/docs/research/jr-east-tokyo-expansion-design.md` §9）ユーザー確認待ち:
-  - R1: 山手線以外で1路線のみの駅に着いたときの方向。基準は毎回再抽選（確定ルールの文言どおり）、代案は方向維持・端点のみ折返し。ゲーム長の差は小さい（中央値52 vs 55ターン）。
-  - R2: 対象路線 = 山手線・京浜東北線・中央・総武線各駅停車・埼京線・京葉線（普通の停車パターン、埼京線は大崎まで、武蔵野線は別系統にしない）。
-  - R3: 常磐線各駅停車（綾瀬〜金町、他路線と接続しない孤立区間）を除外するか、地図だけに表示するか。
-  - R4: 横須賀・総武快速線／常磐線快速を含めるか（推奨: 除外）。
-  - R5: タイトル（推奨: 「山手線すごろく」＋副題「JR東日本 東京23区版」）。
-  - R6: ゲーム長の調整（モンテカルロ: 中央値52・p90 114・p99 189ターン、500超0%）。推奨は調整なし。候補: 山手線の抽選重み×2（中央値27）、全路線 pass-through（中央値49）。
-  - R7: 除外路線のみが停まる区内10駅は到達不能のまま受け入れるか。
-
-- 上記 R2・R3・R4・R7 はユーザー決定（2026-10-12）で解決済み（Key Decisions 参照）。残る確認事項は R1（単一路線駅での方向）、R5（タイトル）、R6（ゲーム長の調整、推奨なし）。確定5系統での再シミュレーション: R1 基準（毎回再抽選）で中央値52・p90 114・p99 186ターン、500超0%。
-
-Current edition (2026-10-12): the following statements supersede the historical MVP / pending items above.
-
-- No JR expansion rule choices remain open: R1-a, R2–R4/R7, R5 and R6 are all confirmed in Key Decisions.
-- Review the integration PR, then prepare the develop → master release PR. Production merge and smoke verification require explicit user approval.
-- Optional later work: lottery visual effects, other operators, branching/through services and a new inner-loop ruleset. None changes the current seeded ruleset implicitly.
-
-- JR東日本・1都3県版（2026-10-12、設計: `.claude/docs/research/jr-east-capital-region-expansion-design.md` §12、モンテカルロ §8）ユーザー確認待ち。現行ルールのままだと中央値572・p90 1,250・p99 2,016ターン（500ターン超57%）:
-  - Q1: 乗換抽選の調整。推奨は「山手線の駅では山手線を1/2、残りを他路線で均等」＋「山手線に近づく方向を2:1」（中央値63・p90 154・p99 271）。
-  - Q2: ゴール条件（推奨: 現行のまま）。
-  - Q3: 快速系統の範囲（推奨: core 51系統、optional 9系統を除外。むさしの号は N02 に国立支線がなく形状を作れない。京浜東北線快速の扱い）。
-  - Q4: 直通運転の分け方（推奨: 研究カタログの既定。路線の境目で分割し「系統の端」と表示、湘南新宿ライン等のJR命名系統は一体）。
-  - Q5: 普通と快速の抽選の重み（推奨: 系統ごとに均等）。
-  - Q6: 久留里線 久留里〜上総亀山（運休中・2027-04-01廃止届）を含めるか。
-  - Q7: 八高線・青梅線・成田線・内房線・中央本線 高尾〜藤野の系統の区切り。
-  - Q8: 停車パターンの基準日（推奨: 平日）。
-  - Q9: 東京（京葉線）・武蔵小杉・浜川崎をそれぞれ1駅とするか（推奨: 1駅）。
-  - Q10: タイトル・副題（推奨: 「山手線すごろく」＋「JR東日本 1都3県版」）。
-  - Q11: 23区版リリース PR #4 を先に扱うか（1都3県版は決定まで統合ブランチで進める）。
-
-- 1都3県版（2026-10-13）: 上記 Q1〜Q11 はユーザー決定で解決済み（Key Decisions 参照）。Q3 は「上位種別は系統にしない、緩行線と快速線を別系統」と再定義。23区版は本番リリース済み（PR #4 は判断不要）。次の作業: 研究カタログを線路系統単位で作り直し、モンテカルロを再計測してから実装に入る（`.claude/docs/plans/jr-east-capital-region-handoff.md`）。
-
-- 1都3県版（2026-10-13 更新）: 上の「ユーザー確認待ち」Q1〜Q11 一覧は履歴。catalog v2（40系統）とモンテカルロ再計測は完了。次は実装計画の承認と実装（`.claude/docs/plans/jr-east-capital-region-handoff.md`）。
-
-Current status (2026-10-15): the lists above are history; these items supersede them.
-
-- JR東日本 1都3県版は 2026-10-15 に本番リリース済み（PR #26）。23区版の R1〜R7 と 1都3県版の Q1〜Q11 はすべて Key Decisions で解決済み（経緯: `.claude/docs/research/jr-east-tokyo-expansion-design.md`、`.claude/docs/research/jr-east-capital-region-expansion-design.md`、`.claude/docs/plans/jr-east-capital-region-handoff.md`）。
-- MVP 由来の暫定事項（アニメーション速度、セーブタイミング、駅アイコン表示ズーム、端点許容、状態管理、OpenFreeMap 利用条件）は実装で確定済み。
-- [ ] 次の開発方針をユーザーが選ぶ（案: `docs/manual/development-roadmap/proposal.md`）。
-- [ ] 既知の制限: N02 の一般化区間（常磐 綾瀬–金町、総武 江戸川橋梁、赤羽–浦和）、上野の常磐線快速ホーム移動（131 m）。
-- [ ] 保守: `data/staging/` のステージ入力はテストが参照しているため残している。退役させる場合はテスト用フィクスチャへの移行が必要。
-
-- 東京近郊版（2026-10-19）: S0–S6 は push 済み、S7（シミュレーション・E2E・文書・統合レビュー）実施中、S8（PR・CI・リリース）未着手。残る確認: Vercel 上の `segments.geojson` の圧縮とヘッダー（ローカル vite preview は非圧縮）、実機での性能・タッチパン、1.32 MB の main JS chunk 警告。経緯: `.claude/docs/plans/tokyo-suburban-network-handoff.md`。
-
-- [x] 路線アイコンに各社公式の路線記号を使えるか（ユーザー希望、2026-10-28。独自バッジに決定）。D2 では公認との誤認を避けるため使わない方針。利用条件の調査: .claude/docs/research/official-line-symbols-usage.md
-
-- UI pop P2（2026-11-07、ユーザー判断で「一旦今のまま」）見た目の見直し候補: 抽選ボードの HUD への移動量が小さい／スマホで抽選ボードが地図の大部分を覆う／取得アイコンが小さく薄い／640×400 で抽選の路線名が省略（山…）される／走破フラッシュ色 #fff59d が緑の路線を白っぽくする／到着カードがデスクトップで駅名ラベルにかぶる。
-- UI pop P2 の仕様確認待ち: 移動中の読み上げが HUD の短い表記（例: 77駅 快速）を読む（印の文言だけにするか）／ゴールバナー（0.8秒）中に「新しく始める」「タイトル」が確認なしで押せ、game_clear が送られない。
-- UI pop P2 未測定: 実機（特に低性能端末）での描画性能。検証はソフトウェア描画の Chromium／Firefox／WebKit（CI）のみ。
-
-- Issue #62 residuals (2026-11-12): Skip tapped during the arrival stage announces the 30/30 guidance sentence twice (needs new state to tell apart); short-landscape roll-adjust preview cannot fit every bubble; CI flakes seen during #62: auto-roll-decisions 'Enter/Space from a non-interactive focus…' and text-wrapping 'panel wrapping' (WebKit timeout), both pass on retry.
+- [ ] Known limits of the generalized N02 geometry: Joban Ayase–Kanamachi, Sobu Edogawa bridge, Akabane–Urawa; the Joban rapid platform offset at Ueno (131 m).
+- [ ] `data/staging/` and the CSV/JSON files in `.claude/docs/research/` are read by the pipeline and its tests. Retiring or moving them needs new fixtures and new pinned hashes.
+- [ ] Nine pipeline tests fail on a machine that has the raw N02 data but not the old git-ignored stage outputs (`.claude/logs/s3`); CI skips them. They need a skip condition for the missing outputs or a rebuild of the stages.
+- [ ] The main JS chunk is about 1.4 MB and triggers Vite's size warning.
+- [ ] Re-run the 5,000-game baseline for ruleset `tokyo-suburban-items-3`.
+- [ ] Carried over from November 2026 and not re-checked since the v1 redesign: Skip during the arrival stage announcing the 30/30 sentence twice, and roll-adjustment callouts that do not all fit in short landscape.
