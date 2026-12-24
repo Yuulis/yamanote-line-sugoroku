@@ -406,9 +406,8 @@ test("roll adjustment landing map preview", { tag: "@layout" }, async ({ page, r
     const station = railwayBundle.network.stationsById.get(landing.stationId);
     if (!station) throw new Error(`Missing landing station ${landing.stationId}`);
     const label = delta === 0 ? "そのまま" : delta < 0 ? `−${Math.abs(delta)}` : `+${delta}`;
-    const separator = (page.viewportSize()?.width ?? 0) <= 600 ? " ：" : "：";
     return {
-      accessibleName: `${label}${separator}出目 ${pips}、${landing.traversedSegmentIds.length}マス進む → ${station.name}`,
+      accessibleName: `${label}：出目 ${pips}、${landing.traversedSegmentIds.length}マス進む → ${station.name}`,
       stationId: landing.stationId,
     };
   });
@@ -584,6 +583,8 @@ test("decision sheet fit", { tag: "@layout" }, async ({ page, railwayBundle }) =
       expect(choice.top, `${viewport.width}×${viewport.height}: choice ${index + 1} starts in viewport`).toBeGreaterThanOrEqual(0);
       expect(choice.bottom, `${viewport.width}×${viewport.height}: choice ${index + 1} ends in viewport`).toBeLessThanOrEqual(viewport.height);
     }
+    // Seven choices and both buttons fit at once: nothing in the sheet is reached by scrolling only.
+    await expect(dialog.getByRole("button", { name: "そのまま続ける" })).toBeInViewport({ ratio: 1 });
     await dialog.getByRole("button", { name: "そのまま続ける" }).click();
   }
 });
