@@ -136,7 +136,7 @@ describe("first-play guide session hook", () => {
     act(() => current.onStatusAcknowledged(card.acknowledgement));
     act(() => current.onStatusAcknowledged(card.acknowledgement));
 
-    expect(store.values.get(guideHintStorageKey("lottery"))).toBe("1");
+    expect(store.values.get(guideHintStorageKey("lottery"))).toBe(__APP_VERSION__);
     expect(store.writes.filter((key) => key === guideHintStorageKey("lottery"))).toHaveLength(1);
     expect(current.seenIds).toEqual(["lottery"]);
     expect(current.currentCandidate?.copy.hintId).toBe("lottery");
@@ -171,7 +171,7 @@ describe("first-play guide session hook", () => {
     act(() => current.onStatusAcknowledged(card.acknowledgement));
     const rendersAfterAcknowledgement = renderCount;
     const writesAfterAcknowledgement = store.writes.length;
-    expect(store.values.get(guideHintStorageKey("lottery"))).toBe("1");
+    expect(store.values.get(guideHintStorageKey("lottery"))).toBe(__APP_VERSION__);
     expect(store.writes.filter((key) => key === guideHintStorageKey("lottery"))).toHaveLength(1);
 
     act(() => current.onCardShown(card.acknowledgement));
@@ -265,7 +265,7 @@ describe("first-play guide session hook", () => {
     expect(current.seenIds).toEqual([]);
     expect(store.values.get(guideHintStorageKey("terminus"))).toBeUndefined();
     act(() => current.onCardShown(resumed));
-    expect(store.values.get(guideHintStorageKey("terminus"))).toBe("1");
+    expect(store.values.get(guideHintStorageKey("terminus"))).toBe(__APP_VERSION__);
     expect(store.writes.filter((key) => key === guideHintStorageKey("terminus"))).toHaveLength(1);
   });
 

@@ -2,9 +2,6 @@ import { describe, expect, it } from "vitest";
 import {
   buildGuideCopy,
   FIRST_PLAY_HINT_IDS,
-  isFirstPlayEligible,
-  type FirstPlayEligibilityInput,
-  type GuideStorageRead,
 } from "../../src/features/game/firstPlayGuide";
 import { ITEM_GAME_CONFIG } from "../../src/features/game/gameConfig";
 import {
@@ -14,44 +11,9 @@ import {
   landingOptions,
   resolveLandingEvent,
 } from "../../src/features/game/engine";
-import {
-  GUIDE_HINTS_DISABLED_KEY,
-  GUIDE_STARTED_KEY,
-  guideHintStorageKey,
-  readFirstTurnNoticeForGuide,
-  readGuideHintSeen,
-  readGuideHintsDisabled,
-  readGuideStarted,
-} from "../../src/features/game/store/guide";
-import { FIRST_TURN_NOTICE_KEY } from "../../src/features/game/store/notices";
-import type { StorageLike } from "../../src/features/game/store/persistence";
 import { M_LINE, M_LOOP, multiConfig, multiServiceInput } from "./fixtures/multiService";
 
 const filteredLandingNetwork = buildRailwayNetwork(multiServiceInput());
-
-function memoryStorage(initial: Record<string, string>): StorageLike {
-  const values = new Map(Object.entries(initial));
-  return {
-    getItem: (key) => values.get(key) ?? null,
-    setItem: (key, value) => { values.set(key, value); },
-    removeItem: (key) => { values.delete(key); },
-  };
-}
-
-const readable = (value: string | null): GuideStorageRead => ({ readable: true, value });
-const unreadable: GuideStorageRead = { readable: false, value: null };
-
-function eligibleInput(overrides: Partial<FirstPlayEligibilityInput> = {}): FirstPlayEligibilityInput {
-  return {
-    resumed: false,
-    existingSaveObserved: false,
-    saveLookups: ["none", "none"],
-    firstTurnNotice: readable(null),
-    guideStarted: readable(null),
-    startedInMemory: false,
-    ...overrides,
-  };
-}
 
 describe("first-play guide pure model", () => {
   it("defines the stable hint ids, starting with the opening hint", () => {
@@ -63,52 +25,6 @@ describe("first-play guide pure model", () => {
       "harmful-item",
       "terminus",
     ]);
-  });
-
-  it.each([
-    ["resume at turn zero", { resumed: true }],
-    ["a save observed earlier in this launch", { existingSaveObserved: true }],
-    ["a valid save", { saveLookups: ["valid"] }],
-    ["an invalid save payload", { saveLookups: ["invalid"] }],
-    ["an unavailable save lookup", { saveLookups: ["none", "unavailable"] }],
-    ["an unreadable save lookup list", { saveLookups: [] }],
-    ["the first-turn notice already seen", { firstTurnNotice: readable("1") }],
-    ["an unreadable first-turn notice", { firstTurnNotice: unreadable }],
-    ["the guide already started in storage", { guideStarted: readable("1") }],
-    ["the guide already started in memory", { startedInMemory: true }],
-    ["an unreadable guide started flag", { guideStarted: unreadable }],
-  ] as const)("suppresses automatic guidance for %s", (_name, overrides) => {
-    expect(isFirstPlayEligible(eligibleInput(overrides))).toBe(false);
-  });
-
-  it("allows a genuinely new game after every edition lookup reports no save", () => {
-    expect(isFirstPlayEligible(eligibleInput({ saveLookups: ["none", "none", "none"] }))).toBe(true);
-  });
-
-  it("treats readable non-one values as unset", () => {
-    expect(isFirstPlayEligible(eligibleInput({
-      firstTurnNotice: readable("true"),
-      guideStarted: readable("0"),
-    }))).toBe(true);
-  });
-
-  it("keeps hint preferences separate from new-session eligibility", () => {
-    const storage = memoryStorage({
-      [GUIDE_STARTED_KEY]: "0",
-      [FIRST_TURN_NOTICE_KEY]: "0",
-      [GUIDE_HINTS_DISABLED_KEY]: "1",
-      ...Object.fromEntries(FIRST_PLAY_HINT_IDS.map((hintId) => [guideHintStorageKey(hintId), "1"])),
-    });
-    const guideStarted = readGuideStarted(storage);
-    const firstTurnNotice = readFirstTurnNoticeForGuide(storage);
-
-    expect(readGuideHintsDisabled(storage)).toEqual({ readable: true, value: "1" });
-    for (const hintId of FIRST_PLAY_HINT_IDS) {
-      expect(readGuideHintSeen(storage, hintId)).toEqual({ readable: true, value: "1" });
-    }
-    expect(guideStarted).toEqual({ readable: true, value: "0" });
-    expect(firstTurnNotice).toEqual({ readable: true, value: "0" });
-    expect(isFirstPlayEligible(eligibleInput({ guideStarted, firstTurnNotice }))).toBe(true);
   });
 
   it("states the whole game in the start hint, using resolved display names", () => {

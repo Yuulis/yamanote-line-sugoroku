@@ -1,66 +1,49 @@
-import { FIRST_TURN_NOTICE_KEY } from "./notices";
 import type { StorageLike } from "./persistence";
-import {
-  FIRST_PLAY_HINT_IDS,
-  type GuideHintId,
-  type GuideStorageRead,
-} from "../firstPlayGuide";
+import { FIRST_PLAY_HINT_IDS, type GuideHintId } from "../firstPlayGuide";
 
-export const GUIDE_STARTED_KEY = "yamanote-line-sugoroku:guide:started:v1";
 export const GUIDE_HINTS_DISABLED_KEY = "yamanote-line-sugoroku:guide:hints-disabled:v1";
 
-const GUIDE_VALUE = "1";
+const DISABLED_VALUE = "1";
 
 export function guideHintStorageKey(hintId: GuideHintId): string {
   return `yamanote-line-sugoroku:guide:hint:${hintId}:v1`;
 }
 
-function readValue(storage: StorageLike | null, key: string): GuideStorageRead {
-  if (!storage) return { readable: false, value: null };
+/** A storage that cannot be read counts as unset; what this launch showed is kept in memory. */
+function hasValue(storage: StorageLike | null, key: string, value: string): boolean {
   try {
-    return { readable: true, value: storage.getItem(key) };
+    return storage?.getItem(key) === value;
   } catch {
-    return { readable: false, value: null };
+    return false;
   }
 }
 
-function writeValue(storage: StorageLike | null, key: string): boolean {
+function writeValue(storage: StorageLike | null, key: string, value: string): boolean {
   if (!storage) return false;
   try {
-    storage.setItem(key, GUIDE_VALUE);
+    storage.setItem(key, value);
     return true;
   } catch {
     return false;
   }
 }
 
-export function readGuideStarted(storage: StorageLike | null): GuideStorageRead {
-  return readValue(storage, GUIDE_STARTED_KEY);
-}
-
-export function writeGuideStarted(storage: StorageLike | null): boolean {
-  return writeValue(storage, GUIDE_STARTED_KEY);
-}
-
-export function readGuideHintsDisabled(storage: StorageLike | null): GuideStorageRead {
-  return readValue(storage, GUIDE_HINTS_DISABLED_KEY);
+/** 「もう表示しない」 holds across versions. */
+export function readGuideHintsDisabled(storage: StorageLike | null): boolean {
+  return hasValue(storage, GUIDE_HINTS_DISABLED_KEY, DISABLED_VALUE);
 }
 
 export function writeGuideHintsDisabled(storage: StorageLike | null): boolean {
-  return writeValue(storage, GUIDE_HINTS_DISABLED_KEY);
+  return writeValue(storage, GUIDE_HINTS_DISABLED_KEY, DISABLED_VALUE);
 }
 
-export function readGuideHintSeen(storage: StorageLike | null, hintId: GuideHintId): GuideStorageRead {
-  return readValue(storage, guideHintStorageKey(hintId));
+/** A seen hint stores the app version that showed it, so every new version shows each hint once more. */
+export function readGuideHintSeen(storage: StorageLike | null, hintId: GuideHintId): boolean {
+  return hasValue(storage, guideHintStorageKey(hintId), __APP_VERSION__);
 }
 
 export function writeGuideHintSeen(storage: StorageLike | null, hintId: GuideHintId): boolean {
-  return writeValue(storage, guideHintStorageKey(hintId));
-}
-
-/** Keep #68's unreadable state distinct so first-play eligibility can fail closed. */
-export function readFirstTurnNoticeForGuide(storage: StorageLike | null): GuideStorageRead {
-  return readValue(storage, FIRST_TURN_NOTICE_KEY);
+  return writeValue(storage, guideHintStorageKey(hintId), __APP_VERSION__);
 }
 
 /** Expose the immutable ids here for storage-only consumers. */

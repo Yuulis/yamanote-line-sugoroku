@@ -1,7 +1,11 @@
+import { readFileSync } from "node:fs";
 import { test as base, expect } from "@playwright/test";
 import { loadBundle, type DatasetKind, type RailwayBundle } from "./fixtures/bundle";
 import { FIXTURE_GAME_SEED } from "./fixtures/seeds";
 import { installMapStub, type MapStub } from "./support/mapStub";
+
+/** Hints seen in this version stay hidden (see `store/guide.ts`). */
+export const APP_VERSION = (JSON.parse(readFileSync("package.json", "utf8")) as { version: string }).version;
 
 interface E2EOptions {
   /** Each spec selects its data explicitly; real-data smoke opts out of interception. */
@@ -40,10 +44,9 @@ function seedFirstTurnNotice(): void {
 }
 
 /** Self-contained: Playwright serializes this function into each document. */
-function seedFirstPlayGuide(): void {
-  localStorage.setItem("yamanote-line-sugoroku:guide:started:v1", "1");
+function seedFirstPlayGuide(appVersion: string): void {
   for (const hintId of ["start", "lottery", "off-target", "item", "harmful-item", "terminus"]) {
-    localStorage.setItem(`yamanote-line-sugoroku:guide:hint:${hintId}:v1`, "1");
+    localStorage.setItem(`yamanote-line-sugoroku:guide:hint:${hintId}:v1`, appVersion);
   }
 }
 
@@ -76,7 +79,7 @@ export const test = base.extend<E2EFixtures & E2EOptions>({
       const stub = await installMapStub(context, baseURL);
       await context.addInitScript(installGameSeed, bytes);
       if (firstTurnNoticeSeen) await context.addInitScript(seedFirstTurnNotice);
-      if (firstPlayGuideSeen) await context.addInitScript(seedFirstPlayGuide);
+      if (firstPlayGuideSeen) await context.addInitScript(seedFirstPlayGuide, APP_VERSION);
       await use(stub);
       expect(stub.counts.blocked, "unexpected external requests").toEqual([]);
     },
