@@ -17,7 +17,7 @@ import { landingText, lastRollText } from "../../src/features/game/presentation"
 import { effectChipModels } from "../../src/features/game/hudPresentation";
 import { multiConfig, multiServiceInput } from "./fixtures/multiService";
 import { chooseSetting, chosenSetting, dispatchReactEvent, followSwitchOn, mountReact } from "./helpers/reactDom";
-import { seedFirstTurnNotice } from "./helpers/notices";
+import { seedFirstPlayGuide, seedFirstTurnNotice } from "./helpers/notices";
 import { GameApp } from "../../src/app/GameApp";
 import { loadRailwayData } from "../../src/data/loaders";
 import { EDITIONS } from "../../src/features/editions/registry";
@@ -696,6 +696,7 @@ it("expires an ordinary toast in production GameApp without rendering HUD or leg
   vi.useFakeTimers();
   vi.stubGlobal("requestAnimationFrame", vi.fn(() => 1));
   vi.stubGlobal("cancelAnimationFrame", vi.fn());
+  seedFirstPlayGuide(localStorage);
   localStorage.setItem(edition.saveKey, serializeGame(game));
   const mount = mountReact(createElement(ProductionAppHarness, {
     data, network, edition, picker: {
