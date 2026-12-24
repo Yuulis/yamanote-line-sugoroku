@@ -50,6 +50,7 @@ describe("history rows from a classic save", () => {
   it("splits roll, movement, line and a transfer note into fields", () => {
     expect(rows[0]).toEqual({
       kind: "ride", recordIndex: 0, turn: 1, turnText: "1ターン目", rawRoll: 4, effectiveRoll: 4, adjusted: false,
+      roll: { faces: [4], modifier: null, note: "" }, otherEffectText: "",
       effectKinds: [], effectText: "", fromStationName: "新橋", toStationName: "品川", hopCount: 4,
       lineName: "山手線", directionText: "外回り", lineBadge: YAMANOTE_BADGE, rollText: "出目4", moveText: "新橋 → 品川（4駅）", lineText: "山手線・外回り",
       notes: [{ kind: "transfer", label: null, text: "乗換: テスト南線（大森方面）" }],
@@ -76,6 +77,7 @@ describe("history rows from an item save", () => {
     const rows = buildHistoryRows(completedItemGame().movementHistory, network, presentation);
     expect(rows[0]).toEqual({
       kind: "item-ride", recordIndex: 0, turn: 1, turnText: "1ターン目", rawRoll: 6, effectiveRoll: 6, adjusted: false,
+      roll: { faces: [6], modifier: null, note: "" }, otherEffectText: "",
       effectKinds: [], effectText: "", fromStationName: "新橋", toStationName: "五反田", hopCount: 6,
       lineName: "山手線", directionText: "外回り", lineBadge: YAMANOTE_BADGE, rollText: "出目6", moveText: "新橋 → 五反田（6駅）", lineText: "山手線・外回り",
       notes: [{ kind: "landing", label: "到着", text: "山手線のみ ／ 外回りに固定" }],
@@ -97,6 +99,7 @@ describe("history rows from an item save", () => {
     const rows = buildHistoryRows(completedItemGame().movementHistory, network, presentation);
     expect(rows.at(-1)).toEqual({
       kind: "item-ride", recordIndex: 9, turn: 10, turnText: "10ターン目", rawRoll: 1, effectiveRoll: 1, adjusted: false,
+      roll: { faces: [1], modifier: null, note: "" }, otherEffectText: "",
       effectKinds: [], effectText: "", fromStationName: "有楽町", toStationName: "新橋", hopCount: 1,
       lineName: "山手線", directionText: "外回り", lineBadge: YAMANOTE_BADGE, rollText: "出目1", moveText: "有楽町 → 新橋（1駅）", lineText: "山手線・外回り",
       notes: [{ kind: "goal", label: null, text: "ゴールに到着しました" }],
@@ -125,6 +128,8 @@ describe("history rows from an item save", () => {
     const doubled = useItem("double", "double");
     expect(doubled.rollText).toBe("出目6・倍速");
     expect(doubled.moveText).toContain("（12駅）");
+    expect(doubled.roll).toEqual({ faces: [6], modifier: "×2", note: "" });
+    expect(doubled.otherEffectText, "×2 already names the ticket").toBe("");
   });
 
   it("shows the adjusted die from the saved adjustment", () => {
@@ -143,12 +148,17 @@ describe("history rows from an item save", () => {
     expect(row.adjusted).toBe(true);
     expect(row.effectKinds).toEqual(["roll-adjust"]);
     expect(row.effectText).toBe("");
+    expect(row.roll).toEqual({ faces: [3, 4], modifier: "調整+1", note: "" });
     expect(row.notes.map((note) => note.text)).toContain("出目調整券±1を使いました");
+    const delayed = buildHistoryRow({ ...savedRecord, rawRoll: 6, effectiveFace: 1, adjustment: null, itemEvents: [] }, network, presentation);
+    expect(delayed.rollText, "a due delay names itself").toBe("出目6→1・遅延");
+    expect(delayed.roll).toEqual({ faces: [6, 1], modifier: "遅延", note: "" });
   });
 
   it("shows a deadhead without a roll or a line, resolving both stations", () => {
     expect(useItem("deadhead", "deadhead")).toEqual({
       kind: "deadhead", recordIndex: 0, turn: 9, turnText: "9ターン目", rawRoll: null, effectiveRoll: null, adjusted: false,
+      roll: { faces: [], modifier: null, note: "回送（サイコロなし）" }, otherEffectText: "",
       effectKinds: ["deadhead"], effectText: "回送", fromStationName: "大森", toStationName: "品川", hopCount: 0,
       lineName: null, directionText: null, lineBadge: null, rollText: "回送", moveText: "大森 → 品川（0駅）", lineText: null,
       notes: [

@@ -19,7 +19,8 @@ const route: ClearRoute = {
 
 const row: HistoryRow = {
   kind: "item-ride", recordIndex: 0, turn: 12, turnText: "12ターン目", rawRoll: 3, effectiveRoll: 4,
-  adjusted: true, effectKinds: ["rapid"], effectText: "快速", fromStationName: "東京", toStationName: "南町田グランベリーパーク",
+  adjusted: true, effectKinds: ["rapid"], effectText: "快速",
+  roll: { faces: [3, 4], modifier: "快速", note: "13駅" }, otherEffectText: "", fromStationName: "東京", toStationName: "南町田グランベリーパーク",
   hopCount: 13, lineName: "東急田園都市線", directionText: "中央林間方面",
   lineBadge: { groupId: "den-en-toshi", code: "DT", color: "#20a288", name: "東急田園都市線", textColor: "#000000" }, rollText: "出目3→4・快速",
   moveText: "東京 → 南町田グランベリーパーク（13駅）", lineText: "東急田園都市線・中央林間方面", notes: [],
@@ -56,25 +57,30 @@ describe("clear replay controls and caption", () => {
 
   it("shows the turn with its line, dice and arrival, and keeps one sentence for assistive technology", () => {
     const caption = mountCaption(row);
-    expect(caption.querySelector(".visually-hidden")?.textContent).toBe("12ターン目：出目3→4・快速 → 南町田グランベリーパーク");
+    expect(caption.querySelector(".visually-hidden")?.textContent).toBe("12ターン目：東急田園都市線、出目3→4・快速、南町田グランベリーパークに到着");
     expect(caption.querySelector(".clear-replay-caption__visual")?.getAttribute("aria-hidden")).toBe("true");
     expect(caption.querySelector(".line-badge__code")?.textContent).toBe("DT");
+    expect(caption.querySelector(".line-badge__name")?.textContent).toBe("東急田園都市線");
     expect(caption.querySelector(".clear-replay-caption__turn")?.textContent).toBe("12 / 3ターン");
     expect([...caption.querySelectorAll(".dice-face")].map((die) => die.getAttribute("data-face"))).toEqual(["3", "4"]);
-    expect(caption.querySelector(".clear-replay-caption__effect")?.textContent).toBe("快速");
+    expect(caption.querySelector(".clear-replay-caption__roll")?.textContent).toBe("出目→快速13駅");
+    expect(caption.querySelector(".clear-replay-caption__arrival")?.textContent, "no arrow leads to the arrival").toBe("到着南町田グランベリーパーク");
     expect(caption.querySelector(".clear-replay-caption__station")?.textContent).toBe("南町田グランベリーパーク");
     expect(caption.querySelector(".clear-replay-caption__station")?.className).toBe("clear-replay-caption__station");
     expect(caption.closest("[aria-live], [role='status']")).toBeNull();
   });
 
   it("draws one die for an ordinary roll and words a turn without dice", () => {
-    const ordinary = mountCaption({ ...row, effectiveRoll: 3, adjusted: false, effectText: "", rollText: "出目3" });
-    expect(ordinary.querySelector(".clear-replay-caption__roll")?.textContent).toBe("");
+    const ordinary = mountCaption({ ...row, effectiveRoll: 3, adjusted: false, effectText: "", rollText: "出目3", roll: { faces: [3], modifier: null, note: "" } });
+    expect(ordinary.querySelector(".clear-replay-caption__roll")?.textContent).toBe("出目");
     expect(ordinary.querySelectorAll(".dice-face")).toHaveLength(1);
     mounted!.cleanup();
 
-    const deadhead = mountCaption({ ...row, kind: "deadhead", rawRoll: null, effectiveRoll: null, effectText: "", rollText: "回送", lineBadge: null });
-    expect(deadhead.querySelector(".clear-replay-caption__roll")?.textContent).toBe("回送");
+    const deadhead = mountCaption({ ...row, kind: "deadhead", rawRoll: null, effectiveRoll: null, effectText: "", rollText: "回送", lineName: null, lineBadge: null,
+      roll: { faces: [], modifier: null, note: "回送（サイコロなし）" } });
+    expect(deadhead.querySelector(".clear-replay-caption__roll")?.textContent).toBe("サイコロなし");
+    expect(deadhead.querySelector(".clear-replay-caption__line")?.textContent).toBe("回送列車");
+    expect(deadhead.querySelector(".visually-hidden")?.textContent).toBe("12ターン目：回送、南町田グランベリーパークに到着");
     expect(deadhead.querySelectorAll(".dice-face, .line-badge")).toHaveLength(0);
   });
 

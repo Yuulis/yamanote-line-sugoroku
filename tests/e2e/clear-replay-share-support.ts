@@ -415,7 +415,7 @@ export async function expectExpandedPhoneSheet(clear: Locator, viewportHeight: n
   expect(sheet.maxHeight).toBeLessThanOrEqual(viewportHeight * PHONE_SHEET_MAX_HEIGHT_RATIO + 1);
   expect(sheet.bottomGap).toBeLessThanOrEqual(9);
   await expectWithinFirstScreen(clear, clear.locator(".clear-screen__stats dd").nth(2), "the three result numbers");
-  for (const button of await clear.locator(".clear-screen__share button, .clear-screen__actions button, .clear-screen__history-button").all()) {
+  for (const button of await clear.locator(".clear-screen__review button, .clear-screen__share button, .clear-screen__actions button").all()) {
     await expectWithinFirstScreen(clear, button, (await button.textContent())?.trim() ?? "clear action");
   }
 }

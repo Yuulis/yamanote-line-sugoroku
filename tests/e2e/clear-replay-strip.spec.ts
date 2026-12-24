@@ -1,7 +1,7 @@
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test } from "./fixtures";
-import { openClearHistory, readMap } from "./support/app";
+import { openClearHistory, readMap, setAttributionExpanded } from "./support/app";
 import {
   DESKTOP, PHONE_MEDIUM, PHONE_SMALL, SCREENSHOT_DIR, SCREENSHOTS_S5_ENABLED, SCREENSHOTS_S5B_ENABLED,
   cameraPaddingChanged, clearWithOneRoll, expectCaptionTurnFramed, expectExpandedPhoneSheet,
@@ -12,16 +12,24 @@ import {
 // Issue #69 replay presentation cases. Shared clear/result setup lives in clear-replay-share-support.ts.
 test.use({ dataset: "real" });
 /** The player holds the turn, the seek bar, the transport and the speeds; the map keeps the rest of the phone. */
-const PHONE_PLAYER_MAX_HEIGHT_PX = 210;
+const PHONE_PLAYER_MAX_HEIGHT_PX = 240;
 const SCREENSHOTS_S25_ENABLED = Boolean(process.env.ISSUE72_S25_SCREENSHOTS) && !process.env.CI;
 
+/** The folded credit and the open one both stay clear of the strip; the open one shows its text. */
 async function expectAttributionOutsideStrip(page: import("@playwright/test").Page): Promise<void> {
   const attribution = page.locator(".maplibregl-ctrl-attrib");
   const attributionText = attribution.locator(".maplibregl-ctrl-attrib-inner");
+  await setAttributionExpanded(attribution, false);
   await expect(attribution).toBeVisible();
+  expect(await attributionIntersectsStrip(page), "the folded attribution must not intersect the replay strip").toBe(false);
+  await setAttributionExpanded(attribution, true);
   await expect(attributionText).toBeVisible();
   expect((await attributionText.innerText()).trim(), "the visible MapLibre attribution contains credit text").not.toBe("");
-  const intersects = await page.evaluate(() => {
+  expect(await attributionIntersectsStrip(page), "the open attribution must not intersect the replay strip").toBe(false);
+}
+
+async function attributionIntersectsStrip(page: import("@playwright/test").Page): Promise<boolean> {
+  return page.evaluate(() => {
     const attributionElement = document.querySelector(".maplibregl-ctrl-attrib");
     const stripElement = document.querySelector(".clear-screen--replay-collapsed");
     if (!attributionElement || !stripElement) throw new Error("The map attribution and replay strip must both be present");
@@ -30,7 +38,6 @@ async function expectAttributionOutsideStrip(page: import("@playwright/test").Pa
     return attributionRect.left < stripRect.right && attributionRect.right > stripRect.left
       && attributionRect.top < stripRect.bottom && attributionRect.bottom > stripRect.top;
   });
-  expect(intersects, "the map attribution rectangle must not intersect the replay strip").toBe(false);
 }
 
 async function setRangeValue(range: import("@playwright/test").Locator, value: number): Promise<void> {
@@ -364,17 +371,14 @@ test.describe("turn-synced replay", () => {
     await expect(station).toHaveCSS("white-space", "nowrap");
     await expect(station).toHaveCSS("overflow", "hidden");
     await expect(station).toHaveCSS("text-overflow", "ellipsis");
-    const textGaps = await caption.evaluate((element) => {
+    await expect(caption.locator(".line-badge__name"), "the line is named, not only marked").not.toBeEmpty();
+    const stacked = await caption.evaluate((element) => {
       const roll = element.querySelector(".clear-replay-caption__roll")!.getBoundingClientRect();
-      const arrow = element.querySelector(".clear-replay-caption__arrow")!.getBoundingClientRect();
-      const target = element.querySelector(".clear-replay-caption__station")!.getBoundingClientRect();
-      return { beforeArrow: arrow.left - roll.right, afterArrow: target.left - arrow.right };
+      const arrival = element.querySelector(".clear-replay-caption__arrival")!.getBoundingClientRect();
+      return arrival.top >= roll.bottom - 1;
     });
-    expect(textGaps.beforeArrow, "the rendered station arrow has space after the roll").toBeGreaterThanOrEqual(3);
-    expect(textGaps.afterArrow, "the rendered station arrow has space before the station").toBeGreaterThanOrEqual(3);
-    const accessibleCaption = await caption.locator(".visually-hidden").textContent();
-    expect(accessibleCaption).toMatch(/\s→\s/);
-    expect(accessibleCaption).not.toMatch(/\d→\s*\d/);
+    expect(stacked, "the arrival stands on its own line, apart from the dice").toBe(true);
+    await expect(caption.locator(".visually-hidden")).toHaveText(/^\d+ターン目：.+、出目\d.*、.+に到着$/);
     await station.evaluate((element) => { element.textContent = "東京国際クルーズターミナル"; });
     const clipping = await station.evaluate((element) => ({
       scrollWidth: element.scrollWidth,
@@ -390,8 +394,8 @@ test.describe("turn-synced replay", () => {
   });
 
   test("collapses the phone card to replay controls and refits the partial route at 320px and 390px", { tag: "@layout" }, async ({ page }) => {
-    // Measured 32-50 s on two local workers once the seek-bar reachability checks run at both widths.
-    test.setTimeout(90_000);
+    // Measured 32-50 s on two local workers and over 90 s on three.
+    test.setTimeout(150_000);
     await page.setViewportSize(PHONE_SMALL);
     const clear = await clearWithOneRoll(page);
     const caption = page.locator(".clear-replay-caption");
@@ -501,6 +505,8 @@ test.describe("turn-synced replay", () => {
   });
 
   test("uses a bottom strip on desktop and expands results explicitly", async ({ page }) => {
+    // Ran just over the default 30 s with three local workers.
+    test.setTimeout(60_000);
     await page.setViewportSize(DESKTOP);
     const clear = await clearWithOneRoll(page);
     await startReplay(clear);

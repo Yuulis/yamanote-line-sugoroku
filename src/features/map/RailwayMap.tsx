@@ -12,7 +12,7 @@ import type { RailwayData } from "../../data/loaders";
 import type { Position } from "../../types/data";
 import type { LivePosition } from "../game/animation/livePosition";
 import type { PresentationResolver } from "../game/presentationResolver";
-import { ATTRIBUTION_SELECTOR, buildDataAttribution, watchCompactAttribution } from "./attribution";
+import { ATTRIBUTION_SELECTOR, buildDataAttribution, foldAttributionLater, watchCompactAttribution } from "./attribution";
 import { exposeMapForE2E } from "./e2eHook";
 import { MapOverviewControls } from "./MapOverviewControls";
 import { lineBadgeFor } from "../game/lineBadge";
@@ -314,18 +314,20 @@ export function RailwayMap({ data, mode = "game", presentation, progress, marker
     setUnsupported(false);
     // On phones and short landscape the control panel covers the bottom edge,
     // so the attribution goes to the top where it stays readable (spec 6.2) and
-    // starts collapsed (one tap opens the full credit). The corner follows the
+    // starts collapsed (one tap opens the full credit). Elsewhere the full credit
+    // sits bottom-right and folds to the same toggle after a few seconds. The corner follows the
     // media queries so a resize or rotation never leaves it under the panel; a
     // reattached control is a fresh container, so it is watched again.
     const attributionControl = new AttributionControl({ compact: true, customAttribution });
     let attributionAtTop = usesCompactAttribution();
-    let stopCompactAttribution: (() => void) | null = null;
-    const watchAttribution = (compact: boolean): void => {
-      stopCompactAttribution?.();
-      stopCompactAttribution = null;
-      if (!compact) return;
+    let stopAttribution: (() => void) | null = null;
+    const unwatchAttribution = (): void => {
+      stopAttribution?.();
+      stopAttribution = null;
+    };
+    const watchAttribution = (atTop: boolean): void => {
       const element = container.querySelector<HTMLElement>(ATTRIBUTION_SELECTOR);
-      if (element) stopCompactAttribution = watchCompactAttribution(element);
+      if (element) stopAttribution = atTop ? watchCompactAttribution(element) : foldAttributionLater(element);
     };
     map.addControl(attributionControl, attributionPosition(attributionAtTop));
     watchAttribution(attributionAtTop);
@@ -336,7 +338,7 @@ export function RailwayMap({ data, mode = "game", presentation, progress, marker
       const atTop = usesCompactAttribution();
       if (atTop === attributionAtTop) return;
       attributionAtTop = atTop;
-      watchAttribution(false);
+      unwatchAttribution();
       map.removeControl(attributionControl);
       map.addControl(attributionControl, attributionPosition(atTop));
       watchAttribution(atTop);
@@ -462,7 +464,7 @@ export function RailwayMap({ data, mode = "game", presentation, progress, marker
       styleLifetime.abort();
       corridorOffsetLoader.dispose();
       for (const query of attributionQueries) query.removeEventListener("change", onAttributionQueryChange);
-      watchAttribution(false);
+      unwatchAttribution();
       exposeMapForE2E(null);
       setLoadedMap(null);
       map.remove();

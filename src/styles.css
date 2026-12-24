@@ -365,23 +365,23 @@ body {
   }
 }
 
-/* Top-left attribution (phones and short landscape only, see RailwayMap): it
-   starts collapsed there, so its toggle gets a 44×44px target; the expanded
-   credit text starts right of it. `.map-container` outranks MapLibre's own
-   equal-specificity rules whatever the stylesheet order. */
-.map-container .maplibregl-ctrl-top-left > .maplibregl-ctrl-attrib.maplibregl-compact {
+/* The attribution folds to its toggle in both corners (see RailwayMap), so the toggle gets a 44×44px target;
+   the expanded credit text starts beside it. `.map-container` outranks MapLibre's own equal-specificity rules
+   whatever the stylesheet order. */
+.map-container .maplibregl-ctrl-attrib.maplibregl-compact {
   box-sizing: border-box;
   min-height: 44px;
-  padding: 2px 44px 2px 0;
   border-radius: 22px;
 }
 
-.map-container .maplibregl-ctrl-top-left > .maplibregl-ctrl-attrib.maplibregl-compact-show {
-  padding: 2px 8px 2px 48px;
-  border-radius: 12px;
-}
+.map-container .maplibregl-ctrl-top-left > .maplibregl-ctrl-attrib.maplibregl-compact { padding: 2px 44px 2px 0; }
+.map-container .maplibregl-ctrl-bottom-right > .maplibregl-ctrl-attrib.maplibregl-compact { padding: 2px 0 2px 44px; }
 
-.map-container .maplibregl-ctrl-top-left .maplibregl-ctrl-attrib.maplibregl-compact .maplibregl-ctrl-attrib-button {
+.map-container .maplibregl-ctrl-attrib.maplibregl-compact-show { border-radius: 12px; }
+.map-container .maplibregl-ctrl-top-left > .maplibregl-ctrl-attrib.maplibregl-compact-show { padding: 2px 8px 2px 48px; }
+.map-container .maplibregl-ctrl-bottom-right > .maplibregl-ctrl-attrib.maplibregl-compact-show { padding: 12px 48px 12px 12px; }
+
+.map-container .maplibregl-ctrl-attrib.maplibregl-compact .maplibregl-ctrl-attrib-button {
   width: 44px;
   height: 44px;
   border-radius: 22px;

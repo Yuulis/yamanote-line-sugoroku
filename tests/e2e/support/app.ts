@@ -585,3 +585,13 @@ export function combinedAdjustmentMomentGame(bundle: RailwayBundle): ItemGameSta
   }
   return game;
 }
+
+/** Sets the map credit open or folded with its own toggle, which also cancels the automatic fold of a wide window. */
+export async function setAttributionExpanded(attribution: Locator, expanded: boolean): Promise<void> {
+  const isExpanded = (): Promise<boolean> =>
+    attribution.evaluate((element) => element.classList.contains("maplibregl-compact-show"));
+  const toggle = attribution.locator(".maplibregl-ctrl-attrib-button");
+  await toggle.click();
+  if (await isExpanded() !== expanded) await toggle.click();
+  await expect.poll(isExpanded).toBe(expanded);
+}

@@ -55,7 +55,7 @@ describe("clear highlight rows", () => {
       farthestStation: { stationId: "z", distanceKm: 12.349 },
       usedItems: new Map<ItemKind, number>([["double", 2], ["rapid", 1]]),
       avoidedItems: new Map<HarmfulItemKind, number>([["delay", 3]]),
-    }, context);
+    }, context).map(({ key, label, value }) => ({ key, label, value }));
     expect(rows).toEqual([
       { key: "longest-ride", label: "最長の乗車", value: "試験線 4駅（駅x→駅z）" },
       { key: "most-used-line", label: `最も使った路線（${M_LOOP}以外）`, value: "試験線 7区間" },
@@ -63,6 +63,17 @@ describe("clear highlight rows", () => {
       { key: "used-items", label: "使ったアイテム", value: "倍速券×2、快速券×1" },
       { key: "avoided-items", label: "避けた不利なアイテム", value: "遅延×3" },
     ]);
+  });
+
+  it("splits each value into the parts the card draws", () => {
+    const rows = buildClearHighlightRows({
+      ...EMPTY_HIGHLIGHTS,
+      longestRide: { groupId: "group-line", count: 4, fromStationId: "x", toStationId: "z" },
+      usedItems: new Map<ItemKind, number>([["double", 2]]),
+    }, context);
+    expect(rows[0]).toMatchObject({ line: { name: "試験線", color: "#123456" }, figure: "4駅", detail: "（駅x→駅z）", items: [] });
+    expect(rows[1]).toMatchObject({ line: null, figure: "", items: [{ kind: "double", text: "倍速券×2" }] });
+    expect(rows[2]).toMatchObject({ line: null, figure: "なし", items: [] });
   });
 
   it("omits rows without a value and shows なし for empty item rows", () => {
@@ -220,8 +231,8 @@ describe("ClearScreen layout order and history launcher", () => {
       .map(([name]) => name);
   }
 
-  it("puts the history button right after the main actions, before the highlights", () => {
-    expect(order(mountScreen().container)).toEqual(["heading", "numbers", "share", "actions", "history", "highlights"]);
+  it("looks back at the run first: the history button follows the numbers, before sharing and the main actions", () => {
+    expect(order(mountScreen().container)).toEqual(["heading", "numbers", "history", "share", "actions", "highlights"]);
   });
 
   it("renders no history list, disclosure or history heading on the card itself", () => {
@@ -296,7 +307,7 @@ describe("ClearScreen replay strip", () => {
     setViewportWidth(320);
     const { container } = mountScreen(replayProps());
     const card = container.querySelector<HTMLElement>(".clear-screen")!;
-    const details = [...container.querySelectorAll<HTMLElement>(".clear-screen__content, .clear-screen__share-actions")];
+    const details = [...container.querySelectorAll<HTMLElement>(".clear-screen__content")];
     expect(card.classList.contains("clear-screen--replay-collapsed")).toBe(false);
 
     click(buttonByName(container, "軌跡を再生"));

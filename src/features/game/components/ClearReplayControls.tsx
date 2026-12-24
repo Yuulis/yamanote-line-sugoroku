@@ -27,36 +27,40 @@ function ReplayIcon({ kind }: { kind: keyof typeof ICON_PATHS }): React.JSX.Elem
   );
 }
 
-/** The dice of one saved turn, and what an item did with them. A deadhead turn has no dice. */
-function ReplayRoll({ row }: { row: HistoryRow }): React.JSX.Element {
-  const { rawRoll, effectiveRoll } = row;
-  if (rawRoll === null) return <span className="clear-replay-caption__roll">{row.rollText}</span>;
-  const faces = effectiveRoll === null || effectiveRoll === rawRoll ? [rawRoll] : [rawRoll, effectiveRoll];
+/** The dice of one saved turn, and what changed the distance, worded like the turn log. A deadhead turn has no dice. */
+function ReplayRoll({ roll, otherEffectText }: Pick<HistoryRow, "roll" | "otherEffectText">): React.JSX.Element {
   return (
     <span className="clear-replay-caption__roll">
-      {faces.map((face, index) => <Fragment key={index}>
-        {index > 0 && <span>→</span>}<DiceFaceIcon face={face} size={24} />
+      {roll.faces.length > 0 ? <span className="clear-replay-caption__label">出目</span> : "サイコロなし"}
+      {roll.faces.map((face, index) => <Fragment key={index}>
+        {index > 0 && <span className="clear-replay-caption__changed">→</span>}<DiceFaceIcon face={face} size={24} />
       </Fragment>)}
-      {row.effectText && <span className="clear-replay-caption__effect">{row.effectText}</span>}
+      {roll.modifier && <strong className="clear-replay-caption__modifier">{roll.modifier}</strong>}
+      {roll.faces.length > 0 && [roll.note, otherEffectText].filter(Boolean).map((text) => <span key={text} className="clear-replay-caption__note">{text}</span>)}
     </span>
   );
+}
+
+function replaySentence({ turnText, lineName, rollText, roll, toStationName }: HistoryRow): string {
+  const change = roll.modifier === null || rollText.includes(roll.modifier) ? "" : `（${roll.modifier}）`;
+  return `${turnText}：${lineName === null ? "" : `${lineName}、`}${rollText}${change}、${toStationName}に到着`;
 }
 
 /** The turn on the map: line, turn count, roll and arrival. The drawing is visual; one sentence stays for assistive technology. */
 function ReplayCaption({ row, turnCount }: { row: HistoryRow; turnCount: number }): React.JSX.Element {
   return (
     <div className="clear-replay-caption" data-record-index={row.recordIndex}>
-      <p className="visually-hidden">{`${row.turnText}：${row.rollText} → ${row.toStationName}`}</p>
+      <p className="visually-hidden">{replaySentence(row)}</p>
       <div className="clear-replay-caption__visual" aria-hidden="true">
-        {row.lineBadge && <LineBadge model={row.lineBadge} showName={false} size="lg" />}
-        <div className="clear-replay-caption__text">
-          <span className="clear-replay-caption__turn"><strong>{row.turn}</strong> / {turnCount}ターン</span>
-          <span className="clear-replay-caption__move">
-            <ReplayRoll row={row} />
-            <span className="clear-replay-caption__arrow">→</span>
-            <span className="clear-replay-caption__station">{row.toStationName}</span>
-          </span>
-        </div>
+        <span className="clear-replay-caption__line">
+          {row.lineBadge ? <LineBadge model={row.lineBadge} /> : "回送列車"}
+        </span>
+        <span className="clear-replay-caption__turn"><strong>{row.turn}</strong> / {turnCount}<span className="clear-replay-caption__turn-unit">ターン</span></span>
+        <ReplayRoll roll={row.roll} otherEffectText={row.otherEffectText} />
+        <span className="clear-replay-caption__arrival">
+          <span className="clear-replay-caption__label">到着</span>
+          <strong className="clear-replay-caption__station">{row.toStationName}</strong>
+        </span>
       </div>
     </div>
   );
@@ -161,7 +165,7 @@ export function ClearReplayControls({ store, rows = NO_ROWS, reducedMotion, onAn
     <div className="clear-replay-controls" aria-label="軌跡の再生">
       {canReplay && (
         <button type="button" className="clear-replay-controls__start" onClick={() => store.start()}>
-          {reducedMotion ? "全経路を表示" : "軌跡を再生"}
+          <ReplayIcon kind="play" />{reducedMotion ? "全経路を表示" : "軌跡を再生"}
         </button>
       )}
       {(isActive || showDoneResults) && (

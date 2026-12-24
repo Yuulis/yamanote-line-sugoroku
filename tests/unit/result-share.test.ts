@@ -31,7 +31,7 @@ const accountingNetwork = buildRailwayNetwork(multiServiceInput());
 const accountingPresentation = createPresentationResolver(accountingNetwork);
 
 const display = EDITIONS[0]!.display;
-const emptyNetwork = { stationsById: new Map() } as unknown as RailwayNetwork;
+const emptyNetwork = { stationsById: new Map(), servicesById: new Map() } as unknown as RailwayNetwork;
 const presentation = createPresentationResolver(emptyNetwork);
 const game = {
   turn: 61,
@@ -310,7 +310,7 @@ describe("ClearScreen image sharing", () => {
     const pending = mountImageScreen({ routeImage: { kind: "pending" } });
     const ready = mountImageScreen({ routeImage: readyImage });
     const buttons = (container: HTMLElement): HTMLButtonElement[] =>
-      [...container.querySelectorAll<HTMLButtonElement>(".clear-screen__share-actions > button")];
+      [...container.querySelectorAll<HTMLButtonElement>(".clear-screen__share > button")];
     const pendingButtons = buttons(pending.container);
     const readyButtons = buttons(ready.container);
     const names = (items: HTMLButtonElement[]): string[] => items.map((button) => button.textContent?.trim() ?? "");
