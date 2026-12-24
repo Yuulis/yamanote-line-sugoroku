@@ -206,7 +206,7 @@ function notices(page: Page) {
 test("the default edition starts an item game without a rules picker", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "はじめから" }).click();
-  expect((await itemSave(page)).config.rulesetVersion).toBe("tokyo-suburban-items-2");
+  expect((await itemSave(page)).config.rulesetVersion).toBe("tokyo-suburban-items-3");
   await expect(page.getByRole("heading", { name: "アイテム（3枠）" })).toBeVisible();
   await expect(gamePanel(page).locator("[role=status]")).toHaveCount(1);
   await expect(gamePanel(page).getByRole("status")).toContainText("サイコロを振れます");

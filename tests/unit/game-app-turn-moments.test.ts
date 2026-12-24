@@ -853,7 +853,7 @@ describe("GameApp decision and empty-event publication", () => {
     expect(mounted!.container.querySelector(".item-event-notice")).toBeNull();
     render(propsFor({ attempt, revealStage: "done", restoredOrOmitted: false }));
     expect([...mounted!.container.querySelectorAll(".item-slot h3")].map((entry) => entry.textContent)).toEqual(["方向指定券"]);
-    expect(mounted!.container.querySelector(".item-event-notice")?.textContent).toBe("20ターン目のアイテム拾った運休を遅延証明書で打ち消しました");
+    expect(mounted!.container.querySelector(".item-event-notice")?.textContent).toBe("21ターン目のアイテム拾った寄り道を遅延証明書で打ち消しました");
     expect(mounted!.container.querySelector(".game-panel__roll")?.getAttribute("aria-disabled")).toBe("false");
   });
   it("holds a discard dialog and new inventory until pickup is published", () => {

@@ -75,8 +75,8 @@ describe("turn moment item publication", () => {
     expect(before.itemView?.inventory.map((item) => item.id)).toEqual(base.inventory.map((item) => item.id));
     expect(before.toastInputs).toEqual([]);
     const after = display(resultSession, liveView, attempt, "done");
-    expect(after.itemView?.inventory.map((item) => item.id)).toEqual(["item-15"]);
-    expect(after.toastInputs[0]?.text).toBe("遅延証明書で運休を打ち消した");
+    expect(after.itemView?.inventory.map((item) => item.id)).toEqual(["item-16"]);
+    expect(after.toastInputs[0]?.text).toBe("遅延証明書で寄り道を打ち消した");
     expect(after.toastInputs[0]?.itemKind).toBe("delay-certificate");
   });
 
@@ -273,12 +273,12 @@ describe("turn moment item publication", () => {
     const certificateSession = resumeSession(playItemTurn(certificateBase, {}, network).state, network, 67);
     const certificateDuring = display(certificateSession, itemSessionView(certificateSession, network)!,
       releasedAttempt(certificateOrigin, certificateView), "arrival");
-    expect(certificateDuring.announcement).toBe("20ターン目：池袋に到着。踏破 16/30");
+    expect(certificateDuring.announcement).toBe("21ターン目：目黒に到着。踏破 7/30");
     const cancelled = display(certificateSession, itemSessionView(certificateSession, network)!,
       releasedAttempt(certificateOrigin, certificateView), "done");
-    expect(cancelled.itemView?.inventory.map((item) => item.id)).toEqual(["item-15"]);
-    expect(cancelled.toastInputs.map((toast) => toast.text)).toEqual(["遅延証明書で運休を打ち消した"]);
-    expect(cancelled.announcement).toBe("20ターン目：出目2（2マス、2駅移動）、池袋に到着。山手線のみ ／ 外回りに固定。踏破 16/30。拾った運休を遅延証明書で打ち消しました。サイコロを振れます");
+    expect(cancelled.itemView?.inventory.map((item) => item.id)).toEqual(["item-16"]);
+    expect(cancelled.toastInputs.map((toast) => toast.text)).toEqual(["遅延証明書で寄り道を打ち消した"]);
+    expect(cancelled.announcement).toBe("21ターン目：出目3（3マス、3駅移動）、目黒に到着。山手線のみ ／ 外回りに固定。踏破 7/30。拾った寄り道を遅延証明書で打ち消しました。サイコロを振れます");
   });
 
   it.each([

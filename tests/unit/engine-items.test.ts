@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest";
 import {
-  drawIndex, drawItemDrop, drawWeightedIndex, resolvePendingItemDiscard, seedItemRng,
+  createItemGame, drawIndex, drawItemDrop, drawWeightedIndex, playItemTurn, resolveItemDiscard,
+  resolvePendingItemDiscard, seedItemRng,
 } from "../../src/features/game/engine";
 import { ITEM_GAME_CONFIG } from "../../src/features/game/gameConfig";
 import type { ItemEffectsState, ItemInstance, ItemPolicy } from "../../src/types/network";
+import { loadBundle } from "../e2e/fixtures/bundle";
 import { deepFreeze } from "./fixtures/yamanote";
 
 const policy = ITEM_GAME_CONFIG.itemPolicy!;
@@ -146,5 +148,54 @@ describe("item drop draws", () => {
       }
     }
     throw new Error("Could not find a deterministic suspension draw state");
+  });
+
+  it("redraws a suspension with no service to hit evenly from the other harmful kinds", () => {
+    const drawn = new Map<string, number>();
+    let redraws = 0;
+    for (let candidate = 0; redraws < 300; candidate += 1) {
+      const state = seedItemRng(`blocked-suspension-${candidate}`);
+      const drop = drawIndex(state, 1000);
+      const harmful = drawIndex(drop.nextRngState, 100);
+      const kind = drawIndex(harmful.nextRngState, policy.harmfulKinds.length);
+      if (drop.index >= policy.dropChancePerMille || harmful.index >= policy.harmfulChancePercent) continue;
+      if (policy.harmfulKinds[kind.index] !== "suspension") continue;
+      redraws += 1;
+      const result = drawItemDrop(state, 1, policy, [], emptyEffects, []);
+      const event = result.events[0];
+      if (event?.type !== "harmful-scheduled") throw new Error("Expected a harmful drop");
+      drawn.set(event.item, (drawn.get(event.item) ?? 0) + 1);
+      expect(result.nextItemRngState).toBe(drawIndex(kind.nextRngState, 3).nextRngState);
+    }
+    expect([...drawn.keys()].sort()).toEqual(["delay", "detour", "oversleep"]);
+    for (const count of drawn.values()) expect(count).toBeGreaterThan(70);
+  });
+
+  it("drops nothing when suspension is the only harmful kind and has no service to hit", () => {
+    const suspensionOnly: ItemPolicy = { ...policy, harmfulKinds: ["suspension"] };
+    const held: ItemInstance[] = [{ id: "certificate", kind: "delay-certificate" }];
+    const result = drawItemDrop(stateWithFirstZeroAndSecondIndex(0), 1, suspensionOnly, held, emptyEffects, []);
+    expect(result).toMatchObject({ events: [], inventory: held, effects: emptyEffects });
+  });
+
+  it("never suspends the service the player rides next", async () => {
+    const { network } = await loadBundle("real");
+    const config = { ...ITEM_GAME_CONFIG, itemPolicy: { ...policy, dropChancePerMille: 1000, harmfulChancePercent: 100 } };
+    let suspensions = 0;
+    for (let seed = 0; seed < 20; seed += 1) {
+      let game = createItemGame(config, `riding-${seed}`, network);
+      while (game.status === "playing" && game.turn < 100) {
+        game = playItemTurn(game, {}, network).state;
+        if (game.pending?.kind === "discard") game = resolveItemDiscard(game, game.pending.item.id).state;
+        const stops = network.servicesByStation.get(game.currentStationId)!;
+        for (const event of game.movementHistory.at(-1)!.itemEvents) {
+          if (event.type !== "harmful-scheduled" || event.effect !== "suspension") continue;
+          suspensions += 1;
+          expect(event.serviceId).not.toBe(game.currentServiceId);
+          expect(stops).toContain(event.serviceId);
+        }
+      }
+    }
+    expect(suspensions).toBeGreaterThan(50);
   });
 });

@@ -213,6 +213,8 @@ function itemSection(policy: ItemPolicy | undefined): SectionBody {
       paragraphs: [
         `アイテムを拾う確率は${pickupPercent}%です。${harmful ? `そのうち${policy.harmfulChancePercent}%は不利なアイテムです。` : ""}`,
         "持ち物がいっぱいのときに拾うと、新しいものも含めて、捨てるものを1つ選びます。",
+        ...(harmful && policy.harmfulKinds.includes("suspension")
+          ? ["運休になるのは、着いた駅に止まる路線のうち、次に乗る路線以外の1つです。"] : []),
       ],
     },
   };

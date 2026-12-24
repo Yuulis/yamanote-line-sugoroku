@@ -8,7 +8,7 @@ import { clearDetour, consumeInventoryInstance } from "./itemEffects";
 import { isAdjustedFaceInRange, isRollAdjustDeltaForKind, isRollAdjustKind } from "../itemRollAdjust";
 import { advanceWithMode, type ItemMovementResult } from "./itemMovement";
 import { itemLandingOptions } from "./itemOptions";
-import { drawItemDrop, resolvePendingItemDiscard } from "./items";
+import { drawItemDrop, resolvePendingItemDiscard, suspendableServices } from "./items";
 import { assertItemPlaying, deepFreeze, invalidItemTurn, prepareItemTurn, revealItemRoll, type PreparedItemTurn } from "./itemTurnPreparation";
 import { drawLanding, resolveLandingEvent } from "./landing";
 import type { RailwayNetwork } from "./network";
@@ -101,8 +101,9 @@ function resolveArrival(
     landing = resolved.choice;
     events.push(resolved.event);
   }
+  const nextRide = moved.mode === "deadhead" ? moved.relocation : landing ?? prepared.ride;
   const drop = moved.cleared ? null : drawItemDrop(state.itemRngState, prepared.turn, state.config.itemPolicy,
-    prepared.inventory, effects, network.servicesByStation.get(moved.stationId) ?? []);
+    prepared.inventory, effects, suspendableServices(network.servicesByStation.get(moved.stationId) ?? [], nextRide.serviceId));
   events.push(...(drop?.events ?? []));
   const common = {
     turn: prepared.turn, fromStationId: state.currentStationId, toStationId: moved.stationId,
@@ -121,7 +122,6 @@ function resolveArrival(
   };
   // Keep transcripts JSON-safe and independent of the growing history.
   const { movementHistory: _history, pending: _pending, ...base } = state;
-  const nextRide = moved.mode === "deadhead" ? moved.relocation : landing ?? prepared.ride;
   const position: ItemPosition = {
     ...base, status: moved.cleared ? "completed" : "playing", currentStationId: moved.stationId,
     currentServiceId: nextRide.serviceId, direction: nextRide.direction, turn: prepared.turn,

@@ -73,7 +73,7 @@ test("the real Korakuen transfer shows joined station names, candidates, platfor
     turn: PRODUCT_KORAKUEN_TRANSFER_TURN + 1,
     resolvedRide: { serviceId: "metro-marunouchi", direction: -1 },
     fromStationId: "metro-korakuen",
-    toStationId: "ogikubo",
+    toStationId: "metro-otemachi",
   });
 
   const smallKeStation = railwayBundle.network.stationsById.get("odakyu-shin-yurigaoka")!;

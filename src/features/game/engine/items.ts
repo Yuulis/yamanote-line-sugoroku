@@ -50,6 +50,16 @@ function makeInstance(kind: BeneficialItemKind, turn: number, inventory: readonl
   return item;
 }
 
+/** Services at the arrival station a suspension may hit: never the one the player rides next. */
+export function suspendableServices(arrivalServices: readonly ServiceId[], ridingServiceId: ServiceId): ServiceId[] {
+  return arrivalServices.filter((serviceId) => serviceId !== ridingServiceId);
+}
+
+/** The harmful kinds in play at one arrival: suspension needs a service it can hit. */
+export function harmfulKindsAt(policy: ItemPolicy, suspendable: readonly ServiceId[]): readonly HarmfulItemKind[] {
+  return suspendable.length > 0 ? policy.harmfulKinds : policy.harmfulKinds.filter((kind) => kind !== "suspension");
+}
+
 function applyHarmful(
   kind: HarmfulItemKind,
   turn: number,
@@ -57,7 +67,7 @@ function applyHarmful(
   inventory: readonly ItemInstance[],
   effects: ItemEffectsState,
   rngState: string,
-  arrivalServices: readonly ServiceId[],
+  suspendable: readonly ServiceId[],
 ): ItemDropResult {
   const certificate = inventory.find((item) => item.kind === "delay-certificate");
   if (certificate) {
@@ -86,15 +96,15 @@ function applyHarmful(
     return { inventory: inventory.map((item) => ({ ...item })), effects: scheduleOversleep(effects), events: [{ type: "harmful-scheduled", item: kind, effect: kind }], nextItemRngState: rngState };
   }
 
-  if (arrivalServices.length === 0) invalid("Suspension requires at least one arrival service");
+  if (suspendable.length === 0) invalid("Suspension requires a service the player is not riding");
   let serviceIndex = 0;
   let nextItemRngState = rngState;
-  if (arrivalServices.length > 1) {
-    const targetDraw = drawIndex(rngState, arrivalServices.length);
+  if (suspendable.length > 1) {
+    const targetDraw = drawIndex(rngState, suspendable.length);
     serviceIndex = targetDraw.index;
     nextItemRngState = targetDraw.nextRngState;
   }
-  const serviceId = arrivalServices[serviceIndex];
+  const serviceId = suspendable[serviceIndex];
   if (serviceId === undefined) invalid("Suspension target service is missing");
   const expiresTurn = turn + policy.suspensionTurns;
   return {
@@ -105,21 +115,29 @@ function applyHarmful(
   };
 }
 
-/** Resolve a single arrival's drop using only the serialized item RNG stream. */
+/**
+ * Resolve a single arrival's drop using only the serialized item RNG stream.
+ * `suspendable` comes from `suspendableServices`. A suspension with no service to hit is redrawn from the other
+ * harmful kinds, which gives each of them the same odds as leaving it out of the pool; if there is no other kind,
+ * the arrival drops nothing.
+ */
 export function drawItemDrop(
   rngState: string,
   turn: number,
   policy: ItemPolicy,
   inventory: readonly ItemInstance[],
   effects: ItemEffectsState,
-  arrivalServices: readonly ServiceId[],
+  suspendable: readonly ServiceId[],
 ): ItemDropResult {
   ensurePool(policy.beneficialKinds, BENEFICIAL_ITEM_KINDS, "beneficial");
   ensurePool(policy.harmfulKinds, HARMFUL_ITEM_KINDS, "harmful");
   const dropDraw = drawIndex(rngState, 1000);
-  if (dropDraw.index >= policy.dropChancePerMille) {
-    return { inventory: inventory.map((item) => ({ ...item })), effects: { ...effects, delayDueTurns: [...effects.delayDueTurns], suspensions: effects.suspensions.map((entry) => ({ ...entry })) }, events: [], nextItemRngState: dropDraw.nextRngState };
-  }
+  const nothing = (nextItemRngState: string): ItemDropResult => ({
+    inventory: inventory.map((item) => ({ ...item })),
+    effects: { ...effects, delayDueTurns: [...effects.delayDueTurns], suspensions: effects.suspensions.map((entry) => ({ ...entry })) },
+    events: [], nextItemRngState,
+  });
+  if (dropDraw.index >= policy.dropChancePerMille) return nothing(dropDraw.nextRngState);
 
   const harmfulDraw = drawIndex(dropDraw.nextRngState, 100);
   const harmful = harmfulDraw.index < policy.harmfulChancePercent;
@@ -132,7 +150,16 @@ export function drawItemDrop(
   const kind = pool[kindDraw.index];
   if (kind === undefined) invalid("Item pool draw did not resolve an item");
   if (harmful) {
-    return applyHarmful(kind as HarmfulItemKind, turn, policy, inventory, effects, kindDraw.nextRngState, arrivalServices);
+    const possible = harmfulKindsAt(policy, suspendable);
+    let harmfulKind = kind as HarmfulItemKind;
+    let nextRngState = kindDraw.nextRngState;
+    if (!possible.includes(harmfulKind)) {
+      if (possible.length === 0) return nothing(nextRngState);
+      const redraw = possible.length === 1 ? { index: 0, nextRngState } : drawIndex(nextRngState, possible.length);
+      harmfulKind = possible[redraw.index]!;
+      nextRngState = redraw.nextRngState;
+    }
+    return applyHarmful(harmfulKind, turn, policy, inventory, effects, nextRngState, suspendable);
   }
 
   const item = makeInstance(kind as BeneficialItemKind, turn, inventory);

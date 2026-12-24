@@ -96,7 +96,7 @@ it.skipIf(process.env.ITEM_ENGINE_SIM !== "1")("S7 production phased API, round-
   writeFileSync(output, `${JSON.stringify(result, null, 2)}\n`);
   const summaryRows = (rows: readonly SimulationRow[]) => rows.map(({ measurements: _measurements, turns: _turns, ...row }) => row);
   console.log(JSON.stringify({ output, rows: { legacy: summaryRows(legacyRows), product: summaryRows(productRows) }, divergenceCounts, runtimeSeconds: result.runtimeSeconds }));
-  expect(Object.keys(divergenceCounts).filter((kind) => !["oedo-oversleep-hop-limit", "singleton-route-eligibility"].includes(kind)), "Unexplained greedy divergence classes").toEqual([]);
+  expect(Object.keys(divergenceCounts).filter((kind) => !["oedo-oversleep-hop-limit", "singleton-route-eligibility", "suspension-target-eligibility"].includes(kind)), "Unexplained greedy divergence classes").toEqual([]);
   if (games === 5000 && offset === 0) {
     expect(result.greedyReference.statistics, "Observation hooks must reproduce frozen round-3 greedy statistics").toMatchObject({ median: 65, p90: 143, p99: 241, max: 433, mean: 75.4938, capHits: 0, completedGames: 5000, over500Count: 0 });
   }

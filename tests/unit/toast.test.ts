@@ -153,7 +153,7 @@ describe("canonical item event toast conversion", () => {
   it.each([
     ["route", "pickup-retained", "good", "route-ticket", "路線指定券を手に入れた！", undefined],
     ["discard", "pickup-pending-discard", "good", "delay-certificate", "遅延証明書を手に入れた！", undefined],
-    ["certificate", "cancelled-by-certificate", "good", "delay-certificate", "遅延証明書で運休を打ち消した", undefined],
+    ["certificate", "cancelled-by-certificate", "good", "delay-certificate", "遅延証明書で寄り道を打ち消した", undefined],
     ["delay", "harmful-scheduled", "bad", "delay", "遅延を拾ってしまった！", "3ターン後の出目が1になります"],
     ["adjust-harmful", "harmful-scheduled", "bad", "suspension", "山手線が運休！", "あと5ターン、この路線に乗れません"],
     ["oversleep", "effect-activated", "bad", "oversleep", "寝過ごしが発動！", undefined],
