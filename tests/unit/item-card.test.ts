@@ -65,9 +65,9 @@ describe("ItemCard", () => {
     const container: HTMLDivElement = document.createElement("div");
     container.innerHTML = markup("delay-certificate", { unavailableReason: "passive" });
     expect(container.querySelector("button")).toBeNull();
-    expect(container.querySelector(".item-card__timing")?.textContent).toBe("持っているだけで効く");
+    expect(container.querySelector(".item-card__timing")?.textContent).toBe("持っていると自動で発動");
     expect(container.querySelector(".item-card__reason")).toBeNull();
-    expect(container.textContent).not.toContain("持っているだけで効くアイテムです");
+    expect(container.textContent).not.toContain("持っていると自動で発動するアイテムです");
   });
 
   it("keeps composed actions after the scrollable content in use-then-close order", () => {

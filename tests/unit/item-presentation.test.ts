@@ -58,7 +58,7 @@ describe("item presentation", () => {
   });
 
   it("describes item timing and disabled reasons for players", () => {
-    expect(itemTiming("delay-certificate")).toBe("持っているだけで効く");
+    expect(itemTiming("delay-certificate")).toBe("持っていると自動で発動");
     expect(itemTiming("roll-adjust")).toBe("出目を見てから使う");
     expect(itemTiming("double")).toBe("サイコロを振る前に使う");
     expect(itemUnavailableLabel("fixed-direction")).toBe("山手線は向きが固定");
@@ -76,7 +76,7 @@ describe("item presentation", () => {
       expect(ITEM_DESCRIPTIONS[kind].effect).not.toContain("出目を見てから");
     }
     expect(itemUnavailableText("double", "forced-turn")).toBe("遅延・寝過ごしのターンは使えない");
-    expect(itemUnavailableText("double", "passive")).toBe("持っているだけで効くアイテムです");
+    expect(itemUnavailableText("double", "passive")).toBe("持っていると自動で発動するアイテムです");
   });
 
   it("reports hop guidance ties and calculates a single legal adjustment", () => {
