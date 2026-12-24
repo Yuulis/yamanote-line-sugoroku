@@ -96,16 +96,16 @@ describe.each([false, true])("useGameSettings (StrictMode: %s)", (strict) => {
     expect(storage.setItem).toHaveBeenCalledTimes(1);
   });
 
-  it("cycles all four speeds and presentation with exactly one write per change", () => {
+  it("selects each speed and presentation with exactly one write per change", () => {
     const storage = memoryStorage();
     mountSettings(storage, strict);
-    for (const [index, speedId] of ["fast", "very-fast", "slow", "normal"].entries()) {
-      act(() => current.cycleSpeed());
+    for (const [index, speedId] of (["fast", "very-fast", "slow", "normal"] as const).entries()) {
+      act(() => { current.selectSpeed(speedId); current.selectSpeed(speedId); });
       expect(current.settings.speedId).toBe(speedId);
       expect(storage.setItem).toHaveBeenCalledTimes(index + 1);
       expect(stored(storage)).toEqual({ version: 1, ...DEFAULT_GAME_SETTINGS, speedId });
     }
-    act(() => current.cyclePresentation());
+    act(() => current.selectPresentation("important"));
     expect(current.settings.presentationLevel).toBe("important");
     expect(current.writeStatus).toBe("saved");
     expect(storage.setItem).toHaveBeenCalledTimes(5);
@@ -118,7 +118,7 @@ describe.each([false, true])("useGameSettings (StrictMode: %s)", (strict) => {
     act(() => { current.stopFollowing(); current.stopFollowing(); });
     expect(current.settings.follow).toBe(false);
     expect(storage.setItem).not.toHaveBeenCalled();
-    act(() => current.cycleSpeed());
+    act(() => current.selectSpeed("fast"));
     expect(current.settings.follow).toBe(false);
     expect(stored(storage)).toEqual({ version: 1, ...DEFAULT_GAME_SETTINGS, speedId: "fast" });
     act(() => current.toggleFollow());
@@ -193,14 +193,14 @@ describe.each([false, true])("useGameSettings (StrictMode: %s)", (strict) => {
     const storage = memoryStorage(DEFAULT_GAME_SETTINGS);
     storage.setItem.mockImplementationOnce(() => { throw new Error("QuotaExceededError"); });
     mountSettings(storage, strict);
-    act(() => current.cycleSpeed());
+    act(() => current.selectSpeed("fast"));
     expect(current.settings.speedId).toBe("fast");
     expect(current.writeStatus).toBe("failed");
     expect(storage.setItem).toHaveBeenCalledTimes(1);
     expect(stored(storage)).toEqual({ version: 1, ...DEFAULT_GAME_SETTINGS });
     act(() => { current.stopFollowing(); current.stopFollowing(); });
     expect(storage.setItem).toHaveBeenCalledTimes(1);
-    act(() => current.cyclePresentation());
+    act(() => current.selectPresentation("important"));
     expect(current.writeStatus).toBe("saved");
     expect(storage.setItem).toHaveBeenCalledTimes(2);
     expect(current.settings.follow).toBe(false);
@@ -211,7 +211,7 @@ describe.each([false, true])("useGameSettings (StrictMode: %s)", (strict) => {
     const storage = memoryStorage(CUSTOM_SETTINGS);
     storage.setItem.mockImplementationOnce(() => { throw new Error("QuotaExceededError"); });
     mountSettings(storage, strict);
-    act(() => current.cycleSpeed());
+    act(() => current.selectSpeed("very-fast"));
     expect(current.settings.speedId).toBe("very-fast");
     mounted!.cleanup();
     mountSettings(storage, strict);
@@ -223,7 +223,7 @@ describe.each([false, true])("useGameSettings (StrictMode: %s)", (strict) => {
   it("retains functional updates when multiple controls change together", () => {
     const storage = memoryStorage();
     mountSettings(storage, strict);
-    act(() => { current.cycleSpeed(); current.toggleFollow(); current.cyclePresentation(); });
+    act(() => { current.selectSpeed("fast"); current.toggleFollow(); current.selectPresentation("important"); });
     expect(current.settings).toEqual(CUSTOM_SETTINGS);
     expect(stored(storage)).toEqual({ version: 1, ...CUSTOM_SETTINGS });
     expect(storage.removeItem).not.toHaveBeenCalled();

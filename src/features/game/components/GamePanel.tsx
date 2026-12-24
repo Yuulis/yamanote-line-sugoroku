@@ -1,12 +1,12 @@
 import { memo, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import type { ItemKind, ItemRollAdjustment, ItemTurnCommand, LineMetadata, PreRollItemCommand } from "../../../types/network";
 import { nextStationId, targetSegmentIds, type RailwayNetwork } from "../engine";
+import type { AnimationSpeedId } from "../gameConfig";
 import type { PresentationLevel } from "../gameSettings";
 import type { GameSession } from "../gameSession";
 import { createPresentationResolver, type PresentationResolver } from "../presentationResolver";
 import {
   directionLabel,
-  LOTTERY_INLINE_LIMIT,
   serviceName,
   stationName,
 } from "../presentation";
@@ -34,7 +34,10 @@ import { lineBadgeFor } from "../lineBadge";
 import { InventoryPanel } from "./InventoryPanel";
 import { GameHud } from "./GameHud";
 import { HudNumbers } from "./HudNumbers";
-import { SaveStatusLine } from "./SaveStatusLine";
+import { ChevronIcon } from "./ChevronIcon";
+import { LineBadge } from "./LineBadge";
+import { isSaveWarning, SaveStatusLine } from "./SaveStatusLine";
+import { TurnLogSummary } from "./TurnLogSummary";
 import type { TurnMomentTargets } from "./TurnMomentHost";
 import { ItemUseDialog } from "./ItemUseDialog";
 import { RollAdjustment } from "./RollAdjustment";
@@ -59,7 +62,6 @@ import {
 import type { GuideAcknowledgement, GuideAnnouncement, GuideCandidate } from "../firstPlayGuide";
 
 const UPCOMING_STATION_COUNT = 5;
-const LOTTERY_RULES_LABEL = "抽選のルールを詳しく見る";
 
 /** The opener comes from the activating event (Safari does not focus a clicked button); the panel adds its fallback. */
 export type PanelOpenRules = (
@@ -78,7 +80,7 @@ export interface GamePanelProps {
   requiredCount: number;
   saveStatus: SaveWriteResult | null;
   follow: boolean;
-  speedLabel: string;
+  speedId: AnimationSpeedId;
   presentationLevel: PresentationLevel;
   reducedMotion: boolean;
   confirmationOpen?: boolean;
@@ -105,8 +107,8 @@ export interface GamePanelProps {
   onRoll: () => void;
   onSkip: () => void;
   onToggleFollow: () => void;
-  onCycleSpeed: () => void;
-  onCyclePresentation: () => void;
+  onSelectSpeed: (speedId: AnimationSpeedId) => void;
+  onSelectPresentation: (level: PresentationLevel) => void;
   onNewGame: () => void;
   onShowTitle: () => void;
   onEditItemDraft?: (command: ItemTurnCommand) => void;
@@ -279,6 +281,7 @@ export const GamePanel = memo(function GamePanel(props: GamePanelProps) {
     })),
     [network, lines, presentation],
   );
+  const lockedGroupId = presentation.lineGroupId(game.config.targetServiceId);
   const allGroupIds = useMemo(() => legendGroups.map((group) => group.id), [legendGroups]);
   const requiredTargetIds = useMemo(() => targetSegmentIds(game.config, network), [game.config, network]);
   const remainingSections = useMemo(() => {
@@ -315,12 +318,14 @@ export const GamePanel = memo(function GamePanel(props: GamePanelProps) {
   const [logRevealRequest, setLogRevealRequest] = useState(0);
   const headingRef = useRef<HTMLHeadingElement>(null);
   const toggleGroup = useCallback((groupId: string, checked: boolean) => {
+    if (groupId === lockedGroupId) return;
     setVisibleLineGroupIds(updateLineGroupSelection(selectedGroupIds, allGroupIds, [groupId], checked));
-  }, [selectedGroupIds, allGroupIds]);
+  }, [selectedGroupIds, allGroupIds, lockedGroupId]);
   const setOperator = useCallback((operatorId: string, checked: boolean) => {
-    const groupIds = legendGroups.filter((group) => group.operatorId === operatorId).map((group) => group.id);
+    const groupIds = legendGroups
+      .filter((group) => group.operatorId === operatorId && group.id !== lockedGroupId).map((group) => group.id);
     setVisibleLineGroupIds(updateLineGroupSelection(selectedGroupIds, allGroupIds, groupIds, checked));
-  }, [legendGroups, selectedGroupIds, allGroupIds]);
+  }, [legendGroups, selectedGroupIds, allGroupIds, lockedGroupId]);
   const [itemDialog, setItemDialog] = useState<{
     kind: "route-ticket" | "direction-ticket";
     instanceId: string;
@@ -679,19 +684,13 @@ export const GamePanel = memo(function GamePanel(props: GamePanelProps) {
       onExpandedChange={isCompact ? setPhoneMenuExpanded : setLogExpanded}
       logRegionId={logRegionId}
       logOpenerRef={logOpenerRef}
-      arrival={itemView ? turnDisplay.arrivalText : null}
-      roll={turnDisplay.rollText}
-      lottery={<div className="game-panel__lottery-row">
-        <p className="game-panel__lottery"><span>抽選: </span><PhraseText text={turnDisplay.lotteryDisplayText} /></p>
-        {onOpenRules && <button type="button" className="rules-opener" aria-label={LOTTERY_RULES_LABEL}
-          onClick={(event) => openRules("lottery", event.currentTarget)}>詳しく</button>}
-      </div>}
+      summary={<TurnLogSummary display={turnDisplay} />}
       notice={itemView && turnDisplay.itemNoticePublished ? <ItemEventNotice
         view={itemView} lastMove={turnDisplay.itemNoticeMove} turn={turnDisplay.turn} network={network} presentation={presentation} showEffects={false}
       /> : null}
       effectTexts={effectModels.map((model) => model.text)}
       routeSummary={<details className="game-panel__route-summary">
-        <summary>地図なしで確認</summary>
+        <summary><span className="menu-row__label">未踏破の区間と次の駅</span><ChevronIcon /></summary>
         <section aria-label="山手線の未踏破区間">
           <h2>山手線の未踏破区間（{remainingSections.length}）</h2>
           {remainingSections.length > 0 ? (
@@ -706,10 +705,19 @@ export const GamePanel = memo(function GamePanel(props: GamePanelProps) {
           ) : <p>この路線に次の駅はありません。</p>}
         </section>
       </details>}
-      candidates={turnDisplay.candidateDrawSlotCount > LOTTERY_INLINE_LIMIT ? (
+      candidates={turnDisplay.logRide && turnDisplay.candidateDrawSlotCount > 1 ? (
         <details className="game-panel__candidates" key={game.turn}>
-          <summary>抽選候補をすべて表示（{turnDisplay.candidateDrawSlotCount}抽選枠）</summary>
-          <ul>{candidates.map((row) => <li key={row.groupId}><PhraseText text={row.label} /></li>)}</ul>
+          <summary>
+            <span className="menu-row__label">抽選の候補</span>
+            <span className="menu-row__value">{turnDisplay.candidateDrawSlotCount}</span>
+            <ChevronIcon />
+          </summary>
+          <ul>{candidates.map((row) => <li key={row.groupId}>
+            <LineBadge size="sm" model={lineBadgeFor(row.serviceIds[0]!, presentation, network.servicesById.get(row.serviceIds[0]!)?.color)} />
+            {row.serviceIds.length > 1 && <span className="menu-row__value">抽選枠{row.serviceIds.length}</span>}
+          </li>)}</ul>
+          {onOpenRules && <button type="button" className="rules-opener"
+            onClick={(event) => openRules("lottery", event.currentTarget)}>抽選の確率を見る</button>}
         </details>
       ) : null}
     />
@@ -721,16 +729,18 @@ export const GamePanel = memo(function GamePanel(props: GamePanelProps) {
       expanded={isCompact ? phoneSettingsOpen : activeSurface === "menu"}
       onExpandedChange={isCompact ? setPhoneMenuExpanded : setMenuExpanded}
       saveStatus={<SaveStatusLine status={saveStatus} message={saveStatusMessage(saveStatus)} />}
+      saveStatusFirst={isSaveWarning(saveStatus)}
       follow={follow}
       reducedMotion={reducedMotion}
-      speedLabel={props.speedLabel}
+      speedId={props.speedId}
       presentationLevel={props.presentationLevel}
       lines={legendGroups}
       targetColor={targetColor}
+      lockedGroupId={lockedGroupId}
       selectedGroupIds={selectedGroupIds}
       onToggleFollow={props.onToggleFollow}
-      onCycleSpeed={props.onCycleSpeed}
-      onCyclePresentation={props.onCyclePresentation}
+      onSelectSpeed={props.onSelectSpeed}
+      onSelectPresentation={props.onSelectPresentation}
       onNewGame={props.onNewGame}
       onShowTitle={props.onShowTitle}
       onToggleGroup={toggleGroup}

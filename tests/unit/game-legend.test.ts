@@ -49,14 +49,40 @@ describe("GameLegend", () => {
     expect(markup).toContain('aria-expanded="false"');
     expect(markup).toContain('aria-controls="game-legend-groups"');
     expect(markup).toContain('id="game-legend-groups" class="game-panel__legend-groups" hidden=""');
-    expect(markup).toMatch(/<li><span[^>]*><\/span>山手線 踏破済み（実線）<\/li>/);
-    expect(markup).toMatch(/<li><span[^>]*><\/span>山手線 未踏破（点線）<\/li>/);
+    expect(markup).toMatch(/<li><span[^>]*><\/span>踏破済み<\/li>/);
+    expect(markup).toMatch(/<li><span[^>]*><\/span>未踏破<\/li>/);
     expect(markup).toMatch(/<li><span[^>]*><\/span>現在地<\/li>/);
-    expect(markup).toContain("現在地・乗車中の路線・山手線の進捗は常に表示します。");
   });
 
-  it("names the toggle after the legend and line count", () => {
-    expect(render(3)).toMatch(/<button[^>]*>.*路線の凡例（3路線）<\/button>/);
+  it("names the toggle after what it does and counts the shown lines", () => {
+    expect(render(3)).toMatch(/地図に出す路線<\/span><span class="menu-row__value">3 \/ 3</);
+  });
+
+  it("offers すべて表示 only while a line is hidden", () => {
+    const markup = (selectedGroupIds: ReadonlySet<string> | null): string => renderToStaticMarkup(createElement(GameLegend, {
+      lines: legendLines(3), targetColor: "#80c241", selectedGroupIds,
+    }));
+    expect(markup(null)).not.toContain("すべて表示</button>");
+    expect(markup(new Set(["line-0"]))).toContain("すべて表示</button>");
+    expect(markup(new Set(["line-0"]))).toContain("1 / 3");
+  });
+
+  it("shows the target line as always on, without a checkbox, and counts it as shown", () => {
+    const markup = renderToStaticMarkup(createElement(GameLegend, {
+      lines: legendLines(3), targetColor: "#80c241", lockedGroupId: "line-1", selectedGroupIds: new Set<string>(),
+    }));
+    expect(markup).not.toContain('aria-label="路線1を表示"');
+    expect(markup).toContain('aria-label="路線0を表示"');
+    expect(markup).toMatch(/路線1<\/span><span class="menu-row__value">常に表示</);
+    expect(markup).toContain("1 / 3");
+    expect(markup).toContain('aria-checked="mixed"');
+  });
+
+  it("disables the operator checkbox when the target line is its only line", () => {
+    const markup = renderToStaticMarkup(createElement(GameLegend, {
+      lines: legendLines(1), targetColor: "#80c241", lockedGroupId: "line-0", selectedGroupIds: null,
+    }));
+    expect(markup).toMatch(/<input type="checkbox"[^>]*disabled=""/);
   });
 
   it("omits line controls when no group is listed", () => {
@@ -86,8 +112,6 @@ describe("GameLegend", () => {
     expect(markup.match(/aria-label="大江戸線を表示"/g)).toHaveLength(1);
     expect(markup).not.toContain("toei-oedo-loop");
     expect(markup).not.toContain("toei-oedo-radial");
-    expect(markup).toContain("すべて表示");
-    expect(markup).toContain("現在地・乗車中の路線・山手線の進捗は常に表示します。");
   });
 
   it("marks an operator select-all checkbox mixed when only some lines are visible", () => {

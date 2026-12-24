@@ -8,7 +8,14 @@ import { CAPITAL_GAME_SEED } from "./fixtures/capital-region/seeds";
 import { FIXTURE_GAME_SEED } from "./fixtures/seeds";
 import type { RailwayBundle } from "./fixtures/bundle";
 import { MAP_HOST } from "./support/mapStub";
-import { gamePanel, readMap, startNewGame, titleScreen, writeSaveText } from "./support/app";
+import {
+  gamePanel,
+  readMap,
+  returnToTitle,
+  startNewGame,
+  titleScreen,
+  writeSaveText,
+} from "./support/app";
 
 const DESKTOP_VIEWPORT = { width: 1280, height: 800 };
 const RESIZED_DESKTOP_VIEWPORT = { width: 1024, height: 768 };
@@ -182,7 +189,7 @@ test("title refits target loop on return and resize", { tag: "@layout" }, async 
   await screenshot(page, "game-from-title-desktop");
 
   await gamePanel(page).getByRole("button", { name: "メニュー", exact: true }).click();
-  await gamePanel(page).getByRole("button", { name: "タイトル", exact: true }).click();
+  await returnToTitle(page);
   await expect(titleScreen(page)).toBeVisible();
   await expectLoopBesideTicket(page, railwayBundle);
 

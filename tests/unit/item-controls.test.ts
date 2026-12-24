@@ -130,12 +130,6 @@ function escapeKey(): KeyboardEvent {
   return new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true });
 }
 
-function stubBox(element: Element, top: number, bottom: number): void {
-  element.getBoundingClientRect = (): DOMRect => ({
-    top, bottom, left: 0, right: 200, x: 0, y: top, width: 200, height: bottom - top, toJSON: () => ({}),
-  });
-}
-
 describe("item controls", () => {
   it("closes the inline fallback on pointer and keyboard reactivation, and switches to another slot", () => {
     const popoverMethods = {
@@ -222,33 +216,6 @@ describe("item controls", () => {
     }
   });
 
-  it("clears focus tooltip suppression after a light dismiss without focus restoration", () => {
-    const descriptors = {
-      show: Object.getOwnPropertyDescriptor(HTMLElement.prototype, "showPopover"),
-      hide: Object.getOwnPropertyDescriptor(HTMLElement.prototype, "hidePopover"),
-    };
-    Object.defineProperty(HTMLElement.prototype, "showPopover", { configurable: true, value: vi.fn() });
-    Object.defineProperty(HTMLElement.prototype, "hidePopover", { configurable: true, value: vi.fn() });
-    try {
-      const mount = mountInventory({ view: itemView(), onSelect: vi.fn() });
-      const slot = mount.container.querySelector<HTMLElement>(".item-slot")!;
-      const opener = slot.querySelector<HTMLButtonElement>("button")!;
-      act(() => opener.click());
-      const popover = mount.container.querySelector<HTMLElement>(".item-card-popover")!;
-      const beforetoggle = new Event("beforetoggle");
-      Object.defineProperty(beforetoggle, "newState", { value: "closed" });
-      act(() => popover.dispatchEvent(beforetoggle));
-      act(() => opener.blur());
-      act(() => opener.focus());
-      expect(slot.querySelector("[role=tooltip]")).not.toBeNull();
-    } finally {
-      if (descriptors.show) Object.defineProperty(HTMLElement.prototype, "showPopover", descriptors.show);
-      else Reflect.deleteProperty(HTMLElement.prototype, "showPopover");
-      if (descriptors.hide) Object.defineProperty(HTMLElement.prototype, "hidePopover", descriptors.hide);
-      else Reflect.deleteProperty(HTMLElement.prototype, "hidePopover");
-    }
-  });
-
   it("renders icon slots with persistent descriptions and empty labels", () => {
     const mount = mountInventory({ view: itemView(), onSelect: vi.fn() });
     const slots = [...mount.container.querySelectorAll<HTMLElement>("li.item-slot")];
@@ -302,75 +269,28 @@ describe("item controls", () => {
     expect(textFor("遅延証明書")).not.toContain("持っていると自動で発動するアイテムです");
   });
 
-  it("shows and dismisses tooltips for hover and keyboard focus, respecting touch and modal Escape", () => {
+  it("shows nothing on hover or focus, keeps the description, and opens the card on click", () => {
     const mount = mountInventory({ view: itemView(), onSelect: vi.fn() });
     const slot = mount.container.querySelector<HTMLElement>(".item-slot")!;
     const button = slot.querySelector<HTMLButtonElement>("button")!;
-    const enter = new MouseEvent("pointerover", { bubbles: true });
-    Object.defineProperty(enter, "pointerType", { value: "mouse" });
-    act(() => dispatchReactEvent(slot, enter));
-    expect(slot.querySelector("[role=tooltip]")?.textContent).toContain(ITEM_DESCRIPTIONS["route-ticket"].effect);
-    const bubble = vi.fn((event: KeyboardEvent) => expect(event.defaultPrevented).toBe(true));
-    window.addEventListener("keydown", bubble);
-    const escape = new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true });
-    act(() => { window.dispatchEvent(escape); });
-    expect(escape.defaultPrevented).toBe(true);
-    expect(slot.querySelector("[role=tooltip]")).toBeNull();
-    const focus = new FocusEvent("focus", { bubbles: false });
-    act(() => dispatchReactEvent(button, focus));
-    expect(slot.querySelector("[role=tooltip]")).toBeNull();
-    window.removeEventListener("keydown", bubble);
-    act(() => slot.dispatchEvent(new MouseEvent("pointerout", { bubbles: true, relatedTarget: document.body })));
+    const before = mount.container.innerHTML;
+    act(() => dispatchReactEvent(button, pointerEventOf("pointerover", "mouse")));
     act(() => button.focus());
-    expect(slot.querySelector("[role=tooltip]")).not.toBeNull();
-    act(() => button.blur());
-    expect(slot.querySelector("[role=tooltip]")).toBeNull();
-  });
+    expect(mount.container.innerHTML).toBe(before);
+    expect(mount.container.querySelector("[role=tooltip]")).toBeNull();
+    const description = mount.container.querySelector(`#${button.getAttribute("aria-describedby")}`);
+    expect(description?.textContent).toContain(ITEM_DESCRIPTIONS["route-ticket"].effect);
+    const escape = escapeKey();
+    act(() => window.dispatchEvent(escape));
+    expect(escape.defaultPrevented).toBe(false);
 
-  it("hides the open slot tooltip, gives Escape to the card, then lets the other tooltip Escape dismiss", () => {
-    const mount = mountInventory({ view: itemView(), onSelect: vi.fn() });
-    const slots = [...mount.container.querySelectorAll<HTMLElement>(".item-slot")];
-    const first = slots[0]!;
-    const second = slots[1]!;
-    const firstButton = first.querySelector<HTMLButtonElement>("button")!;
-    act(() => firstButton.click());
-    act(() => dispatchReactEvent(first, pointerEventOf("pointerover", "mouse")));
-    act(() => firstButton.dispatchEvent(new FocusEvent("focus", { bubbles: false })));
-    expect(first.querySelector("[role=tooltip]")).toBeNull();
-    act(() => dispatchReactEvent(second, pointerEventOf("pointerover", "mouse")));
-    expect(second.querySelector("[role=tooltip]")).not.toBeNull();
+    act(() => button.click());
+    expect(button.getAttribute("aria-expanded")).toBe("true");
     const cardEscape = escapeKey();
     act(() => window.dispatchEvent(cardEscape));
     expect(cardEscape.defaultPrevented).toBe(true);
-    expect(firstButton.getAttribute("aria-expanded")).toBe("false");
-    expect(second.querySelector("[role=tooltip]")).not.toBeNull();
-    expect(first.querySelector("[role=tooltip]")).toBeNull();
-    const tooltipEscape = escapeKey();
-    act(() => window.dispatchEvent(tooltipEscape));
-    expect(tooltipEscape.defaultPrevented).toBe(true);
-    expect(second.querySelector("[role=tooltip]")).toBeNull();
-  });
-
-  it("gives Escape to a card opened after another slot's tooltip registered its listener", () => {
-    const mount = mountInventory({ view: itemView(), onSelect: vi.fn() });
-    const slots = [...mount.container.querySelectorAll<HTMLElement>(".item-slot")];
-    const first = slots[0]!;
-    const second = slots[1]!;
-    const firstButton = first.querySelector<HTMLButtonElement>("button")!;
-    act(() => dispatchReactEvent(second, pointerEventOf("pointerover", "mouse")));
-    expect(second.querySelector("[role=tooltip]")).not.toBeNull();
-    act(() => dispatchReactEvent(firstButton, new MouseEvent("click", { bubbles: true, detail: 0 })));
-    expect(firstButton.getAttribute("aria-expanded")).toBe("true");
-    expect(second.querySelector("[role=tooltip]")).not.toBeNull();
-    const cardEscape = escapeKey();
-    act(() => window.dispatchEvent(cardEscape));
-    expect(cardEscape.defaultPrevented).toBe(true);
-    expect(firstButton.getAttribute("aria-expanded")).toBe("false");
-    expect(second.querySelector("[role=tooltip]")).not.toBeNull();
-    const tooltipEscape = escapeKey();
-    act(() => window.dispatchEvent(tooltipEscape));
-    expect(tooltipEscape.defaultPrevented).toBe(true);
-    expect(second.querySelector("[role=tooltip]")).toBeNull();
+    expect(button.getAttribute("aria-expanded")).toBe("false");
+    expect(document.activeElement).toBe(button);
   });
 
   it("keeps inventory tiles fixed-height and free of slot-specific motion", () => {
@@ -386,159 +306,6 @@ describe("item controls", () => {
     const tileRule = rules.find((match) => match[1]!.includes(".item-slot__button") && match[1]!.includes(".item-slot--empty"));
     expect(tileRule?.[2]).toMatch(/height:\s*66px/);
     expect(tileRule?.[2]).toMatch(/box-sizing:\s*border-box/);
-  });
-
-  it("ignores touch hover, yields Escape to a modal, and closes when the hovered item disappears", () => {
-    const view = itemView();
-    const mount = mountInventory({ view, onSelect: vi.fn() });
-    const slot = mount.container.querySelector<HTMLElement>(".item-slot")!;
-    const pointerEvent = (pointerType: string): MouseEvent => {
-      const event = new MouseEvent("pointerover", { bubbles: true });
-      Object.defineProperty(event, "pointerType", { value: pointerType });
-      return event;
-    };
-    act(() => dispatchReactEvent(slot, pointerEvent("touch")));
-    expect(slot.querySelector("[role=tooltip]")).toBeNull();
-    act(() => dispatchReactEvent(slot, pointerEvent("mouse")));
-    expect(slot.querySelector("[role=tooltip]")).not.toBeNull();
-    const modal = document.createElement("dialog");
-    modal.setAttribute("open", "");
-    document.body.append(modal);
-    const modalEscape = new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true });
-    act(() => window.dispatchEvent(modalEscape));
-    expect(modalEscape.defaultPrevented).toBe(false);
-    expect(slot.querySelector("[role=tooltip]")).not.toBeNull();
-    modal.remove();
-    const escape = new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true });
-    act(() => window.dispatchEvent(escape));
-    expect(escape.defaultPrevented).toBe(true);
-    expect(slot.querySelector("[role=tooltip]")).toBeNull();
-
-    act(() => dispatchReactEvent(slot, new MouseEvent("pointerout", { bubbles: true, relatedTarget: document.body })));
-    act(() => dispatchReactEvent(slot, pointerEvent("mouse")));
-    expect(slot.querySelector("[role=tooltip]")).not.toBeNull();
-    rerenderInventory(mount, {
-      view: itemView({ inventory: [], usableItems: [], draft: { items: [] } }), onSelect: vi.fn(),
-    });
-    expect(mount.container.querySelector("[role=tooltip]")).toBeNull();
-    // The emptied slot no longer owns Escape, so the draft handler behind it still gets the key.
-    const staleEscape = new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true });
-    act(() => window.dispatchEvent(staleEscape));
-    expect(staleEscape.defaultPrevented).toBe(false);
-  });
-
-  it("tracks a hover that starts after keyboard focus and hides once the pointer leaves both boxes", () => {
-    const mount = mountInventory({ view: itemView(), onSelect: vi.fn() });
-    const slot = mount.container.querySelector<HTMLElement>(".item-slot")!;
-    const button = slot.querySelector<HTMLButtonElement>("button")!;
-    act(() => button.focus());
-    const tooltip = slot.querySelector<HTMLElement>("[role=tooltip]")!;
-    expect(tooltip).not.toBeNull();
-    stubBox(slot, 40, 96);
-    stubBox(tooltip, 100, 160);
-    act(() => dispatchReactEvent(button, pointerEventOf("pointerover", "mouse", { relatedTarget: document.body })));
-    act(() => dispatchReactEvent(button, pointerEventOf("pointerout", "mouse", { relatedTarget: document.body, clientX: 50, clientY: 130 })));
-    act(() => button.blur());
-    // Focus has gone, but the pointer is over the tooltip: it stays (hoverable).
-    expect(slot.querySelector("[role=tooltip]")).not.toBeNull();
-    act(() => { window.dispatchEvent(pointerEventOf("pointermove", "mouse", { clientX: 50, clientY: 300 })); });
-    expect(slot.querySelector("[role=tooltip]")).toBeNull();
-    const escape = escapeKey();
-    act(() => { window.dispatchEvent(escape); });
-    expect(escape.defaultPrevented).toBe(false);
-  });
-
-  it("never moves a tooltip to another item when the inventory shifts, empties, or refills", () => {
-    const usable = (instanceId: string, kind: ItemKind) => ({
-      instanceId, kind, usable: true, reason: null, selected: false, recommended: true,
-    });
-    const viewOf = (items: { id: string; kind: ItemKind }[]): ItemSessionView => itemView({
-      inventory: items,
-      draft: { items: [] },
-      usableItems: items.map((item) => usable(item.id, item.kind)) as ItemSessionView["usableItems"],
-    });
-    const first = { id: "item-1", kind: "double" as const };
-    const second = { id: "item-2", kind: "rapid" as const };
-    const refill = { id: "item-3", kind: "deadhead" as const };
-    const onSelect = vi.fn();
-    const mount = mountInventory({ view: viewOf([first, second]), onSelect });
-    const firstSlot = mount.container.querySelector<HTMLElement>(".item-slot")!;
-    act(() => dispatchReactEvent(firstSlot, pointerEventOf("pointerover", "mouse")));
-    expect(firstSlot.querySelector("[role=tooltip]")?.textContent).toContain("倍速券");
-
-    // The hovered item is used: the next item shifts into slot 1 and must not inherit the tooltip.
-    rerenderInventory(mount, { view: viewOf([second]), onSelect });
-    expect(mount.container.querySelector("[role=tooltip]")).toBeNull();
-    const shiftedEscape = escapeKey();
-    act(() => { window.dispatchEvent(shiftedEscape); });
-    expect(shiftedEscape.defaultPrevented).toBe(false);
-
-    // Focus the shifted item, then empty and refill the slot: nothing reappears without new hover or focus.
-    const shiftedButton = mount.container.querySelector<HTMLButtonElement>(".item-slot button")!;
-    act(() => shiftedButton.focus());
-    expect(mount.container.querySelector("[role=tooltip]")?.textContent).toContain("快速券");
-    rerenderInventory(mount, { view: viewOf([]), onSelect });
-    expect(mount.container.querySelector("[role=tooltip]")).toBeNull();
-    rerenderInventory(mount, { view: viewOf([refill]), onSelect });
-    expect(mount.container.querySelector("[role=tooltip]")).toBeNull();
-    const refillEscape = escapeKey();
-    act(() => { window.dispatchEvent(refillEscape); });
-    expect(refillEscape.defaultPrevented).toBe(false);
-    // A real hover on the refilled slot still works.
-    const refilledSlot = mount.container.querySelector<HTMLElement>(".item-slot")!;
-    act(() => dispatchReactEvent(refilledSlot, pointerEventOf("pointerover", "mouse")));
-    expect(refilledSlot.querySelector("[role=tooltip]")?.textContent).toContain("回送列車");
-  });
-
-  it("keeps a tooltip open over itself, skips pointer-press focus, dismisses on click, and removes its Escape listener", () => {
-    const onSelect = vi.fn();
-    const mount = mountInventory({ view: itemView(), onSelect });
-    const slot = mount.container.querySelector<HTMLElement>(".item-slot")!;
-    const button = slot.querySelector<HTMLButtonElement>("button")!;
-    const pointer = (type: string, init: MouseEventInit = {}): MouseEvent => {
-      const event = new MouseEvent(type, { bubbles: true, ...init });
-      Object.defineProperty(event, "pointerType", { value: "mouse" });
-      return event;
-    };
-    act(() => dispatchReactEvent(button, pointer("pointerover")));
-    const tooltip = slot.querySelector<HTMLElement>("[role=tooltip]")!;
-    expect(tooltip.getAttribute("aria-hidden")).toBe("true");
-    expect(tooltip.querySelectorAll("button, a, [tabindex], h1, h2, h3, h4")).toHaveLength(0);
-    // The tooltip takes no pointer events, so hovering it is tracked by position (jsdom has no layout: stub the boxes).
-    const box = (top: number, bottom: number) => (): DOMRect => ({
-      top, bottom, left: 0, right: 200, x: 0, y: top, width: 200, height: bottom - top, toJSON: () => ({}),
-    });
-    slot.getBoundingClientRect = box(40, 96);
-    tooltip.getBoundingClientRect = box(100, 160);
-    act(() => dispatchReactEvent(button, pointer("pointerout", { relatedTarget: document.body, clientX: 50, clientY: 130 })));
-    expect(slot.querySelector("[role=tooltip]")).not.toBeNull();
-    act(() => { window.dispatchEvent(pointer("pointermove", { clientX: 60, clientY: 150 })); });
-    expect(slot.querySelector("[role=tooltip]")).not.toBeNull();
-    act(() => { window.dispatchEvent(pointer("pointermove", { clientX: 60, clientY: 300 })); });
-    expect(slot.querySelector("[role=tooltip]")).toBeNull();
-
-    // A pointer press focuses the button without opening the tooltip, and the click dismisses it.
-    act(() => dispatchReactEvent(button, pointer("pointerdown")));
-    act(() => button.focus());
-    expect(slot.querySelector("[role=tooltip]")).toBeNull();
-    act(() => dispatchReactEvent(button, new MouseEvent("click", { bubbles: true })));
-    expect(mount.container.querySelector(".item-card-popover")?.getAttribute("hidden")).toBeNull();
-    act(() => mount.container.querySelector<HTMLButtonElement>(".item-card__action")?.click());
-    expect(onSelect).toHaveBeenCalledWith("route-1", "route-ticket");
-    expect(mount.container.querySelector(".item-card-popover")?.hasAttribute("hidden")).toBe(true);
-    expect(slot.querySelector("[role=tooltip]")).toBeNull();
-    act(() => button.blur());
-    act(() => dispatchReactEvent(button, pointer("pointerout", { relatedTarget: document.body })));
-    act(() => dispatchReactEvent(button, pointer("pointerover", { relatedTarget: document.body })));
-    expect(slot.querySelector("[role=tooltip]")).not.toBeNull();
-
-    const removed = vi.spyOn(window, "removeEventListener");
-    mount.cleanup();
-    expect(removed.mock.calls.some(([type, , options]) => type === "keydown" && options === true)).toBe(true);
-    removed.mockRestore();
-    const afterUnmount = new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true });
-    window.dispatchEvent(afterUnmount);
-    expect(afterUnmount.defaultPrevented).toBe(false);
   });
 
   it("renders accessible detail openers for selected, unavailable, and passive items", () => {
@@ -986,8 +753,8 @@ function panelValue(): GamePanelProps {
   return {
     session: fixture.session, network: fixture.network, lines: [], turnDisplay: displayFor(fixture.session, fixture.network,
       fixture.session.game.currentStationId, fixture.session.game.completedSegmentIds, fixture.view), requiredCount: 4,
-    saveStatus: "saved", follow: true, speedLabel: "標準", presentationLevel: "all" as const, onCyclePresentation: vi.fn(), reducedMotion: false,
-    onRoll: vi.fn(), onSkip: vi.fn(), onToggleFollow: vi.fn(), onCycleSpeed: vi.fn(), onNewGame: vi.fn(), onShowTitle: vi.fn(),
+    saveStatus: "saved", follow: true, speedId: "normal" as const, presentationLevel: "all" as const, onSelectPresentation: vi.fn(), reducedMotion: false,
+    onRoll: vi.fn(), onSkip: vi.fn(), onToggleFollow: vi.fn(), onSelectSpeed: vi.fn(), onNewGame: vi.fn(), onShowTitle: vi.fn(),
     onEditItemDraft: vi.fn(),
   };
 }
@@ -1118,8 +885,8 @@ it("coordinates the modal announcement, focuses the adjustment heading, then res
   const pending = beginItemTurn(base, { items: [] }, network).state;
   const session = resumeSession(pending, network);
   const common = { network, lines: [],
-    requiredCount: 4, saveStatus: "saved" as const, follow: true, speedLabel: "省略", presentationLevel: "all" as const, onCyclePresentation: vi.fn(), reducedMotion: true,
-    onRoll: vi.fn(), onSkip: vi.fn(), onToggleFollow: vi.fn(), onCycleSpeed: vi.fn(), onNewGame: vi.fn(), onShowTitle: vi.fn() };
+    requiredCount: 4, saveStatus: "saved" as const, follow: true, speedId: "normal" as const, presentationLevel: "all" as const, onSelectPresentation: vi.fn(), reducedMotion: true,
+    onRoll: vi.fn(), onSkip: vi.fn(), onToggleFollow: vi.fn(), onSelectSpeed: vi.fn(), onNewGame: vi.fn(), onShowTitle: vi.fn() };
   const view = itemSessionView(session, network);
   const mount = mountReact(createElement(GamePanel, { ...common, session, turnDisplay: displayFor(session, network, session.game.currentStationId, [], view) }));
   mounted.push(mount);
@@ -1146,8 +913,8 @@ it("keeps exactly one game-panel status region in legacy mode", async () => {
   const turnDisplay = displayFor(session, network);
   const mount = mountReact(createElement(GamePanel, {
     network, lines: [], session, turnDisplay,
-    requiredCount: 4, saveStatus: "saved", follow: true, speedLabel: "標準", presentationLevel: "all" as const, onCyclePresentation: vi.fn(), reducedMotion: false,
-    onRoll: vi.fn(), onSkip: vi.fn(), onToggleFollow: vi.fn(), onCycleSpeed: vi.fn(), onNewGame: vi.fn(), onShowTitle: vi.fn(),
+    requiredCount: 4, saveStatus: "saved", follow: true, speedId: "normal" as const, presentationLevel: "all" as const, onSelectPresentation: vi.fn(), reducedMotion: false,
+    onRoll: vi.fn(), onSkip: vi.fn(), onToggleFollow: vi.fn(), onSelectSpeed: vi.fn(), onNewGame: vi.fn(), onShowTitle: vi.fn(),
   }));
   mounted.push(mount);
   expect(mount.container.querySelectorAll(".game-panel [role=status]")).toHaveLength(1);
@@ -1168,8 +935,8 @@ it("feeds the HUD displayed values and the supplied required count, and hides ch
   const game = { ...base, effects: { delayDueTurns: [3], suspensions: [], detourPending: true, oversleepPending: true } };
   const idle = resumeSession(game, network);
   const common = { network, lines: [], requiredCount: 4,
-    saveStatus: "saved" as const, follow: true, speedLabel: "標準", presentationLevel: "all" as const, onCyclePresentation: vi.fn(), reducedMotion: false,
-    onRoll: vi.fn(), onSkip: vi.fn(), onToggleFollow: vi.fn(), onCycleSpeed: vi.fn(), onNewGame: vi.fn(), onShowTitle: vi.fn() };
+    saveStatus: "saved" as const, follow: true, speedId: "normal" as const, presentationLevel: "all" as const, onSelectPresentation: vi.fn(), reducedMotion: false,
+    onRoll: vi.fn(), onSkip: vi.fn(), onToggleFollow: vi.fn(), onSelectSpeed: vi.fn(), onNewGame: vi.fn(), onShowTitle: vi.fn() };
   type PanelProps = Parameters<typeof GamePanel>[0];
   function Harness({ value }: { value: PanelProps }): React.JSX.Element {
     return createElement(GamePanel, value);

@@ -9,7 +9,24 @@ import { expect, test } from "./fixtures";
 import { itemScenario, type ItemScenario } from "./fixtures/itemScenarios";
 import type { RailwayBundle } from "./fixtures/bundle";
 import { MAP_STYLE_URL, SOURCE_IDS } from "../../src/features/map/mapConfig";
-import { closeGameLog, diceButton, diceMoment, freezeClock, gamePanel, inventoryItem, openClearHistory, openGameLog, openGameMenu, panelStat, readMap, SAVE_STORAGE_KEY, stampsExpected, useInventoryItem, writeSaveText } from "./support/app";
+import {
+  closeGameLog,
+  diceButton,
+  diceMoment,
+  followSwitch,
+  freezeClock,
+  gamePanel,
+  inventoryItem,
+  openClearHistory,
+  openGameLog,
+  openGameMenu,
+  panelStat,
+  readMap,
+  SAVE_STORAGE_KEY,
+  stampsExpected,
+  useInventoryItem,
+  writeSaveText,
+} from "./support/app";
 import { advanceArrival, advanceMovement, advanceStamps, advanceTumble } from "./support/turnMoments";
 import { expectSavedHistoryRowFields } from "./support/clearHistory";
 import { seedGameSettings } from "./support/settings";
@@ -235,7 +252,7 @@ test("stages and uses a double ticket, shows physical movement and restores its 
   await expect(notices(page)).toContainText("倍速券を使いました");
 });
 
-test("inventory shows icon slots with short names, persistent descriptions and a hoverable tooltip", { tag: "@layout" }, async ({ page, railwayBundle }) => {
+test("inventory shows icon slots with short names, persistent descriptions and no tooltip", { tag: "@layout" }, async ({ page, railwayBundle }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "はじめから" }).click();
   await expect(gamePanel(page).locator(".item-slot--empty")).toHaveText(["空き枠", "空き枠", "空き枠"]);
@@ -259,26 +276,12 @@ test("inventory shows icon slots with short names, persistent descriptions and a
   const slot = inventoryItem(page, "倍速券");
   const button = slot.getByRole("button");
   await button.hover();
-  const tooltip = slot.locator(".item-slot__tooltip");
-  await expect(tooltip).toBeVisible();
-  await expect(tooltip).toContainText("倍速券");
-  await expect(tooltip).toContainText(ITEM_DESCRIPTIONS.double.effect);
-  const box = await tooltip.boundingBox();
-  await page.mouse.move(box!.x + box!.width / 2, box!.y + box!.height / 2);
-  await expect(tooltip).toBeVisible();
-  // The tooltip never takes the click: whatever it covers stays operable.
-  expect(await tooltip.evaluate((element, point) => element.contains(document.elementFromPoint(point.x, point.y)),
-    { x: box!.x + box!.width / 2, y: box!.y + box!.height / 2 })).toBe(false);
-  // The top-left map corner is clear of the slot and of the tooltip in every layout.
-  await page.mouse.move(2, 2);
-  await expect(tooltip).toBeHidden();
   await button.focus();
-  await expect(tooltip).toBeVisible();
-  await page.keyboard.press("Escape");
-  await expect(tooltip).toBeHidden();
+  await expect(page.getByRole("tooltip")).toHaveCount(0);
+  await expect(gamePanel(page).getByRole("dialog", { name: "倍速券", exact: true })).toBeHidden();
 });
 
-test("Escape dismisses a slot tooltip before it clears the staged item", async ({ page, railwayBundle }) => {
+test("Escape on a focused slot clears the staged item", async ({ page, railwayBundle }) => {
   const base = await scenario(page, railwayBundle, "double");
   const slot = inventoryItem(page, "倍速券");
   const button = slot.getByRole("button");
@@ -291,9 +294,6 @@ test("Escape dismisses a slot tooltip before it clears the staged item", async (
   await page.mouse.move(0, 0);
   await button.evaluate((element: HTMLButtonElement) => element.blur());
   await button.focus();
-  await expect(slot.locator(".item-slot__tooltip")).toBeVisible();
-  await page.keyboard.press("Escape");
-  await expect(slot.locator(".item-slot__tooltip")).toBeHidden();
   await expect(gamePanel(page).getByRole("status")).toContainText("倍速券を選択中");
   await expect(staged).toContainText("倍速券");
   await expect(slot).toHaveClass(/item-slot--selected/);
@@ -313,9 +313,6 @@ test("the passive certificate slot shows timing without the redundant passive hi
   await expect(description).toContainText(ITEM_DESCRIPTIONS["delay-certificate"].effect);
   await expect(description).toContainText("持っていると自動で発動");
   await expect(description).not.toContainText("持っていると自動で発動するアイテムです");
-  await button.hover();
-  await expect(slot.locator(".item-slot__tooltip")).toContainText("持っていると自動で発動");
-  await expect(slot.locator(".item-slot__tooltip")).not.toContainText("持っていると自動で発動するアイテムです");
   await expect(button).not.toHaveAttribute("aria-disabled");
   await expect(button).not.toHaveAttribute("aria-pressed");
   await expect(button).toHaveAttribute("aria-expanded", "false");
@@ -335,18 +332,13 @@ test("inventory height does not depend on how many slots are filled", async ({ p
   expect(Math.abs(freshHeight - fullHeight)).toBeLessThanOrEqual(1);
 });
 
-test("reduced motion leaves slot tooltips without transitions", async ({ page, railwayBundle }) => {
+test("reduced motion leaves slot buttons without transitions", async ({ page, railwayBundle }) => {
   await scenario(page, railwayBundle, "double");
-  const slot = inventoryItem(page, "倍速券");
-  await slot.getByRole("button").focus();
-  const durations = await slot.evaluate((element) => [
-    getComputedStyle(element.querySelector(".item-slot__tooltip")!).transitionDuration,
-    getComputedStyle(element.querySelector(".item-slot__button")!).transitionDuration,
-  ]);
-  expect(durations.map((duration) => duration.split(",").map((entry) => entry.trim()))).toEqual([["0s"], ["0s", "0s", "0s"]]);
+  const durations = await inventoryItem(page, "倍速券").getByRole("button").evaluate((element) => getComputedStyle(element).transitionDuration);
+  expect(durations.split(",").map((entry) => entry.trim())).toEqual(["0s", "0s", "0s"]);
 });
 
-test("a touch tap opens an item card and stages it without a tooltip", { tag: "@layout" }, async ({ page, railwayBundle }) => {
+test("a touch tap opens an item card and stages it", { tag: "@layout" }, async ({ page, railwayBundle }) => {
   test.skip(!test.info().project.use.hasTouch, "needs a touch device");
   await scenario(page, railwayBundle, "double");
   const slot = inventoryItem(page, "倍速券");
@@ -356,7 +348,6 @@ test("a touch tap opens an item card and stages it without a tooltip", { tag: "@
   await card.getByRole("button", { name: "使う", exact: true }).tap();
   await expect(slot).toHaveClass(/item-slot--selected/);
   await expect(gamePanel(page).getByRole("status")).toContainText("倍速券を選択中");
-  await expect(slot.locator(".item-slot__tooltip")).toHaveCount(0);
 });
 
 for (const delta of [-1, 1] as const) {
@@ -511,7 +502,7 @@ test("roll adjustment landing map preview", { tag: "@layout" }, async ({ page, r
   await dialog.getByRole("button", { name: "そのまま続ける" }).click();
   await expect(dialog).toBeHidden();
   await openGameMenu(page);
-  await expect(gamePanel(page).getByRole("button", { name: "追尾: ON", exact: true })).toBeVisible();
+  await expect(followSwitch(page)).toBeChecked();
   await expect(page.locator("[data-map-adjustment-callout]")).toHaveCount(0);
   await expect.poll(() => page.evaluate(() => {
     const map = (window as Window & {
@@ -808,7 +799,7 @@ for (const name of ["route", "direction", "adjust", "discard"] as const) {
     await expect(panelStat(page, "ターン数")).toHaveText(String(base.turn + 1));
     await expect(diceButton(page)).toHaveAttribute("aria-disabled", "false");
     await openGameLog(page);
-    await gamePanel(page).getByText("地図なしで確認", { exact: true }).click();
+    await gamePanel(page).getByText("未踏破の区間と次の駅", { exact: true }).click();
     await expect(page.getByRole("heading", { name: "乗車中の次の駅" })).toBeVisible();
     expect(await readMap(page)).toBeNull();
   });

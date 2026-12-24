@@ -20,7 +20,31 @@ import {
   PRODUCT_REVERSE_LANDING_GAME_SEED,
   PRODUCT_REVERSE_LANDING_TURN,
 } from "./fixtures/seeds";
-import { clickDice, closeGameLog, closeGameMenu, diceButton, diceMoment, freezeClock, gamePanel, markerPosition, openClearHistory, openGameLog, openGameMenu, openTitle, panelStat, readMap, readSave, REQUIRED_SEGMENTS, rollOnce, stampsExpected, startNewGame, targetCompletedIds, waitForRollOutcome, writeSaveText } from "./support/app";
+import {
+  clickDice,
+  closeGameLog,
+  closeGameMenu,
+  diceButton,
+  diceMoment,
+  followSwitch,
+  freezeClock,
+  gamePanel,
+  markerPosition,
+  openClearHistory,
+  openGameLog,
+  openGameMenu,
+  openTitle,
+  panelStat,
+  readMap,
+  readSave,
+  REQUIRED_SEGMENTS,
+  rollOnce,
+  stampsExpected,
+  startNewGame,
+  targetCompletedIds,
+  waitForRollOutcome,
+  writeSaveText,
+} from "./support/app";
 import { advanceLotteryFlip, advanceLotterySettle, advanceArrival, advancePickup, advanceStamps, advanceTumble, awaitMovementRelease } from "./support/turnMoments";
 import { expectSavedHistoryRowFields } from "./support/clearHistory";
 
@@ -157,12 +181,12 @@ test("regional target view and full overview fit outside the panel; operator lin
   await page.getByRole("button", { name: "全体", exact: true }).click();
   await expectFit(page, railwayBundle, false);
   await openGameMenu(page);
-  await expect(gamePanel(page).getByRole("button", { name: "追尾: OFF", exact: true })).toBeVisible();
+  await expect(followSwitch(page)).not.toBeChecked();
   const panelLocator = gamePanel(page);
   const group = panelLocator.locator(".game-panel__legend-operator").filter({ hasText: "Fixture railway" });
   await expect(group.locator("summary")).toContainText("Fixture railway");
-  await expect(group.locator("summary")).toHaveText("Fixture railway（4路線）");
-  await expect(group).not.toHaveAttribute("open");
+  await expect(group.locator("summary")).toHaveText("Fixture railway4路線");
+  await expect(group.locator("details")).not.toHaveAttribute("open");
   await group.locator("summary").click();
   const singleService = group.getByRole("checkbox", { name: "広域支線を表示" });
   await expect(singleService).toHaveCount(1);
@@ -177,7 +201,7 @@ test("regional target view and full overview fit outside the panel; operator lin
   expect(multiServiceMembers).toEqual(["広域北系統", "広域東系統", "広域海岸系統"]);
   expect(multiServiceMembers).toHaveLength(3);
   await group.locator("summary").click();
-  await expect(group).not.toHaveAttribute("open");
+  await expect(group.locator("details")).not.toHaveAttribute("open");
   await closeGameMenu(page);
   await page.getByRole("button", { name: "目標路線", exact: true }).click();
   await expectFit(page, railwayBundle, true);
@@ -200,7 +224,7 @@ test.describe("current product scenarios", () => {
     await rollOnce(page);
     await openGameLog(page);
     const result = gamePanel(page).locator(".game-panel__lottery");
-    await expect(result).toHaveText("抽選: 品川：6系統から抽選 → 京急本線 普通 ／ 方向抽選 → 浦賀方面");
+    await expect(result).toHaveText("品川：6系統から抽選 → 京急本線 普通 ／ 方向抽選 → 浦賀方面");
     const candidates = gamePanel(page).locator(".game-panel__candidates");
     await expect(candidates).not.toHaveAttribute("aria-live");
     await candidates.locator("summary").click();
@@ -258,7 +282,7 @@ test.describe("current product scenarios", () => {
       await page.clock.runFor(16);
       await page.clock.fastForward(forwardTiming.beforeTargetMs + forwardTiming.targetDurationMs / 2);
       await openGameLog(page);
-      await expect(gamePanel(page).locator(".game-panel__lottery")).toHaveText("抽選: 移動中…");
+      await expect(gamePanel(page).locator(".game-panel__lottery")).toHaveText("移動中…");
       await expect(panelStat(page, "進行方向")).toHaveText(expectedMidpoint.direction);
       await expect(panelStat(page, "踏破区間")).toHaveText(expectedMidpoint.progress);
       await expectMarkerBetween(
@@ -300,7 +324,7 @@ test.describe("current product scenarios", () => {
       await page.clock.runFor(16);
       await page.clock.fastForward(timing.beforeTargetMs + timing.targetDurationMs / 2);
       await openGameLog(page);
-      await expect(gamePanel(page).locator(".game-panel__lottery")).toHaveText("抽選: 移動中…");
+      await expect(gamePanel(page).locator(".game-panel__lottery")).toHaveText("移動中…");
       await expect(panelStat(page, "進行方向")).toHaveText(expectedMidpoint.direction);
       await expect(panelStat(page, "踏破区間")).toHaveText(expectedMidpoint.progress);
       await expectMarkerBetween(page, markerPosition(railwayBundle, before), markerPosition(railwayBundle, committed));

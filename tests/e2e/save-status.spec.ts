@@ -269,16 +269,22 @@ test("save hit target preserves the phone HUD budget", { tag: "@layout" }, async
   const trigger = saveTrigger(page);
   await capture(page, "hud-320x568");
   await openGameMenu(page);
+  // The save state closes the menu, which scrolls on the smallest phones.
+  await trigger.scrollIntoViewIfNeeded();
   const markBefore = await trigger.boundingBox();
   expect(markBefore).not.toBeNull();
 
   const hit = await measureHitBox(trigger);
   const station = await panelStat(page, "現在駅").boundingBox();
   const controls = await panel.locator("button:not(.save-status__trigger)").evaluateAll((buttons) =>
-    buttons.filter((button) => button.getClientRects().length > 0).map((button) => {
+    buttons.flatMap((button) => {
       const rect = button.getBoundingClientRect();
-      return { left: rect.left, top: rect.top, right: rect.right, bottom: rect.bottom };
+      const centre = document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2);
+      // A control behind the open menu cannot be pressed. The hit box is probed at whole pixels, so round the edges.
+      if (centre === null || !button.contains(centre)) return [];
+      return [{ left: Math.ceil(rect.left), top: Math.ceil(rect.top), right: Math.floor(rect.right), bottom: Math.floor(rect.bottom) }];
     }));
+  expect(controls.length).toBeGreaterThan(0);
   expect(hit.right - hit.left, "hit box width").toBeGreaterThanOrEqual(HIT_TARGET_MINIMUM_PX);
   expect(hit.bottom - hit.top, "hit box height").toBeGreaterThanOrEqual(HIT_TARGET_MINIMUM_PX);
   expect(overlaps(hit, { left: station!.x, top: station!.y, right: station!.x + station!.width, bottom: station!.y + station!.height }), "hit box overlaps 現在駅").toBe(false);

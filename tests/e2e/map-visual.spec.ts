@@ -264,7 +264,7 @@ test("phone 全体 fits the collapsed-legend map area and remains clear when exp
   const collapsedBounds = await expectInFreeArea(page, allPoints);
   const collapsedArea = await freeArea(page);
 
-  const toggle = gamePanel(page).getByRole("button", { name: /路線の凡例/ });
+  const toggle = gamePanel(page).getByRole("button", { name: /地図に出す路線/ });
   await openGameMenu(page);
   await toggle.click();
   await expect(toggle).toHaveAttribute("aria-expanded", "true");
@@ -374,13 +374,12 @@ test("the service legend collapses; 山手線 progress and 現在地 stay visibl
   await openGameMenu(page);
   const panel = gamePanel(page);
   const legend = panel.getByRole("list", { name: "凡例" });
-  const toggle = panel.getByRole("button", { name: /路線の凡例/ });
+  const toggle = panel.getByRole("button", { name: /地図に出す路線/ });
   const serviceRow = panel.getByRole("checkbox", { name: "京浜東北線を表示" });
   const jrOperator = panel.locator(".game-panel__legend-operator").filter({ hasText: "東日本旅客鉄道" });
-  await expect(legend.getByRole("listitem").filter({ hasText: "山手線 踏破済み" })).toBeVisible();
-  await expect(legend.getByRole("listitem").filter({ hasText: "山手線 未踏破" })).toBeVisible();
+  await expect(legend.getByRole("listitem").filter({ hasText: /^踏破済み$/ })).toBeVisible();
+  await expect(legend.getByRole("listitem").filter({ hasText: /^未踏破$/ })).toBeVisible();
   await expect(legend.getByRole("listitem").filter({ hasText: /^現在地$/ })).toBeVisible();
-  await expect(legend).toContainText("現在地・乗車中の路線・山手線の進捗は常に表示します。");
   await expect(toggle).toHaveAttribute("aria-expanded", "false");
   await expect(serviceRow).toBeHidden();
   await expect(panel.getByRole("button", { name: "サイコロを振る" })).toBeInViewport();
@@ -393,7 +392,7 @@ test("the service legend collapses; 山手線 progress and 現在地 stay visibl
   }
   await toggle.click();
   await expect(serviceRow).toBeHidden();
-  await expect(legend.getByRole("listitem").filter({ hasText: "山手線 踏破済み" })).toBeVisible();
+  await expect(legend.getByRole("listitem").filter({ hasText: /^踏破済み$/ })).toBeVisible();
   await toggle.click();
   await expect(serviceRow).toBeVisible();
   await toggle.click();

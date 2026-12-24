@@ -13,9 +13,9 @@ import { ITEM_SCENARIOS } from "./fixtures/itemScenarios";
 import { endpointKindAt } from "../../src/features/game/gameSummary";
 import { isRollAdjustKind } from "../../src/features/game/itemRollAdjust";
 import {
-  diceReady,
   diceButton,
   diceMoment,
+  diceReady,
   freezeClock,
   gamePanel,
   inventoryItem,
@@ -23,9 +23,11 @@ import {
   openTitle,
   panelStat,
   readSave,
+  requestNewGame,
   revealUnadjustedRoll,
   rollOnce,
   SAVE_STORAGE_KEY,
+  settingOption,
   startNewGame,
   titleScreen,
   useInventoryItem,
@@ -427,8 +429,7 @@ for (const level of [
     await startEligibleGame(page);
 
     await openGameMenu(page);
-    const presentation = gamePanel(page).getByRole("button", { name: /^演出:/ });
-    await expect(presentation).toHaveText(`演出: ${level.label}`);
+    await expect(settingOption(page, "演出", level.label)).toBeChecked();
     await gamePanel(page).getByRole("button", { name: "メニュー", exact: true }).click();
 
     const path = await rollUntilFirstHint(page);
@@ -829,7 +830,7 @@ test("a new-game confirmation withdraws and restores the same hint without statu
   const snapshot = await visibleHintSnapshot(page);
   await watchHintSeenWrites(page);
   await openGameMenu(page);
-  await gamePanel(page).getByRole("button", { name: "新規", exact: true }).click();
+  await requestNewGame(page);
   const confirmation = page.getByRole("alertdialog", { name: "新しく始めますか？" });
   await expect(confirmation).toBeVisible();
   await expect(hintCard(page)).toHaveCount(0);

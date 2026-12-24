@@ -5,7 +5,7 @@ import { SETTINGS_STORAGE_KEY } from "../../src/features/game/store/settings";
 import { App } from "../../src/app/App";
 import { getVisibleLineGroupIds, setVisibleLineGroupIds } from "../../src/features/map/lineVisibilityStore";
 import { FIXTURE_EDITIONS, fixtureFileResponses } from "./fixtures/editions";
-import { dispatchReactEvent, flushReact, mountReact } from "./helpers/reactDom";
+import { chooseSetting, chosenSetting, dispatchReactEvent, flushReact, followSwitchOn, mountReact } from "./helpers/reactDom";
 import { seedFirstPlayGuide } from "./helpers/notices";
 
 beforeEach(() => { localStorage.removeItem(SETTINGS_STORAGE_KEY); });
@@ -59,12 +59,12 @@ describe("edition app switching", () => {
       await flushReact();
       click("はじめから");
       click("メニュー");
-      click("速度");
-      click("演出:");
-      click("追尾");
-      expect(mounted.container.textContent).toContain("速度: はやい");
-      expect(mounted.container.textContent).toContain("演出: 重要なときだけ");
-      expect(mounted.container.textContent).toContain("追尾: OFF");
+      chooseSetting(mounted.container, "駒の速さ", "はやい");
+      chooseSetting(mounted.container, "演出", "重要なときだけ");
+      click("現在地を追う");
+      expect(chosenSetting(mounted.container, "駒の速さ")).toBe("はやい");
+      expect(chosenSetting(mounted.container, "演出")).toBe("重要なときだけ");
+      expect(followSwitchOn(mounted.container)).toBe(false);
       click("タイトル");
       const picker = mounted.container.querySelector("select")!;
       picker.value = "fixture-b";
@@ -73,9 +73,9 @@ describe("edition app switching", () => {
       click("はじめから");
       click("メニュー");
       expect(mounted.container.textContent).toContain("Fixture B");
-      expect(mounted.container.textContent).toContain("速度: はやい");
-      expect(mounted.container.textContent).toContain("演出: 重要なときだけ");
-      expect(mounted.container.textContent).toContain("追尾: OFF");
+      expect(chosenSetting(mounted.container, "駒の速さ")).toBe("はやい");
+      expect(chosenSetting(mounted.container, "演出")).toBe("重要なときだけ");
+      expect(followSwitchOn(mounted.container)).toBe(false);
       expect(JSON.parse(localStorage.getItem(SETTINGS_STORAGE_KEY)!)).toEqual({
         version: 1, speedId: "fast", follow: false, presentationLevel: "important",
       });

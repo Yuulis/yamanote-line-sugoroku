@@ -270,8 +270,8 @@ describe("rules guide model", () => {
     expect(controls).toContain(PRESENTATION_LEVELS.map(({ label }) => label).join("→"));
     expect(controls).not.toContain("おまかせ");
     expect(controls).toContain("「スキップ」で、移動の演出を飛ばせます。");
-    expect(controls).toContain("アニメーションは省略され、「速度」と「演出」は切り替えられません");
-    expect(controls).toContain("「追尾」");
+    expect(controls).toContain("アニメーションは省略され、「駒の速さ」と「演出」は選べません");
+    expect(controls).toContain("「現在地を追う」");
   });
 
   it("overrides delay and suspension durations from config", () => {

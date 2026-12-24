@@ -16,7 +16,7 @@ import { itemLastMove, itemSessionView } from "../../src/features/game/itemSessi
 import { landingText, lastRollText } from "../../src/features/game/presentation";
 import { effectChipModels } from "../../src/features/game/hudPresentation";
 import { multiConfig, multiServiceInput } from "./fixtures/multiService";
-import { dispatchReactEvent, mountReact } from "./helpers/reactDom";
+import { chooseSetting, chosenSetting, dispatchReactEvent, followSwitchOn, mountReact } from "./helpers/reactDom";
 import { seedFirstTurnNotice } from "./helpers/notices";
 import { GameApp } from "../../src/app/GameApp";
 import { loadRailwayData } from "../../src/data/loaders";
@@ -82,10 +82,10 @@ type MenuValue = Omit<GameMenuProps, "expanded" | "onExpandedChange">;
 
 function menuProps(overrides: Partial<MenuValue> = {}): MenuValue {
   return {
-    follow: true, reducedMotion: false, speedLabel: "ふつう", presentationLevel: "all" as const, onCyclePresentation: vi.fn(), lines: [
+    follow: true, reducedMotion: false, speedId: "normal" as const, presentationLevel: "all" as const, onSelectPresentation: vi.fn(), lines: [
       { id: "jr-yamanote", name: "山手線", color: "#80c241", operatorId: "JR東日本", serviceIds: ["jr-yamanote"] },
     ], targetColor: "#80c241", selectedGroupIds: null,
-    onToggleFollow: vi.fn(), onCycleSpeed: vi.fn(), onNewGame: vi.fn(), onShowTitle: vi.fn(),
+    onToggleFollow: vi.fn(), onSelectSpeed: vi.fn(), onNewGame: vi.fn(), onShowTitle: vi.fn(),
     onToggleGroup: vi.fn(), onSetOperator: vi.fn(), onShowAll: vi.fn(), ...overrides,
   };
 }
@@ -123,8 +123,8 @@ describe("GameHud", () => {
       const value: Parameters<typeof GamePanel>[0] = {
         session, network: fixtureNetwork, lines: [], turnDisplay: displayFor(session, fixtureNetwork, session.game.currentStationId,
           session.game.completedSegmentIds, itemView), requiredCount: 30,
-        saveStatus: null, follow: true, speedLabel: "標準", presentationLevel: "all" as const, onCyclePresentation: vi.fn(), reducedMotion: false,
-        onRoll: vi.fn(), onSkip: vi.fn(), onToggleFollow: vi.fn(), onCycleSpeed: vi.fn(),
+        saveStatus: null, follow: true, speedId: "normal" as const, presentationLevel: "all" as const, onSelectPresentation: vi.fn(), reducedMotion: false,
+        onRoll: vi.fn(), onSkip: vi.fn(), onToggleFollow: vi.fn(), onSelectSpeed: vi.fn(),
         onNewGame: vi.fn(), onShowTitle: vi.fn() ,
       };
       const mount = mountReact(createElement(GamePanel, value));
@@ -281,7 +281,7 @@ describe("GameHud", () => {
     const onEditItemDraft = vi.fn();
     const value: Parameters<typeof GamePanel>[0] = {
       network, lines: [], session, turnDisplay: idle, onEditItemDraft, requiredCount: 4, saveStatus: "saved", follow: true,
-      speedLabel: "標準", presentationLevel: "all" as const, onCyclePresentation: vi.fn(), reducedMotion: false, onRoll, onSkip, onToggleFollow: vi.fn(), onCycleSpeed: vi.fn(),
+      speedId: "normal" as const, presentationLevel: "all" as const, onSelectPresentation: vi.fn(), reducedMotion: false, onRoll, onSkip, onToggleFollow: vi.fn(), onSelectSpeed: vi.fn(),
       onNewGame: vi.fn(), onShowTitle: vi.fn(),
     };
     function PanelHarness({ panel }: { panel: Parameters<typeof GamePanel>[0] }): React.JSX.Element {
@@ -396,31 +396,65 @@ describe("GameMenu", () => {
       expect((region as HTMLElement).hidden).toBe(true);
       expect(region.hasAttribute("role")).toBe(false);
       expect(region.querySelectorAll('[role="menu"]')).toHaveLength(0);
-      expect([...region.querySelectorAll(".game-panel__options button")].map((button) => button.textContent?.trim())).toEqual([
-        "追尾: ON", "速度: ふつう", "演出: すべて", "新規", "タイトル",
+      expect(region.querySelector(".game-panel__options [role=switch]")?.textContent).toBe("現在地を追う");
+      expect([...region.querySelectorAll(".game-panel__options legend")].map((legend) => legend.textContent)).toEqual(["駒の速さ", "演出"]);
+      expect([...region.querySelectorAll(".game-panel__links button")].map((button) => button.textContent)).toEqual([
+        "タイトルに戻る", "新しく始める",
       ]);
-      expect(region.querySelectorAll(".game-panel__options button")).toHaveLength(5);
       expect(region.querySelector(".game-panel__legend-section")).not.toBeNull();
     } finally {
       mount.cleanup();
     }
   });
 
-  it("labels the presentation cycle and disables it under OS reduction", () => {
-    const onCyclePresentation = vi.fn();
-    const value = menuProps({ presentationLevel: "important", onCyclePresentation });
+  it("offers every speed and presentation as radios and disables them under OS reduction", () => {
+    const onSelectSpeed = vi.fn();
+    const onSelectPresentation = vi.fn();
+    const value = menuProps({ presentationLevel: "important", onSelectSpeed, onSelectPresentation });
     const mount = mountReact(createElement(MenuHarness, { value }));
     try {
-      const control = mount.container.querySelector<HTMLButtonElement>('[aria-label="演出: 重要なときだけ（押すと切り替え）"]')!;
-      expect(control.textContent?.trim()).toBe("演出: 重要なときだけ");
-      dispatchReactEvent(control, new MouseEvent("click", { bubbles: true }));
-      expect(onCyclePresentation).toHaveBeenCalledOnce();
+      const options = [...mount.container.querySelectorAll(".segmented")].map((group) => [...group.querySelectorAll("label")].map((label) => label.textContent));
+      expect(options).toEqual([["ゆっくり", "ふつう", "はやい", "とても速い"], ["すべて", "重要なときだけ", "なし"]]);
+      expect(chosenSetting(mount.container, "駒の速さ")).toBe("ふつう");
+      expect(chosenSetting(mount.container, "演出")).toBe("重要なときだけ");
+      chooseSetting(mount.container, "駒の速さ", "とても速い");
+      chooseSetting(mount.container, "演出", "なし");
+      expect(onSelectSpeed).toHaveBeenCalledExactlyOnceWith("very-fast");
+      expect(onSelectPresentation).toHaveBeenCalledExactlyOnceWith("none");
+      const settings = [...mount.container.querySelectorAll<HTMLFieldSetElement>("fieldset.menu-setting")];
+      expect(mount.container.querySelector(".game-panel__menu-note")).toBeNull();
       act(() => mount.root.render(createElement(MenuHarness, { value: { ...value, reducedMotion: true } })));
-      expect(control.textContent?.trim()).toBe("演出: 省略");
-      expect(control.getAttribute("aria-label")).toBe("演出: 省略（押すと切り替え）");
-      expect(control.disabled).toBe(true);
+      expect(settings.map((setting) => setting.disabled)).toEqual([true, true]);
+      expect(mount.container.querySelector(".game-panel__menu-note")?.textContent).toContain("省略しています");
+      chooseSetting(mount.container, "駒の速さ", "はやい");
+      expect(onSelectSpeed).toHaveBeenCalledOnce();
+    } finally { mount.cleanup(); }
+  });
+
+  it("reports the follow switch by its state, not its label", () => {
+    const onToggleFollow = vi.fn();
+    const value = menuProps({ onToggleFollow });
+    const mount = mountReact(createElement(MenuHarness, { value }));
+    try {
+      const control = mount.container.querySelector<HTMLButtonElement>("[role=switch]")!;
+      expect(followSwitchOn(mount.container)).toBe(true);
       dispatchReactEvent(control, new MouseEvent("click", { bubbles: true }));
-      expect(onCyclePresentation).toHaveBeenCalledOnce();
+      expect(onToggleFollow).toHaveBeenCalledOnce();
+      act(() => mount.root.render(createElement(MenuHarness, { value: { ...value, follow: false } })));
+      expect(followSwitchOn(mount.container)).toBe(false);
+      expect(control.textContent).toBe("現在地を追う");
+    } finally { mount.cleanup(); }
+  });
+
+  it.each([[false, "last"], [true, "first"]] as const)("puts the save state %s → %s in the menu", (saveStatusFirst, place) => {
+    const mount = mountReact(createElement(MenuHarness, {
+      value: menuProps({ saveStatus: createElement("p", { "data-testid": "save" }, "セーブ"), saveStatusFirst }),
+    }));
+    try {
+      const menu = mount.container.querySelector(".game-panel__menu")!;
+      const save = menu.querySelector("[data-testid=save]")!;
+      if (place === "first") expect(menu.firstElementChild).toBe(save);
+      else expect(save.previousElementSibling?.className).toBe("game-panel__links");
     } finally { mount.cleanup(); }
   });
 
@@ -459,7 +493,7 @@ describe("GameMenu", () => {
     try {
       dispatchReactEvent(mount.container.querySelector(".game-panel__menu-trigger")!, new MouseEvent("click", { bubbles: true }));
       expect(mount.container.querySelector(".game-panel__menu")?.hasAttribute("hidden")).toBe(false);
-      dispatchReactEvent(mount.container.querySelector(".game-panel__options button:nth-child(4)")!, new MouseEvent("click", { bubbles: true }));
+      dispatchReactEvent(mount.container.querySelector(".game-panel__links button:last-child")!, new MouseEvent("click", { bubbles: true }));
       expect(onNewGame).toHaveBeenCalledOnce();
       expect(triggerSeenAtRequest).toEqual([true]);
       expect(mount.container.querySelector(".game-panel__menu")?.hasAttribute("hidden")).toBe(true);
@@ -516,8 +550,8 @@ describe("GameMenu", () => {
     const itemView = { ...itemSessionView(session, network)!, draft: { items: [{ kind: "double" as const, instanceId: "double-1" }] } };
     const onEditItemDraft = vi.fn();
     const mount = mountReact(createElement(GamePanel, {
-      network, lines: [], session , turnDisplay: displayFor(session, network, game.currentStationId, [], itemView), onEditItemDraft, requiredCount: 4, saveStatus: "saved", follow: true, speedLabel: "標準", presentationLevel: "all" as const, onCyclePresentation: vi.fn(), reducedMotion: false,
-      onRoll: vi.fn(), onSkip: vi.fn(), onToggleFollow: vi.fn(), onCycleSpeed: vi.fn(), onNewGame: vi.fn(), onShowTitle: vi.fn(),
+      network, lines: [], session , turnDisplay: displayFor(session, network, game.currentStationId, [], itemView), onEditItemDraft, requiredCount: 4, saveStatus: "saved", follow: true, speedId: "normal" as const, presentationLevel: "all" as const, onSelectPresentation: vi.fn(), reducedMotion: false,
+      onRoll: vi.fn(), onSkip: vi.fn(), onToggleFollow: vi.fn(), onSelectSpeed: vi.fn(), onNewGame: vi.fn(), onShowTitle: vi.fn(),
     }));
     const dialog = document.createElement("dialog");
     try {
@@ -548,27 +582,6 @@ describe("GameMenu", () => {
     }
   });
 
-  it("renders decorative menu and state chevrons without changing the trigger name", () => {
-    const mount = mountReact(createElement(MenuHarness, { value: menuProps() }));
-    try {
-      const trigger = mount.container.querySelector<HTMLButtonElement>(".game-panel__menu-trigger")!;
-      const icon = trigger.querySelector(".game-panel__menu-icon")!;
-      const chevron = trigger.querySelector(".game-panel__menu-chevron path")!;
-      const closedPath = chevron.getAttribute("d");
-      expect(trigger.textContent).toBe("メニュー");
-      expect(trigger.getAttribute("aria-expanded")).toBe("false");
-      expect(icon.getAttribute("aria-hidden")).toBe("true");
-      expect(chevron.closest("svg")?.getAttribute("aria-hidden")).toBe("true");
-      expect(trigger.querySelectorAll("title, text")).toHaveLength(0);
-      dispatchReactEvent(trigger, new MouseEvent("click", { bubbles: true }));
-      expect(trigger.querySelector(".game-panel__menu-chevron path")?.getAttribute("d")).not.toBe(closedPath);
-      expect(trigger.textContent).toBe("メニュー");
-      expect(trigger.getAttribute("aria-expanded")).toBe("true");
-    } finally {
-      mount.cleanup();
-    }
-  });
-
   it("opens by activation while focus stays on the trigger", () => {
     const mount = mountReact(createElement(MenuHarness, { value: menuProps() }));
     try {
@@ -586,13 +599,8 @@ describe("GameMenu", () => {
   it("keeps hidden precedence and legend targets at least 44 pixels", () => {
     const css = readFileSync("src/styles.css", "utf8");
     expect(css).toMatch(/\.game-panel__menu\[hidden\]\s*\{\s*display:\s*none;/);
-    expect(css).toMatch(/\.game-panel__legend-toggle\s*\{[^}]*min-height:\s*44px/s);
-    expect(css).toMatch(/\.game-panel__legend-reset\s*\{[^}]*min-height:\s*44px/s);
-    expect(css).toMatch(/\.game-panel__legend-operator label\s*\{[^}]*min-height:\s*44px/s);
-    expect(css).toMatch(/\.game-panel summary\s*\{[^}]*min-height:\s*44px/s);
-    expect(css).not.toMatch(/\.game-panel__legend-toggle\s*\{[^}]*min-height:\s*32px/s);
-    expect(css).not.toMatch(/\.game-panel__legend-reset\s*\{[^}]*min-height:\s*32px/s);
-    expect(css).not.toMatch(/\.game-panel__legend-operator label\s*\{[^}]*min-height:\s*32px/s);
+    expect(css).toMatch(/\.menu-row,\s*\.game-panel__log summary,\s*\.game-panel__legend-operator summary\s*\{[^}]*min-height:\s*48px/s);
+    expect(css).toMatch(/\.game-panel__legend-operator label,[^{]*\{[^}]*min-height:\s*44px/s);
   });
 });
 
@@ -601,8 +609,8 @@ it("keeps the turn log mounted, mutually exclusive, keyboard closable, and retai
   const game = createItemGame({ ...multiConfig(), itemPolicy: ITEM_GAME_CONFIG.itemPolicy! }, "log-disclosure", network);
   const session = resumeSession(game, network);
   const common = { network, lines: [], turnDisplay: displayFor(session, network, "a", []), requiredCount: 4,
-    saveStatus: "saved" as const, follow: true, speedLabel: "標準", presentationLevel: "all" as const, onCyclePresentation: vi.fn(), reducedMotion: false,
-    onRoll: vi.fn(), onSkip: vi.fn(), onToggleFollow: vi.fn(), onCycleSpeed: vi.fn(), onNewGame: vi.fn(), onShowTitle: vi.fn() };
+    saveStatus: "saved" as const, follow: true, speedId: "normal" as const, presentationLevel: "all" as const, onSelectPresentation: vi.fn(), reducedMotion: false,
+    onRoll: vi.fn(), onSkip: vi.fn(), onToggleFollow: vi.fn(), onSelectSpeed: vi.fn(), onNewGame: vi.fn(), onShowTitle: vi.fn() };
   type PanelProps = Parameters<typeof GamePanel>[0];
   function Harness({ value }: { value: PanelProps }): React.JSX.Element {
     return createElement(GamePanel, value);
@@ -627,8 +635,6 @@ it("keeps the turn log mounted, mutually exclusive, keyboard closable, and retai
     expect(log.querySelector(".game-panel__route-summary")).not.toBeNull();
     expect(log.querySelector("[role=status], [aria-live]")).toBeNull();
     expect(mount.container.querySelectorAll(".game-panel [role=status]")).toHaveLength(1);
-    expect(logTrigger.querySelectorAll("svg[aria-hidden=true]")).toHaveLength(2);
-    expect(logTrigger.querySelector("svg title, svg text")).toBeNull();
 
     const routeSummary = log.querySelector<HTMLDetailsElement>(".game-panel__route-summary")!;
     routeSummary.open = true;
@@ -740,12 +746,6 @@ describe("GameHud effect chips", () => {
   function mountChips(): ReturnType<typeof mountReact> {
     return mountReact(createElement(Harness, { value: props({ effects: chipModels, policy }) }));
   }
-  function hover(chip: Element, pointerType: string): void {
-    const enter = new MouseEvent("pointerover", { bubbles: true });
-    Object.defineProperty(enter, "pointerType", { value: pointerType });
-    act(() => dispatchReactEvent(chip, enter));
-  }
-  const tooltip = (container: HTMLElement): Element | null => container.querySelector("[role=tooltip]");
 
   it("renders each chip as its own button named by the full effect text, without a native title", () => {
     const mount = mountChips();
@@ -772,7 +772,6 @@ describe("GameHud effect chips", () => {
       expect(card.querySelector(".item-card__timing")?.textContent).toBe("拾うと自動で発動");
       expect(card.querySelector(".item-card__status")?.textContent).toBe(chipModels[0]!.text);
       expect(chip.getAttribute("aria-expanded")).toBe("true");
-      expect(tooltip(mount.container)).toBeNull();
       act(() => [...card.querySelectorAll("button")].find((button) => button.textContent === "閉じる")!.click());
       expect(card.hidden).toBe(true);
       expect(chip.getAttribute("aria-expanded")).toBe("false");
@@ -780,35 +779,17 @@ describe("GameHud effect chips", () => {
     } finally { mount.cleanup(); }
   });
 
-  it("shows a tooltip on mouse hover and keyboard focus, never on touch, and dismisses it with Escape", () => {
+  it("shows nothing on hover or focus and gives Escape to the open card", () => {
     const mount = mountChips();
     try {
       const chip = mount.container.querySelector<HTMLButtonElement>(".effect-chip")!;
-      hover(chip, "touch");
-      expect(tooltip(mount.container)).toBeNull();
-      hover(chip, "mouse");
-      expect(tooltip(mount.container)?.textContent).toContain("7ターン後の出目が1");
-      expect(chip.getAttribute("aria-describedby")).toBe(tooltip(mount.container)!.id);
-      const escape = new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true });
-      act(() => { window.dispatchEvent(escape); });
-      expect(escape.defaultPrevented).toBe(true);
-      expect(tooltip(mount.container)).toBeNull();
-      act(() => chip.dispatchEvent(new MouseEvent("pointerout", { bubbles: true, relatedTarget: document.body })));
+      const before = mount.container.innerHTML;
+      const enter = new MouseEvent("pointerover", { bubbles: true });
+      Object.defineProperty(enter, "pointerType", { value: "mouse" });
+      act(() => dispatchReactEvent(chip, enter));
       act(() => chip.focus());
-      expect(tooltip(mount.container)).not.toBeNull();
-      act(() => chip.blur());
-      expect(tooltip(mount.container)).toBeNull();
-    } finally { mount.cleanup(); }
-  });
-
-  it("closes the tooltip when the card opens and leaves Escape to the card", () => {
-    const mount = mountChips();
-    try {
-      const chip = mount.container.querySelector<HTMLButtonElement>(".effect-chip")!;
-      hover(chip, "mouse");
-      expect(tooltip(mount.container)).not.toBeNull();
+      expect(mount.container.innerHTML).toBe(before);
       act(() => chip.click());
-      expect(tooltip(mount.container)).toBeNull();
       const escape = new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true });
       act(() => { window.dispatchEvent(escape); });
       expect(escape.defaultPrevented).toBe(true);

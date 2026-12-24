@@ -143,12 +143,12 @@ describe("scaled map and presentation", () => {
     requiredCount: 30,
     saveStatus: null,
     follow: true,
-    speedLabel: "ふつう", presentationLevel: "all", onCyclePresentation: () => {},
+    speedId: "normal" as const, presentationLevel: "all", onSelectPresentation: () => {},
     reducedMotion: true,
     onRoll: () => {},
     onSkip: () => {},
     onToggleFollow: () => {},
-    onCycleSpeed: () => {},
+    onSelectSpeed: () => {},
     onNewGame: () => {},
     onShowTitle: () => {},
   }));
@@ -164,7 +164,7 @@ describe("scaled map and presentation", () => {
   it("renders a multi-service UI group once under its operator", () => {
     const markup = legendMarkup();
     expect(markup).toContain('aria-label="テスト広域線を表示"');
-    expect(markup).toContain("Fixture railway（4路線）");
+    expect(markup).toMatch(/>Fixture railway<\/span><span class="menu-row__value">4路線</);
     expect(markup).not.toContain("広域北系統");
   });
 
