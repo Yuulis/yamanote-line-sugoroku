@@ -7,6 +7,7 @@ import type { RailwayNetwork } from "../engine";
 import { type SaveLookup, saveProblemMessage } from "../store/persistence";
 import type { PresentationResolver } from "../presentationResolver";
 import { buildResumePresentation } from "../resumePresentation";
+import { ISSUES_URL, REPOSITORY_URL, X_ACCOUNT, X_ACCOUNT_URL } from "../contactLinks";
 import type { RulesGuideModel } from "../rulesGuide";
 import { RulesGuide } from "./RulesGuide";
 import type { EditionDisplay } from "../../editions/types";
@@ -58,11 +59,7 @@ interface TitleScreenProps {
 /** Emitted by `build.license` in vite.config.ts; keep the file names in sync. */
 const THIRD_PARTY_LICENSES_URL = `${import.meta.env.BASE_URL}third-party-licenses.txt`;
 const PRIVACY_POLICY_URL = `${import.meta.env.BASE_URL}privacy.html`;
-const REPOSITORY_URL = "https://github.com/Yuulis/yamanote-line-sugoroku";
-const ISSUES_URL = `${REPOSITORY_URL}/issues`;
-const X_ACCOUNT = "Yuulis04";
-const X_ACCOUNT_URL = `https://x.com/${X_ACCOUNT}`;
-const FONT_LICENSE_URL = "https://github.com/Yuulis/yamanote-line-sugoroku/blob/main/brand/OFL.txt";
+const FONT_LICENSE_URL = `${REPOSITORY_URL}/blob/master/brand/OFL.txt`;
 const NO_REQUIRED_IDS: ReadonlySet<string> = new Set();
 const RULES_ID_PREFIX = "title-rules";
 const RULES_TITLE_ID = "rules-title";
