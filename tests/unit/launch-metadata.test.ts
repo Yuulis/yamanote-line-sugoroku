@@ -195,6 +195,6 @@ describe("privacy policy", () => {
     expect(privacy).toContain("新規開始・再開の別と速度・追従・演出の設定値を計測します");
     expect(privacy).toContain("速度・追従・演出の設定値はゲーム開始時の計測に含まれます");
     expect(privacy).toContain("共有する文面、画像、セーブデータ、乱数の種、経路、移動履歴は送信しません");
-    expect(privacy).toContain("改定日: 2026-11-29");
+    expect(privacy).toContain("改定日: 2026-12-23");
   });
 });

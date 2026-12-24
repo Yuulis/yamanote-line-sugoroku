@@ -1,20 +1,21 @@
 import type { Map as MapLibreMap } from "maplibre-gl";
 import { useEffect, useRef } from "react";
-import { TURN_RESULT_PILL_LAYOUT_EVENT, TURN_RESULT_PILL_SELECTOR } from "../game/turnResultPillLayout";
+import { HUD_FLOATS_LAYOUT_EVENT, HUD_FLOATS_SELECTOR } from "../game/hudFloats";
 import type { Position } from "../../types/data";
 import type { ServicePattern } from "../../types/network";
 import {
+  COMPACT_HUD_MEDIA_QUERY,
   CURRENT_POSITION_RADIUS,
   CURRENT_POSITION_STROKE_WIDTH,
   FOLLOW_EASE_MS,
   MAP_ZOOM,
-  NARROW_LANDSCAPE_MEDIA_QUERY,
-  NARROW_LANDSCAPE_PANEL_GUTTER_PX,
-  NARROW_LANDSCAPE_RIGHT_CLEARANCE_PX,
   NETWORK_FIT_PADDING_DESKTOP,
   NETWORK_FIT_PADDING_PHONE,
   NETWORK_FIT_PANEL_GAP,
   PHONE_PORTRAIT_MEDIA_QUERY,
+  SHORT_SIDE_PANEL_MEDIA_QUERY,
+  SIDE_PANEL_GUTTER_PX,
+  SIDE_PANEL_RIGHT_CLEARANCE_PX,
   isPhoneWidth,
 } from "./mapConfig";
 import {
@@ -22,7 +23,9 @@ import {
   adjustmentPreviewPadding,
   bestUnobstructedPoint,
   needsRecentre,
+  TITLE_LOOP_MARGIN_PX,
   titleFitPadding,
+  titleTicketPadding,
   type CameraPoint,
   type CameraRect,
 } from "./camera";
@@ -36,7 +39,7 @@ const PREVIEW_LAYOUT_SELECTORS = [
   ".maplibregl-ctrl-bottom-left",
   ".maplibregl-ctrl-bottom-right",
   "[data-map-adjustment-callout]",
-  TURN_RESULT_PILL_SELECTOR,
+  HUD_FLOATS_SELECTOR,
 ] as const;
 
 /** Elements whose size can change the camera layout. */
@@ -62,6 +65,7 @@ export function useCameraLayoutObserver(
   onLayoutChange: () => void,
   previewOpen = false,
   previewKey = "",
+  titleTicket: HTMLElement | null = null,
 ): void {
   const callbacksRef = useRef({ onBind, onLayoutChange });
   useEffect(() => {
@@ -87,24 +91,28 @@ export function useCameraLayoutObserver(
     const observer = typeof ResizeObserver === "undefined"
       ? null
       : new ResizeObserver(requestLayoutUpdate);
-    for (const target of cameraLayoutTargets(container, panel, previewTargets)) observer?.observe(target);
+    const extraTargets = titleTicket ? [...previewTargets, titleTicket] : previewTargets;
+    for (const target of cameraLayoutTargets(container, panel, extraTargets)) observer?.observe(target);
     window.addEventListener("resize", requestLayoutUpdate);
     window.addEventListener("orientationchange", requestLayoutUpdate);
-    if (previewOpen) window.addEventListener(TURN_RESULT_PILL_LAYOUT_EVENT, requestLayoutUpdate);
+    if (previewOpen) window.addEventListener(HUD_FLOATS_LAYOUT_EVENT, requestLayoutUpdate);
     return () => {
       observer?.disconnect();
       window.removeEventListener("resize", requestLayoutUpdate);
       window.removeEventListener("orientationchange", requestLayoutUpdate);
-      if (previewOpen) window.removeEventListener(TURN_RESULT_PILL_LAYOUT_EVENT, requestLayoutUpdate);
+      if (previewOpen) window.removeEventListener(HUD_FLOATS_LAYOUT_EVENT, requestLayoutUpdate);
       if (animationFrame) window.cancelAnimationFrame(animationFrame);
     };
-  }, [map, panelKey, previewOpen, previewKey]);
+  }, [map, panelKey, previewOpen, previewKey, titleTicket]);
 }
 
 export function isVisibleLayoutTarget(element: HTMLElement): boolean {
   if (element instanceof HTMLDialogElement && !element.open) return false;
-  if (element.matches(TURN_RESULT_PILL_SELECTOR) && getComputedStyle(element).visibility === "hidden") return false;
-  return element.getClientRects().length > 0;
+  if (element.getClientRects().length === 0) return false;
+  if (!element.matches(HUD_FLOATS_SELECTOR)) return true;
+  // The floats stay mounted while empty, and hidden while the compact menu covers them.
+  const { width, height } = element.getBoundingClientRect();
+  return width > 0 && height > 0 && getComputedStyle(element).visibility !== "hidden";
 }
 
 export const ZERO_MAP_PADDING = { top: 0, right: 0, bottom: 0, left: 0 };
@@ -116,7 +124,7 @@ const PREVIEW_OBSTRUCTION_SELECTORS = [
   ".maplibregl-ctrl-top-right",
   ".maplibregl-ctrl-bottom-left",
   ".maplibregl-ctrl-bottom-right",
-  TURN_RESULT_PILL_SELECTOR,
+  HUD_FLOATS_SELECTOR,
 ] as const;
 const ORIGIN_MARKER_RADIUS_PX = CURRENT_POSITION_RADIUS + CURRENT_POSITION_STROKE_WIDTH;
 
@@ -263,32 +271,31 @@ export function fitAdjustmentPreview(
   return signature;
 }
 
-export const COMPACT_VIEWPORT_QUERY = "(max-height: 500px)";
 const IMMEDIATE_CAMERA_DURATION_MS = 0;
 
 function matchesMediaQuery(query: string): boolean {
   return typeof window !== "undefined" && typeof window.matchMedia === "function" && window.matchMedia(query).matches;
 }
 
-function usesNarrowLandscapeSidePanel(): boolean {
-  return matchesMediaQuery(NARROW_LANDSCAPE_MEDIA_QUERY);
+function usesSidePanel(): boolean {
+  return matchesMediaQuery(SHORT_SIDE_PANEL_MEDIA_QUERY);
 }
 
-function narrowLandscapeHorizontalPadding(map: MapLibreMap): Pick<typeof ZERO_MAP_PADDING, "left" | "right"> {
+function sidePanelHorizontalPadding(map: MapLibreMap): Pick<typeof ZERO_MAP_PADDING, "left" | "right"> {
   const containerBounds = map.getContainer().getBoundingClientRect();
   const panel = typeof document === "undefined" ? null : document.querySelector<HTMLElement>(".game-panel");
   const panelRight = panel
     ? Math.max(0, panel.getBoundingClientRect().right - containerBounds.left)
     : NETWORK_FIT_PADDING_DESKTOP.left;
   return {
-    left: panelRight + NARROW_LANDSCAPE_PANEL_GUTTER_PX,
-    right: NARROW_LANDSCAPE_RIGHT_CLEARANCE_PX,
+    left: panelRight + SIDE_PANEL_GUTTER_PX,
+    right: SIDE_PANEL_RIGHT_CLEARANCE_PX,
   };
 }
 
 function followCameraPadding(map: MapLibreMap): typeof ZERO_MAP_PADDING {
-  if (usesNarrowLandscapeSidePanel()) {
-    return { top: 0, bottom: 0, ...narrowLandscapeHorizontalPadding(map) };
+  if (usesSidePanel()) {
+    return { top: 0, bottom: 0, ...sidePanelHorizontalPadding(map) };
   }
   return usesBottomPanelCameraPadding()
     ? { top: 0, right: 0, bottom: phonePanelBottomPadding(map), left: 0 }
@@ -305,8 +312,8 @@ export function fitNetworkOverview(map: MapLibreMap, services: readonly ServiceP
     [Math.min(...longitudes), Math.min(...latitudes)],
     [Math.max(...longitudes), Math.max(...latitudes)],
   ];
-  const padding = usesNarrowLandscapeSidePanel()
-    ? { ...NETWORK_FIT_PADDING_DESKTOP, ...narrowLandscapeHorizontalPadding(map) }
+  const padding = usesSidePanel()
+    ? { ...NETWORK_FIT_PADDING_DESKTOP, ...sidePanelHorizontalPadding(map) }
     : isPhoneWidth()
       ? { ...NETWORK_FIT_PADDING_PHONE, bottom: phonePanelBottomPadding(map) }
       : NETWORK_FIT_PADDING_DESKTOP;
@@ -317,13 +324,26 @@ export function fitNetworkOverview(map: MapLibreMap, services: readonly ServiceP
   map.setPadding({ top: 0, right: 0, bottom: 0, left: 0 });
 }
 
-/** Fit only the configured target service around the title with symmetric viewport padding. */
-export function fitTitleService(map: MapLibreMap, service: ServicePattern | undefined): void {
-  if (!service) return;
-  const bounds = positionsBounds(Object.values(service.platformCoordinates));
+export function usesCompactTitle(): boolean {
+  return matchesMediaQuery(COMPACT_HUD_MEDIA_QUERY);
+}
+
+/** Width over height of `bounds` on the screen (Mercator, close enough at city scale). */
+function boundsAspect([[west, south], [east, north]]: [Position, Position]): number {
+  const latitude = ((south + north) / 2) * (Math.PI / 180);
+  return north > south ? ((east - west) * Math.cos(latitude)) / (north - south) : 1;
+}
+
+/** Fit the title loop into the map area the ticket leaves open, or around the middle when there is none. */
+export function fitTitleLoop(map: MapLibreMap, positions: readonly Position[], ticket: HTMLElement | null): void {
+  const bounds = positionsBounds(positions);
   if (!bounds) return;
-  const viewport = map.getContainer().getBoundingClientRect();
-  const padding = titleFitPadding({ width: viewport.width, height: viewport.height }, isPhoneWidth());
+  const mapRect = map.getContainer().getBoundingClientRect();
+  const viewport = { width: mapRect.width, height: mapRect.height };
+  const margin = usesCompactTitle() ? TITLE_LOOP_MARGIN_PX.compact : TITLE_LOOP_MARGIN_PX.regular;
+  const padding = (ticket && titleTicketPadding(
+    viewport, toMapRect(ticket.getBoundingClientRect(), mapRect), margin, boundsAspect(bounds),
+  )) ?? titleFitPadding(viewport, isPhoneWidth());
   map.setPadding(ZERO_MAP_PADDING);
   map.fitBounds(bounds, { padding, duration: IMMEDIATE_CAMERA_DURATION_MS, maxZoom: MAP_ZOOM });
   map.setPadding(ZERO_MAP_PADDING);
@@ -340,8 +360,7 @@ export function phonePanelBottomPadding(map: MapLibreMap): number {
 }
 
 export function usesBottomPanelCameraPadding(): boolean {
-  return matchesMediaQuery(PHONE_PORTRAIT_MEDIA_QUERY) ||
-    (!usesNarrowLandscapeSidePanel() && matchesMediaQuery(COMPACT_VIEWPORT_QUERY));
+  return matchesMediaQuery(PHONE_PORTRAIT_MEDIA_QUERY);
 }
 
 /**

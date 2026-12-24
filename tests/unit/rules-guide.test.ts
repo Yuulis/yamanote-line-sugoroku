@@ -181,7 +181,7 @@ describe("rules guide model", () => {
       expect(byKind.get(kind)?.timing).toBe("拾うと自動で発動");
     }
     expect(byKind.get("roll-adjust")?.timing).toBe("出目を見てから使う");
-    expect(byKind.get("delay-certificate")?.timing).toBe("持っているだけで効く");
+    expect(byKind.get("delay-certificate")?.timing).toBe("持っていると自動で発動");
     expect(byKind.get("route-ticket")?.timing).toBe("サイコロを振る前に使う");
   });
 
@@ -246,7 +246,7 @@ describe("rules guide model", () => {
     expect(controls).toContain(ANIMATION_SPEEDS.map(({ label }) => label).join("→"));
     expect(controls).toContain(PRESENTATION_LEVELS.map(({ label }) => label).join("→"));
     expect(controls).not.toContain("おまかせ");
-    expect(controls).toContain("「演出をスキップ」で、移動の演出を飛ばせます。");
+    expect(controls).toContain("「スキップ」で、移動の演出を飛ばせます。");
     expect(controls).toContain("動きを減らしているときは、アニメーションは省略され、「速度」と「演出」は切り替えられません");
     expect(controls).toContain("「追尾」");
   });

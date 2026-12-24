@@ -195,3 +195,70 @@ J-PlatPat steps (https://www.j-platpat.inpit.go.jp/):
    on the search page, combine with 区分 09/28/41, and compare visually.
 8. If any hit is in a game class with a similar reading or figure, consult a
    弁理士 before promotion.
+
+## Follow-up, 2026-12-23 (#175)
+
+Same limits as above: a desk scan of the patent-i.com mirror, not legal advice.
+
+**J-PlatPat is still unchecked.** One headless-browser visit to the search page
+showed a maintenance notice, and one to the top page was redirected to
+`/reject_sorry.html`, which looks like a refusal of automated browsers rather than
+real maintenance. No attempt was made to get around it. INPIT's
+[terms](https://www.inpit.go.jp/j-platpat_info/guide/j-platpat_notice.html) forbid
+bulk downloads and scheduled automated collection. The manual steps above still
+stand.
+
+**The mirror's remaining records are now read** (`?page=1`, `?page=2` work; its
+robots.txt asks for a 5-second delay).
+
+| Reading | Records | Result |
+|---------|---------|--------|
+| ヤマノテセンスゴロク | 0 | Unchanged |
+| ヤマノテセン | 5 | Unchanged; JR East's 「東京まるっと山手線」 (登録6972967, classes 39/41) is the only railway one |
+| ヤマノテ | 29, all read | New hits in classes 9/41 below; no 山手線 mark among them |
+| スゴロク | 30, all read | Only compound marks in classes 9/28/41 (「特許双六」, 「相続すごろく」, 「スゴロク、三国志」 …); nothing about a railway or 山手線 |
+
+New ヤマノテ hits in or near game classes (whether they are still in force is not
+shown by the mirror):
+
+| Registration | Owner | Classes | Why it matters |
+|--------------|-------|---------|----------------|
+| 5418953 / 5418952 「TOKYOヤマノテBOYS」 (filed 2010-12-14) | Rejet株式会社 | 9 | The [mirror record](https://patent-i.com/tm/record/T2010096957/) lists game programs, including downloadable ones. Closest by goods, but a distinct compound title |
+| 5004153 「山の手」 (2006), 5057679 「YAMANOTE」 (2006) | Individual | 16, 41 (and 42) | Publications, seminars, shows and video production; no game service listed |
+| 5403952 「山の手総合研究所」 (2010) | 株式会社山の手総合研究所 | 9, 16, 35, 41 | Company name; goods not read |
+| 5693147 「山手出版社」 (2014) | 株式会社ペリドット・カンパニー | 41 | Company-style name |
+| 4934375 「山の手眼鏡院」 (2005) | Individual | 9 | Eyewear shop name |
+
+### JR East owner listing (all 626 records on the mirror)
+
+- **Correction to §2.1:** 「東京まるっと山手線」 is not JR East's only mark containing
+  山手線. **登録6703978 「FUN！TOKYO！山手線謎めぐり」** (filed 2022-12-20, class 41) is
+  another. Its [services](https://patent-i.com/tm/record/T2022145078/) include
+  「娯楽の提供」 and event planning. The ヤマノテセン reading search missed it because
+  the mirror indexes only the whole reading ヤマノテセンナゾメグリ. It is a playful
+  "tour the Yamanote" name in the class an online game would fall in, so it is now
+  the first record to show a professional.
+- No JR East text mark contains すごろく, 双六, ゲーム or サイコロ.
+- 27 records include class 28. Nine carry no text on the mirror, so they may be
+  figure marks; the mirror has no images. Look these up by number in J-PlatPat and
+  compare them with the green ring and die: 登録5531018, 登録5389229, 登録5360918,
+  商願2010-092444, 商願2026-030237, 商願2026-065648, 商願2026-065649,
+  商願2026-065650, 商願2026-133296. All but 登録5531018 list すごろく or さいころ among
+  their goods.
+- About 50 more records in classes 9/41 have no text either and were not opened.
+
+### Position after the follow-up
+
+The verdict stays "GO with cautions", with more reason for caution than in October:
+登録6703978 was not known then, and the ring is now Yamanote green (#165), which §3
+advised against. Whether the marks are similar in law is not for this scan to
+decide. INPIT's 知財総合支援窓口 offers free consultations and is a reasonable next
+step before promotion.
+
+### Outcome (2026-12-23)
+
+The author judged that the name and mark do not appear to overlap with existing
+rights, and decided to keep both as they are and not to register a trademark,
+because this is a personal hobby project. #175 is closed on that basis. This is
+the author's decision, not a legal clearance; revisit it if the game becomes
+commercial or a rights holder gets in touch.

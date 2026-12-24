@@ -17,13 +17,13 @@ describe("item presentation", () => {
       name: "方向指定券", effect: "山手線以外の路線で進む向きを選べる",
     });
     expect(ITEM_DESCRIPTIONS["roll-adjust"]).toEqual({
-      name: "出目調整券±1", effect: "出目を見てから、出目に1を足すか引くかできる（1より小さくはできない）",
+      name: "出目調整券±1", effect: "出目に1を足すか引くかできる（1より小さくはできない）",
     });
     expect(ITEM_DESCRIPTIONS["roll-adjust-2"]).toEqual({
-      name: "出目調整券±2", effect: "出目を見てから、出目に2を足すか引くかできる（1より小さくはできない）",
+      name: "出目調整券±2", effect: "出目に2を足すか引くかできる（1より小さくはできない）",
     });
     expect(ITEM_DESCRIPTIONS["roll-adjust-3"]).toEqual({
-      name: "出目調整券±3", effect: "出目を見てから、出目に3を足すか引くかできる（1より小さくはできない）",
+      name: "出目調整券±3", effect: "出目に3を足すか引くかできる（1より小さくはできない）",
     });
     expect(ITEM_DESCRIPTIONS.double).toEqual({ name: "倍速券", effect: "この回の出目が2倍になる" });
     expect(ITEM_DESCRIPTIONS.rapid).toEqual({ name: "快速券", effect: "2路線以上が止まる駅だけを1駅と数えて進む" });
@@ -58,7 +58,7 @@ describe("item presentation", () => {
   });
 
   it("describes item timing and disabled reasons for players", () => {
-    expect(itemTiming("delay-certificate")).toBe("持っているだけで効く");
+    expect(itemTiming("delay-certificate")).toBe("持っていると自動で発動");
     expect(itemTiming("roll-adjust")).toBe("出目を見てから使う");
     expect(itemTiming("double")).toBe("サイコロを振る前に使う");
     expect(itemUnavailableLabel("fixed-direction")).toBe("山手線は向きが固定");
@@ -71,9 +71,12 @@ describe("item presentation", () => {
   it("omits unavailable labels that repeat an item's timing", () => {
     expect(itemUnavailableText("delay-certificate", "passive")).toBeNull();
     expect(itemUnavailableText("double", null)).toBeNull();
-    expect(itemUnavailableText("roll-adjust", "after-roll")).toBe("出目が出た後に使えるアイテムです");
+    for (const kind of ["roll-adjust", "roll-adjust-2", "roll-adjust-3"] as const) {
+      expect(itemUnavailableText(kind, "after-roll")).toBeNull();
+      expect(ITEM_DESCRIPTIONS[kind].effect).not.toContain("出目を見てから");
+    }
     expect(itemUnavailableText("double", "forced-turn")).toBe("遅延・寝過ごしのターンは使えない");
-    expect(itemUnavailableText("double", "passive")).toBe("持っているだけで効くアイテムです");
+    expect(itemUnavailableText("double", "passive")).toBe("持っていると自動で発動するアイテムです");
   });
 
   it("reports hop guidance ties and calculates a single legal adjustment", () => {

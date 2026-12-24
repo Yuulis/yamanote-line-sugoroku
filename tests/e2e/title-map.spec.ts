@@ -13,8 +13,17 @@ import { gamePanel, readMap, startNewGame, titleScreen, writeSaveText } from "./
 const DESKTOP_VIEWPORT = { width: 1280, height: 800 };
 const RESIZED_DESKTOP_VIEWPORT = { width: 1024, height: 768 };
 const PHONE_VIEWPORT = { width: 320, height: 568 };
-const TITLE_PADDING_DESKTOP_PX = 48;
+/** Half of the compact casing (14px): the least any window draws around the track. */
+const LOOP_HALF_WIDTH_PX = 7;
+const TAP_TARGET_MIN_PX = 44;
 const TITLE_PADDING_PHONE_PX = 24;
+/** Windows the title was drawn for, plus the smallest supported phone in both directions. */
+const TITLE_VIEWPORTS = {
+  "desktop and tablet": [
+    { width: 1440, height: 900 }, { width: 1280, height: 800 }, { width: 1180, height: 820 }, { width: 820, height: 1180 },
+  ],
+  phone: [{ width: 390, height: 844 }, { width: 844, height: 390 }, PHONE_VIEWPORT, { width: 568, height: 320 }],
+};
 const SCREENSHOT_DIRECTORY = resolve(process.cwd(), ".claude/logs/screenshots");
 const COMPLETION_TURN_LIMIT = 100;
 
@@ -30,7 +39,8 @@ async function screenshot12b(page: Page, name: string): Promise<void> {
   await page.screenshot({ path: resolve(SCREENSHOT_DIRECTORY, `rgts-12b-${name}.png`) });
 }
 
-async function expectTargetLoopVisible(page: Page, bundle: RailwayBundle, padding: number): Promise<void> {
+/** With a save the ticket nearly fills the smallest phone, so the loop is framed around the whole window behind it. */
+async function expectLoopCentred(page: Page, bundle: RailwayBundle, padding: number): Promise<void> {
   const target = bundle.network.servicesById.get(DEFAULT_GAME_CONFIG.targetServiceId);
   if (!target) throw new Error("The capital-region fixture needs the configured target service");
   const points = Object.values(target.platformCoordinates);
@@ -51,6 +61,43 @@ async function expectTargetLoopVisible(page: Page, bundle: RailwayBundle, paddin
       y >= padding - 2 && y <= viewport.height - padding + 2) &&
       Math.abs(left - right) <= 4 && Math.abs(top - bottom) <= 4;
   }).toBe(true);
+}
+
+/** The drawn loop and the start pin lie in the open map area: inside the window and clear of the ticket. */
+async function expectLoopBesideTicket(page: Page, bundle: RailwayBundle): Promise<void> {
+  const target = bundle.network.servicesById.get(DEFAULT_GAME_CONFIG.targetServiceId);
+  if (!target) throw new Error("The capital-region fixture needs the configured target service");
+  const points = Object.values(target.platformCoordinates);
+  await expect.poll(() => page.evaluate(({ coordinates, halfWidth }) => {
+    const map = (window as unknown as { __sugorokuE2E: { map: { project(point: [number, number]): { x: number; y: number } } } }).__sugorokuE2E.map;
+    const ticket = document.querySelector(".title-ticket")?.getBoundingClientRect();
+    const pin = ["ring", "name"].map((part) => document.querySelector(`.map-title-pin__${part}`)?.getBoundingClientRect());
+    if (!ticket || !pin[0] || !pin[1]) return "ticket or pin missing";
+    const projected = coordinates.map((point) => map.project(point));
+    const xs = projected.map(({ x }) => x);
+    const ys = projected.map(({ y }) => y);
+    const loop = {
+      left: Math.min(...xs) - halfWidth, right: Math.max(...xs) + halfWidth,
+      top: Math.min(...ys) - halfWidth, bottom: Math.max(...ys) + halfWidth,
+    };
+    for (const [name, box] of [["loop", loop], ["pin", pin[0]], ["pin name", pin[1]]] as const) {
+      if (box.left < 0 || box.top < 0 || box.right > innerWidth || box.bottom > innerHeight) return `${name} leaves the window`;
+      if (box.left < ticket.right && box.right > ticket.left && box.top < ticket.bottom && box.bottom > ticket.top) return `${name} meets the ticket`;
+    }
+    return "framed";
+  }, { coordinates: points, halfWidth: LOOP_HALF_WIDTH_PX })).toBe("framed");
+}
+
+/** Every title action can be brought into the window, is large enough to tap, and is not covered. */
+async function expectActionsReachable(page: Page, names: readonly RegExp[]): Promise<void> {
+  await expect(page.locator(".title-ticket__gate").getByRole("button")).toHaveCount(names.length);
+  for (const name of names) {
+    const button = titleScreen(page).getByRole("button", { name });
+    await button.scrollIntoViewIfNeeded();
+    await button.click({ trial: true });
+    // Firefox reports 44px as 43.99997.
+    expect(Number((await button.boundingBox())!.height.toFixed(2))).toBeGreaterThanOrEqual(TAP_TARGET_MIN_PX);
+  }
 }
 
 test("network failure keeps the title, disabled play and reload", { tag: "@layout" }, async ({ page, mapStub }, testInfo) => {
@@ -112,7 +159,7 @@ test("map navigation follows title game and clear modes", { tag: "@layout" }, as
   await writeSaveText(page, serializeGame(completed));
   await page.reload();
   await expect.poll(async () => (await readMap(page))?.styleLoaded).toBe(true);
-  const clearButton = page.getByRole("button", { name: `クリア結果を見る（${completed.turn}ターンでクリア）`, exact: true });
+  const clearButton = page.getByRole("button", { name: `クリア結果を見る ${completed.turn}ターンでクリア`, exact: true });
   await expect(clearButton).toBeVisible();
   await clearButton.click();
   await expect(page.getByRole("region", { name: "クリア！" })).toBeVisible();
@@ -127,7 +174,7 @@ test("title refits target loop on return and resize", { tag: "@layout" }, async 
   await page.goto("/");
   await expect(titleScreen(page)).toBeVisible();
   await expect.poll(async () => (await readMap(page))?.styleLoaded).toBe(true);
-  await expectTargetLoopVisible(page, railwayBundle, TITLE_PADDING_DESKTOP_PX);
+  await expectLoopBesideTicket(page, railwayBundle);
   await screenshot(page, "title-desktop");
 
   await startNewGame(page);
@@ -137,15 +184,59 @@ test("title refits target loop on return and resize", { tag: "@layout" }, async 
   await gamePanel(page).getByRole("button", { name: "メニュー", exact: true }).click();
   await gamePanel(page).getByRole("button", { name: "タイトル", exact: true }).click();
   await expect(titleScreen(page)).toBeVisible();
-  await expectTargetLoopVisible(page, railwayBundle, TITLE_PADDING_DESKTOP_PX);
+  await expectLoopBesideTicket(page, railwayBundle);
 
   await page.setViewportSize(RESIZED_DESKTOP_VIEWPORT);
-  await expectTargetLoopVisible(page, railwayBundle, TITLE_PADDING_DESKTOP_PX);
+  await expectLoopBesideTicket(page, railwayBundle);
   await screenshot(page, "title-resized-desktop");
 
   await page.setViewportSize(PHONE_VIEWPORT);
-  await expectTargetLoopVisible(page, railwayBundle, TITLE_PADDING_PHONE_PX);
+  await expectLoopCentred(page, railwayBundle, TITLE_PADDING_PHONE_PX);
   await screenshot(page, "title-320x568");
+});
+
+for (const [group, viewports] of Object.entries(TITLE_VIEWPORTS)) {
+  for (const withSave of [false, true]) {
+    test(`${group} titles ${withSave ? "with" : "without"} a save show the loop beside the ticket and reach every action`, { tag: "@layout" }, async ({ page, railwayBundle }) => {
+      await page.goto("/");
+      if (withSave) {
+        await writeSaveText(page, serializeGame(createItemGame(DEFAULT_GAME_CONFIG, FIXTURE_GAME_SEED, railwayBundle.network)));
+        await page.reload();
+      }
+      await expect.poll(async () => (await readMap(page))?.styleLoaded).toBe(true);
+      const always = [/^はじめから$/, /^遊び方$/, /^クレジット$/];
+      for (const viewport of viewports) {
+        await page.setViewportSize(viewport);
+        if (withSave && viewport === PHONE_VIEWPORT) await expectLoopCentred(page, railwayBundle, TITLE_PADDING_PHONE_PX);
+        else await expectLoopBesideTicket(page, railwayBundle);
+        await expectActionsReachable(page, withSave ? [/^つづきから/, ...always, /^セーブを削除$/] : always);
+      }
+    });
+  }
+}
+
+test("the loop is framed again after a view change or a deleted save", { tag: "@layout" }, async ({ page, railwayBundle }) => {
+  const saved = createItemGame(DEFAULT_GAME_CONFIG, FIXTURE_GAME_SEED, railwayBundle.network);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await writeSaveText(page, serializeGame(saved));
+  await page.reload();
+  await expect.poll(async () => (await readMap(page))?.styleLoaded).toBe(true);
+  await expectLoopBesideTicket(page, railwayBundle);
+  const zoom = () => page.evaluate(() => (window as unknown as { __sugorokuE2E: { map: { getZoom(): number } } }).__sugorokuE2E.map.getZoom());
+  const zoomWithSave = await zoom();
+
+  await titleScreen(page).getByRole("button", { name: "クレジット", exact: true }).click();
+  await expect(page.locator(".title-ticket")).toHaveCount(0);
+  expect(await zoom()).toBe(zoomWithSave);
+  await page.getByRole("button", { name: "タイトルへ戻る", exact: true }).click();
+  await expectLoopBesideTicket(page, railwayBundle);
+
+  // The ticket gets shorter without the save, so the loop is drawn larger.
+  await titleScreen(page).getByRole("button", { name: "セーブを削除", exact: true }).click();
+  await page.getByRole("button", { name: "削除する", exact: true }).click();
+  await expect.poll(zoom).toBeGreaterThan(zoomWithSave);
+  await expectLoopBesideTicket(page, railwayBundle);
 });
 
 test("title stays readable through delayed paint and map failure", { tag: "@layout" }, async ({ page }) => {

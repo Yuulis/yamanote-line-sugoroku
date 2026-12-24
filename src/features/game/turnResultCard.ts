@@ -31,7 +31,9 @@ export interface TurnResultCompact {
 }
 
 export interface TurnResultModel {
-  readonly key: string; readonly turn: number; readonly heading: string; readonly rollText: string;
+  readonly key: string; readonly turn: number; readonly rollText: string;
+  /** 「前のターン」, the visible start of `heading`. */
+  readonly headingLabel: string; readonly heading: string;
   readonly arrivalStation: string; readonly moveText: string; readonly ride: TurnResultRide;
   readonly chips: readonly TurnResultChip[]; readonly compact: TurnResultCompact;
 }
@@ -46,6 +48,7 @@ export interface TurnResultInput {
 
 export interface TurnResultHistoryFacts { readonly newTargetSegmentCount: number; readonly transferCount: number }
 
+const HEADING_LABEL = "前のターン";
 const UNKNOWN_SERVICE = "路線不明";
 const UNKNOWN_DIRECTION = "方向不明";
 const UNKNOWN_STATION = "駅不明";
@@ -209,7 +212,7 @@ export function turnResultCompact(
 export function deriveTurnResult(input: TurnResultInput): TurnResultModel | null {
   const { move, turn, network, presentation } = input;
   if (!move || turn <= 0) return null;
-  const heading = `前のターン（${turn}ターン目）`;
+  const heading = `${HEADING_LABEL}（${turn}ターン目）`;
   const arrivalStation = network.stationsById.has(move.stopStationId)
     ? presentation.stationName(move.stopStationId) : UNKNOWN_STATION;
   const records = normalizeTurnResultRecords(input.records, input.pending ?? null);
@@ -217,7 +220,7 @@ export function deriveTurnResult(input: TurnResultInput): TurnResultModel | null
   const itemChips = input.itemsPublished ? turnResultItemChips(move, turn, network, presentation) : [];
   const rollText = turnResultRollText(move);
   return {
-    key: `${input.sessionId}:turn:${turn}`, turn, heading, rollText, arrivalStation,
+    key: `${input.sessionId}:turn:${turn}`, turn, headingLabel: HEADING_LABEL, heading, rollText, arrivalStation,
     moveText: `${rollText} → ${arrivalStation}`,
     ride: shortTurnResultRide(move, network, presentation),
     chips: [...turnResultHistoryChips(turn, facts), ...itemChips],

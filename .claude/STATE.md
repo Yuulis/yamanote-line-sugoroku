@@ -419,3 +419,25 @@ Rolling progress summary (latest 5 checkpoints): [PROGRESS.md](../PROGRESS.md)
 
 - Scope, panel 312px, trend line hidden on phone portrait, 568x320 → landscape layout, 現在地 sets stored follow ON, menu toggle kept, no 追尾OFF badge: user 2026-11-30.
 - Pause after every step; Codex Luna xhigh implements (fast as needed), Sol low reviews: user 2026-11-30.
+
+---
+
+## Current Feature: v1 visual redesign (#166, #167, #168, #181, #182)
+<!-- orchestra:block-id: v1-visual-redesign-166-167-168-181-182 -->
+
+### Context
+
+- Goal: one approved design for cards, play panel, title, 遊び方 and credits before v1.0.0
+- PRs: #184 cards, #185 panel, #186 title, #187 ticket tear, then branch `feature/v1-wide-guide` (wide guide, docs)
+- Key files: `src/styles.css`, `src/features/game/components/{titleTicket,guideScreens}.css`, `TitleTicket.tsx`, `ticketTear.ts`, `RulesGuide.tsx`, `useCurrentSection.ts`, `src/features/map/titleLoop.ts`
+- Complexity: COMPLEX
+
+### Decisions
+
+- Recorded in `.claude/docs/DESIGN.md` Key Decisions (2026-12-23 and 2026-12-24)
+- Redesign PRs merge only after the user has seen before/after images
+
+### Next
+
+- Release PR `develop` -> `master` lists `Closes #166`, `Closes #167`, `Closes #168`, `Closes #181`, `Closes #182`
+- Real-device checks are listed in `docs/manual/public-launch/status.md`

@@ -696,8 +696,11 @@ describe("TurnMomentHost placement and measurement", () => {
     expect(measureListeners.map(([type]) => type).sort()).toEqual(["resize", "scroll"]);
     const scrollCall = measureListeners.find(([type]) => type === "scroll")!;
     expect(scrollCall[2]).toEqual({ capture: true, passive: true });
-    expect(FakeResizeObserver.instances).toHaveLength(1);
-    expect(FakeResizeObserver.instances[0]!.observed).toEqual([map, panel]);
+    // One observer for the geometry; the others only watch the card they fit.
+    const card = cardOf(mount)!;
+    const active = FakeResizeObserver.instances.filter((observer) => !observer.disconnected);
+    expect(active.map((observer) => observer.observed)).toEqual(expect.arrayContaining([[map, panel], [card]]));
+    expect(active).toHaveLength(2);
 
     mount.cleanup();
     mounted.splice(mounted.indexOf(mount), 1);
@@ -706,7 +709,7 @@ describe("TurnMomentHost placement and measurement", () => {
       expect(remove.mock.calls.some(([removedType, removed, options]) => removedType === type && removed === listener
         && (type !== "scroll" || (options as AddEventListenerOptions).capture === true))).toBe(true);
     }
-    expect(FakeResizeObserver.instances[0]!.disconnected).toBe(true);
+    expect(FakeResizeObserver.instances.every((observer) => observer.disconnected)).toBe(true);
   });
 
   it("registers nothing while there is no card and cleans up when the card disappears", () => {
@@ -717,10 +720,10 @@ describe("TurnMomentHost placement and measurement", () => {
     expect(FakeResizeObserver.instances).toHaveLength(0);
 
     act(() => mount.root.render(createElement(HostHarness, { children: CARD_CONTENT, resolveMap, resolvePanel })));
-    expect(FakeResizeObserver.instances).toHaveLength(1);
+    expect(FakeResizeObserver.instances.filter((observer) => !observer.disconnected)).toHaveLength(2);
     act(() => mount.root.render(createElement(HostHarness, { resolveMap, resolvePanel })));
 
-    expect(FakeResizeObserver.instances[0]!.disconnected).toBe(true);
+    expect(FakeResizeObserver.instances.every((observer) => observer.disconnected)).toBe(true);
     expect(cardOf(mount)).toBeNull();
   });
 
@@ -742,7 +745,7 @@ function hudProps(overrides: Partial<GameHudProps> = {}): GameHudProps {
   return {
     title: "山手線すごろく", subtitle: "東京近郊版", headingRef: createRef<HTMLHeadingElement>(),
     station: "東京", ride: "山手線", lineBadge: { groupId: "jr-yamanote", code: "JY", color: "#80c241", name: "山手線", textColor: "#000000" },
-    direction: "外回り", turn: 5, completed: 3, required: 30, compactRoll: "3マス", saveStatus: null,
+    direction: "外回り", turn: 5, completed: 3, required: 30, saveStatus: null,
     saveStatusMessage: "未保存", canRoll: true, canSkip: false, animating: false, draftSelected: false,
     rollButtonRef: createRef<HTMLButtonElement>(), onRoll: vi.fn(), onSkip: vi.fn(), effects: [], ...overrides,
   };
@@ -758,8 +761,8 @@ function mountHud(value: GameHudProps): MountedReact {
   return mount;
 }
 
-const RIDE_HTML: string = '<span class="hud-stat__value" data-stat="ride" title="山手線">山手線</span>';
-const DIRECTION_HTML: string = '<span class="hud-stat__value" data-stat="direction" title="外回り">外回り</span>';
+const RIDE_HTML: string = '<dd class="hud-strip__name" data-stat="ride" title="山手線">山手線</dd>';
+const DIRECTION_HTML: string = '<span data-stat="direction">外回り</span>';
 
 describe("GameHud target refs", () => {
   it("resolves the ride and direction targets to the existing value elements", () => {
@@ -787,12 +790,12 @@ describe("GameHud target refs", () => {
 
     for (const mount of [without, withTargets]) {
       const terms = [...mount.container.querySelectorAll("dt")].map((term) => term.textContent);
-      expect(terms).toEqual(["現在駅", "乗車中", "進行方向", "ターン数", "踏破区間", "出目"]);
+      expect(terms).toEqual(["乗車中", "進行方向", "現在駅", "踏破した区間"]);
       expect([...mount.container.querySelectorAll("[data-stat]")].map((stat) => stat.getAttribute("data-stat")))
-        .toEqual(["station", "ride", "direction", "turn", "progress", "roll-compact"]);
+        .toEqual(["ride", "direction", "station", "progress"]);
       expect(mount.container.querySelector('[data-stat="ride"]')!.outerHTML).toBe(RIDE_HTML);
       expect(mount.container.querySelector('[data-stat="direction"]')!.outerHTML).toBe(DIRECTION_HTML);
-      expect(mount.container.querySelectorAll("dd")).toHaveLength(6);
+      expect(mount.container.querySelectorAll("dd")).toHaveLength(5);
     }
     expect(withTargets.container.innerHTML).toBe(without.container.innerHTML);
   });
@@ -837,7 +840,7 @@ function mountInventory(overrides: Partial<React.ComponentProps<typeof Inventory
 }
 
 describe("InventoryPanel target refs", () => {
-  it("resolves each slot by index and the header to the existing boxes", () => {
+  it("resolves each slot by index and the whole row to the existing boxes", () => {
     const slotTargets = [0, 1, 2].map(() => createRef<HTMLElement>() as RefObject<HTMLElement | null>);
     const headerTarget = createRef<HTMLElement>() as RefObject<HTMLElement | null>;
     const mount = mountInventory({ slotTargetRefs: slotTargets, headerTargetRef: headerTarget });
@@ -846,7 +849,7 @@ describe("InventoryPanel target refs", () => {
     expect(slots).toHaveLength(3);
     slotTargets.forEach((target, index) => expect(target.current).toBe(slots[index]));
     expect(slots[2]!.className).toBe("item-slot item-slot--empty");
-    expect(headerTarget.current).toBe(mount.container.querySelector(".item-inventory__header"));
+    expect(headerTarget.current).toBe(mount.container.querySelector(".item-inventory__slots"));
 
     mount.cleanup();
     mounted.splice(mounted.indexOf(mount), 1);
@@ -873,7 +876,7 @@ describe("InventoryPanel target refs", () => {
     const mount = mountReact(createElement(InventoryHarness, props));
     mounted.push(mount);
     expect(slotCalls.at(-1)).toBe(mount.container.querySelector(".item-inventory__slots > li"));
-    expect(headerCalls.at(-1)).toBe(mount.container.querySelector(".item-inventory__header"));
+    expect(headerCalls.at(-1)).toBe(mount.container.querySelector(".item-inventory__slots"));
 
     slotCalls.length = 0;
     headerCalls.length = 0;
@@ -883,7 +886,7 @@ describe("InventoryPanel target refs", () => {
     expect(headerCalls).toEqual([]);
   });
 
-  it("renders the same literal slot and header markup with and without targets", () => {
+  it("renders the same literal slot and heading markup with and without targets", () => {
     const without = mountInventory();
     const withTargets = mountInventory({
       slotTargetRefs: [0, 1, 2].map(() => createRef<HTMLElement>() as RefObject<HTMLElement | null>),
@@ -894,12 +897,10 @@ describe("InventoryPanel target refs", () => {
       const slots = [...mount.container.querySelectorAll(".item-inventory__slots > li")];
       expect(slots.map((slot) => slot.classList.contains("item-slot--empty"))).toEqual([false, false, true]);
       expect(slots.map((slot) => slot.querySelectorAll("h3.visually-hidden").length)).toEqual([1, 1, 0]);
-      expect(slots[2]!.outerHTML).toBe('<li class="item-slot item-slot--empty"><span class="item-slot__empty">空き枠</span></li>');
-      const header = mount.container.querySelector(".item-inventory__header")!;
-      expect(header.className).toBe("item-inventory__header");
-      expect([...header.children].map((child) => child.tagName)).toEqual(["H2", "P"]);
-      expect(header.querySelector("h2")!.textContent).toBe("アイテム（3枠）");
-      expect(header.querySelector("p")!.textContent).toBe("持ち物");
+      expect(slots[2]!.outerHTML).toBe('<li class="item-slot item-slot--empty"><span class="item-slot__empty">空き<span class="visually-hidden">枠</span></span></li>');
+      const heading = mount.container.querySelector(".item-inventory > h2")!;
+      expect(heading.className).toBe("visually-hidden");
+      expect(heading.textContent).toBe("アイテム（3枠）");
       expect(mount.container.querySelectorAll("button.item-slot__button")).toHaveLength(2);
     }
   });
@@ -953,7 +954,7 @@ describe("GamePanel target ref threading", () => {
     const slots = [...mount.container.querySelectorAll(".item-inventory__slots > li")];
     expect(slots).toHaveLength(3);
     refs.slots.forEach((target, index) => expect(target.current).toBe(slots[index]));
-    expect(refs.inventoryHeader.current).toBe(mount.container.querySelector(".item-inventory__header"));
+    expect(refs.inventoryHeader.current).toBe(mount.container.querySelector(".item-inventory__slots"));
     expect(mount.container.querySelectorAll('[role="status"]')).toHaveLength(1);
   });
 
@@ -968,10 +969,11 @@ describe("GamePanel target ref threading", () => {
     }));
     mounted.push(withTargets);
 
-    expect(without.container.querySelectorAll(".game-panel__stats dt")).toHaveLength(6);
+    expect([...without.container.querySelectorAll(".hud-strip dt, .hud-hero dt")].map((term) => term.textContent))
+      .toEqual(["乗車中", "進行方向", "現在駅", "踏破した区間"]);
     expect(without.container.querySelectorAll(".item-inventory__slots > li")).toHaveLength(3);
-    expect(without.container.querySelector('[data-stat="ride"]')!.outerHTML).toBe('<span class="hud-stat__value" data-stat="ride" title="m-line">m-line</span>');
-    expect(withTargets.container.querySelector('[data-stat="ride"]')!.outerHTML).toBe('<span class="hud-stat__value" data-stat="ride" title="m-line">m-line</span>');
+    expect(without.container.querySelector('[data-stat="ride"]')!.outerHTML).toBe('<dd class="hud-strip__name" data-stat="ride" title="m-line">m-line</dd>');
+    expect(withTargets.container.querySelector('[data-stat="ride"]')!.outerHTML).toBe('<dd class="hud-strip__name" data-stat="ride" title="m-line">m-line</dd>');
     expect(withEmpty.container.innerHTML.replace(/_r_[0-9a-z]+_/g, "_ID_")).toBe(without.container.innerHTML.replace(/_r_[0-9a-z]+_/g, "_ID_"));
     expect(withTargets.container.innerHTML.replace(/_r_[0-9a-z]+_/g, "_ID_")).toBe(without.container.innerHTML.replace(/_r_[0-9a-z]+_/g, "_ID_"));
   });

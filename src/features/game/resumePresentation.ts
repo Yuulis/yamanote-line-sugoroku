@@ -3,7 +3,9 @@ import { stationName } from "./presentation";
 import type { PresentationResolver } from "./presentationResolver";
 
 export interface ResumePresentation {
-  readonly label: string;
+  /** The action, then where the save stands; together they are the button's accessible name. */
+  readonly title: string;
+  readonly detail: string;
   readonly nextTurn: number | null;
   readonly stationText: string;
   readonly completedCount: number;
@@ -31,11 +33,11 @@ export function buildResumePresentation(
     position.completedSegmentIds.filter((segmentId) => requiredIds.has(segmentId)),
   ).size;
   const requiredCount = requiredIds.size;
-  const label = nextTurn === null
-    ? `クリア結果を見る（${game.turn}ターンでクリア）`
-    : `つづきから　踏破 ${completedCount}/${requiredCount}・${nextTurn}ターン目・${stationText}`;
+  const [title, detail] = nextTurn === null
+    ? ["クリア結果を見る", `${game.turn}ターンでクリア`] as const
+    : ["つづきから", `${stationText}・${nextTurn}ターン目・踏破\u00a0${completedCount}/${requiredCount}`] as const;
 
-  return { label, nextTurn, stationText, completedCount, requiredCount };
+  return { title, detail, nextTurn, stationText, completedCount, requiredCount };
 }
 
 export function overwriteProgressText(game: SavedGameState): string {

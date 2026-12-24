@@ -1,8 +1,8 @@
 import type { GeoJSONSource, LayerSpecification, Map as MapLibreMap } from "maplibre-gl";
 import type { ClearRouteGeoJson } from "../game/clearRoute";
-import { LAYER_IDS } from "./mapConfig";
+import { LAYER_IDS, SOURCE_IDS } from "./mapConfig";
 
-export const CLEAR_ROUTE_SOURCE_ID = "clear-traveled-route";
+export const CLEAR_ROUTE_SOURCE_ID = SOURCE_IDS.clearRoute;
 export const CLEAR_ROUTE_LAYER_IDS = {
   outline: "clear-traveled-route-outline",
   line: "clear-traveled-route-line",

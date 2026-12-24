@@ -365,7 +365,7 @@ export type GuideCopyRequest =
 
 const CONTROL_COPY: Readonly<Record<ControlCopyId, string>> = {
   "skip-label": "演出をスキップ",
-  "skip-help": "「演出をスキップ」で、移動の演出を飛ばせます。",
+  "skip-help": "「スキップ」で、移動の演出を飛ばせます。",
   "shortcut-help": "Space / Enter：サイコロを振る　S / Escape：演出をスキップ",
   "adjustment-escape": "Escapeキーでも「そのまま」で続けます。",
   "adjustment-caution": "出目を見た後はターンを取り消せません。",

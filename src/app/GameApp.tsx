@@ -9,6 +9,7 @@ import { ConfirmDialog } from "../features/game/components/ConfirmDialog";
 import { GamePanel, type PanelOpenRules } from "../features/game/components/GamePanel";
 import { isFocusRestorable, RulesDialog } from "../features/game/components/RulesDialog";
 import { FirstPlayCoach, type FirstPlayCoachCloseReason } from "../features/game/components/FirstPlayCoach";
+import { tearTicket } from "../features/game/components/ticketTear";
 import { TitleScreen } from "../features/game/components/TitleScreen";
 import { type RailwayNetwork, isItemSave, targetSegmentIds } from "../features/game/engine";
 import {
@@ -24,6 +25,8 @@ import { usePublishedClearResult } from "../features/game/usePublishedClearResul
 import { useGameSettings } from "../features/game/useGameSettings";
 import { usePrefersReducedMotion } from "../features/game/usePrefersReducedMotion";
 import { ItemEventNotice } from "../features/game/components/ItemEventNotice";
+import { lineBadgeFor } from "../features/game/lineBadge";
+import { deriveRouteRail } from "../features/game/routeRail";
 import { deriveTurnMomentDisplay } from "../features/game/turnMomentPresentation";
 import type { MilestoneAnnouncementCommit, OrdinaryAnnouncement, TurnMomentDisplay, TurnRevealState } from "../features/game/turnMomentPresentation";
 import type { MilestoneAnnouncementLedger } from "../features/game/milestoneAnnouncement";
@@ -205,6 +208,8 @@ export function GameApp({ data, network, edition, picker, turnMomentBoundary, in
   const turnMomentTargets = useMemo(() => ({ ride: rideTarget, direction: directionTarget,
     slots: [inventorySlot0Target, inventorySlot1Target, inventorySlot2Target], inventoryHeader: inventoryHeaderTarget }), []);
   const [confirm, setConfirm] = useState<PendingConfirm>(null);
+  const [titleTicket, setTitleTicket] = useState<HTMLElement | null>(null);
+  const [ticketTearing, setTicketTearing] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [firstTurnNoticeAnnouncement, setFirstTurnNoticeAnnouncement] = useState<NoticeAnnouncementCopy | null>(null);
   const [itemDialogOpen, setItemDialogOpen] = useState(false);
@@ -339,11 +344,16 @@ export function GameApp({ data, network, edition, picker, turnMomentBoundary, in
     ? { kind: "valid", game: isItemSave(app.saveLookup.game)
       ? { ...app.saveLookup.game, movementHistory: [] } : app.saveLookup.game }
     : app.saveLookup;
+  /** Leaving the title for a game; the game itself starts at once, under the torn halves. */
+  const leaveTitle = useCallback(() => {
+    if (titleTicket && !reducedMotion) setTicketTearing(tearTicket(titleTicket, () => setTicketTearing(false)));
+  }, [titleTicket, reducedMotion]);
   const resumeSaved = useCallback((saved: GameState) => {
+    leaveTitle();
     setFirstPlayGuideSession(null);
     setFirstPlayCoachReplaySessionId(null);
     app.resume(app.saveLookup?.kind === "valid" ? app.saveLookup.game : saved);
-  }, [app.resume, app.saveLookup]);
+  }, [app.resume, app.saveLookup, leaveTitle]);
   // The attempt's movement runs at the speed captured with its roll and only once its pre-move moment released it.
   const ownsAnimation = attemptOwnsAnimation(liveAttempt, animation);
   // Reduced motion seen at any point of the attempt finishes its movement instantly, even if turned off again since.
@@ -437,6 +447,7 @@ export function GameApp({ data, network, edition, picker, turnMomentBoundary, in
     if (turnDisplayRef.current?.decision?.kind === "discard") discardItem(instanceId);
   }, [discardItem]);
   const startNewGame = useCallback(() => {
+    leaveTitle();
     setConfirm(null);
     setNotice(null);
     setFirstPlayCoachReplaySessionId(null);
@@ -462,7 +473,7 @@ export function GameApp({ data, network, edition, picker, turnMomentBoundary, in
     }
     newGame();
     setFirstPlayGuideSession(binding);
-  }, [app.state, config, newGame, network, picker.editions, storage]);
+  }, [app.state, config, leaveTitle, newGame, network, picker.editions, storage]);
 
   const requestNewGame = useCallback(() => {
     const saved = saveLookup?.kind === "valid" ? saveLookup.game : null;
@@ -526,7 +537,10 @@ export function GameApp({ data, network, edition, picker, turnMomentBoundary, in
     } : null;
   const diceModel = session ? turnMomentDiceModel(presentedAttempt, acceptedRecord, reducedMotion) : null;
   const arrivalModel = turnDisplay ? turnMomentArrivalModel(turnDisplay.phase, presentedRevealStage,
-    stationName(network, turnDisplay.progress.stationId, presentation)) : null;
+    stationName(network, turnDisplay.progress.stationId, presentation),
+    // The published ride is still the one that arrived here: the draw for the next one comes after this banner.
+    deriveRouteRail({ ...turnDisplay.ride, stationId: turnDisplay.progress.stationId }, network),
+    lineBadgeFor(turnDisplay.ride.serviceId, presentation, network.servicesById.get(turnDisplay.ride.serviceId)?.color).color) : null;
 
   const showTitle = useCallback(() => {
     setNotice(null);
@@ -692,6 +706,7 @@ export function GameApp({ data, network, edition, picker, turnMomentBoundary, in
           onNewGame={requestNewGame}
           onResume={resumeSaved}
           onDeleteSave={() => setConfirm({ kind: "delete-save" })}
+          onTicketChange={setTitleTicket}
         />
       )}
       {session && shown && turnDisplay && !showClear && (
@@ -744,7 +759,8 @@ export function GameApp({ data, network, edition, picker, turnMomentBoundary, in
           {diceModel ? <DiceTumble model={diceModel} /> : arrivalModel && <ArrivalBanner model={arrivalModel} />}
         </TurnMomentHost>
       )}
-      {firstPlayCoachOpen && (
+      {/* A modal dialog would cover the torn ticket; until it shows, the open guide already holds the dice. */}
+      {firstPlayCoachOpen && !ticketTearing && (
         <FirstPlayCoach
           steps={coachSteps}
           targets={coachTargets}
@@ -810,6 +826,8 @@ export function GameApp({ data, network, edition, picker, turnMomentBoundary, in
         data={data}
         mode={mapMode}
         targetServiceId={edition.config.targetServiceId}
+        startStationId={edition.config.startStationId}
+        titleTicket={titleTicket}
         presentation={presentation}
         progress={progress}
         markerBearing={turnDisplay?.markerBearing ?? null}

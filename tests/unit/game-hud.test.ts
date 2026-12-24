@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { SETTINGS_STORAGE_KEY } from "../../src/features/game/store/settings";
 import { GameHud } from "../../src/features/game/components/GameHud";
 import type { GameHudProps } from "../../src/features/game/components/GameHud";
+import { SaveStatusLine } from "../../src/features/game/components/SaveStatusLine";
 import { GameMenu } from "../../src/features/game/components/GameMenu";
 import type { GameMenuProps } from "../../src/features/game/components/GameMenu";
 import { GamePanel } from "../../src/features/game/components/GamePanel";
@@ -13,7 +14,7 @@ import { resumeSession } from "../../src/features/game/gameSession";
 import { ITEM_GAME_CONFIG } from "../../src/features/game/gameConfig";
 import { itemLastMove, itemSessionView } from "../../src/features/game/itemSession";
 import { landingText, lastRollText } from "../../src/features/game/presentation";
-import { compactRollFor, compactRollText, effectChipModels } from "../../src/features/game/hudPresentation";
+import { effectChipModels } from "../../src/features/game/hudPresentation";
 import { multiConfig, multiServiceInput } from "./fixtures/multiService";
 import { dispatchReactEvent, mountReact } from "./helpers/reactDom";
 import { seedFirstTurnNotice } from "./helpers/notices";
@@ -66,7 +67,7 @@ function props(overrides: Partial<GameHudProps> = {}): GameHudProps {
   return {
     title: "山手線すごろく", subtitle: "東京近郊版", headingRef: createRef<HTMLHeadingElement>(),
     station: "東京", ride: "山手線", lineBadge: { groupId: "jr-yamanote", code: "JY", color: "#80c241", name: "山手線", textColor: "#000000" },
-    direction: "外回り", turn: 5, completed: 3, required: 30, compactRoll: "3マス", saveStatus: null,
+    direction: "外回り", turn: 5, completed: 3, required: 30, saveStatus: null,
     saveStatusMessage: "未保存", canRoll: true, canSkip: false, animating: false, draftSelected: false,
     rollButtonRef: createRef<HTMLButtonElement>(), onRoll: vi.fn(), onSkip: vi.fn(), effects: [], ...overrides,
   };
@@ -130,11 +131,9 @@ describe("GameHud", () => {
       try {
         const log = mount.container.querySelector<HTMLElement>(".game-panel__log")!;
         const roll = mount.container.querySelector<HTMLElement>('[data-stat="roll"]')!;
-        const compactRoll = mount.container.querySelector<HTMLElement>('[data-stat="roll-compact"]')!;
         expect(mount.container.querySelectorAll('[data-stat="roll"]')).toHaveLength(1);
         expect(log.contains(roll)).toBe(true);
         expect(roll.textContent).toBe(lastRollText(session.lastMove, fixtureNetwork));
-        expect(compactRoll.textContent).toBe(compactRollText(compactRollFor(session.lastMove)));
         const logText = log.textContent ?? "";
         if (scenario === "route") {
           const lottery = landingText(session.lastMove, fixtureNetwork);
@@ -151,19 +150,21 @@ describe("GameHud", () => {
     }
   });
 
-  it("renders six labelled stats, a separate badge and straight progress bar", () => {
+  it("labels the ride, direction, station and progress, with a decorative line code and a progress bar", () => {
     const mount = mountReact(createElement(GameHud, props()));
     try {
-      expect([...mount.container.querySelectorAll(".game-panel__stats dt")].map((label) => label.textContent)).toEqual([
-        "現在駅", "乗車中", "進行方向", "ターン数", "踏破区間", "出目",
+      expect([...mount.container.querySelectorAll("dt")].map((label) => label.textContent)).toEqual([
+        "乗車中", "進行方向", "現在駅", "踏破した区間",
       ]);
+      expect(mount.container.querySelector("[data-stat=station]")?.textContent).toBe("東京");
+      expect(mount.container.querySelector("[data-stat=progress]")?.textContent).toBe("3/30");
       expect(mount.container.querySelector("[data-stat=ride]")?.textContent).toBe("山手線");
       expect(mount.container.querySelector("[data-stat=ride]")?.getAttribute("title")).toBe("山手線");
-      expect(mount.container.querySelector("[data-stat=roll-compact]")?.getAttribute("title")).toBe("3マス");
       expect(mount.container.querySelector("[data-stat=roll]")).toBeNull();
-      expect([...mount.container.querySelectorAll(".hud-stat__value")].every((value) => value.hasAttribute("title"))).toBe(true);
-      expect(mount.container.querySelector("[data-stat=ride]")?.previousElementSibling?.classList.contains("line-badge")).toBe(true);
-      expect(mount.container.querySelector("[data-stat=progress]")?.nextElementSibling?.getAttribute("role")).toBe("progressbar");
+      const code = mount.container.querySelector(".hud-strip__code");
+      expect(code?.textContent).toBe("JY");
+      expect(code?.getAttribute("aria-hidden")).toBe("true");
+      expect(mount.container.querySelectorAll("[role=progressbar]")).toHaveLength(1);
       expect(mount.container.querySelector("[role=progressbar]")?.getAttribute("aria-valuemax")).toBe("30");
       expect(mount.container.querySelectorAll("[role=status]")).toHaveLength(0);
     } finally {
@@ -192,9 +193,7 @@ describe("GameHud", () => {
       expect(rideValue?.textContent).toBe(ride);
       expect(directionValue?.textContent).toBe(direction);
       expect(rideValue?.getAttribute("title")).toBe(ride);
-      expect(directionValue?.getAttribute("title")).toBe(direction);
-      expect(rideValue?.className).toBe("hud-stat__value");
-      expect(directionValue?.className).toBe("hud-stat__value");
+      expect(directionValue?.parentElement?.getAttribute("title")).toBe(direction);
       expect(rideTargetRef.current).toBe(rideValue);
       expect(directionTargetRef.current).toBe(directionValue);
     } finally {
@@ -230,8 +229,9 @@ describe("GameHud", () => {
     const mount = mountReact(createElement(Harness, { value }));
     try {
       const actions = mount.container.querySelector<HTMLElement>(".game-panel__actions")!;
-      expect([...actions.querySelectorAll("button")].map((button) => button.textContent?.trim()))
+      expect([...actions.querySelectorAll("button")].map((button) => button.getAttribute("aria-label") ?? button.textContent?.trim()))
         .toEqual(["移動中…", "演出をスキップ"]);
+      expect(actions.querySelector(".game-panel__skip")?.textContent).toBe("スキップ");
       expect(actions.querySelector(".game-panel__auto-roll")).toBeNull();
     } finally {
       mount.cleanup();
@@ -245,7 +245,7 @@ describe("GameHud", () => {
     const mount = mountReact(createElement(Harness, { value: initial }));
     try {
       const dice = mount.container.querySelector<HTMLButtonElement>(".game-panel__roll")!;
-      const skip = [...mount.container.querySelectorAll("button")].find((button) => button.textContent === "演出をスキップ")!;
+      const skip = [...mount.container.querySelectorAll("button")].find((button) => button.getAttribute("aria-label") === "演出をスキップ")!;
       expect(skip.disabled).toBe(false);
       expect(dice.disabled).toBe(false);
       expect(dice.getAttribute("aria-disabled")).toBe("true");
@@ -291,7 +291,7 @@ describe("GameHud", () => {
     try {
       const clear = (): HTMLButtonElement => [...mount.container.querySelectorAll("button")].find((button) => button.textContent === "選択を解除")!;
       const dice = mount.container.querySelector<HTMLButtonElement>(".game-panel__roll")!;
-      const skip = (): HTMLButtonElement => [...mount.container.querySelectorAll("button")].find((button) => button.textContent === "演出をスキップ")!;
+      const skip = (): HTMLButtonElement => [...mount.container.querySelectorAll("button")].find((button) => button.getAttribute("aria-label") === "演出をスキップ")!;
       expect([dice.getAttribute("aria-disabled"), clear().disabled, skip().disabled]).toEqual(["false", false, true]);
       act(() => mount.root.render(createElement(PanelHarness, { panel: { ...value,
         turnDisplay: { ...idle, canRoll: false, canSkip: true, itemUseLocked: true } } })));
@@ -310,42 +310,56 @@ describe("GameHud", () => {
     }
   });
 
-  it("shows full save text, hiding only the successful indicator label", () => {
+  it("warns in the panel only while saving fails, and shortens the text on the compact panel", () => {
+    const failure = "保存に失敗しました（この進行は未保存です）";
     const saved = mountReact(createElement(GameHud, props({ saveStatus: "saved", saveStatusMessage: "自動保存済み" })));
-    const failed = mountReact(createElement(GameHud, props({ saveStatus: "failed", saveStatusMessage: "保存に失敗しました（この進行は未保存です）" })));
-    const unavailable = mountReact(createElement(GameHud, props({ saveStatus: "unavailable", saveStatusMessage: "この環境では保存できません" })));
     const empty = mountReact(createElement(GameHud, props({ saveStatus: null, saveStatusMessage: "未保存" })));
+    const failed = mountReact(createElement(GameHud, props({ saveStatus: "failed", saveStatusMessage: failure })));
+    const unavailable = mountReact(createElement(GameHud, props({ saveStatus: "unavailable", saveStatusMessage: "この環境では保存できません" })));
+    const compact = mountReact(createElement(GameHud, props({ compact: true, saveStatus: "failed", saveStatusMessage: failure })));
     try {
-      expect(saved.container.querySelector(".game-panel__save")?.querySelector(".visually-hidden")?.textContent).toBe("セーブ: 自動保存済み");
-      expect(saved.container.querySelector(".game-panel__save")?.getAttribute("title")).toBe("セーブ: 自動保存済み");
-      expect(saved.container.querySelector(".game-panel__save svg")?.getAttribute("aria-hidden")).toBe("true");
-      expect(saved.container.querySelector(".game-panel__header .game-panel__save")).not.toBeNull();
-      expect(failed.container.querySelector(".game-panel__save")?.textContent).toContain("セーブ: 保存に失敗しました");
-      expect(failed.container.querySelector(".game-panel__header .game-panel__save")).toBeNull();
-      expect(failed.container.querySelector(".game-panel__actions")!.compareDocumentPosition(failed.container.querySelector(".game-panel__save")!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-      expect(failed.container.querySelector(".game-panel__save--warning")).not.toBeNull();
-      expect(unavailable.container.querySelector(".game-panel__save")?.textContent).toContain("この環境では保存できません");
-      expect(empty.container.querySelector(".game-panel__save")?.textContent).toBe("セーブ: 未保存");
-      for (const mount of [failed, unavailable, empty]) {
+      for (const mount of [saved, empty]) expect(mount.container.querySelector(".game-panel__save")).toBeNull();
+      expect(failed.container.querySelector(".game-panel__save--warning")?.textContent).toBe(`セーブ: ${failure}`);
+      expect(unavailable.container.querySelector(".game-panel__save--warning")?.textContent).toBe("セーブ: この環境では保存できません");
+      for (const mount of [failed, unavailable]) {
         const actions: Element = mount.container.querySelector(".game-panel__actions")!;
-        const save: Element = mount.container.querySelector(".game-panel__save")!;
-        expect(actions.compareDocumentPosition(save) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-        expect(mount.container.querySelector(".game-panel__header .game-panel__save")).toBeNull();
+        expect(actions.compareDocumentPosition(mount.container.querySelector(".game-panel__save")!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
       }
-      for (const mount of [saved, failed, unavailable, empty]) {
+      const float: Element = compact.container.querySelector(".hud-floats .game-panel__save--warning")!;
+      expect(float.querySelector("[aria-hidden=true]:not(svg)")?.textContent).toBe("保存できていません");
+      expect(float.querySelector(".visually-hidden")?.textContent).toBe(`セーブ: ${failure}`);
+      for (const mount of [failed, unavailable, compact]) {
         expect(mount.container.querySelector(".game-panel__save")?.hasAttribute("role")).toBe(false);
+        expect(mount.container.querySelector(".game-panel__save button")).toBeNull();
+        expect(mount.container.querySelector(".game-panel__save svg")?.getAttribute("aria-hidden")).toBe("true");
       }
+    } finally {
+      for (const mount of [saved, empty, failed, unavailable, compact]) mount.cleanup();
+    }
+  });
+
+  it("writes the full save state in the menu, where only the saved line explains itself", () => {
+    const saved = mountReact(createElement("section", null, createElement(SaveStatusLine, { status: "saved", message: "自動保存済み" })));
+    const failed = mountReact(createElement(SaveStatusLine, { status: "failed", message: "保存に失敗しました（この進行は未保存です）" }));
+    const unavailable = mountReact(createElement(SaveStatusLine, { status: "unavailable", message: "この環境では保存できません" }));
+    const empty = mountReact(createElement(SaveStatusLine, { status: null, message: "未保存" }));
+    try {
       const savedLine: Element = saved.container.querySelector(".game-panel__save")!;
       const explanation: Element = saved.container.querySelector(".save-status__popover")!;
+      expect(savedLine.textContent).toBe("セーブ: 自動保存済み");
+      expect(savedLine.getAttribute("title")).toBe("セーブ: 自動保存済み");
+      expect(savedLine.querySelector("svg")?.getAttribute("aria-hidden")).toBe("true");
+      expect(savedLine.hasAttribute("role")).toBe(false);
       expect(savedLine.querySelector("button.save-status__trigger")?.getAttribute("aria-expanded")).toBe("false");
-      expect(savedLine.querySelector(".save-status__trigger .visually-hidden")?.textContent).toBe("セーブ: 自動保存済み");
       expect(explanation.textContent).toContain("自動保存済みです。");
       expect(savedLine.contains(explanation)).toBe(false);
       expect(explanation.parentElement).toBe(savedLine.parentElement);
-      // Only the saved mark is interactive; the failed, unavailable and unconfirmed lines stay plain text.
+      expect([failed, unavailable, empty].map((mount) => mount.container.querySelector("p")?.textContent)).toEqual([
+        "セーブ: 保存に失敗しました（この進行は未保存です）", "セーブ: この環境では保存できません", "セーブ: 未保存",
+      ]);
+      // The failed, unavailable and unconfirmed lines stay plain text.
       for (const mount of [failed, unavailable, empty]) {
-        expect(mount.container.querySelector(".game-panel__save button")).toBeNull();
-        expect(mount.container.querySelector(".save-status__trigger, .save-status__popover")).toBeNull();
+        expect(mount.container.querySelector("button, .save-status__popover, [role]")).toBeNull();
       }
     } finally {
       for (const mount of [saved, failed, unavailable, empty]) mount.cleanup();
@@ -684,7 +698,7 @@ it("expires an ordinary toast in production GameApp without rendering HUD or leg
     },
   }));
   const click = (label: string): void => {
-    const button = [...mount.container.querySelectorAll("button")].find((candidate) => candidate.textContent?.includes(label));
+    const button = [...mount.container.querySelectorAll("button")].find((candidate) => (candidate.getAttribute("aria-label") ?? candidate.textContent)?.includes(label));
     if (!button) throw new Error(`Missing production button: ${label}`);
     dispatchReactEvent(button, new MouseEvent("click", { bubbles: true }));
   };
@@ -693,7 +707,7 @@ it("expires an ordinary toast in production GameApp without rendering HUD or leg
     click("つづきから");
     expect(renderCounts.hud).toBeGreaterThan(beforeResume.hud);
     expect(renderCounts.legend).toBeGreaterThan(beforeResume.legend);
-    expect(mount.container.querySelector(".game-panel__stats")).not.toBeNull();
+    expect(mount.container.querySelector(".hud-hero")).not.toBeNull();
     expect(mount.container.querySelector(".game-panel__legend")).not.toBeNull();
     expect(mount.container.querySelectorAll(".toast-host__toast")).toHaveLength(0);
     const resumedHudCount = renderCounts.hud;

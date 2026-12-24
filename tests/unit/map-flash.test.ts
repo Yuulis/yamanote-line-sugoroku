@@ -533,7 +533,7 @@ function render(): void {
 }
 
 function click(label: string): void {
-  const button = [...mounted!.container.querySelectorAll("button")].find((entry) => entry.textContent?.includes(label));
+  const button = [...mounted!.container.querySelectorAll("button")].find((entry) => (entry.getAttribute("aria-label") ?? entry.textContent)?.includes(label));
   if (!button) throw new Error(`Missing button: ${label}`);
   dispatchReactEvent(button, new MouseEvent("click", { bubbles: true }));
 }
@@ -592,7 +592,7 @@ function banner(): string | null {
 
 function panelSkip(): HTMLButtonElement {
   return [...mounted!.container.querySelectorAll<HTMLButtonElement>(".game-panel button")]
-    .find((button) => button.textContent === "演出をスキップ" && !button.closest("dialog"))!;
+    .find((button) => button.getAttribute("aria-label") === "演出をスキップ" && !button.closest("dialog"))!;
 }
 
 function flash(): SegmentFlashRequest | null {

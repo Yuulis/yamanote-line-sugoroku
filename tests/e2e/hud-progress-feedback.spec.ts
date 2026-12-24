@@ -6,7 +6,7 @@ import type { ItemGameState } from "../../src/types/network";
 import type { Locator, Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
 import { FIXTURE_GAME_SEED } from "./fixtures/seeds";
-import { diceButton, diceReady, gamePanel, openTitle, panelStat, readSave, rollOnce, writeSaveText } from "./support/app";
+import { diceButton, diceReady, closeGameMenu, gamePanel, openGameMenu, openTitle, panelStat, readSave, rollOnce, writeSaveText } from "./support/app";
 import { openPopulatedResult, populatedResultState } from "./support/turnResult";
 
 const DESKTOP_VIEWPORT = { width: 1280, height: 800 } as const;
@@ -22,21 +22,12 @@ const TITLE_VIEWPORTS = [
   { width: 320, height: 568 },
   { width: 667, height: 375 },
 ] as const;
-const SAVE_MARK_VIEWPORTS = [
-  DESKTOP_VIEWPORT,
-  { width: 390, height: 844 },
-  { width: 320, height: 568 },
-] as const;
-const HUD_PROGRESS_HEIGHT_PX = 24;
 const PANEL_SCROLL_TOLERANCE_PX = 1;
 const VISUALLY_HIDDEN_CLIP = "rect(0px, 0px, 0px, 0px)";
 const PHONE_PROXIMITY_VIEWPORTS = [
   { width: 320, height: 568 },
   { width: 412, height: 839 },
 ] as const;
-// #71 Step 2.2: phone portrait shows one 18px count line; the trend stays in the accessibility tree only.
-const PHONE_PROXIMITY_HEIGHT_PX = 18;
-const PHONE_PROXIMITY_LINE_HEIGHT_PX = 18;
 const DICE_POSITION_TOLERANCE_PX = 1;
 const PHONE_MENU_TAB_STOPS = 12;
 const TEN_SEGMENT_MILESTONE = 10;
@@ -97,7 +88,7 @@ function replayToTenSegmentMilestone(network: RailwayNetwork): MilestoneReplay {
 test.describe("desktop HUD progress feedback", () => {
   test.use({ dataset: "real" });
   test.describe.configure({ timeout: 90_000 });
-  test("desktop progress row preserves populated no-scroll budget", async ({ page, railwayBundle }) => {
+  test("desktop progress and collection numbers preserve populated no-scroll budget", async ({ page, railwayBundle }) => {
     await page.setViewportSize(DESKTOP_VIEWPORT);
     const populated = populatedResultState(railwayBundle.network);
     await openPopulatedResult(page, populated);
@@ -115,10 +106,10 @@ test.describe("desktop HUD progress feedback", () => {
       expect(hidden).toEqual([hiddenLayout, hiddenLayout]);
     };
     await expectTitleAndSubtitleVisuallyHidden();
-    const row = panel.locator(".hud-progress");
-    const proximity = row.locator(".hud-progress__proximity");
-    await expect(row).toBeVisible();
-    await expect(row).toHaveCSS("height", `${HUD_PROGRESS_HEIGHT_PX}px`);
+    const numbers = panel.locator(".hud-numbers");
+    const proximity = panel.locator('[data-stat="proximity"]');
+    await expect(numbers).toBeVisible();
+    await expect(proximity).toBeVisible();
     const proximityText = (await proximity.textContent())?.trim() ?? "";
     if (proximityText.length === 0) {
       const state = await readSave(page);
@@ -127,25 +118,22 @@ test.describe("desktop HUD progress feedback", () => {
         serviceId: state?.currentServiceId ?? null, completedSegments: state?.completedSegmentIds.length ?? null,
       })}`);
     }
-    expect(proximityText).toContain("山手線まで あと");
+    expect(proximityText).toMatch(/^あと\d+駅/);
+    await expect(panel.locator(".hud-hero__target dt")).toHaveText("山手線まで");
     const presentation = createPresentationResolver(railwayBundle.network,
       railwayBundle.data.manifest.ok ? railwayBundle.data.manifest.value.uiPresentation : undefined);
     const expectedStationTotal = railwayBundle.network.stationsById.size.toLocaleString("ja-JP");
     const expectedLineTotal = presentation.lineGroups().length.toLocaleString("ja-JP");
-    const stations = row.locator(".hud-progress__stations");
-    const lines = row.locator(".hud-progress__lines");
+    const stations = numbers.locator('[data-stat="stations"]');
+    const lines = numbers.locator('[data-stat="lines"]');
     const stationText = (await stations.textContent())?.trim() ?? "";
     const lineText = (await lines.textContent())?.trim() ?? "";
     expect([stationText.split("/").at(-1), lineText.split("/").at(-1)]).toEqual([expectedStationTotal, expectedLineTotal]);
-    const measurements = await panel.evaluate((root) => {
-      const counters = [...root.querySelectorAll<HTMLElement>(".hud-progress__stations, .hud-progress__lines")];
-      if (counters.length !== 2) throw new Error("HUD progress row counters missing from panel");
-      return {
-        counters: counters.map((counter) => ({ scrollWidth: counter.scrollWidth, clientWidth: counter.clientWidth })),
-        scrollHeight: root.scrollHeight,
-        clientHeight: root.clientHeight,
-      };
-    });
+    const readScroller = () => panel.locator(".game-panel__body").evaluate((body) => ({ scrollHeight: body.scrollHeight, clientHeight: body.clientHeight }));
+    const counters = await numbers.locator("dd").evaluateAll((elements) =>
+      elements.map((element) => ({ scrollWidth: element.scrollWidth, clientWidth: element.clientWidth })));
+    expect(counters).toHaveLength(3);
+    const measurements = { counters, ...await readScroller() };
     for (const counter of measurements.counters) expect(counter.scrollWidth).toBeLessThanOrEqual(counter.clientWidth);
     expect(measurements.scrollHeight).toBeLessThanOrEqual(measurements.clientHeight + PANEL_SCROLL_TOLERANCE_PX);
 
@@ -156,7 +144,7 @@ test.describe("desktop HUD progress feedback", () => {
     }> = [{ viewport: DESKTOP_VIEWPORT, scrollHeight: measurements.scrollHeight, clientHeight: measurements.clientHeight }];
     for (const viewport of DESKTOP_BUDGET_VIEWPORTS.slice(1)) {
       await page.setViewportSize(viewport);
-      const dimensions = await panel.evaluate((root) => ({ scrollHeight: root.scrollHeight, clientHeight: root.clientHeight }));
+      const dimensions = await readScroller();
       scrollMeasurements.push({ viewport, ...dimensions });
       if (viewport.width === 1366) {
         expect(dimensions.scrollHeight).toBeLessThanOrEqual(dimensions.clientHeight + PANEL_SCROLL_TOLERANCE_PX);
@@ -176,20 +164,14 @@ test.describe("desktop HUD progress feedback", () => {
     if (await confirmation.isVisible()) await confirmation.getByRole("button", { name: "新しく始める" }).click();
     await expect(panel).toBeVisible();
     await rollOnce(page);
-    const saveMark = panel.locator(".game-panel__save--inline");
-    for (const viewport of SAVE_MARK_VIEWPORTS) {
+    // The saved state needs no room in the panel; the menu states it at every size.
+    for (const viewport of TITLE_VIEWPORTS) {
       await page.setViewportSize(viewport);
-      await expect(saveMark).toBeVisible();
-      const overlaps = await panel.evaluate((root) => {
-        const mark = root.querySelector<HTMLElement>(".game-panel__save--inline");
-        const station = root.querySelector<HTMLElement>('[data-stat="station"]');
-        if (!mark || !station) throw new Error("Saved mark or current station value is missing");
-        const markRect = mark.getBoundingClientRect();
-        const stationRect = station.getBoundingClientRect();
-        return markRect.left < stationRect.right && stationRect.left < markRect.right
-          && markRect.top < stationRect.bottom && stationRect.top < markRect.bottom;
-      });
-      expect(overlaps, `${viewport.width}x${viewport.height} save mark overlaps 現在駅`).toBe(false);
+      await expect(panel.locator(".game-panel__save")).toBeHidden();
+      await openGameMenu(page);
+      await expect(panel.locator(".game-panel__save")).toBeVisible();
+      await expect(panel.locator(".game-panel__save")).toContainText("自動保存済み");
+      await closeGameMenu(page);
     }
   });
 
@@ -340,7 +322,7 @@ test.describe("phone and short-landscape HUD progress feedback", () => {
   test.use({ dataset: "real" });
   test.describe.configure({ timeout: 180_000 });
 
-  test("phone proximity reuses the roll cell without moving dice", { tag: "@layout" }, async ({ page, railwayBundle }) => {
+  test("phone distance to the Yamanote Line is one pill and never moves the dice", { tag: "@layout" }, async ({ page, railwayBundle }) => {
     const populated = populatedResultState(railwayBundle.network);
     for (const viewport of PHONE_PROXIMITY_VIEWPORTS) {
       await page.setViewportSize(viewport);
@@ -355,50 +337,40 @@ test.describe("phone and short-landscape HUD progress feedback", () => {
 
       await openPopulatedResult(page, populated);
       const panel = gamePanel(page);
-      const cell = panel.locator('[data-stat="proximity"]');
+      const pill = panel.locator('[data-stat="proximity"]');
       const save = await readSave(page);
-      await expect(cell, `Phone A fixture: ${JSON.stringify({ turn: save?.turn, stationId: save?.currentStationId, serviceId: save?.currentServiceId, completed: save?.completedSegmentIds.length })}`).toBeVisible();
-      await expect(cell).toContainText("山手線まで あと");
-      const layout = await cell.evaluate((element) => {
-        const style = getComputedStyle(element);
-        const lines = [...element.children].map((line) => {
-          const rect = line.getBoundingClientRect();
-          const lineStyle = getComputedStyle(line);
-          return {
-            top: rect.top, height: rect.height, width: rect.width, scrollWidth: line.scrollWidth, clientWidth: line.clientWidth,
-            text: line.textContent ?? "", position: lineStyle.position, clip: lineStyle.clip,
-            display: lineStyle.display, visibility: lineStyle.visibility, ariaHidden: line.getAttribute("aria-hidden"),
-          };
-        });
+      await expect(pill, `Phone A fixture: ${JSON.stringify({ turn: save?.turn, stationId: save?.currentStationId, serviceId: save?.currentServiceId, completed: save?.completedSegmentIds.length })}`).toBeVisible();
+      await expect(panel.locator(".hud-hero__target dt")).toHaveText("山手線まで");
+      const layout = await pill.evaluate((element) => {
+        const trend = element.querySelector<HTMLElement>(".visually-hidden");
+        const range = document.createRange();
+        range.selectNode(element.firstChild!);
+        const trendStyle = trend ? getComputedStyle(trend) : null;
         return {
-          height: element.getBoundingClientRect().height,
-          gridColumn: style.gridColumn,
-          gridRow: style.gridRow,
-          scrollWidth: element.scrollWidth,
-          clientWidth: element.clientWidth,
-          lines,
+          lines: new Set([...range.getClientRects()].map((rect) => Math.round(rect.top))).size,
+          scrollWidth: element.scrollWidth, clientWidth: element.clientWidth,
+          className: element.className,
+          shown: [...element.childNodes].filter((node) => node !== trend).map((node) => node.textContent).join(""),
+          trend: trend && trendStyle ? { text: trend.textContent ?? "", position: trendStyle.position, clip: trendStyle.clip,
+            display: trendStyle.display, visibility: trendStyle.visibility, ariaHidden: trend.getAttribute("aria-hidden") } : null,
         };
       });
       const details = `${viewport.width}x${viewport.height}: ${JSON.stringify(layout)}`;
-      expect(layout, details).toMatchObject({ height: PHONE_PROXIMITY_HEIGHT_PX, gridColumn: "3 / 5", gridRow: "3" });
-      expect(layout.lines, details).toHaveLength(2);
-      const [count, trend] = layout.lines;
-      // One visible count line.
-      expect(count!.height, details).toBe(PHONE_PROXIMITY_LINE_HEIGHT_PX);
-      expect(count!.text, details).toContain("山手線まで あと");
-      expect(count!.scrollWidth, details).toBeLessThanOrEqual(count!.clientWidth);
+      expect(layout.lines, details).toBe(1);
+      expect(layout.shown, details).toMatch(/^あと\d+駅$/);
       expect(layout.scrollWidth, details).toBeLessThanOrEqual(layout.clientWidth);
-      // The trend is visually hidden but rendered, so it stays in the accessibility tree.
-      expect(trend!, details).toMatchObject({ position: "absolute", width: 1, height: 1, clip: VISUALLY_HIDDEN_CLIP, visibility: "visible", ariaHidden: null });
-      expect(trend!.display, details).not.toBe("none");
-      expect(trend!.text.length, details).toBeGreaterThan(0);
-      expect(await cell.ariaSnapshot(), details).toContain(trend!.text);
+      // The fill shows the trend; its words are visually hidden but rendered, so they stay in the accessibility tree.
+      expect(layout.className, details).toMatch(/hud-pill--(closer|farther)/);
+      expect(layout.trend, details).toMatchObject({ position: "absolute", clip: VISUALLY_HIDDEN_CLIP, visibility: "visible", ariaHidden: null });
+      expect(layout.trend!.display, details).not.toBe("none");
+      expect(layout.trend!.text, details).toMatch(/近づく|遠ざかる/);
+      expect(await pill.ariaSnapshot(), details).toContain(layout.trend!.text);
       const visibleDice = await diceButton(page).boundingBox();
       if (!visibleDice) throw new Error(`Visible-state dice button has no box at ${viewport.width}x${viewport.height}`);
       for (const dimension of ["x", "y", "width", "height"] as const) expect(Math.abs(visibleDice[dimension] - hiddenDice[dimension]), `${dimension} at ${viewport.width}x${viewport.height}`).toBeLessThanOrEqual(DICE_POSITION_TOLERANCE_PX);
       const pageWidth = await page.evaluate(() => ({ client: document.documentElement.clientWidth, scroll: document.documentElement.scrollWidth }));
       expect(pageWidth.scroll, `horizontal overflow at ${viewport.width}x${viewport.height}`).toBeLessThanOrEqual(pageWidth.client);
-      console.info(`Phone A layout ${viewport.width}x${viewport.height}: ${JSON.stringify({ cell: layout, dice: visibleDice, horizontal: pageWidth })}`);
+      console.info(`Phone A layout ${viewport.width}x${viewport.height}: ${JSON.stringify({ pill: layout, dice: visibleDice, horizontal: pageWidth })}`);
     }
   });
 
@@ -411,7 +383,7 @@ test.describe("phone and short-landscape HUD progress feedback", () => {
     const settings = panel.getByRole("region", { name: "メニュー", exact: true, includeHidden: true });
     const sectionButton = (name: string): Locator => panel.locator(".phone-menu__sections").getByRole("button", { name, exact: true });
     await expect(hamburger).toHaveCount(1);
-    await expect(hamburger).toHaveText("メニュー");
+    await expect(hamburger).toHaveAccessibleName("メニュー");
     await expect(panel.locator(".game-panel__log-trigger, .game-panel__menu-trigger")).toHaveCount(0);
     await expect(hamburger).toHaveAttribute("aria-expanded", "false");
     await hamburger.click();
@@ -437,22 +409,16 @@ test.describe("phone and short-landscape HUD progress feedback", () => {
     expect(inHiddenSection).not.toContain(true);
   });
 
-  test("short landscape progress stays in the current log", { tag: "@layout" }, async ({ page, railwayBundle }) => {
+  test("short landscape keeps the distance in the panel and the numbers in the menu", { tag: "@layout" }, async ({ page, railwayBundle }) => {
     await page.setViewportSize({ width: 667, height: 375 });
     await openPopulatedResult(page, populatedResultState(railwayBundle.network));
     const panel = gamePanel(page);
-    const statsRows = await panel.locator(".game-panel__stats").evaluate((stats) => getComputedStyle(stats).gridTemplateRows.split(" "));
-    expect(statsRows).toEqual(["18px", "18px", "18px"]);
-    await expect(panel.locator('[data-stat="proximity"]')).toBeHidden();
-
-    const log = panel.locator(".game-panel__log");
-    await panel.locator(".game-panel__log-trigger").click();
-    await expect(log).toBeVisible();
-    const progress = log.locator(":scope > .hud-progress--log");
-    await expect(progress).toBeVisible();
-    await expect(progress).toHaveCSS("height", `${HUD_PROGRESS_HEIGHT_PX}px`);
-    await expect(progress.locator(".hud-progress__proximity")).toContainText("山手線まで あと");
-    await expect(progress.locator(".hud-progress--log__stations")).toContainText("訪れた駅");
-    await expect(progress.locator(".hud-progress--log__lines")).toContainText("乗った路線");
+    await expect(panel.locator('[data-stat="proximity"]')).toBeVisible();
+    await expect(panel.locator(".hud-hero__target dt")).toHaveText("山手線まで");
+    const numbers = panel.locator(".hud-numbers");
+    await expect(numbers).toBeHidden();
+    await panel.locator(".phone-menu__trigger").click();
+    await expect(numbers).toBeVisible();
+    for (const label of ["ターン", "訪れた駅", "乗った路線"]) await expect(numbers).toContainText(label);
   });
 });

@@ -24,6 +24,12 @@ export function itemTone(kind: ItemKind): ItemTone {
   return HARMFUL_ITEM_KINDS.includes(kind as (typeof HARMFUL_ITEM_KINDS)[number]) ? "bad" : "good";
 }
 
+/** The tone is shown by colour only; assistive technology gets it in words. */
+export const ITEM_TONE_TEXT: Readonly<Record<ItemTone, string>> = {
+  good: "有利なアイテム",
+  bad: "不利なアイテム",
+};
+
 export interface ItemHint {
   readonly text: string;
   readonly caution: boolean;
@@ -54,9 +60,9 @@ export interface ItemDescription {
 export const ITEM_DESCRIPTIONS: Readonly<Record<ItemKind, ItemDescription>> = {
   "route-ticket": { name: "路線指定券", effect: "今いる駅で乗る路線を選べる（向きは抽選）" },
   "direction-ticket": { name: "方向指定券", effect: "山手線以外の路線で進む向きを選べる" },
-  "roll-adjust": { name: "出目調整券±1", effect: "出目を見てから、出目に1を足すか引くかできる（1より小さくはできない）" },
-  "roll-adjust-2": { name: "出目調整券±2", effect: "出目を見てから、出目に2を足すか引くかできる（1より小さくはできない）" },
-  "roll-adjust-3": { name: "出目調整券±3", effect: "出目を見てから、出目に3を足すか引くかできる（1より小さくはできない）" },
+  "roll-adjust": { name: "出目調整券±1", effect: "出目に1を足すか引くかできる（1より小さくはできない）" },
+  "roll-adjust-2": { name: "出目調整券±2", effect: "出目に2を足すか引くかできる（1より小さくはできない）" },
+  "roll-adjust-3": { name: "出目調整券±3", effect: "出目に3を足すか引くかできる（1より小さくはできない）" },
   double: { name: "倍速券", effect: "この回の出目が2倍になる" },
   rapid: { name: "快速券", effect: "2路線以上が止まる駅だけを1駅と数えて進む" },
   deadhead: { name: "回送列車", effect: "いちばん近い山手線の駅へ移る（サイコロは振らない）" },
@@ -85,7 +91,7 @@ export function itemEffectText(kind: ItemKind, policy: ItemPolicy): string {
 
 export function itemTiming(kind: ItemKind): string {
   if (itemTone(kind) === "bad") return AUTOMATIC_ITEM_TIMING;
-  if (kind === "delay-certificate") return "持っているだけで効く";
+  if (kind === "delay-certificate") return "持っていると自動で発動";
   if (isRollAdjustKind(kind)) return "出目を見てから使う";
   return "サイコロを振る前に使う";
 }
@@ -94,7 +100,7 @@ const UNAVAILABLE_LABELS: Readonly<Record<ItemUnavailableReason, string>> = {
   completed: "ゲーム終了後は使えません",
   "decision-pending": "決定中は使えません",
   "forced-turn": "遅延・寝過ごしのターンは使えない",
-  passive: "持っているだけで効くアイテムです",
+  passive: "持っていると自動で発動するアイテムです",
   "after-roll": "出目が出た後に使えるアイテムです",
   "item-already-selected": "ほかのアイテムを選択中",
   "no-route-choice": "選べる路線がありません",
@@ -113,6 +119,8 @@ export function itemUnavailableText(
   reason: ItemUnavailableReason | null | undefined,
 ): string | null {
   if (!reason) return null;
+  // The timing line already says the ticket waits for the roll.
+  if (reason === "after-roll" && isRollAdjustKind(kind)) return null;
   const label: string = itemUnavailableLabel(reason);
   return label.includes(itemTiming(kind)) ? null : label;
 }

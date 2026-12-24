@@ -9,6 +9,7 @@ import { createPresentationResolver } from "../../src/features/game/presentation
 import { loadBundle } from "../e2e/fixtures/bundle";
 import { playTurn } from "../e2e/fixtures/productGame";
 import { PRODUCT_HISTORY_CLEAR_ROUTE_LEGS } from "../e2e/fixtures/seeds";
+import { EMPTY_TICKET } from "./fixtures/editionTicket";
 
 const bundle = await loadBundle("real");
 const geometryResult = bundle.data.geometry;
@@ -25,7 +26,7 @@ describe("the pinned one-roll clear on the product data", () => {
     const { route } = deriveClearResult({
       game, network: bundle.network, geometry: buildGeometryIndex(geometryResult.value),
       presentation: createPresentationResolver(bundle.network),
-      display: { title: "T", subtitle: "S", documentTitle: "T", ruleParagraphs: [] },
+      display: { title: "T", subtitle: "S", documentTitle: "T", ticket: EMPTY_TICKET },
     });
 
     expect(route).not.toBeNull();

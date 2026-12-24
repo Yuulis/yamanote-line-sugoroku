@@ -254,7 +254,6 @@ describe("item controls", () => {
     const slots = [...mount.container.querySelectorAll<HTMLElement>("li.item-slot")];
     expect(slots).toHaveLength(3);
     expect(mount.container.querySelector("h2.visually-hidden")?.textContent).toBe("アイテム（3枠）");
-    expect(mount.container.querySelector(".item-inventory__label")?.textContent).toBe("持ち物");
     for (const slot of slots.slice(0, 3)) {
       const button = slot.querySelector<HTMLButtonElement>("button")!;
       expect(slot.querySelectorAll("button")).toHaveLength(1);
@@ -270,7 +269,8 @@ describe("item controls", () => {
     const emptyMount = mountInventory({
       view: itemView({ inventory: [], usableItems: [], draft: { items: [] } }), onSelect: vi.fn(),
     });
-    expect(emptyMount.container.querySelectorAll(".item-slot--empty .item-slot__empty")).toHaveLength(3);
+    expect([...emptyMount.container.querySelectorAll(".item-slot--empty .item-slot__empty")].map((slot) => slot.textContent))
+      .toEqual(["空き枠", "空き枠", "空き枠"]);
   });
 
   it("keeps hint, unavailable reason, replacement note, and passive timing in persistent descriptions", () => {
@@ -298,8 +298,8 @@ describe("item controls", () => {
     expect(textFor("快速券")).toContain("注意：現在の向きは山手線から遠ざかります。");
     expect(textFor("快速券")).toContain("ほかのアイテムを選択中です。使うと置き換わります。");
     expect(textFor("出目調整券±1")).toContain("遅延・寝過ごしのターンは使えない。");
-    expect(textFor("遅延証明書")).toContain("持っているだけで効く。");
-    expect(textFor("遅延証明書")).not.toContain("持っているだけで効くアイテムです");
+    expect(textFor("遅延証明書")).toContain("持っていると自動で発動。");
+    expect(textFor("遅延証明書")).not.toContain("持っていると自動で発動するアイテムです");
   });
 
   it("shows and dismisses tooltips for hover and keyboard focus, respecting touch and modal Escape", () => {
@@ -384,7 +384,7 @@ describe("item controls", () => {
       expect(declarations).not.toMatch(/\b(?:transition|animation)\s*:/);
     }
     const tileRule = rules.find((match) => match[1]!.includes(".item-slot__button") && match[1]!.includes(".item-slot--empty"));
-    expect(tileRule?.[2]).toMatch(/height:\s*56px/);
+    expect(tileRule?.[2]).toMatch(/height:\s*66px/);
     expect(tileRule?.[2]).toMatch(/box-sizing:\s*border-box/);
   });
 
@@ -562,7 +562,7 @@ describe("item controls", () => {
     expect(disabled.getAttribute("aria-disabled")).toBeNull();
     expect(disabled.getAttribute("aria-describedby")).toBeTruthy();
     expect(mount.container.textContent).toContain("遅延・寝過ごしのターンは使えない");
-    expect(mount.container.textContent).toContain("持っているだけで効く");
+    expect(mount.container.textContent).toContain("持っていると自動で発動");
     const passiveButton = mount.container.querySelector<HTMLButtonElement>(".item-slot--passive button")!;
     expect(passiveButton.hasAttribute("aria-pressed")).toBe(false);
     expect(passiveButton.getAttribute("aria-disabled")).toBeNull();
@@ -581,8 +581,8 @@ describe("item controls", () => {
     dispatchReactEvent(passiveButton, new MouseEvent("click", { bubbles: true }));
     expect(onSelect).toHaveBeenCalledTimes(1);
     expect(mount.container.querySelector(".item-card__action")).toBeNull();
-    expect(mount.container.querySelector(".item-card-popover")?.textContent).toContain("持っているだけで効く");
-    expect(mount.container.querySelector(".item-card-popover")?.textContent).not.toContain("持っているだけで効くアイテムです");
+    expect(mount.container.querySelector(".item-card-popover")?.textContent).toContain("持っていると自動で発動");
+    expect(mount.container.querySelector(".item-card-popover")?.textContent).not.toContain("持っていると自動で発動するアイテムです");
     rerenderInventory(mount, {
       view: itemView({ inventory: [], usableItems: [], draft: { items: [] } }), onSelect,
     });
@@ -874,6 +874,9 @@ describe("item controls", () => {
     const confirm = mount.container.querySelector<HTMLButtonElement>(".item-discard__confirm")!;
     expect(confirm.disabled).toBe(true);
     expect(confirm.textContent).toBe("捨てる");
+    // The card itself is the choice: each one holds its radio and no separate 選ぶ control.
+    expect(cards.map((card) => card.querySelector("input"))).toEqual(radios);
+    expect(mount.container.querySelector(".item-discard__list")?.textContent).not.toContain("選ぶ");
     expect(mount.container.querySelectorAll(".item-card__action")).toHaveLength(0);
     expect(mount.container.querySelectorAll("button")).toHaveLength(1);
     expect(mount.container.querySelectorAll(".item-card__marker--new")).toHaveLength(1);
@@ -1209,8 +1212,8 @@ it("feeds the HUD displayed values and the supplied required count, and hides ch
   expect(stat("progress")).toBe("3/4");
   expect(mount.container.querySelector("[role=progressbar]")?.getAttribute("aria-valuenow")).toBe("3");
   expect(mount.container.querySelector("[aria-label='続いている効果']")).toBeNull();
-  const skip = [...mount.container.querySelectorAll("button")].find((button) => button.textContent === "演出をスキップ")!;
-  expect(skip.textContent).toBe("演出をスキップ");
+  const skip = [...mount.container.querySelectorAll("button")].find((button) => button.getAttribute("aria-label") === "演出をスキップ")!;
+  expect(skip.textContent).toBe("スキップ");
   expect(skip.disabled).toBe(false);
   dispatchReactEvent(skip, new MouseEvent("click", { bubbles: true }));
   expect(common.onSkip).toHaveBeenCalledTimes(1);

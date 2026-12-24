@@ -97,10 +97,10 @@ export async function openClearHistory(clear: Locator): Promise<Locator> {
 }
 
 export function diceButton(page: Page): Locator {
-  return gamePanel(page).getByRole("button", { name: /サイコロを振る|移動中…/ });
+  return gamePanel(page).getByRole("button", { name: /サイコロを振る|移動中…|抽選中…/ });
 }
 
-/** `data-stat` marker for each panel stat label (the value span, not the <dd>). */
+/** `data-stat` marker for each panel stat label (the value element). */
 const STAT_DATA_BY_LABEL: Readonly<Record<string, string>> = {
   "現在駅": "station",
   "乗車中": "ride",
@@ -110,12 +110,7 @@ const STAT_DATA_BY_LABEL: Readonly<Record<string, string>> = {
   "出目": "roll",
 };
 
-/** Compact roll value shown in the HUD. */
-export function hudCompactRoll(page: Page): Locator {
-  return gamePanel(page).locator('[data-stat="roll-compact"]');
-}
-
-/** The value span of a panel stat, found by its <dt> label through `data-stat`. */
+/** A panel value, found by its name through `data-stat`. The turn is in the closed menu on the compact panel. */
 export function panelStat(page: Page, label: string): Locator {
   const stat = STAT_DATA_BY_LABEL[label];
   if (!stat) throw new Error(`Unknown game panel stat label: ${label}`);

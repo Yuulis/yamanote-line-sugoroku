@@ -36,6 +36,7 @@ export function EditionApp({
   const [timedOut, setTimedOut] = useState(false);
   const [loadingRulesOpen, setLoadingRulesOpen] = useState(false);
   const [initialTitleFocus, setInitialTitleFocus] = useState<"rules-trigger" | undefined>();
+  const [titleTicket, setTitleTicket] = useState<HTMLElement | null>(null);
   const reportedFailures = useRef<string>("");
   useEffect(() => {
     const controller = new AbortController();
@@ -146,7 +147,13 @@ export function EditionApp({
   if (!networkResult?.ok) {
     const reason = networkResult?.reason ?? "必要なデータを読み込めませんでした";
     return <>
-      <RailwayMap data={data} mode="title" targetServiceId={edition.config.targetServiceId} />
+      <RailwayMap
+        data={data}
+        mode="title"
+        targetServiceId={edition.config.targetServiceId}
+        startStationId={edition.config.startStationId}
+        titleTicket={titleTicket}
+      />
       <TitleScreen
         manifest={data.manifest.ok ? data.manifest.value : null}
         network={null}
@@ -156,6 +163,7 @@ export function EditionApp({
         onReload={reloadPage}
         notice={null}
         rulesModel={rulesModel}
+        onTicketChange={setTitleTicket}
         {...pickerProps}
         onNewGame={noop}
         onResume={noop}

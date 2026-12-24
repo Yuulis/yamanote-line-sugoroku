@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
 import { PRODUCT_ANNOUNCEMENT_GAME_SEED, PRODUCT_HUB_GAME_SEED } from "./fixtures/seeds";
 import { itemScenario } from "./fixtures/itemScenarios";
@@ -7,7 +8,7 @@ import { ANIMATION_SPEEDS, DEFAULT_ANIMATION_SPEED, DEFAULT_GAME_CONFIG } from "
 import { buildGeometryIndex, buildMovePlan } from "../../src/features/game/animation/movePath";
 import { hopDurationMs, MAX_MOVE_DURATION_MS } from "../../src/features/game/animation/timeline";
 import { createGame, playTurn } from "./fixtures/productGame";
-import { NARROW_LANDSCAPE_PANEL_GUTTER_PX, NARROW_LANDSCAPE_RIGHT_CLEARANCE_PX } from "../../src/features/map/mapConfig";
+import { SIDE_PANEL_GUTTER_PX, SIDE_PANEL_RIGHT_CLEARANCE_PX } from "../../src/features/map/mapConfig";
 import {
   closeGameMenu,
   diceButton,
@@ -34,6 +35,27 @@ const STEP_MS =
   ANIMATION_SPEEDS.find((speed) => speed.id === DEFAULT_ANIMATION_SPEED)?.stepMs ?? 0;
 
 test.use({ dataset: "real", gameSeed: PRODUCT_HUB_GAME_SEED });
+
+const MARKER_PANEL_CLEARANCE_PX = 12;
+
+/** The current-position marker is clear of the panel: above it in portrait, to its right in short landscape. */
+async function markerClearOfPanel(page: Page): Promise<boolean> {
+  return page.evaluate(async (clearance) => {
+    interface CameraMap {
+      getSource(id: string): { getData(): Promise<{ features: { geometry: { coordinates: [number, number] } }[] }> } | undefined;
+      project(position: [number, number]): { x: number; y: number };
+    }
+    const map = (window as unknown as { __sugorokuE2E?: { map?: CameraMap | null } }).__sugorokuE2E?.map;
+    const panel = document.querySelector<HTMLElement>(".game-panel")?.getBoundingClientRect();
+    const source = await map?.getSource("game-current-position")?.getData();
+    const coordinates = source?.features[0]?.geometry.coordinates;
+    if (!map || !panel || !coordinates) return false;
+    const marker = map.project(coordinates);
+    return window.innerWidth > window.innerHeight
+      ? marker.x > panel.right + clearance && marker.x < window.innerWidth && marker.y > 0 && marker.y < window.innerHeight
+      : marker.y < panel.top - clearance && marker.y > 0;
+  }, MARKER_PANEL_CLEARANCE_PX);
+}
 
 test.describe("game keyboard shortcuts", () => {
   test.use({ reducedMotion: "no-preference" });
@@ -467,6 +489,9 @@ test.describe("game menu disclosure", () => {
       if (isOpen) {
         await expect(region).toBeVisible();
         await expect(trigger).toBeFocused();
+        // The save state heads the menu, then the options.
+        await page.keyboard.press("Tab");
+        await expect(panel.getByRole("button", { name: "セーブ: 自動保存済み" })).toBeFocused();
         await page.keyboard.press("Tab");
         await expect(panel.getByRole("button", { name: "追尾: ON" })).toBeFocused();
         await page.keyboard.press("Escape");
@@ -730,8 +755,9 @@ test.describe("compact layouts and map follow padding", { tag: "@layout" }, () =
     await expect(phoneTrigger).toBeFocused();
     await page.setViewportSize({ width: 568, height: 320 });
 
-    const desktopMenuTrigger = panel.locator(".game-panel__menu-trigger");
-    await expect(desktopMenuTrigger).toBeFocused();
+    // Both orientations use the compact panel, so the same trigger keeps the focus.
+    await expect(phoneTrigger).toBeFocused();
+    await expect(phoneTrigger).toHaveAttribute("aria-expanded", "true");
     const lateralPaddingSettled = async () => page.evaluate(({ panelGutter, rightClearance }) => {
       interface PaddedMap {
         getContainer(): HTMLElement;
@@ -746,8 +772,8 @@ test.describe("compact layouts and map follow padding", { tag: "@layout" }, () =
       const expectedLeft = panelRect.right - containerRect.left + panelGutter;
       return Math.abs(padding.left - expectedLeft) <= 1 && Math.abs(padding.right - rightClearance) <= 1;
     }, {
-      panelGutter: NARROW_LANDSCAPE_PANEL_GUTTER_PX,
-      rightClearance: NARROW_LANDSCAPE_RIGHT_CLEARANCE_PX,
+      panelGutter: SIDE_PANEL_GUTTER_PX,
+      rightClearance: SIDE_PANEL_RIGHT_CLEARANCE_PX,
     });
     await expect.poll(lateralPaddingSettled).toBe(true);
   });
@@ -759,27 +785,27 @@ test.describe("compact layouts and map follow padding", { tag: "@layout" }, () =
     await expect.poll(async () => (await readMap(page))?.styleLoaded).toBe(true);
 
     const panel = gamePanel(page);
-    const assertCompactLotteryVisible = async () => {
-      const viewport = page.viewportSize();
+    // The menu opens beside the panel and may scroll on its own; the panel never does.
+    const assertInsideMenu = async (selector: string) => {
+      const target = panel.locator(selector);
+      await target.scrollIntoViewIfNeeded();
+      await expect(target).toBeInViewport();
+      const menuBox = await panel.locator(".phone-menu__content").boundingBox();
       const panelBox = await panel.boundingBox();
-      const lotteryBox = await panel.locator(".game-panel__lottery").boundingBox();
-      if (!viewport || !panelBox || !lotteryBox) throw new Error("compact log boxes are missing");
-      expect(panelBox.height).toBeLessThanOrEqual(viewport.height * 0.75 + 1);
-      expect(lotteryBox.y).toBeGreaterThanOrEqual(panelBox.y);
-      expect(lotteryBox.y + lotteryBox.height).toBeLessThanOrEqual(panelBox.y + panelBox.height);
-      await expect(panel.locator(".game-panel__lottery")).toBeInViewport();
-      expect(await panel.evaluate((element) => element.scrollHeight > element.clientHeight)).toBe(true);
+      const targetBox = await target.boundingBox();
+      const viewport = page.viewportSize();
+      if (!viewport || !menuBox || !panelBox || !targetBox) throw new Error(`compact menu boxes are missing for ${selector}`);
+      expect(menuBox.y).toBeGreaterThanOrEqual(0);
+      expect(menuBox.y + menuBox.height).toBeLessThanOrEqual(viewport.height);
+      expect(menuBox.x).toBeGreaterThanOrEqual(panelBox.x + panelBox.width);
+      expect(menuBox.x + menuBox.width).toBeLessThanOrEqual(viewport.width);
+      expect(targetBox.y).toBeGreaterThanOrEqual(menuBox.y);
+      expect(targetBox.x).toBeGreaterThanOrEqual(menuBox.x);
+      expect(targetBox.x + targetBox.width).toBeLessThanOrEqual(menuBox.x + menuBox.width);
     };
+    const assertCompactLotteryVisible = () => assertInsideMenu(".game-panel__lottery");
     const assertCompactOptionsVisible = async () => {
-      const viewport = page.viewportSize();
-      const panelBox = await panel.boundingBox();
-      const optionsBox = await panel.locator(".game-panel__options").boundingBox();
-      if (!viewport || !panelBox || !optionsBox) throw new Error("compact menu boxes are missing");
-      expect(panelBox.height).toBeLessThanOrEqual(viewport.height * 0.75 + 1);
-      expect(optionsBox.y).toBeGreaterThanOrEqual(panelBox.y);
-      expect(optionsBox.y + optionsBox.height).toBeLessThanOrEqual(panelBox.y + panelBox.height);
-      await expect(panel.locator(".game-panel__options")).toBeInViewport();
-      expect(await panel.evaluate((element) => element.scrollHeight > element.clientHeight)).toBe(true);
+      await assertInsideMenu(".game-panel__options");
       await expect(panel.locator(".game-panel__options button")).toHaveCount(5);
     };
 
@@ -793,31 +819,18 @@ test.describe("compact layouts and map follow padding", { tag: "@layout" }, () =
     await assertCompactLotteryVisible();
   });
 
-  test("follow camera leaves the marker above the bottom panel on phone and compact landscape", async ({ page }) => {
+  test("follow camera leaves the marker above the phone panel and beside the short landscape panel", async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 667 });
     await openTitle(page);
     await page.getByRole("button", { name: "はじめから" }).click();
     await expect.poll(async () => (await readMap(page))?.styleLoaded).toBe(true);
     await rollOnce(page);
 
-    const markerAbovePanel = async () => page.evaluate(async () => {
-      interface CameraMap {
-        getSource(id: string): { getData(): Promise<{ features: { geometry: { coordinates: [number, number] } }[] }> } | undefined;
-        project(position: [number, number]): { x: number; y: number };
-      }
-      const map = (window as unknown as { __sugorokuE2E?: { map?: CameraMap | null } }).__sugorokuE2E?.map;
-      const panel = document.querySelector<HTMLElement>(".game-panel");
-      if (!map || !panel) return false;
-      const source = await map.getSource("game-current-position")?.getData();
-      const coordinates = source?.features[0]?.geometry.coordinates;
-      if (!coordinates) return false;
-      return map.project(coordinates).y < panel.getBoundingClientRect().top - 12;
-    });
-    await expect.poll(markerAbovePanel).toBe(true);
+    await expect.poll(() => markerClearOfPanel(page)).toBe(true);
 
     await page.setViewportSize({ width: 667, height: 375 });
     await rollOnce(page);
-    await expect.poll(markerAbovePanel).toBe(true);
+    await expect.poll(() => markerClearOfPanel(page)).toBe(true);
   });
 
   test("resizing from phone to desktop clears follow padding while stopped", async ({ page }) => {
@@ -843,32 +856,20 @@ test.describe("compact layouts and map follow padding", { tag: "@layout" }, () =
     await expect.poll(markerNearViewportCenter).toBe(true);
   });
 
-  test("rotation and opening the text route keep the stopped marker above the panel", async ({ page }) => {
+  test("rotation and opening the text route keep the stopped marker clear of the panel", async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 667 });
     await openTitle(page);
     await page.getByRole("button", { name: "はじめから" }).click();
     await expect.poll(async () => (await readMap(page))?.styleLoaded).toBe(true);
     await rollOnce(page);
 
-    const markerAbovePanel = async () => page.evaluate(async () => {
-      interface CameraMap {
-        getSource(id: string): { getData(): Promise<{ features: { geometry: { coordinates: [number, number] } }[] }> } | undefined;
-        project(position: [number, number]): { x: number; y: number };
-      }
-      const map = (window as unknown as { __sugorokuE2E?: { map?: CameraMap | null } }).__sugorokuE2E?.map;
-      const panel = document.querySelector<HTMLElement>(".game-panel");
-      const source = await map?.getSource("game-current-position")?.getData();
-      const coordinates = source?.features[0]?.geometry.coordinates;
-      if (!map || !panel || !coordinates) return false;
-      return map.project(coordinates).y < panel.getBoundingClientRect().top - 12;
-    });
 
     await page.setViewportSize({ width: 812, height: 375 });
-    await expect.poll(markerAbovePanel).toBe(true);
+    await expect.poll(() => markerClearOfPanel(page)).toBe(true);
     await openGameLog(page);
     await gamePanel(page).locator(".game-panel__route-summary > summary").click();
     await expect(gamePanel(page).getByRole("region", { name: "山手線の未踏破区間" })).toBeVisible();
-    await expect.poll(markerAbovePanel).toBe(true);
+    await expect.poll(() => markerClearOfPanel(page)).toBe(true);
   });
 
   // Integration check: after a new game and a resume the follow padding tracks the replacement panel and the
@@ -891,30 +892,20 @@ test.describe("compact layouts and map follow padding", { tag: "@layout" }, () =
       return Boolean(hook?.map && hook.originalMap === hook.map);
     });
     const hasExpandedPanelPadding = async () => page.evaluate(() => {
-      interface PaddedMap { getPadding(): { bottom: number } }
+      interface PaddedMap { getPadding(): { left: number } }
       const map = (window as unknown as { __sugorokuE2E?: { map?: PaddedMap | null } }).__sugorokuE2E?.map;
-      return (map?.getPadding().bottom ?? 0) > 250;
-    });
-    const markerAbovePanel = async () => page.evaluate(async () => {
-      interface CameraMap {
-        getSource(id: string): { getData(): Promise<{ features: { geometry: { coordinates: [number, number] } }[] }> } | undefined;
-        project(position: [number, number]): { x: number; y: number };
-      }
-      const map = (window as unknown as { __sugorokuE2E?: { map?: CameraMap | null } }).__sugorokuE2E?.map;
-      const panel = document.querySelector<HTMLElement>(".game-panel");
-      const source = await map?.getSource("game-current-position")?.getData();
-      const coordinates = source?.features[0]?.geometry.coordinates;
-      return Boolean(map && panel && coordinates && map.project(coordinates).y < panel.getBoundingClientRect().top - 12);
+      const panel = document.querySelector<HTMLElement>(".game-panel")!.getBoundingClientRect();
+      return panel.width >= 460 && (map?.getPadding().left ?? 0) > panel.right;
     });
     const verifyReplacementPanel = async () => {
-      await expect.poll(markerAbovePanel).toBe(true);
-      await gamePanel(page).evaluate((panel) => { panel.style.height = "65%"; });
+      await expect.poll(() => markerClearOfPanel(page)).toBe(true);
+      await gamePanel(page).evaluate((panel) => { panel.style.width = "460px"; });
       await expect.poll(hasExpandedPanelPadding).toBe(true);
-      await expect.poll(markerAbovePanel).toBe(true);
+      await expect.poll(() => markerClearOfPanel(page)).toBe(true);
       await openGameLog(page);
       await gamePanel(page).locator(".game-panel__route-summary > summary").click();
       await expect(gamePanel(page).getByRole("region", { name: "山手線の未踏破区間" })).toBeVisible();
-      await expect.poll(markerAbovePanel).toBe(true);
+      await expect.poll(() => markerClearOfPanel(page)).toBe(true);
       await expect.poll(sameMapInstance).toBe(true);
     };
 

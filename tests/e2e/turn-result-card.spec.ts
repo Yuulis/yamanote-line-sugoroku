@@ -4,8 +4,7 @@ import { deriveTurnResult, replayTurnResultHistory } from "../../src/features/ga
 import { playItemTurn, serializeGame, targetSegmentIds } from "../../src/features/game/engine";
 import type { ItemGameState, ItemTurnRecord } from "../../src/types/network";
 import { CURRENT_POSITION_RADIUS, CURRENT_POSITION_STROKE_WIDTH, SOURCE_IDS } from "../../src/features/map/mapConfig";
-import { TURN_RESULT_PILL_GAP_PX } from "../../src/features/game/turnResultPillLayout";
-import { LOTTERY_FIT_MIN_SCALE, MIN_CARD_REGION_PX } from "../../src/features/game/components/TurnMomentHost";
+import { LOTTERY_FIT_MIN_SCALE, LOTTERY_SHORT_SIDE_FIT_MIN_SCALE } from "../../src/features/game/components/TurnMomentHost";
 import { ITEM_DESCRIPTIONS } from "../../src/features/game/itemPresentation";
 import { isRollAdjustKind } from "../../src/features/game/itemRollAdjust";
 import { expect, test } from "./fixtures";
@@ -16,7 +15,7 @@ import {
   diceButton,
   diceReady,
   gamePanel,
-  hudCompactRoll,
+  openGameLog,
   openGameMenu,
   panelStat,
   readMap,
@@ -38,13 +37,12 @@ import { pressSkip } from "./support/turnMoments";
 import { acceptOfflineTurn, findTargetTurn, openPopulatedResult, populatedResultState, replayFixtureClear,
   replayLongestProductResult, replayTwoManualRolls, restoreResultState } from "./support/turnResult";
 
-const MAX_SHORT_LANDSCAPE_ROW_HEIGHT_PX = 22;
-const ELLIPSIS_PROBE_WIDTH_PX = 160;
+/** CSS gap between the pill (the lowest float) and the compact panel. */
+const TURN_RESULT_PILL_GAP_PX = 8;
+const ELLIPSIS_PROBE_WIDTH_PX = 200;
 /** 84px overview/toast column + 8px gutter the phone pill must leave free. */
 const PILL_RIGHT_CLEARANCE_PX = 92;
 const MIN_TOUCH_TARGET_PX = 44;
-// #71 Step 2.2: three phone stats rows (18/34/34), same value as text-wrapping.spec.ts PHONE_HUD_STATS_HEIGHT_PX.
-const PHONE_STATS_HEIGHT_PX = 86;
 const LONG_STATION_NAME = "羽田空港第1・第2ターミナル".repeat(3);
 const PAST_ANY_MOVEMENT_MS = 6_100;
 const MAX_CLIP_TOLERANCE_PX = 0.5;
@@ -57,6 +55,14 @@ const MAX_FLIGHT_LANDING_ERROR_PX = 1;
 const MAX_SCALED_FLIGHT_LANDING_ERROR_PX = 2;
 /** Drawn/layout width of an unscaled board can read ~1.0015 from rounding; Step 10a scales are <= ~0.75. */
 const SCALED_BOARD_THRESHOLD = 0.99;
+/** The stamps card, the tallest one, above two rows of notices at 320x480. */
+const MOMENT_CARD_MIN_SCALE = 0.7;
+
+/** The turn number is visually hidden, so accessible names may put a space before it. */
+function headingName(heading: string): RegExp {
+  return new RegExp(`^${heading.replace("（", "\\s*（")}$`);
+}
+
 const PREVIEW_PANEL_RESIZE_PX = 24;
 const FOLLOW_NORMAL_TURN_COUNT = 3;
 const PILL_POSITION_CHANGE_TOLERANCE_PX = 1;
@@ -122,9 +128,9 @@ interface MomentGeometry {
   readonly region: string | null;
   readonly scale: number | null;
   readonly card: { readonly left: number; readonly top: number; readonly right: number; readonly bottom: number; readonly width: number; readonly height: number } | null;
-  readonly pill: { readonly left: number; readonly top: number; readonly right: number; readonly bottom: number; readonly width: number; readonly height: number };
+  readonly floats: { readonly left: number; readonly top: number; readonly right: number; readonly bottom: number; readonly width: number; readonly height: number };
   readonly panel: { readonly left: number; readonly top: number; readonly right: number; readonly bottom: number };
-  readonly intersectsPill: boolean;
+  readonly intersectsFloats: boolean;
   readonly intersectsPanel: boolean;
   readonly gapPx: number | null;
   readonly clippedPx: number | null;
@@ -136,27 +142,29 @@ async function readMomentGeometry(page: Page): Promise<MomentGeometry> {
       const { left, top, right, bottom, width, height } = element.getBoundingClientRect();
       return { left, top, right, bottom, width, height };
     };
-    const pill = document.querySelector<HTMLElement>(".turn-result__pill");
+    const floats = document.querySelector<HTMLElement>(".hud-floats");
     const panel = document.querySelector<HTMLElement>(".game-panel");
     const card = document.querySelector<HTMLElement>(".turn-moment-host__card");
     const region = document.querySelector<HTMLElement>(".turn-moment-host__region");
-    if (!pill || !panel) throw new Error("R3 pill or panel is missing");
-    const pillBox = box(pill);
+    if (!floats || !panel) throw new Error("R3 floats or panel is missing");
+    const floatsBox = box(floats);
     const panelBox = box(panel);
-    if (!card || !region) return { region: null, scale: null, card: null, pill: pillBox, panel: panelBox,
-      intersectsPill: false, intersectsPanel: false, gapPx: null, clippedPx: null };
+    if (!card || !region) return { region: null, scale: null, card: null, floats: floatsBox, panel: panelBox,
+      intersectsFloats: false, intersectsPanel: false, gapPx: null, clippedPx: null };
+    // The banner slides in by 8px while it fades in; its resting place is what must stay clear.
+    card.querySelector(".arrival-banner")?.getAnimations().forEach((animation) => animation.finish());
     // The arrival banner and split-flap board can overflow their card box; measure what is actually drawn.
     const cardBox = box(card.querySelector(".lottery-reveal, .arrival-banner") ?? card);
     const regionBox = box(region);
     const clippedPx = Math.max(0, regionBox.top - cardBox.top, cardBox.bottom - regionBox.bottom,
       regionBox.left - cardBox.left, cardBox.right - regionBox.right);
-    const overlaps = (a: typeof cardBox, b: typeof pillBox): boolean =>
+    const overlaps = (a: typeof cardBox, b: typeof floatsBox): boolean =>
       a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
-    const dx = Math.max(0, pillBox.left - cardBox.right, cardBox.left - pillBox.right);
-    const dy = Math.max(0, pillBox.top - cardBox.bottom, cardBox.top - pillBox.bottom);
+    const dx = Math.max(0, floatsBox.left - cardBox.right, cardBox.left - floatsBox.right);
+    const dy = Math.max(0, floatsBox.top - cardBox.bottom, cardBox.top - floatsBox.bottom);
     const scaleValue = getComputedStyle(card).scale;
     return { region: region.dataset.region ?? null, scale: scaleValue === "none" ? 1 : Number.parseFloat(scaleValue),
-      card: cardBox, pill: pillBox, panel: panelBox, intersectsPill: overlaps(cardBox, pillBox),
+      card: cardBox, floats: floatsBox, panel: panelBox, intersectsFloats: overlaps(cardBox, floatsBox),
       intersectsPanel: overlaps(cardBox, panelBox), gapPx: Math.hypot(dx, dy), clippedPx };
   });
 }
@@ -267,7 +275,7 @@ function predictR1NextTurn(railwayBundle: RailwayBundle): { readonly before: Ite
 
 test.use({ dataset: "fixture" });
 
-test("desktop result, inline heading and #65 slot fit", async ({ page, railwayBundle }, testInfo) => {
+test("desktop previous-turn row names the arrival, the gains and the ride", async ({ page, railwayBundle }, testInfo) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   const { panel, record, expected, predicates, diagnostic } = await prepareR1(page, railwayBundle);
   expect(predicates, diagnostic).toMatchObject({
@@ -277,36 +285,33 @@ test("desktop result, inline heading and #65 slot fit", async ({ page, railwayBu
   expect(predicates.chipLabels, diagnostic).toEqual(expect.arrayContaining(["+2区間", "乗換"]));
   expect(predicates.rideText?.startsWith("抽選:")).toBe(true);
   expect(expected.heading).toBe(`前のターン（${record.turn}ターン目）`);
-  const card = panel.getByRole("region", { name: expected.heading, exact: true });
+  const card = panel.getByRole("region", { name: headingName(expected.heading) });
   await expect(card).toBeVisible();
-  await expect(card.getByRole("heading", { level: 2, name: expected.heading, exact: true })).toHaveText(expected.heading);
+  await expect(card.getByRole("heading", { level: 2, name: headingName(expected.heading) })).toHaveText(expected.heading);
+  // Visible: face, arrival and the turn's map gains in one row; the ride and the turn number are for screen readers.
+  expect(await card.locator(".turn-result__heading").evaluate((heading) => heading.firstChild?.textContent)).toBe(expected.headingLabel);
+  const gains = expected.chips.filter((chip) => chip.kind === "segments" || chip.kind === "transfer").map((chip) => chip.label);
+  expect(gains).toEqual(expect.arrayContaining(["+2区間", "乗換"]));
   const moveLine = card.locator(".turn-result__move");
-  await expect(moveLine).toHaveText(expected.moveText);
-  const visibleMoveText: string = await moveLine.innerText();
-  expect(visibleMoveText).not.toContain("（");
-  expect(visibleMoveText).not.toContain("）");
-  const rideLine = card.locator(".turn-result__ride-text");
-  await expect(rideLine).toHaveText(expected.ride.text);
-  await expect(card.locator(".turn-result__ride .line-badge")).toBeVisible();
+  await expect(moveLine).toHaveText(`${expected.compact.faceText} → ${expected.arrivalStation}（${gains.join("・")}）。${expected.ride.text}`);
+  await expect(moveLine.locator(".visually-hidden")).toHaveText(`。${expected.ride.text}`);
 
+  // Item outcomes keep one chip each, with their full text as title and hidden text.
+  const itemChips = expected.chips.filter((chip) => chip.kind === "pickup" || chip.kind === "effect");
   const chips = card.locator(".turn-result__chip");
-  const labels: string[] = await card.locator(".turn-result__chip-label").allTextContents();
-  expect(labels).toEqual(expect.arrayContaining(["+2区間", "乗換"]));
-  expect(await chips.count()).toBe(expected.chips.length);
-  for (let index = 0; index < expected.chips.length; index += 1) {
+  await expect(chips).toHaveCount(itemChips.length);
+  for (let index = 0; index < itemChips.length; index += 1) {
     const chip = chips.nth(index);
     await expect(chip.locator(".visually-hidden")).toHaveCount(1);
-    await expect(chip).toHaveAttribute("title", expected.chips[index]!.text);
+    await expect(chip).toHaveAttribute("title", itemChips[index]!.text);
   }
 
   const order: number[] = await panel.evaluate((root) => {
     const all = Array.from(root.querySelectorAll("*"));
-    return [".game-panel__actions", ".turn-result", ".turn-result__reserve", ".item-inventory"]
+    return [".game-panel__actions", ".item-inventory", ".turn-result", ".game-panel__disclosures"]
       .map((selector) => all.indexOf(root.querySelector(selector)!));
   });
-  expect(order[0]).toBeLessThan(order[1]!);
-  expect(order[1]).toBeLessThan(order[2]!);
-  expect(order[2]).toBeLessThan(order[3]!);
+  expect(order).toEqual([...order].sort((first, second) => first - second));
 
   const logTrigger = panel.getByRole("button", { name: "ログ", exact: true });
   await expect(logTrigger).toHaveAttribute("aria-expanded", "false");
@@ -315,106 +320,63 @@ test("desktop result, inline heading and #65 slot fit", async ({ page, railwayBu
 
   const measurements = await panel.evaluate((element) => {
     const panelRect = element.getBoundingClientRect();
-    const cardRect = element.querySelector<HTMLElement>(".turn-result")!.getBoundingClientRect();
-    const reserveRect = element.querySelector<HTMLElement>(".turn-result__reserve")!.getBoundingClientRect();
-    const headingRect = element.querySelector<HTMLElement>(".turn-result__heading")!.getBoundingClientRect();
-    const moveRect = element.querySelector<HTMLElement>(".turn-result__move")!.getBoundingClientRect();
-    const flowChildren = Array.from(element.children).filter((child) => {
-      const style = getComputedStyle(child);
-      return style.display !== "none" && style.position !== "absolute" && style.position !== "fixed";
-    });
-    const lastChildRect = flowChildren.at(-1)!.getBoundingClientRect();
+    const body = element.querySelector<HTMLElement>(".game-panel__body")!;
+    const rect = (selector: string) => element.querySelector<HTMLElement>(selector)!.getBoundingClientRect();
+    const card = rect(".turn-result");
+    const heading = rect(".turn-result__heading");
+    const move = rect(".turn-result__move");
     return {
-      cardHeight: cardRect.height,
-      reserveHeight: reserveRect.height,
-      reserveGap: reserveRect.top - cardRect.bottom,
-      headingMoveTopDelta: moveRect.top - headingRect.top,
-      moveRightOfHeading: moveRect.left >= headingRect.right,
-      scrollHeight: element.scrollHeight,
-      clientHeight: element.clientHeight,
-      cardInsidePanel: cardRect.top >= panelRect.top - 1 && cardRect.bottom <= panelRect.bottom + 1,
-      reserveInsidePanel: reserveRect.top >= panelRect.top - 1 && reserveRect.bottom <= panelRect.bottom + 1,
-      contentBottom: lastChildRect.bottom,
-      panelBottom: panelRect.bottom,
-      contentBottomVsPanelBottom: panelRect.bottom - lastChildRect.bottom,
+      cardHeight: card.height,
+      headingMoveTopDelta: move.top - heading.top,
+      moveRightOfHeading: move.left >= heading.right,
+      scrollHeight: body.scrollHeight,
+      clientHeight: body.clientHeight,
+      cardInsidePanel: card.top >= panelRect.top - 1 && card.bottom <= panelRect.bottom + 1,
+      panelInsideViewport: panelRect.bottom <= innerHeight,
     };
   });
   testInfo.annotations.push({ type: "measurement", description: `1280x800 R1 ${JSON.stringify(measurements)}` });
-  console.info("1280x800 R1 turn-result-card measurements", measurements);
   expect(measurements.scrollHeight).toBeLessThanOrEqual(measurements.clientHeight + 1);
-  // #65 slot is named but reserves no space until #65 decides its own (user decision 2026-11-14).
-  expect(measurements.reserveHeight).toBe(0);
-  // Desktop budget: the heading shares line 1 with 出目 → 駅.
-  expect(Math.abs(measurements.headingMoveTopDelta)).toBeLessThanOrEqual(1);
+  // The heading shares line 1 with the face and the arrival.
+  expect(Math.abs(measurements.headingMoveTopDelta)).toBeLessThanOrEqual(2);
   expect(measurements.moveRightOfHeading).toBe(true);
-  expect(Math.abs(measurements.reserveGap)).toBeLessThanOrEqual(1);
   expect(measurements.cardInsidePanel).toBe(true);
-  expect(measurements.reserveInsidePanel).toBe(true);
+  expect(measurements.panelInsideViewport).toBe(true);
 });
 
-test("short landscape shows one result row", { tag: "@layout" }, async ({ page, railwayBundle }, testInfo) => {
+test("short landscape shows the pill above the side panel", { tag: "@layout" }, async ({ page, railwayBundle }) => {
+  const pill = page.locator(".turn-result__pill");
   for (const viewport of [{ width: 667, height: 375 }, { width: 640, height: 400 }]) {
     await page.setViewportSize(viewport);
     const { panel, expected, predicates, diagnostic } = await prepareR1(page, railwayBundle);
     expect(predicates, diagnostic).toMatchObject({ turn: 2, newTargetSegmentCount: 2 });
-    expect(predicates.chipLabels, diagnostic).toContain("+2区間");
-    const row = panel.locator(".turn-result__compact");
-    await expect(row).toBeVisible();
-    // The row's own innerText puts line breaks between flex items, so join the parts' rendered text.
-    // No separator is added here: the rendered spaces must come from the parts themselves.
-    const faceText = await row.locator(".turn-result__compact-face").innerText();
-    const stationText = await row.locator(".turn-result__compact-station").innerText();
-    const segments = row.locator(".turn-result__compact-segments");
-    const segmentsText = await segments.count() ? await segments.innerText() : "";
-    const visibleText = `${faceText}${stationText}${segmentsText}`;
-    expect([visibleText, await row.textContent()]).toEqual([expected.compact.text, expected.compact.accessibleName]);
-    expect(await row.innerText()).not.toMatch(/抽選|乗車|乗換/);
-    await expect(panel.locator(".turn-result")).toBeHidden();
-    // Step 8 keeps a persistent pill shell while the panel is mounted; short landscape keeps it hidden and empty.
-    await expect(page.locator(".turn-result__pill")).toBeHidden();
-    await expect(page.locator(".turn-result__pill")).toBeEmpty();
-    await expect(hudCompactRoll(page)).toBeVisible();
+    await expect(pill).toBeVisible();
+    expect(await compactText(pill)).toBe(expected.compact.text);
+    await expect(pill).toHaveAccessibleName(`${expected.compact.accessibleName}。ターンのログを開く`);
+    expect(await pill.innerText()).not.toMatch(/抽選|乗車|乗換/);
+    await expect(panel.locator(".turn-result")).toHaveCount(0);
     await expect(diceReady(page)).toBeVisible();
-    const inventory = panel.locator(".item-inventory");
-    await expect(inventory).toBeVisible();
-    await expect(row.locator("[aria-live], [role='status']")).toHaveCount(0);
-    const measurements = await panel.evaluate((root) => {
-      const rect = (selector: string) => root.querySelector<HTMLElement>(selector)!.getBoundingClientRect();
-      const row = rect(".turn-result__compact");
-      const dice = rect(".game-panel__roll");
-      const inventory = rect(".item-inventory");
-      const rowElement = root.querySelector<HTMLElement>(".turn-result__compact")!;
-      const style = getComputedStyle(rowElement);
-      const lineHeight = Number.parseFloat(style.lineHeight);
-      const rowOuterHeight = row.height + Number.parseFloat(style.marginTop) + Number.parseFloat(style.marginBottom);
+    await expect(panel.locator(".item-inventory")).toBeVisible();
+    const measurements = await page.evaluate(() => {
+      const rect = (selector: string) => document.querySelector<HTMLElement>(selector)!.getBoundingClientRect();
+      const [panelRect, pillRect, dice, inventory] = [rect(".game-panel"), rect(".turn-result__pill"), rect(".game-panel__roll"), rect(".item-inventory")];
+      const station = document.createRange();
+      station.selectNodeContents(document.querySelector(".turn-result__compact-station")!);
       return {
-        inDomOrder: Boolean(root.querySelector(".game-panel__actions")!.compareDocumentPosition(rowElement) & Node.DOCUMENT_POSITION_FOLLOWING) &&
-          Boolean(rowElement.compareDocumentPosition(root.querySelector(".item-inventory")!) & Node.DOCUMENT_POSITION_FOLLOWING),
-        belowDice: row.top >= dice.bottom,
-        diceInsidePanel: dice.top >= root.getBoundingClientRect().top && dice.bottom <= root.getBoundingClientRect().bottom,
-        rowHeight: row.height,
-        rowOuterHeight,
-        oneLine: row.height <= lineHeight + 1,
-        // +N区間 follows the station name directly instead of being pushed to the row's right edge.
-        segmentsAdjacent: (() => {
-          const stationText = document.createRange();
-          stationText.selectNodeContents(root.querySelector(".turn-result__compact-station")!);
-          return Math.abs(rect(".turn-result__compact-segments").left - stationText.getBoundingClientRect().right) <= 1;
-        })(),
-        scrollHeight: root.scrollHeight,
-        clientHeight: root.clientHeight,
-        scrollTop: root.scrollTop,
-        contentInsidePanel: row.top >= root.getBoundingClientRect().top && inventory.bottom <= root.getBoundingClientRect().bottom,
+        gap: panelRect.top - pillRect.bottom,
+        pillHeight: pillRect.height,
+        pillInViewport: pillRect.top >= 0 && pillRect.right <= innerWidth,
+        segmentsDelta: rect(".turn-result__compact-segments").left - station.getBoundingClientRect().right,
+        contentInsidePanel: [dice, inventory].every((box) => box.top >= panelRect.top && box.bottom <= panelRect.bottom),
       };
     });
-    testInfo.annotations.push({ type: "measurement", description: `${viewport.width}x${viewport.height} ${JSON.stringify(measurements)}` });
-    console.info(`${viewport.width}x${viewport.height} short-landscape turn-result measurements`, measurements);
-    expect([measurements.inDomOrder, measurements.belowDice, measurements.diceInsidePanel, measurements.oneLine,
-      measurements.segmentsAdjacent]).toEqual([true, true, true, true, true]);
-    expect(measurements.rowOuterHeight).toBeLessThanOrEqual(MAX_SHORT_LANDSCAPE_ROW_HEIGHT_PX);
-    expect([measurements.scrollTop, measurements.contentInsidePanel]).toEqual([0, true]);
+    expect(Math.abs(measurements.gap - TURN_RESULT_PILL_GAP_PX)).toBeLessThanOrEqual(1);
+    expect(measurements.pillHeight).toBeGreaterThanOrEqual(MIN_TOUCH_TARGET_PX);
+    // +N区間 follows the station name directly instead of being pushed to the pill's right edge.
+    expect(Math.abs(measurements.segmentsDelta)).toBeLessThanOrEqual(1);
+    expect(measurements).toMatchObject({ pillInViewport: true, contentInsidePanel: true });
     if (viewport.width === 640) {
-      const overflow = await row.evaluate((element, probe) => {
+      const overflow = await pill.evaluate((element, probe) => {
         const row = element as HTMLElement;
         row.style.cssText += `;width:${probe.width}px;max-width:${probe.width}px`;
         const station = row.querySelector<HTMLElement>(".turn-result__compact-station")!;
@@ -439,12 +401,12 @@ test("short landscape shows one result row", { tag: "@layout" }, async ({ page, 
   }
 });
 
-test("short landscape row hidden at turn 0", { tag: "@layout" }, async ({ page }) => {
+test("short landscape pill absent at turn 0", { tag: "@layout" }, async ({ page }) => {
   await page.setViewportSize({ width: 667, height: 375 });
   await page.goto("/");
   await page.getByRole("button", { name: "はじめから" }).click();
   await expect(panelStat(page, "ターン数")).toHaveText("0");
-  await expect(gamePanel(page).locator(".turn-result__compact")).toHaveCount(0);
+  await expect(gamePanel(page).locator(".turn-result, .turn-result__pill")).toHaveCount(0);
 });
 
 test("desktop card hidden at turn 0", async ({ page }) => {
@@ -455,10 +417,9 @@ test("desktop card hidden at turn 0", async ({ page }) => {
   await expect(panel).toBeVisible();
   await expect(panelStat(page, "ターン数")).toHaveText("0");
   await expect(panel.locator(".turn-result")).toHaveCount(0);
-  await expect(panel.locator(".turn-result__reserve")).toHaveCount(1);
 });
 
-test("phone pill follows measured panel", { tag: "@layout" }, async ({ page, railwayBundle }, testInfo) => {
+test("phone pill sits on the panel and clear of the map controls", { tag: "@layout" }, async ({ page, railwayBundle }, testInfo) => {
   const pill = page.locator(".turn-result__pill");
   const viewports = [
     { width: 320, height: 568 }, { width: 390, height: 844 },
@@ -522,7 +483,7 @@ test("phone pill follows measured panel", { tag: "@layout" }, async ({ page, rai
     expect(geometry.renderedParts).toBe(expected.compact.text);
     testInfo.annotations.push({ type: "pill-geometry", description: `${viewport.width}x${viewport.height}: ${JSON.stringify(geometry)}` });
 
-    if ((viewport.width === 320 && viewport.height === 480) || (viewport.width === 568 && viewport.height === 320)) {
+    if (viewport.width === 320 && viewport.height === 480) {
       const marker = await readMap(page);
       const center = marker?.headingMarker?.projectedCenter ?? null;
       const markerRadius = CURRENT_POSITION_RADIUS + CURRENT_POSITION_STROKE_WIDTH / 2;
@@ -538,17 +499,13 @@ test("phone pill follows measured panel", { tag: "@layout" }, async ({ page, rai
 
     if (viewport.width === 320 && viewport.height === 480) {
       await panel.evaluate((element) => { element.style.height = "160px"; });
-      await expect.poll(async () => {
-        const panelRect = await panel.boundingBox();
-        const pillRect = await pill.boundingBox();
+      const gap = async (): Promise<number> => {
+        const [panelRect, pillRect] = [await panel.boundingBox(), await pill.boundingBox()];
         return panelRect && pillRect ? Math.abs(pillRect.y + pillRect.height - (panelRect.y - TURN_RESULT_PILL_GAP_PX)) : Number.POSITIVE_INFINITY;
-      }).toBeLessThanOrEqual(1);
+      };
+      await expect.poll(gap).toBeLessThanOrEqual(1);
       await panel.evaluate((element) => { element.style.removeProperty("height"); });
-      await expect.poll(async () => {
-        const panelRect = await panel.boundingBox();
-        const pillRect = await pill.boundingBox();
-        return panelRect && pillRect ? Math.abs(pillRect.y + pillRect.height - (panelRect.y - TURN_RESULT_PILL_GAP_PX)) : Number.POSITIVE_INFINITY;
-      }).toBeLessThanOrEqual(1);
+      await expect.poll(gap).toBeLessThanOrEqual(1);
 
       await page.evaluate(() => {
         const storage = Storage.prototype as Storage & { originalSetItem?: Storage["setItem"] };
@@ -571,13 +528,13 @@ test("phone pill follows measured panel", { tag: "@layout" }, async ({ page, rai
   }
 });
 
-test("pill repeatedly reveals log and restores focus", { tag: "@layout" }, async ({ page, railwayBundle }) => {
+test("pill reveals the log above the panel and restores focus", { tag: "@layout" }, async ({ page, railwayBundle }) => {
   await page.setViewportSize({ width: 320, height: 568 });
   const { panel, expected } = await prepareR1(page, railwayBundle);
   const pill = page.locator(".turn-result__pill");
   const log = panel.locator(".game-panel__log");
   const hamburger = panel.locator(".phone-menu__trigger");
-  const settings = panel.getByRole("region", { name: "メニュー", exact: true, includeHidden: true });
+  const settings = panel.locator(".phone-menu__content .game-panel__menu");
   const regionId = await log.getAttribute("id");
   if (!regionId) throw new Error("turn log region has no id");
   const phoneRegionId = await panel.locator(".phone-menu__content").getAttribute("id");
@@ -585,52 +542,56 @@ test("pill repeatedly reveals log and restores focus", { tag: "@layout" }, async
   await expect(pill).toBeVisible();
   await expect(pill).toHaveRole("button");
   await expect(pill).toHaveAccessibleName(`${expected.compact.accessibleName}。ターンのログを開く`);
-  await expect(pill).toHaveAttribute("aria-label", `${expected.compact.accessibleName}。ターンのログを開く`);
   await Promise.all([expect(pill).toHaveAttribute("aria-controls", regionId), expect(hamburger).toHaveAttribute("aria-controls", phoneRegionId)]);
   await expect(hamburger).toHaveAttribute("aria-expanded", "false");
   await expect(pill).toHaveAttribute("aria-expanded", "false");
-  const pillBox = await pill.boundingBox();
-  if (!pillBox) throw new Error("phone pill has no measurable box");
-  const revealMeasurements: number[][] = [];
-  const panelElementBounds = (selector: string): Promise<number[]> => panel.evaluate((root, target) => {
-    const panelRect = root.getBoundingClientRect();
-    const elementRect = root.querySelector<HTMLElement>(target)!.getBoundingClientRect();
-    return [panelRect.top, panelRect.bottom, elementRect.top, elementRect.bottom];
-  }, selector);
+  const diceBefore = await diceButton(page).boundingBox();
   const assertRevealed = async (): Promise<void> => {
     await Promise.all([expect(log).toBeVisible(), expect(log).toBeFocused()]);
     await expect(pill).toHaveAttribute("aria-expanded", "true");
-    const bounds = await panelElementBounds(".game-panel__log");
-    const [panelTop, panelBottom, logTop] = bounds;
-    expect(logTop, `log top ${logTop} must be at or below panel top ${panelTop}`).toBeGreaterThanOrEqual(panelTop!);
-    expect(logTop, `log top ${logTop} must be above panel bottom ${panelBottom}`).toBeLessThan(panelBottom!);
-    revealMeasurements.push(bounds);
+    // The log opens above the panel in place of the notices there, so the pill cannot be pressed again meanwhile.
+    await expect(pill).toBeHidden();
+    const bounds = await page.evaluate(() => {
+      const rect = (selector: string) => document.querySelector<HTMLElement>(selector)!.getBoundingClientRect();
+      return { menuTop: rect(".phone-menu__content").top, menuBottom: rect(".phone-menu__content").bottom,
+        logTop: rect(".game-panel__log").top, panelTop: rect(".game-panel").top };
+    });
+    expect(bounds.menuTop).toBeGreaterThanOrEqual(0);
+    expect(bounds.menuBottom).toBeLessThanOrEqual(bounds.panelTop);
+    expect(bounds.logTop).toBeGreaterThanOrEqual(bounds.menuTop);
+    expect(bounds.logTop).toBeLessThan(bounds.menuBottom);
+    expect(await diceButton(page).boundingBox(), "opening the log must not move the dice").toEqual(diceBefore);
   };
-  await pill.click();
-  await expect(pill).toHaveAttribute("aria-expanded", "true");
-  await assertRevealed();
-  await panel.evaluate((element) => { element.scrollTop = 0; });
-  await expect.poll(() => panel.evaluate((root) => root.querySelector<HTMLElement>(".game-panel__log")!.getBoundingClientRect().top - root.getBoundingClientRect().bottom)).toBeGreaterThanOrEqual(0);
-  await pill.click();
-  await expect(pill).toHaveAttribute("aria-expanded", "true");
-  await assertRevealed();
+  for (let round = 0; round < 2; round += 1) {
+    await pill.click();
+    await assertRevealed();
+    await page.keyboard.press("Escape");
+    await expect(log).toBeHidden();
+    await expect(pill).toBeFocused();
+  }
+  // The settings section replaces the log; after closing it the pill opens the log again, not the settings.
   await openGameMenu(page);
   await expect(settings).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(settings).toBeHidden();
   await pill.click();
   await expect(settings).toBeHidden();
-  await expect(hamburger).toHaveAttribute("aria-expanded", "true");
   await assertRevealed();
+  // Rotating to the desktop layout keeps the log open, without the pill.
   await page.setViewportSize({ width: 1280, height: 800 });
-  await expect(pill).toBeHidden();
+  await expect(pill).toHaveCount(0);
+  await expect(log).toBeVisible();
+  // The pointer now rests on the inventory, whose hover tooltip would take the first Escape.
+  await page.mouse.move(1000, 400);
+  await expect(page.locator(".item-slot__tooltip")).toHaveCount(0);
   await page.keyboard.press("Escape");
   await expect(log).toBeHidden();
   const trigger = panel.getByRole("button", { name: "ログ", exact: true });
   await expect(trigger).toBeFocused();
-  const triggerBounds = await panelElementBounds(".game-panel__log-trigger");
-  const [panelTop, panelBottom, triggerTop, triggerBottom] = triggerBounds;
-  expect(triggerTop, `trigger top ${triggerTop} must be at or below panel top ${panelTop}`).toBeGreaterThanOrEqual(panelTop!);
-  expect(triggerBottom, `trigger bottom ${triggerBottom} must be within panel bottom ${panelBottom}`).toBeLessThanOrEqual(panelBottom!);
-  console.info("320x568 pill and reveal measurements", { pill: { width: pillBox.width, height: pillBox.height }, reveals: revealMeasurements });
+  const [panelBox, triggerBox] = [await panel.boundingBox(), await trigger.boundingBox()];
+  if (!panelBox || !triggerBox) throw new Error("The desktop log trigger has no measurable box");
+  expect(triggerBox.y).toBeGreaterThanOrEqual(panelBox.y);
+  expect(triggerBox.y + triggerBox.height).toBeLessThanOrEqual(panelBox.y + panelBox.height);
 });
 
 test("pill-opened log does not leave a stale opener", { tag: "@layout" }, async ({ page, railwayBundle }) => {
@@ -669,8 +630,7 @@ test("phone pill appears after first publication", { tag: "@layout" }, async ({ 
   await page.goto("/");
   await startNewGame(page);
   const pill = page.locator(".turn-result__pill");
-  await expect(pill).toHaveCount(1);
-  await expect(pill).toBeHidden();
+  await expect(pill).toHaveCount(0);
   await rollOnce(page);
   const saved = await readSave(page);
   if (!saved) throw new Error("R0 save was unavailable after the first roll");
@@ -684,20 +644,16 @@ test("phone pill appears after first publication", { tag: "@layout" }, async ({ 
   expect(await pill.getAttribute("tabindex")).toBeNull();
 });
 
-test("phone HUD omits roll stat", { tag: "@layout" }, async ({ page, railwayBundle }) => {
+test("the roll is shown in the log only", { tag: "@layout" }, async ({ page, railwayBundle }) => {
   for (const viewport of [{ width: 320, height: 568 }, { width: 667, height: 375 }, { width: 1280, height: 800 }]) {
     await page.setViewportSize(viewport);
-    const { panel } = await prepareR1(page, railwayBundle);
-    const rollLabel = panel.locator('.game-panel__stats dt:has(+ dd > [data-stat="roll-compact"])');
-    if (viewport.width === 320) {
-      await expect(rollLabel).toBeHidden();
-      await expect(hudCompactRoll(page)).toBeHidden();
-      const statsHeight = await panel.locator(".game-panel__stats").evaluate((element) => element.getBoundingClientRect().height);
-      expect(Math.abs(statsHeight - PHONE_STATS_HEIGHT_PX)).toBeLessThanOrEqual(0.5);
-    } else {
-      await expect(rollLabel).toBeVisible();
-      await expect(hudCompactRoll(page)).toBeVisible();
-    }
+    const { panel, expected } = await prepareR1(page, railwayBundle);
+    const roll = panel.locator('[data-stat="roll"]');
+    await expect(roll).toHaveCount(1);
+    await expect(roll).toBeHidden();
+    await openGameLog(page);
+    await expect(roll).toBeVisible();
+    await expect(roll).toContainText(expected.compact.faceText);
   }
 });
 
@@ -711,9 +667,9 @@ async function assertPhoneMoment(page: Page, model: ResultModel, stage: string, 
   console.info(`${viewport.width}x${viewport.height} ${stage} moment geometry`, geometry);
   if (!geometry.card || geometry.scale === null) throw new Error(`${stage}: moment card is hidden; measurement=${JSON.stringify(geometry)}`);
   await expect(page.locator(".turn-moment-host__card")).toBeVisible();
-  expect(geometry.pill.width).toBeGreaterThan(0);
-  expect(geometry.pill.height).toBeGreaterThan(0);
-  expect(geometry.intersectsPill, `${stage}: moment card overlaps pill`).toBe(false);
+  expect(geometry.floats.width).toBeGreaterThan(0);
+  expect(geometry.floats.height).toBeGreaterThan(0);
+  expect(geometry.intersectsFloats, `${stage}: moment card overlaps the notices above the panel`).toBe(false);
   expect(geometry.intersectsPanel, `${stage}: moment card overlaps panel`).toBe(false);
   expect(geometry.clippedPx, `${stage}: moment content clipped by its region`).toBeLessThanOrEqual(MAX_CLIP_TOLERANCE_PX);
   expect(geometry.scale, `${stage}: card scale`).toBeGreaterThan(0);
@@ -721,15 +677,17 @@ async function assertPhoneMoment(page: Page, model: ResultModel, stage: string, 
     // Step 10a: the split-flap board scales to the free space above the pill instead of a 112px width minimum.
     expect(geometry.scale, `${stage}: lottery board scale`).toBeLessThanOrEqual(1);
     expect(geometry.scale, `${stage}: lottery board scale floor`).toBeGreaterThanOrEqual(LOTTERY_FIT_MIN_SCALE);
-    if (viewport.height === 568) expect(geometry.scale, `${stage}: board that fits keeps scale 1`).toBe(1);
+    // The pill and a chip both float above the panel here, so the board may give up a little size but not its text.
+    if (viewport.height === 568) expect(geometry.scale, `${stage}: board stays legible`).toBeGreaterThanOrEqual(LOTTERY_SHORT_SIDE_FIT_MIN_SCALE);
     if (viewport.height === 480) expect(geometry.scale, `${stage}: board above the pill is fitted`).toBeLessThan(1);
     if (geometry.scale < 1) {
       // A shrunk card is fitted as a whole, so even its tappable box stays above the pill while settling unclipped.
       const cardBottom = await page.locator(".turn-moment-host__card").evaluate((element) => element.getBoundingClientRect().bottom);
-      expect(cardBottom, `${stage}: fitted card box bottom vs pill top`).toBeLessThanOrEqual(geometry.pill.top + MAX_CLIP_TOLERANCE_PX);
+      expect(cardBottom, `${stage}: fitted card box bottom vs pill top`).toBeLessThanOrEqual(geometry.floats.top + MAX_CLIP_TOLERANCE_PX);
     }
   } else if (geometry.scale < 1) {
-    expect(geometry.card.width, `${stage}: scaled card width`).toBeGreaterThanOrEqual(MIN_CARD_REGION_PX);
+    // Chips above the panel leave little height at 480px, so the card shrinks into it instead of covering them.
+    expect(geometry.scale, `${stage}: scaled card stays legible`).toBeGreaterThanOrEqual(MOMENT_CARD_MIN_SCALE);
   }
 }
 
@@ -1133,15 +1091,9 @@ async function readMarkerPanelMeasurement(page: Page): Promise<MarkerPanelMeasur
 test("follow camera keeps marker clear of result pill", { tag: "@layout" }, async ({ page, railwayBundle }, testInfo) => {
   for (const viewport of FOLLOW_VIEWPORTS) {
     await page.setViewportSize(viewport);
-    const { panel } = await prepareR1(page, railwayBundle);
+    await prepareR1(page, railwayBundle);
     const narrowLandscape = viewport.width === 568 && viewport.height === 320;
-    const pill = page.locator(".turn-result__pill");
-    if (narrowLandscape) {
-      await expect(panel.locator(".turn-result__compact")).toBeVisible();
-      await expect(pill).toBeHidden();
-    } else {
-      await expect(pill).toBeVisible();
-    }
+    await expect(page.locator(".turn-result__pill")).toBeVisible();
     for (let turnIndex = 0; turnIndex < FOLLOW_NORMAL_TURN_COUNT; turnIndex += 1) {
       const turnBefore = (await readSave(page))?.turn;
       if (turnBefore === undefined) throw new Error("R1 save was not available before a normal turn");
@@ -1167,7 +1119,8 @@ test("follow camera keeps marker clear of result pill", { tag: "@layout" }, asyn
         expect(measurement.lateralClearancePx,
           `turn ${saved.turn} marker ${JSON.stringify(measurement.marker)} must clear panel ${JSON.stringify(measurement.panel)}`)
           .toBeGreaterThan(MIN_MARKER_PANEL_CLEARANCE_PX);
-      } else {
+      }
+      if (await page.locator(".turn-result__pill").isVisible()) {
         const measurement = await readMarkerPillMeasurement(page);
         testInfo.annotations.push({
           type: "follow-marker-pill-clearance",
@@ -1185,14 +1138,14 @@ test("follow camera keeps marker clear of result pill", { tag: "@layout" }, asyn
 const RECT_CONTAINMENT_TOLERANCE_PX = 1;
 const FORCED_TRUNCATION_STATION_CHARACTERS = 3;
 const R5_VIEWPORT = { width: 320, height: 568 } as const;
-const RESULT_VARIANT_SELECTORS = [".turn-result", ".turn-result__compact", ".turn-result__pill"] as const;
+const RESULT_VARIANT_SELECTORS = [".turn-result", ".turn-result__pill"] as const;
 type ResultVariantSelector = (typeof RESULT_VARIANT_SELECTORS)[number];
 const ROTATION_SEQUENCE: readonly { readonly width: number; readonly height: number; readonly variant: ResultVariantSelector }[] = [
   { width: 390, height: 844, variant: ".turn-result__pill" },
-  { width: 667, height: 375, variant: ".turn-result__compact" },
+  { width: 667, height: 375, variant: ".turn-result__pill" },
   { width: 1280, height: 800, variant: ".turn-result" },
   { width: 320, height: 568, variant: ".turn-result__pill" },
-  { width: 844, height: 390, variant: ".turn-result__compact" },
+  { width: 844, height: 390, variant: ".turn-result__pill" },
   { width: 390, height: 844, variant: ".turn-result__pill" },
 ];
 
@@ -1217,19 +1170,19 @@ test("result variants rotate without duplicates", { tag: "@layout" }, async ({ p
     const headingInstances = await page.evaluate(({ selectors, heading }) => selectors
       .flatMap((selector) => [...document.querySelectorAll<HTMLElement>(selector)])
       .filter((element) => element.getClientRects().length > 0 &&
-        `${element.innerText}\n${element.getAttribute("aria-label") ?? ""}`.includes(heading)).length,
+        `${element.textContent ?? ""}\n${element.getAttribute("aria-label") ?? ""}`.includes(heading)).length,
     { selectors: RESULT_VARIANT_SELECTORS, heading: expected.heading });
     expect(headingInstances, `${label} turn heading exposed by one visible variant`).toBe(1);
     if (size.variant === ".turn-result") {
-      await expect(visibleVariant).toHaveAccessibleName(expected.heading);
+      await expect(visibleVariant).toHaveAccessibleName(headingName(expected.heading));
       await expect(visibleVariant.locator(".turn-result__heading")).toHaveText(expected.heading);
-      await expect(visibleVariant.locator(".turn-result__move")).toHaveText(expected.moveText);
+      await expect(visibleVariant.locator(".turn-result__move")).toContainText(`${expected.compact.faceText} → ${expected.arrivalStation}`);
     } else {
       await expect(visibleVariant).toContainText(expected.heading);
       expect(await compactText(visibleVariant)).toBe(expected.compact.text);
     }
     const pill = page.locator(".turn-result__pill");
-    if (size.variant !== ".turn-result__pill") await expect(pill).toBeEmpty();
+    if (size.variant !== ".turn-result__pill") await expect(pill).toHaveCount(0);
     if (size.variant === ".turn-result__pill") {
       await expect(pill).toHaveAccessibleName(pillName);
       const readGeometry = async () => page.evaluate(() => {
@@ -1240,11 +1193,11 @@ test("result variants rotate without duplicates", { tag: "@layout" }, async ({ p
         return { pill: { left: pillRect.left, top: pillRect.top, right: pillRect.right, bottom: pillRect.bottom },
           panelTop: panel.getBoundingClientRect().top, viewportWidth: innerWidth };
       });
-      // Pill bottom and panel top are read in one evaluation, retried until the measured position commits.
+      // Pill bottom and panel top are read in one evaluation, retried until the layout settles.
       await expect.poll(async () => {
         const geometry = await readGeometry();
         return Math.abs(geometry.pill.bottom - (geometry.panelTop - TURN_RESULT_PILL_GAP_PX));
-      }, `${label} pill sits on the measured panel top`).toBeLessThanOrEqual(PILL_POSITION_CHANGE_TOLERANCE_PX);
+      }, `${label} pill sits on the panel top`).toBeLessThanOrEqual(PILL_POSITION_CHANGE_TOLERANCE_PX);
       const geometry = await readGeometry();
       expect(geometry.pill.right).toBeLessThanOrEqual(geometry.viewportWidth - PILL_RIGHT_CLEARANCE_PX);
       testInfo.annotations.push({ type: "variant-phone-geometry", description: `${label}: ${JSON.stringify(geometry)}` });
@@ -1420,9 +1373,7 @@ test("turn zero and clear remove visible results", { tag: "@layout" }, async ({ 
   await startNewGame(page);
   const pill = page.locator(".turn-result__pill");
   await expect(panelStat(page, "ターン数")).toHaveText("0");
-  await expect(pill).toBeHidden();
-  await expect(pill).toBeEmpty();
-  await expect(gamePanel(page).locator(".turn-result, .turn-result__compact")).toBeHidden();
+  await expect(gamePanel(page).locator(".turn-result, .turn-result__pill")).toHaveCount(0);
   await expect(page.getByRole("button", { name: /ターンのログを開く/ })).toHaveCount(0);
   const expectedBefore = expectedSavedResult(clear.predecessor, railwayBundle);
   await restoreResultState(page, clear.predecessor);
@@ -1435,11 +1386,11 @@ test("turn zero and clear remove visible results", { tag: "@layout" }, async ({ 
   await expect(page.locator("#clear-title")).toBeVisible();
   const checkClear = async () => {
     await expect(page.locator(".game-panel")).toHaveCount(0);
-    await expect(page.locator(".turn-result__pill, .turn-result, .turn-result__compact")).toHaveCount(0);
+    await expect(page.locator(".turn-result__pill, .turn-result")).toHaveCount(0);
     await expect(page.getByRole("button", { name: /ターンのログを開く/ })).toHaveCount(0);
     const leftover = await page.evaluate(({ x, y }) => document.elementsFromPoint(x, y).some((element) =>
-      element.matches(".turn-result__pill, .turn-result, .turn-result__compact") ||
-      element.closest(".turn-result__pill, .turn-result, .turn-result__compact") !== null),
+      element.matches(".turn-result__pill, .turn-result") ||
+      element.closest(".turn-result__pill, .turn-result") !== null),
     { x: formerPill.x + formerPill.width / 2, y: formerPill.y + formerPill.height / 2 });
     expect(leftover, "former phone pill centre must not contain result UI").toBe(false);
   };
@@ -1485,8 +1436,7 @@ test("resume shows the last turn after reload", { tag: "@layout" }, async ({ pag
   const card = gamePanel(page).locator(".turn-result");
   await expect(card).toBeVisible();
   await expect(card.locator(".turn-result__heading")).toHaveText(expected.heading);
-  await expect(card.locator(".turn-result__move")).toHaveText(expected.moveText);
-  await expect(card.locator(".turn-result__chip-label").filter({ hasText: `+${resultCount}区間` })).toBeVisible();
+  await expect(card.locator(".turn-result__move")).toContainText(`${expected.compact.faceText} → ${expected.arrivalStation}（+${resultCount}区間`);
 });
 
 test("presentation none and skip publish immediately — 演出なし", { tag: "@layout" }, async ({ page, railwayBundle }) => {
@@ -1559,13 +1509,18 @@ test.describe("product R4", () => {
     const expected = expectedSavedResult(populated.next, railwayBundle);
     await openPopulatedResult(page, populated);
     const panel = gamePanel(page);
-    const card = panel.getByRole("region", { name: expected.heading, exact: true });
+    const card = panel.getByRole("region", { name: headingName(expected.heading) });
     await expect(card).toBeVisible();
-    await expect(card.locator(".turn-result__move")).toHaveText(expected.moveText);
-    expect(await card.locator(".turn-result__chip-label").allTextContents()).toEqual(expected.chips.map((chip) => chip.label));
+    await expect(card.locator(".turn-result__move")).toContainText(`${expected.compact.faceText} → ${expected.arrivalStation}`);
+    const isItemChip = (chip: { readonly kind: string }): boolean => chip.kind === "pickup" || chip.kind === "effect";
+    for (const chip of expected.chips.filter((candidate) => !isItemChip(candidate))) {
+      await expect(card.locator(".turn-result__move")).toContainText(chip.label);
+    }
+    expect(await card.locator(".turn-result__chip-label").allTextContents())
+      .toEqual(expected.chips.filter(isItemChip).map((chip) => chip.label));
     expect(await panel.locator(".item-slot:not(.item-slot--empty)").count()).toBe(3);
     expect(await panel.locator(".effect-chip").count()).toBeGreaterThanOrEqual(2);
-    await expect(panel.locator(".game-panel__save")).toContainText("失敗");
+    await expect(panel.locator(".game-panel__save--warning")).toContainText("失敗");
 
     const measurements = await panel.evaluate((root) => {
       const panelRect = root.getBoundingClientRect();
@@ -1577,28 +1532,25 @@ test.describe("product R4", () => {
         const elements = [...root.querySelectorAll(selector)];
         return elements.length > 0 && elements.every(fits);
       };
+      const body = root.querySelector<HTMLElement>(".game-panel__body")!;
       const box = (selector: string): DOMRect => root.querySelector<HTMLElement>(selector)!.getBoundingClientRect();
       return {
-        scrollHeight: root.scrollHeight,
-        clientHeight: root.clientHeight,
-        reserveHeight: box(".turn-result__reserve").height,
+        scrollHeight: body.scrollHeight,
+        clientHeight: body.clientHeight,
         headingMoveTopDelta: box(".turn-result__move").top - box(".turn-result__heading").top,
         card: allFit(".turn-result"),
-        reserve: allFit(".turn-result__reserve"),
         chips: root.querySelector(".turn-result__chip") === null || allFit(".turn-result__chip"),
         staged: allFit(".item-staged-summary"),
         slots: allFit(".item-slot"),
         effects: allFit(".effect-chip"),
-        save: allFit(".game-panel__save"),
+        save: allFit(".game-panel__save--warning"),
         dice: allFit(".game-panel__roll"),
       };
     });
     testInfo.annotations.push({ type: "measurement", description: `1280x800 R4 ${JSON.stringify(measurements)}` });
     expect(measurements.scrollHeight).toBeLessThanOrEqual(measurements.clientHeight + 1);
-    // #65 slot is named but reserves no space (Revision 4, user 2026-11-14).
-    expect(measurements.reserveHeight).toBe(0);
-    expect(Math.abs(measurements.headingMoveTopDelta)).toBeLessThanOrEqual(1);
-    expect(measurements).toMatchObject({ card: true, reserve: true, chips: true, staged: true, slots: true,
+    expect(Math.abs(measurements.headingMoveTopDelta)).toBeLessThanOrEqual(2);
+    expect(measurements).toMatchObject({ card: true, chips: true, staged: true, slots: true,
       effects: true, save: true, dice: true });
   });
 });
@@ -1634,7 +1586,7 @@ test("manual rolls publish result cards in order and the pill opens the log", { 
   const log = gamePanel(page).getByRole("region", { name: "ターンのログ", exact: true });
   await Promise.all([expect(log).toBeVisible(), expect(log).toBeFocused(), expect(pill).toHaveAttribute("aria-expanded", "true")]);
   expect((await readSave(page))?.turn).toBe(replay.second.turn);
-  await expect(pill).toHaveAccessibleName(names[2]!);
+  await expect(pill).toHaveAttribute("aria-label", names[2]!);
   await expect(log).toBeVisible();
 });
 

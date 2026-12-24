@@ -58,11 +58,9 @@ export function DiscardChoice({ decision, onDiscard, announcement }: DiscardChoi
             return <li key={item.id} className="item-discard__item">
               <ItemCard kind={item.kind} headingId={headingId} selected={selectedCandidate?.id === item.id}
                 isNew={item.id === decision.newItemInstanceId}
-                footer={<label className="item-discard__radio">
-                  <input type="radio" name={radioGroupName} value={item.id} aria-labelledby={headingId}
-                    checked={selectedCandidate?.id === item.id} onChange={() => setSelectedInstanceId(item.id)} />
-                  <span>選ぶ</span>
-                </label>} />
+                footer={<input type="radio" className="item-discard__radio" name={radioGroupName} value={item.id}
+                  aria-labelledby={headingId} checked={selectedCandidate?.id === item.id}
+                  onChange={() => setSelectedInstanceId(item.id)} />} />
             </li>;
           })}
         </ul>

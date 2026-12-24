@@ -1,9 +1,7 @@
 import { useId } from "react";
 import type { TurnResultChip, TurnResultModel } from "../turnResultCard";
 import { ItemIcon } from "./ItemIcon";
-import { LineBadge } from "./LineBadge";
 import { PhraseText } from "./PhraseText";
-import type { TurnResultPillPosition } from "../turnResultPillLayout";
 
 function TurnResultCompactParts({ model }: { model: TurnResultModel }): React.JSX.Element {
   return <>
@@ -15,29 +13,19 @@ function TurnResultCompactParts({ model }: { model: TurnResultModel }): React.JS
   </>;
 }
 
-export function TurnResultPill({ model, active, position, logRegionId, expanded, onActivate, inert = false }: {
+/** 「前のターン」 above the compact panel; it opens the log. */
+export function TurnResultPill({ model, logRegionId, expanded, onActivate }: {
   model: TurnResultModel | null;
-  active: boolean;
-  position: TurnResultPillPosition;
   logRegionId: string;
   expanded: boolean;
   onActivate: (opener: HTMLButtonElement) => void;
-  inert?: boolean;
-}): React.JSX.Element {
-  // display:none while inactive (non-phone, turn 0); visibility:hidden keeps the box measurable until a position commits.
-  const style = {
-    ...(active ? {} : { display: "none" }),
-    ...(active && !position.visible ? { visibility: "hidden" } : {}),
-    ...(position.visible ? {
-      "--turn-result-pill-bottom": `${position.bottomPx}px`,
-      "--turn-result-pill-left": `${position.leftPx}px`,
-    } : {}),
-  } as React.CSSProperties;
-  return <button type="button" className="turn-result__pill" style={style} inert={inert}
+}): React.JSX.Element | null {
+  if (!model) return null;
+  return <button type="button" className="turn-result__pill"
     aria-controls={logRegionId} aria-expanded={expanded}
-    aria-label={active && model ? `${model.compact.accessibleName}。ターンのログを開く` : undefined}
+    aria-label={`${model.compact.accessibleName}。ターンのログを開く`}
     onClick={(event) => onActivate(event.currentTarget)}>
-    {active && model && <TurnResultCompactParts model={model} />}
+    <TurnResultCompactParts model={model} />
   </button>;
 }
 
@@ -51,31 +39,26 @@ function TurnResultChipView({ chip }: { chip: TurnResultChip }): React.JSX.Eleme
   );
 }
 
-export function TurnResultCard({ model }: { model: TurnResultModel | null }): React.JSX.Element {
+const HISTORY_CHIP_KINDS: ReadonlySet<TurnResultChip["kind"]> = new Set(["segments", "transfer"]);
+
+/** 「前のターン」 row of the desktop panel: face, arrival and what the turn gained; item outcomes get their icons. */
+export function TurnResultCard({ model }: { model: TurnResultModel | null }): React.JSX.Element | null {
   const headingId: string = useId();
+  if (!model) return null;
+  const historyLabels: string = model.chips.filter((chip) => HISTORY_CHIP_KINDS.has(chip.kind)).map((chip) => chip.label).join("・");
+  const itemChips: readonly TurnResultChip[] = model.chips.filter((chip) => !HISTORY_CHIP_KINDS.has(chip.kind));
   return (
-    <>
-      {model && <div className="turn-result__compact">
-        <TurnResultCompactParts model={model} />
+    <section className="turn-result" aria-labelledby={headingId}>
+      <h2 className="turn-result__heading" id={headingId}>
+        {model.headingLabel}<span className="visually-hidden">{model.heading.slice(model.headingLabel.length)}</span>
+      </h2>
+      <p className="turn-result__move">
+        <PhraseText text={`${model.compact.faceText} → ${model.arrivalStation}${historyLabels ? `（${historyLabels}）` : ""}`} />
+        <span className="visually-hidden">。{model.ride.text}</span>
+      </p>
+      {itemChips.length > 0 && <div className="turn-result__chips">
+        {itemChips.map((chip: TurnResultChip) => <TurnResultChipView key={chip.key} chip={chip} />)}
       </div>}
-      {model && (
-        <section className="turn-result" aria-labelledby={headingId}>
-          <div className="turn-result__lead">
-            <h2 className="turn-result__heading" id={headingId}><PhraseText text={model.heading} /></h2>
-            <p className="turn-result__move"><PhraseText text={model.moveText} /></p>
-          </div>
-          <p className="turn-result__ride">
-            <LineBadge model={model.ride.lineBadge} size="sm" showName={false} />
-            <span className="turn-result__ride-text"><PhraseText text={model.ride.text} /></span>
-          </p>
-          {model.chips.length > 0 && <div className="turn-result__chips">
-            {model.chips.map((chip: TurnResultChip) => <TurnResultChipView key={chip.key} chip={chip} />)}
-          </div>}
-        </section>
-      )}
-      {/* Named #65 progress-feedback slot, present at turn 0 too. It reserves no space (0px):
-          #65 decides its own space later. */}
-      <div className="turn-result__reserve" aria-hidden="true" />
-    </>
+    </section>
   );
 }

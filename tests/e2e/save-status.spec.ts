@@ -76,6 +76,9 @@ test("save explanations work by keyboard and tap", async ({ page }) => {
   await openTitle(page);
   await startNewGame(page);
   await rollOnce(page);
+  // The saved state is in the menu, not in the panel.
+  await expect(saveTrigger(page)).toBeHidden();
+  await openGameMenu(page);
   const trigger = saveTrigger(page);
   const explanation = saveExplanation(page);
   await expect(trigger).toBeVisible();
@@ -136,7 +139,7 @@ test("save popover and rules restore their own openers across resize", async ({ 
     await expect(heading).toBeFocused();
     await expect(explanation).toBeHidden();
     await expect(heading).toBeFocused();
-    await rules.getByRole("button", { name: "閉じる" }).click();
+    await rules.getByRole("button", { name: "ゲームに戻る" }).click();
     await expect(rules).toHaveCount(0);
     await expect(opener).toBeFocused();
   });
@@ -156,11 +159,25 @@ test("save popover and rules restore their own openers across resize", async ({ 
     await trigger.click();
     await expect(explanation).toBeVisible();
     await expect(explanation.getByRole("button", { name: "閉じる" })).toBeFocused();
+    // The compact layout rebuilds the menu around the settings: the explanation closes, the menu and focus stay.
     await page.setViewportSize(PHONE_VIEWPORT);
+    await expect(explanation).toBeHidden();
+    await expect(trigger).toBeVisible();
+    await expect(gamePanel(page).locator(".phone-menu__content :focus")).toHaveCount(1);
+    await trigger.click();
     await expect(explanation).toBeVisible();
     await explanation.getByRole("button", { name: "閉じる" }).click();
     await expect(explanation).toBeHidden();
     await expect(trigger).toBeFocused();
+
+    // Escape closes the explanation alone; the menu that holds it needs its own Escape.
+    await trigger.click();
+    await expect(explanation).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(explanation).toBeHidden();
+    await expect(trigger).toBeFocused();
+    await page.keyboard.press("Escape");
+    await expect(trigger).toBeHidden();
 
     await openGameMenu(page);
     const phoneOpener = gamePanel(page).getByRole("button", { name: "遊び方", exact: true });
@@ -188,7 +205,7 @@ test("a real click on 遊び方 closes the explanation and rules close back to t
   const rules = page.getByRole("dialog", { name: "遊び方" });
   await expect(rules.getByRole("heading", { level: 1, name: "遊び方" })).toBeFocused();
   await expect(saveExplanation(page)).toBeHidden();
-  await rules.getByRole("button", { name: "閉じる" }).click();
+  await rules.getByRole("button", { name: "ゲームに戻る" }).click();
   await expect(rules).toHaveCount(0);
   await expect(opener).toBeFocused();
 });
@@ -199,6 +216,7 @@ test("Space and Enter do not roll after clicking the explanation text", async ({
   await startNewGame(page);
   await rollOnce(page);
   const turnBefore = (await readSave(page))?.turn;
+  await openGameMenu(page);
   await saveTrigger(page).click();
   await expect(saveExplanation(page)).toBeVisible();
 
@@ -212,13 +230,14 @@ test("Space and Enter do not roll after clicking the explanation text", async ({
   await expect(saveExplanation(page)).toBeVisible();
 });
 
-test("the inline fallback stays inside the HUD", async ({ page }) => {
+test("the inline fallback stays inside the menu", async ({ page }) => {
   await page.addInitScript(() => { delete (HTMLElement.prototype as { showPopover?: unknown }).showPopover; });
   await openTitle(page);
   await startNewGame(page);
   await rollOnce(page);
   for (const viewport of [{ width: 1280, height: 800 }, PHONE_VIEWPORT]) {
     await page.setViewportSize(viewport);
+    await openGameMenu(page);
     await saveTrigger(page).click();
     const explanation = saveExplanation(page);
     await expect(explanation).toBeVisible();
@@ -226,10 +245,11 @@ test("the inline fallback stays inside the HUD", async ({ page }) => {
     const panel = gamePanel(page);
     const fit = await panel.evaluate((element, selector) => {
       const box = element.querySelector<HTMLElement>(selector)!.getBoundingClientRect();
-      const bounds = element.getBoundingClientRect();
+      const scroller = element.querySelector<HTMLElement>(".phone-menu__content") ?? element.querySelector<HTMLElement>(".game-panel__body")!;
+      const bounds = scroller.getBoundingClientRect();
       return {
-        scrollLeft: element.scrollLeft,
-        overflowX: element.scrollWidth - element.clientWidth,
+        scrollLeft: scroller.scrollLeft,
+        overflowX: scroller.scrollWidth - scroller.clientWidth,
         inside: box.left >= bounds.left && box.right <= bounds.right && box.top >= bounds.top && box.bottom <= bounds.bottom,
       };
     }, ".save-status__popover");
@@ -248,6 +268,7 @@ test("save hit target preserves the phone HUD budget", { tag: "@layout" }, async
   const panel = gamePanel(page);
   const trigger = saveTrigger(page);
   await capture(page, "hud-320x568");
+  await openGameMenu(page);
   const markBefore = await trigger.boundingBox();
   expect(markBefore).not.toBeNull();
 

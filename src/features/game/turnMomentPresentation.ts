@@ -79,7 +79,6 @@ export interface TurnMomentDisplay {
   goalGuidance: GoalGuidance | null;
   /** Exact landing per legal choice; non-empty only while the adjustment decision is visible. */
   adjustmentLandings: readonly AdjustmentLanding[];
-  compactRoll: string;
   rollText: string;
   arrivalText: string | null;
   lotteryText: string;
@@ -365,13 +364,6 @@ export function deriveTurnMomentDisplay(input: TurnMomentDisplayInput): TurnMome
   const ride = visibleRide(input, phase, lotteryPublished);
   const lastMove = visibleLastMove(input, phase);
   const attempt = input.attempt;
-  let compactRoll = compactRollText(compactRollFor(lastMove));
-  if (attempt && phase === "pre-move") {
-    if (attempt.stage === "waiting-roll" || attempt.stage === "tumble") compactRoll = "—";
-    else if (attempt.rawRoll !== null) compactRoll = `${attempt.rawRoll}マス`;
-    if (attempt.stage === "stamps" && current) compactRoll = compactRollText(compactRollFor(current));
-  }
-  if (phase === "moving" && current) compactRoll = compactRollText(compactRollFor(current));
   const rollText = isBeforeArrival ? lastRollText(lastMove, input.network, input.presentation)
     : current ? lastRollText(current, input.network, input.presentation) : "—";
   const targetIds = targetSegmentIds(input.session.game.config, input.network);
@@ -522,7 +514,6 @@ export function deriveTurnMomentDisplay(input: TurnMomentDisplayInput): TurnMome
     markerBearing,
     goalGuidance,
     adjustmentLandings: landings,
-    compactRoll,
     rollText,
     arrivalText,
     lotteryText,

@@ -25,7 +25,8 @@ describe("resume presentation", () => {
 
     expect(resumeTurn(game)).toBe(5);
     expect(buildResumePresentation(game, network, requiredIds)).toEqual({
-      label: "つづきから　踏破 0/30・5ターン目・新橋",
+      title: "つづきから",
+      detail: "新橋・5ターン目・踏破\u00a00/30",
       nextTurn: 5,
       stationText: "新橋",
       completedCount: 0,
@@ -42,7 +43,8 @@ describe("resume presentation", () => {
     expect(pending.pending?.kind).toBe("roll");
     expect(resumeTurn(pending)).toBe(pending.pending?.turn);
     expect(buildResumePresentation(pending, network, requiredIds)).toMatchObject({
-      label: "つづきから　踏破 0/30・1ターン目・新橋",
+      title: "つづきから",
+      detail: "新橋・1ターン目・踏破\u00a00/30",
       nextTurn: pending.pending?.turn,
     });
   });
@@ -61,7 +63,8 @@ describe("resume presentation", () => {
       nextTurn: pendingGame.pending.turn,
       stationText: expectedStation,
       completedCount,
-      label: `つづきから　踏破 ${completedCount}/${requiredIds.size}・${pendingGame.pending.turn}ターン目・${expectedStation}`,
+      title: "つづきから",
+      detail: `${expectedStation}・${pendingGame.pending.turn}ターン目・踏破\u00a0${completedCount}/${requiredIds.size}`,
     });
   });
 
@@ -76,7 +79,7 @@ describe("resume presentation", () => {
 
     expect(presentation.completedCount).toBe(2);
     expect(presentation.requiredCount).toBe(required.length);
-    expect(presentation.label).toContain(`踏破 2/${required.length}`);
+    expect(presentation.detail).toContain(`踏破\u00a02/${required.length}`);
   });
 
   it("preserves the completed resume label", () => {
@@ -88,7 +91,10 @@ describe("resume presentation", () => {
     const requiredIds = new Set(targetSegmentIds(game.config, network));
 
     expect(resumeTurn(game)).toBeNull();
-    expect(buildResumePresentation(game, network, requiredIds).label).toBe("クリア結果を見る（96ターンでクリア）");
+    expect(buildResumePresentation(game, network, requiredIds)).toMatchObject({
+      title: "クリア結果を見る",
+      detail: "96ターンでクリア",
+    });
     expect(overwriteProgressText(game)).toBe("96ターンでクリア");
   });
 });

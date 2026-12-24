@@ -25,13 +25,11 @@ import {
   titleScreen,
   writeSaveText,
 } from "./support/app";
-import { PHONE_PANEL_HEIGHT_TOLERANCE_PX, measurePhonePanelHeight } from "./support/layout";
+import { expectFixedPhonePanel } from "./support/layout";
 import { advanceTumble } from "./support/turnMoments";
 
 const FIRST_TURN_NOTICE_TEXT = "自動で保存しています。いつでも閉じて、続きから遊べます";
 // Short landscape keeps its content budget; phone portrait has the fixed min(312px, 45%) panel (#71).
-const SHORT_LANDSCAPE_HUD_BUDGET_PX = 252;
-const PHONE_MAX_WIDTH_PX = 600;
 
 test.use({
   dataset: "fixture",
@@ -72,30 +70,6 @@ async function rejectCoachReplay(page: Parameters<typeof writeSaveText>[0]): Pro
   await replay.evaluate((button) => button.dispatchEvent(new MouseEvent("click", { bubbles: true })));
   await expect(rules).toBeVisible();
   await expect(page.locator(".first-play-coach")).toHaveCount(0);
-}
-
-async function hudBudget(page: Parameters<typeof gamePanel>[0]): Promise<number> {
-  return page.evaluate(() => {
-    const panel = document.querySelector<HTMLElement>(".game-panel");
-    const stats = panel?.querySelector<HTMLElement>(".game-panel__stats");
-    const actions = panel?.querySelector<HTMLElement>(".game-panel__actions");
-    const inventory = panel?.querySelector<HTMLElement>(".item-inventory");
-    if (!panel || !stats || !actions || !inventory) throw new Error("Phone HUD budget targets are missing");
-    const verticalEdges = (element: HTMLElement, prefix: "margin" | "padding" | "border"): number => {
-      const computed = getComputedStyle(element);
-      const property = (edge: "top" | "bottom") => prefix === "border"
-        ? `border-${edge}-width`
-        : `${prefix}-${edge}`;
-      return Number.parseFloat(computed.getPropertyValue(property("top")))
-        + Number.parseFloat(computed.getPropertyValue(property("bottom")));
-    };
-    const style = getComputedStyle(panel);
-    return verticalEdges(panel, "padding") + verticalEdges(panel, "border")
-      + stats.getBoundingClientRect().height + verticalEdges(stats, "margin")
-      + actions.getBoundingClientRect().height + verticalEdges(actions, "margin")
-      + inventory.getBoundingClientRect().height + verticalEdges(inventory, "margin")
-      + Number.parseFloat(style.rowGap) * 2;
-  });
 }
 
 test("first eligible game shows the three-step coach, blocks input, and releases #68 after close", async ({ page }) => {
@@ -403,11 +377,7 @@ for (const viewport of [
     await coach.getByRole("button", { name: "次へ", exact: true }).click();
     await expect(coach.locator(".first-play-coach__step")).toHaveText("ステップ 3 / 3");
     await expectStepGeometry(".map-container");
-    if (viewport.width <= PHONE_MAX_WIDTH_PX) {
-      await expect.poll(async () => (await measurePhonePanelHeight(page)).deviation).toBeLessThanOrEqual(PHONE_PANEL_HEIGHT_TOLERANCE_PX);
-    } else if (viewport.width !== 601) {
-      await expect.poll(() => hudBudget(page)).toBeLessThanOrEqual(SHORT_LANDSCAPE_HUD_BUDGET_PX);
-    }
+    if (viewport.width !== 601) await expectFixedPhonePanel(page);
 
     if (viewport.width === 320) {
       await page.setViewportSize({ width: 601, height: 501 });

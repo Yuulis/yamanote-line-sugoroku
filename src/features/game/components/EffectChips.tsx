@@ -1,7 +1,7 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import type { HarmfulItemKind, ItemPolicy } from "../../../types/network";
 import type { EffectChipModel } from "../hudPresentation";
-import { ITEM_DESCRIPTIONS, itemEffectText, itemTiming } from "../itemPresentation";
+import { ITEM_DESCRIPTIONS, itemEffectText, itemTiming, itemTone } from "../itemPresentation";
 import { modalDialogOpen } from "./GameMenu";
 import { ItemCard, ItemCardPopover } from "./ItemCard";
 import { ItemIcon } from "./ItemIcon";
@@ -194,7 +194,7 @@ export function EffectChips({ models, policy, decisionOpen = false }: EffectChip
       <div className="effect-chips" aria-label="続いている効果" tabIndex={-1}>
         {models.map((model) => <button
           type="button"
-          className="effect-chip"
+          className={`effect-chip effect-chip--${itemTone(model.kind)}`}
           key={model.key}
           aria-haspopup="dialog"
           aria-expanded={openKey === model.key}
@@ -246,7 +246,7 @@ export function EffectChips({ models, policy, decisionOpen = false }: EffectChip
             setOpenKey(model.key);
           }}
         >
-          <ItemIcon kind={model.kind} size={20} />
+          <span className="effect-chip__icon"><ItemIcon kind={model.kind} size={26} /></span>
           <span className="effect-chip__label" aria-hidden="true">{model.label}</span>
           {model.lineBadge && <LineBadge model={model.lineBadge} size="sm" showName={false} />}
           {model.countdown && <span className="effect-chip__countdown" aria-hidden="true">{model.countdown}</span>}

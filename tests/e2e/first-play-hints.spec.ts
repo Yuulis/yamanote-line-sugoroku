@@ -686,7 +686,7 @@ test.describe("adjustment decision overlays a visible hint", () => {
     await expect(rules).toBeVisible();
     await expect(page.getByRole("dialog", { name: "出目を調整しますか？" })).toHaveCount(0);
 
-    await rules.getByRole("button", { name: "閉じる", exact: true }).click();
+    await rules.getByRole("button", { name: "ゲームに戻る", exact: true }).click();
     const adjustment = page.getByRole("dialog", { name: "出目を調整しますか？" });
     await expect(adjustment).toBeVisible();
     await expect(adjustment.getByRole("heading", { name: "出目を調整しますか？" })).toBeFocused();
@@ -843,10 +843,9 @@ for (const viewport of [
       await expect(attribution).toHaveClass(/maplibregl-compact-show/);
     }
     await firstHint(page);
-    // #66 uses the pill on phone, a compact line in short landscape, and the full result otherwise.
-    const resultSelector = viewport.width <= 600
-      ? ".turn-result__pill"
-      : viewport.height <= 500 ? ".turn-result__compact" : ".turn-result";
+    // The previous turn is a pill on the compact panel and a row of the desktop one.
+    const compact = viewport.width <= 600 || viewport.height <= 500;
+    const resultSelector = compact ? ".turn-result__pill" : ".turn-result";
     const expectedObstacles = [
       ".game-panel",
       resultSelector,
@@ -909,7 +908,7 @@ for (const viewport of [
     expect(layout.overlapsOccupied, JSON.stringify(layout)).toEqual([]);
     expect(layout.actionsReachable).toBe(true);
     if (viewport.width === 320) {
-      await expect(panelStat(page, "ターン数")).toBeVisible();
+      await expect(panelStat(page, "現在駅")).toBeVisible();
       await expectFixedPhonePanel(page);
     }
 

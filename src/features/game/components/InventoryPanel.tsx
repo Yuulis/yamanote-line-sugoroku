@@ -25,7 +25,7 @@ export interface InventoryPanelProps {
   decisionOpen?: boolean;
   /** Optional animation targets by slot index (empty slots included); measured only. */
   slotTargetRefs?: readonly (TurnMomentTargetRef | null | undefined)[];
-  /** Optional animation target on the inventory header box. */
+  /** Optional animation target for an item no slot takes: the whole slot row. */
   headerTargetRef?: TurnMomentTargetRef;
   /** Shows the card's 詳しく action, which opens the rules at the items section. */
   onOpenRules?: OpenRules;
@@ -113,7 +113,7 @@ export function InventoryPanel({
   const pressRef = useRef<string | null>(null);
   const suppressFocusTooltipRef = useRef<string | null>(null);
   const lastOpenItemRef = useRef<{ id: string; kind: ItemKind } | null>(null);
-  const headerRef = useCallback((element: HTMLDivElement | null): void => setTargetRef(headerTargetRef, element), [headerTargetRef]);
+  const headerRef = useCallback((element: HTMLOListElement | null): void => setTargetRef(headerTargetRef, element), [headerTargetRef]);
   const slotRefs = useMemo(() => Array.from({ length: INVENTORY_SLOT_COUNT }, (_, index) => {
     const target = slotTargetRefs?.[index];
     return target ? (element: HTMLLIElement | null): void => setTargetRef(target, element) : undefined;
@@ -219,28 +219,16 @@ export function InventoryPanel({
     closeCard();
   };
 
-  // `view` is the published (reveal-gated) inventory, so the collapsed state ends exactly when a pickup publishes.
-  // The slots stay mounted while collapsed: phone portrait hides them in place, so slot 0 stays a measurable target.
-  const inventoryEmpty: boolean = view.inventory.length === 0;
-
   return (
-    <section className={`item-inventory${inventoryEmpty ? " item-inventory--empty" : ""}`} aria-labelledby={headingId}>
-      <div
-        className="item-inventory__header"
-        ref={headerTargetRef ? headerRef : undefined}
-      >
-        <h2 id={headingId} className="visually-hidden">アイテム（3枠）</h2>
-        <p className="item-inventory__label" aria-hidden="true">
-          持ち物{inventoryEmpty && <span className="item-inventory__count">{` 0/${INVENTORY_SLOT_COUNT}`}</span>}
-        </p>
-      </div>
-      <ol className="item-inventory__slots">
+    <section className="item-inventory" aria-labelledby={headingId}>
+      <h2 id={headingId} className="visually-hidden">アイテム（{INVENTORY_SLOT_COUNT}枠）</h2>
+      <ol className="item-inventory__slots" ref={headerTargetRef ? headerRef : undefined}>
         {Array.from({ length: INVENTORY_SLOT_COUNT }, (_, index) => {
           const item = view.inventory[index];
           const slotRef = slotRefs[index];
           if (!item) {
             return <li key={`empty-${index}`} ref={slotRef} className="item-slot item-slot--empty">
-              <span className="item-slot__empty">空き枠</span>
+              <span className="item-slot__empty">空き<span className="visually-hidden">枠</span></span>
             </li>;
           }
 
@@ -320,7 +308,7 @@ export function InventoryPanel({
                 onOpenItemChange(item.id);
               }}
             >
-              <span className="item-slot__icon"><ItemIcon kind={kind} size={28} /></span>
+              <span className="item-slot__icon"><ItemIcon kind={kind} size={34} /></span>
               <span className="item-slot__short" aria-hidden="true">{ITEM_SHORT_NAMES[kind]}</span>
               <span className="visually-hidden">{description.name}{selected ? "（選択中）" : ""}の詳細</span>
             </button>

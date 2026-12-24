@@ -34,7 +34,7 @@ function resumeLabel(game: ItemGameState, network: RailwayNetwork): string {
   const completed = new Set(position.completedSegmentIds.filter((id) => requiredIds.has(id))).size;
   const turn = game.pending?.turn ?? game.turn + 1;
   const station = network.stationsById.get(position.currentStationId)?.name ?? position.currentStationId;
-  return `つづきから　踏破 ${completed}/${requiredIds.size}・${turn}ターン目・${station}`;
+  return `つづきから ${station}・${turn}ターン目・踏破 ${completed}/${requiredIds.size}`;
 }
 
 async function loadSave(page: Page, game: ItemGameState): Promise<void> {
@@ -49,7 +49,7 @@ async function captureTitle(page: Page, name: string): Promise<void> {
   mkdirSync(directory, { recursive: true });
   for (const { name: size, width, height } of SCREENSHOT_VIEWPORTS) {
     await page.setViewportSize({ width, height });
-    if (size === "320x568") await page.locator(".title-screen__resume").scrollIntoViewIfNeeded();
+    if (size === "320x568") await page.locator(".title-ticket__resume").scrollIntoViewIfNeeded();
     await page.screenshot({ path: resolve(directory, `rgts-1b-${name}-${size}.png`) });
   }
 }
@@ -80,32 +80,41 @@ test("resume shows progress and next turn", async ({ page, railwayBundle }) => {
   await captureTitle(page, "normal");
   const completed = completedSave(railwayBundle.network);
   await loadSave(page, completed);
-  await expect(page.getByRole("button", { name: `クリア結果を見る（${completed.turn}ターンでクリア）`, exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: `クリア結果を見る ${completed.turn}ターンでクリア`, exact: true })).toBeVisible();
   await captureTitle(page, "completed");
 });
 
-test("delete stays secondary and preserves confirmation", async ({ page, railwayBundle }) => {
+test("delete is a marked button set apart from resume and preserves confirmation", { tag: "@layout" }, async ({ page, railwayBundle }) => {
   const firstTurn = playItemTurn(itemScenario("discard", railwayBundle.network), {}, railwayBundle.network).state;
   if (firstTurn.pending?.kind !== "discard") throw new Error("Expected a pending discard fixture");
   await loadSave(page, firstTurn);
-  const group = page.locator(".title-screen__resume");
-  const buttons = group.locator(":scope > button");
-  await expect(buttons).toHaveCount(2);
-  const resume = buttons.nth(0);
-  const remove = buttons.nth(1);
+  const buttons = page.locator(".title-ticket__gate").getByRole("button");
+  await expect(buttons).toHaveCount(5);
+  const resume = buttons.first();
+  const remove = buttons.last();
   await expect(resume).toHaveAccessibleName(resumeLabel(firstTurn, railwayBundle.network));
   await expect(remove).toHaveText("セーブを削除");
+  // A button by shape, not by colour alone: an outline of its own and an icon next to the words.
+  await expect(remove.locator("svg")).toBeVisible();
   const style = await remove.evaluate((element) => ({
     height: element.getBoundingClientRect().height,
     fontSize: Number.parseFloat(getComputedStyle(element).fontSize),
-    background: getComputedStyle(element).backgroundColor,
-    decoration: getComputedStyle(element).textDecorationLine,
+    borderStyle: getComputedStyle(element).borderTopStyle,
+    borderWidth: Number.parseFloat(getComputedStyle(element).borderTopWidth),
   }));
-  const resumeFontSize = await resume.evaluate((element) => Number.parseFloat(getComputedStyle(element).fontSize));
+  const resumeFontSize = await resume.locator(".title-ticket__resume-title")
+    .evaluate((element) => Number.parseFloat(getComputedStyle(element).fontSize));
   expect(style.height).toBeGreaterThanOrEqual(DELETE_HIT_TARGET_MIN_HEIGHT_PX);
   expect(style.fontSize).toBeLessThan(resumeFontSize);
-  expect(style.background).toBe("rgba(0, 0, 0, 0)");
-  expect(style.decoration).toBe("underline");
+  expect(style.borderStyle).toBe("dashed");
+  expect(style.borderWidth).toBeGreaterThanOrEqual(2);
+  // Other actions lie between the two, and delete keeps a wider gap than the rest of the list.
+  const boxes = await buttons.evaluateAll((elements) => elements.map((element) => {
+    const { top, bottom } = element.getBoundingClientRect();
+    return { top, bottom };
+  }));
+  const deleteGap = boxes[4]!.top - boxes[3]!.bottom;
+  expect(deleteGap).toBeGreaterThan(boxes[1]!.top - boxes[0]!.bottom);
   await captureTitle(page, "pending-discard");
   await remove.click();
   const confirmation = page.getByRole("alertdialog", { name: "セーブデータの削除" });

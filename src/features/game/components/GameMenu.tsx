@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, type RefObject } from "react";
+import { useId, useLayoutEffect, useRef, type ReactNode, type RefObject } from "react";
 import { PRESENTATION_LEVELS, type PresentationLevel } from "../gameSettings";
 import type { OpenRules } from "../rulesGuide";
 import { GameLegend, type LegendLine } from "./GameLegend";
@@ -26,6 +26,8 @@ export interface GameMenuProps {
   onToggleGroup: (groupId: string, checked: boolean) => void;
   onSetOperator: (operatorId: string, checked: boolean) => void;
   onShowAll: () => void;
+  /** Save state, shown first. */
+  saveStatus?: ReactNode;
   /** Opens the in-game rules; the button renders only when supplied. */
   onOpenRules?: OpenRules;
 }
@@ -33,6 +35,11 @@ export interface GameMenuProps {
 /** True while any native `<dialog>` is open, including a non-modal adjustment decision. */
 export function modalDialogOpen(): boolean {
   return document.querySelector("dialog[open]") !== null;
+}
+
+/** True while the save explanation is open; it lives inside the menu, so it takes the first Escape. */
+export function saveExplanationOpen(): boolean {
+  return document.querySelector('.game-panel .save-status__trigger[aria-expanded="true"]') !== null;
 }
 
 /** Persistent game controls and the grouped line legend, hidden as one disclosure. */
@@ -56,19 +63,20 @@ export function GameMenu({
   onToggleGroup,
   onSetOperator,
   onShowAll,
+  saveStatus,
   onOpenRules,
 }: GameMenuProps): React.JSX.Element {
   const triggerRef = useRef<HTMLButtonElement>(null);
   const regionId = useId();
   const presentationLabel = reducedMotion ? "省略" : PRESENTATION_LEVELS.find((level) => level.id === presentationLevel)!.label;
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!expanded || embedded) return;
     // Capture phase so the menu closes before the bubbling draft-clear handler.
     const onKeyDown = (event: KeyboardEvent): void => {
       if (event.key !== "Escape" || event.defaultPrevented) return;
       // An open dialog owns Escape: preventing it here would keep the decision open.
-      if (modalDialogOpen()) return;
+      if (modalDialogOpen() || saveExplanationOpen()) return;
       event.preventDefault();
       onExpandedChange(false);
       triggerRef.current?.focus({ preventScroll: true });
@@ -117,6 +125,7 @@ export function GameMenu({
         </svg>
       </button>}
       <section id={regionId} className="game-panel__menu" aria-label="メニュー" hidden={!expanded}>
+        {saveStatus}
         <div className="game-panel__options">
           <button type="button" aria-pressed={follow} onClick={onToggleFollow}>
             追尾: {follow ? "ON" : "OFF"}
