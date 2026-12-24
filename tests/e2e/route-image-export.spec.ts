@@ -9,10 +9,9 @@ interface PngInspection {
   readonly width: number;
   readonly height: number;
   readonly opaque: boolean;
-  readonly topBandWhite: boolean;
-  readonly bottomBandWhite: boolean;
-  readonly topBandTextPixels: number;
-  readonly bottomBandTextPixels: number;
+  readonly cardHeadInRouteColor: boolean;
+  readonly cardTextPixels: number;
+  readonly creditTextPixels: number;
   readonly routeColorPixels: number;
   readonly routeNorthPixels: number;
   readonly routeSouthPixels: number;
@@ -73,12 +72,14 @@ test("exports, decodes, and downloads the full-route PNG from the product export
       context.drawImage(bitmap, 0, 0);
       const { data } = context.getImageData(0, 0, canvas.width, canvas.height);
       let opaque = true;
-      let topBandTextPixels = 0;
-      let bottomBandTextPixels = 0;
+      let cardTextPixels = 0;
+      let creditTextPixels = 0;
       let routeColorPixels = 0;
       let routeNorthPixels = 0;
       let routeSouthPixels = 0;
-      const fittedMapArea = { top: 90, bottom: canvas.height - 187, left: 24, right: canvas.width - 24 };
+      // The result card stands left of the map (x 20–392), the credits below the fitted route.
+      const card = { left: 20, right: 392, headBottom: 96 };
+      const fittedMapArea = { top: 36, bottom: canvas.height - 96, left: 428, right: canvas.width - 44 };
       const endpointBandHeight = Math.ceil((fittedMapArea.bottom - fittedMapArea.top) * 0.2);
       const northLatitude = routeBounds[1][1];
       const southLatitude = routeBounds[0][1];
@@ -97,7 +98,7 @@ test("exports, decodes, and downloads the full-route PNG from the product export
           const green = data[index + 1] ?? 0;
           const blue = data[index + 2] ?? 0;
           if ((data[index + 3] ?? 0) !== 255) opaque = false;
-          if (y >= fittedMapArea.top && y < fittedMapArea.bottom && expectedRouteColors.some((color) =>
+          if (x > card.right && y >= fittedMapArea.top && y < fittedMapArea.bottom && expectedRouteColors.some((color) =>
             Math.abs(red - (color[0] ?? 0)) < 48
             && Math.abs(green - (color[1] ?? 0)) < 48
             && Math.abs(blue - (color[2] ?? 0)) < 48)) {
@@ -106,8 +107,8 @@ test("exports, decodes, and downloads the full-route PNG from the product export
             if (y >= fittedMapArea.bottom - endpointBandHeight) routeSouthPixels += 1;
           }
           if (red < 95 && green < 95 && blue < 95) {
-            if (y < 78) topBandTextPixels += 1;
-            if (y >= 500) bottomBandTextPixels += 1;
+            if (x >= card.left && x < card.right && y >= card.headBottom) cardTextPixels += 1;
+            if (x > card.right && y >= fittedMapArea.bottom) creditTextPixels += 1;
           }
         }
       }
@@ -115,16 +116,17 @@ test("exports, decodes, and downloads the full-route PNG from the product export
         const index = (y * canvas.width + x) * 4;
         return [data[index] ?? 0, data[index + 1] ?? 0, data[index + 2] ?? 0];
       };
-      const stubBackgroundPixel = pixel(16, Math.floor((fittedMapArea.top + fittedMapArea.bottom) / 2));
+      const cardHeadPixel = pixel(card.left + 12, card.headBottom - 8);
+      const stubBackgroundPixel = pixel(card.right + 26, Math.floor((fittedMapArea.top + fittedMapArea.bottom) / 2));
       bitmap.close();
       return {
         width: canvas.width,
         height: canvas.height,
         opaque,
-        topBandWhite: pixel(10, 10).every((value) => value > 245),
-        bottomBandWhite: pixel(10, canvas.height - 10).every((value) => value > 245),
-        topBandTextPixels,
-        bottomBandTextPixels,
+        cardHeadInRouteColor: expectedRouteColors.some((color) =>
+          color.every((value, channel) => Math.abs(value - (cardHeadPixel[channel] ?? 0)) <= 2)),
+        cardTextPixels,
+        creditTextPixels,
         routeColorPixels,
         routeNorthPixels,
         routeSouthPixels,
@@ -182,11 +184,10 @@ test("exports, decodes, and downloads the full-route PNG from the product export
     width: 1200,
     height: 675,
     opaque: true,
-    topBandWhite: true,
-    bottomBandWhite: true,
+    cardHeadInRouteColor: true,
   });
-  expect(exported.image.topBandTextPixels).toBeGreaterThan(20);
-  expect(exported.image.bottomBandTextPixels).toBeGreaterThan(20);
+  expect(exported.image.cardTextPixels).toBeGreaterThan(20);
+  expect(exported.image.creditTextPixels).toBeGreaterThan(20);
   expect(exported.image.routeColorPixels).toBeGreaterThan(20);
   expect(exported.image.stubBackgroundPainted).toBe(true);
   expect(exported.image.stubBackgroundPixel).toEqual([238, 242, 230]);

@@ -23,6 +23,8 @@ export interface EditionDisplay {
   readonly documentTitle: string;
   /** Title-screen wordmark showing both title and subtitle; text is shown when absent. */
   readonly logoUrl?: string;
+  /** Raster copy of the wordmark for the shared picture, which is drawn on a canvas. */
+  readonly logoImageUrl?: string;
   readonly ticket: EditionTicket;
 }
 

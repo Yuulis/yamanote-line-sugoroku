@@ -51,6 +51,7 @@ describe("edition registry", () => {
       subtitle: "東京近郊版",
       documentTitle: "山手線すごろく — 東京近郊版",
       logoUrl: `${import.meta.env.BASE_URL}logo.svg`,
+      logoImageUrl: "/logo.png",
       ticket: {
         start: "新橋",
         goal: "新橋",
