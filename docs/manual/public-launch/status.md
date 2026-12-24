@@ -13,7 +13,7 @@ v1.0.0 までの作業の一覧は [Issue #180](https://github.com/Yuulis/yamano
 - 残りの作業：README とリポジトリの説明（[Issue #178](https://github.com/Yuulis/yamanote-line-sugoroku/issues/178)）と、告知の素材（[Issue #179](https://github.com/Yuulis/yamanote-line-sugoroku/issues/179)）。
 - 問い合わせ窓口：GitHub アカウントがない人向けに X アカウントを載せる（2026-12-23 決定、[Issue #173](https://github.com/Yuulis/yamanote-line-sugoroku/issues/173)）。クレジット画面とプライバシーポリシーに @Yuulis04 を追加済み。
 
-## v0.29.0（路線・向き・出目を選ぶ画面）を公開準備中（2026-12-25）
+## v0.29.0（路線・向き・出目を選ぶ画面）として本番公開済み（2026-12-25、PR #211）
 
 | 項目 | 内容 | PR |
 |---|---|---|
@@ -21,7 +21,11 @@ v1.0.0 までの作業の一覧は [Issue #180](https://github.com/Yuulis/yamano
 | 出目調整の画面 | サイコロの目を表示し、選択肢を「調整する数・着く駅・マス数」に短くする。スマホと低い横向き画面ではタイルで並べる | #209 |
 
 - ルール、セーブ形式、`dataVersion` は変わらない。大型更新には当たらない。アプリの版はマイナー番号で上げる（0.28.0 → 0.29.0）。
-- 文面は[リリースノート](release-notes-0.29.0.md)。
+- 公開時の本文は [GitHub Releases の v0.29.0](https://github.com/Yuulis/yamanote-line-sugoroku/releases/tag/v0.29.0) に載せた（文面は[リリースノート](release-notes-0.29.0.md)）。
+- 公開後の確認（2026-12-25）：
+  - 本番の JS に v0.29.0 とコミット `682ae3e` が入っている。テスト用のフック `__sugorokuE2E` は入っていない。
+  - `/assets/*` は1年間の immutable、HTML と `manifest.json` は `max-age=0, must-revalidate` で配信されている。
+  - Chromium の PC 幅とスマホ幅で本番を開き、路線指定・方向指定・出目調整の3画面が新しい見た目で出ることを確かめた。コンソールのエラーは、確認のために止めたアクセス解析の通信だけだった。
 - 未確認（実機）：路線が多い駅での一覧のスクロール、出目調整の7択のタイルの押しやすさ。
 
 ## v0.28.0（クリア後の画面と画像、運休の見直し）として本番公開済み（2026-12-24、PR #205）
