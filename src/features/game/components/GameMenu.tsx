@@ -2,6 +2,7 @@ import { useId, useLayoutEffect, useRef, type ReactNode, type RefObject } from "
 import { ANIMATION_SPEEDS, type AnimationSpeedId } from "../gameConfig";
 import { PRESENTATION_LEVELS, type PresentationLevel } from "../gameSettings";
 import type { OpenRules } from "../rulesGuide";
+import { ActionIcon, type ActionIconKind } from "./ActionIcon";
 import { ChevronIcon } from "./ChevronIcon";
 import { GameLegend, type LegendLine } from "./GameLegend";
 
@@ -47,20 +48,12 @@ export function saveExplanationOpen(): boolean {
   return document.querySelector('.game-panel .save-status__trigger[aria-expanded="true"]') !== null;
 }
 
-const MENU_LINK_ICONS = {
-  rules: "M8 4C6.4 2.8 4.4 2.6 2 2.8v9.6c2.4-.2 4.4 0 6 1.2 1.6-1.2 3.6-1.4 6-1.2V2.8C11.6 2.6 9.6 2.8 8 4Zm0 0v9.6",
-  title: "M2 3.5h12v3a1.5 1.5 0 0 0 0 3v3H2v-3a1.5 1.5 0 0 0 0-3zM10 4v8",
-  newGame: "M13 8a5 5 0 1 1-1.5-3.5M13 2v3h-3",
-} as const;
-
 function MenuLink({ icon, label, onClick }: {
-  icon: keyof typeof MENU_LINK_ICONS; label: string; onClick: (event: React.MouseEvent<HTMLButtonElement>) => void;
+  icon: ActionIconKind; label: string; onClick: (event: React.MouseEvent<HTMLButtonElement>) => void;
 }): React.JSX.Element {
   return (
     <button type="button" className="menu-row" onClick={onClick}>
-      <svg className="menu-row__icon" width="18" height="18" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
-        <path d={MENU_LINK_ICONS[icon]} fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-      </svg>
+      <ActionIcon kind={icon} />
       <span className="menu-row__label">{label}</span>
       <ChevronIcon kind="link" />
     </button>

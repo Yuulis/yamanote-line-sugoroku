@@ -12,8 +12,10 @@ import type { RailwayData } from "../../data/loaders";
 import type { Position } from "../../types/data";
 import type { LivePosition } from "../game/animation/livePosition";
 import type { PresentationResolver } from "../game/presentationResolver";
-import { ATTRIBUTION_SELECTOR, buildDataAttribution, watchCompactAttribution } from "./attribution";
+import { ATTRIBUTION_SELECTOR, buildDataAttribution, foldAttributionLater, watchCompactAttribution } from "./attribution";
 import { exposeMapForE2E } from "./e2eHook";
+import { MapOverviewControls } from "./MapOverviewControls";
+import { lineBadgeFor } from "../game/lineBadge";
 import { DEFAULT_GAME_CONFIG } from "../game/gameConfig";
 import { indexServiceGeometry } from "./serviceGeometry";
 import { buildMapPresentationIndex } from "./mapPresentation";
@@ -73,8 +75,6 @@ import { createStationPopupContent } from "./stationPopup";
 import { trackException } from "../analytics/analytics";
 import type { ClearRoute } from "../game/clearResult";
 import type { ClearReplayStore } from "../game/clearReplayStore";
-import type { HistoryRow } from "../game/historyRows";
-import { ClearReplayMapCaption } from "../game/components/ClearReplayControls";
 import { useClearRouteMap } from "./useClearRouteMap";
 import { useClearReplayCamera } from "./useClearReplayCamera";
 import { useClearMapInteraction } from "./useClearMapInteraction";
@@ -136,7 +136,6 @@ interface RailwayMapProps {
   clearCardRef?: RefObject<HTMLElement | null>;
   /** Store drives partial route frames imperatively while the map remains outside React state. */
   clearReplayStore?: ClearReplayStore;
-  clearHistoryRows?: readonly HistoryRow[];
   targetServiceId?: string;
   /** The station the title pins on the loop. */
   startStationId?: string;
@@ -215,7 +214,7 @@ function navigationControlsContainFocus(mapContainer: HTMLElement | null): boole
 
 const NO_ADJUSTMENT_CANDIDATES: readonly AdjustmentCandidate[] = [];
 
-export function RailwayMap({ data, mode = "game", presentation, progress, markerBearing: displayedBearing, goalStationId = null, adjustmentCandidates = NO_ADJUSTMENT_CANDIDATES, lotteryCandidateServiceIds, segmentFlash = null, livePosition = NO_LIVE_POSITION, follow, panelKey, overviewKey, inert = false, clearRoute = null, clearRouteKey, clearCardRef, clearReplayStore, clearHistoryRows = [], targetServiceId = DEFAULT_GAME_CONFIG.targetServiceId, startStationId = DEFAULT_GAME_CONFIG.startStationId, titleTicket = null, minZoom = MAP_MIN_ZOOM }: RailwayMapProps) {
+export function RailwayMap({ data, mode = "game", presentation, progress, markerBearing: displayedBearing, goalStationId = null, adjustmentCandidates = NO_ADJUSTMENT_CANDIDATES, lotteryCandidateServiceIds, segmentFlash = null, livePosition = NO_LIVE_POSITION, follow, panelKey, overviewKey, inert = false, clearRoute = null, clearRouteKey, clearCardRef, clearReplayStore, targetServiceId = DEFAULT_GAME_CONFIG.targetServiceId, startStationId = DEFAULT_GAME_CONFIG.startStationId, titleTicket = null, minZoom = MAP_MIN_ZOOM }: RailwayMapProps) {
   const services = data.services.ok ? data.services.value.services : [];
   const lines = data.services.ok ? data.services.value.lines : [];
   const segments = data.segments.ok ? data.segments.value : [];
@@ -315,18 +314,20 @@ export function RailwayMap({ data, mode = "game", presentation, progress, marker
     setUnsupported(false);
     // On phones and short landscape the control panel covers the bottom edge,
     // so the attribution goes to the top where it stays readable (spec 6.2) and
-    // starts collapsed (one tap opens the full credit). The corner follows the
+    // starts collapsed (one tap opens the full credit). Elsewhere the full credit
+    // sits bottom-right and folds to the same toggle after a few seconds. The corner follows the
     // media queries so a resize or rotation never leaves it under the panel; a
     // reattached control is a fresh container, so it is watched again.
     const attributionControl = new AttributionControl({ compact: true, customAttribution });
     let attributionAtTop = usesCompactAttribution();
-    let stopCompactAttribution: (() => void) | null = null;
-    const watchAttribution = (compact: boolean): void => {
-      stopCompactAttribution?.();
-      stopCompactAttribution = null;
-      if (!compact) return;
+    let stopAttribution: (() => void) | null = null;
+    const unwatchAttribution = (): void => {
+      stopAttribution?.();
+      stopAttribution = null;
+    };
+    const watchAttribution = (atTop: boolean): void => {
       const element = container.querySelector<HTMLElement>(ATTRIBUTION_SELECTOR);
-      if (element) stopCompactAttribution = watchCompactAttribution(element);
+      if (element) stopAttribution = atTop ? watchCompactAttribution(element) : foldAttributionLater(element);
     };
     map.addControl(attributionControl, attributionPosition(attributionAtTop));
     watchAttribution(attributionAtTop);
@@ -337,7 +338,7 @@ export function RailwayMap({ data, mode = "game", presentation, progress, marker
       const atTop = usesCompactAttribution();
       if (atTop === attributionAtTop) return;
       attributionAtTop = atTop;
-      watchAttribution(false);
+      unwatchAttribution();
       map.removeControl(attributionControl);
       map.addControl(attributionControl, attributionPosition(atTop));
       watchAttribution(atTop);
@@ -463,7 +464,7 @@ export function RailwayMap({ data, mode = "game", presentation, progress, marker
       styleLifetime.abort();
       corridorOffsetLoader.dispose();
       for (const query of attributionQueries) query.removeEventListener("change", onAttributionQueryChange);
-      watchAttribution(false);
+      unwatchAttribution();
       exposeMapForE2E(null);
       setLoadedMap(null);
       map.remove();
@@ -749,6 +750,9 @@ export function RailwayMap({ data, mode = "game", presentation, progress, marker
   };
 
   const showNavigationControls = mode === "game" && loadedMap !== null && !styleFailed && !unsupported;
+  const targetBadge = presentation
+    ? lineBadgeFor(targetServiceId, presentation, services.find((service) => service.id === targetServiceId)?.color)
+    : null;
   useEffect(() => {
     if (!loadedMap || !showNavigationControls) return;
     const navigationControl = new NavigationControl({ showCompass: false });
@@ -776,15 +780,15 @@ export function RailwayMap({ data, mode = "game", presentation, progress, marker
     <>
       <div inert={inert && mode !== "clear"}>
         <div ref={containerRef} className="map-container" />
-        {showNavigationControls && <div className="map-overview" aria-label="地図表示範囲">
-          <button type="button" disabled={!loadedMap} onClick={() => requestOverview("all")}>全体</button>
-          <button type="button" disabled={!loadedMap} onClick={() => requestOverview("goal")}>目標路線</button>
-          <button type="button" disabled={!loadedMap || !displayedPosition} onClick={resumeAtDisplayedPosition}>現在地</button>
-        </div>}
+        {showNavigationControls && <MapOverviewControls
+          disabled={!loadedMap}
+          locationDisabled={!loadedMap || !displayedPosition}
+          target={targetBadge}
+          onShowAll={() => requestOverview("all")}
+          onShowTarget={() => requestOverview("goal")}
+          onShowLocation={resumeAtDisplayedPosition}
+        />}
       </div>
-      {mode === "clear" && clearRoute && clearReplayStore && (
-        <ClearReplayMapCaption store={clearReplayStore} rows={clearHistoryRows} />
-      )}
       {unsupported && (
         // The clear screen owns the only polite live region, so the notice stays visible there without one.
         <div className="map-error" role={mode === "clear" ? undefined : "status"}>

@@ -3,7 +3,7 @@ import { itemScenario } from "./fixtures/itemScenarios";
 import { createItemGame, playItemTurn, resolveItemDiscard, serializeGame } from "../../src/features/game/engine";
 import { ITEM_GAME_CONFIG } from "../../src/features/game/gameConfig";
 import type { ItemGameState } from "../../src/types/network";
-import { diceButton, freezeClock, gamePanel, inventoryItem, openGameLog, openGameMenu, readSaveText, revealUnadjustedRoll, writeSaveText } from "./support/app";
+import { diceButton, freezeClock, gamePanel, inventoryItem, openGameLog, openGameMenu, readSaveText, revealUnadjustedRoll, setAttributionExpanded, writeSaveText } from "./support/app";
 import type { RailwayBundle } from "./fixtures/bundle";
 import { COMPACT_PANEL_HEIGHT_PX, COMPACT_PANEL_HEIGHT_TOLERANCE_PX } from "./support/layout";
 
@@ -771,9 +771,7 @@ test.describe("S23 populated responsive HUD", { tag: "@layout" }, () => {
       await expect(page.locator(".maplibregl-ctrl-attrib")).toHaveCount(1);
       const attribution = page.locator(`.maplibregl-ctrl-${corner} > .maplibregl-ctrl-attrib.maplibregl-compact`);
       await expect(attribution).toHaveCount(1);
-      const isExpanded = async (): Promise<boolean> => attribution.evaluate((element) => element.classList.contains("maplibregl-compact-show"));
-      if (await isExpanded() !== expanded) await attribution.locator(".maplibregl-ctrl-attrib-button").click();
-      await expect.poll(isExpanded).toBe(expanded);
+      await setAttributionExpanded(attribution, expanded);
       const label = `${width}x${height} ${expanded ? "expanded" : "collapsed"}`;
       const geometry = await page.evaluate((phone) => {
         const box = (element: Element) => {

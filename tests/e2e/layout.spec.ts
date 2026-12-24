@@ -9,6 +9,7 @@ import {
   openTitle,
   readMap,
   returnToTitle,
+  setAttributionExpanded,
   startNewGame,
   titleScreen,
 } from "./support/app";
@@ -212,8 +213,11 @@ test("[8.3-8] data and map attribution are reachable on the title and play scree
     await page.keyboard.press("Space");
     await expect(attribution).toHaveClass(/maplibregl-compact-show/);
   } else {
-    const expanded = await attribution.evaluate((element) => element.classList.contains("maplibregl-compact-show"));
-    if (!expanded) await toggle.click();
+    // The full credit shows by itself first, folds after a few seconds, and opens again from its toggle.
+    await expect(attribution).toHaveClass(/maplibregl-compact/);
+    await expect(attribution).not.toHaveClass(/maplibregl-compact-show/, { timeout: 15_000 });
+    await expect(attribution.locator(".maplibregl-ctrl-attrib-inner")).toBeHidden();
+    await setAttributionExpanded(attribution, true);
   }
   const inner = attribution.locator(".maplibregl-ctrl-attrib-inner");
   await expect(inner).toContainText(source.attribution);

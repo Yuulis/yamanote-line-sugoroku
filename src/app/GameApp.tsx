@@ -705,7 +705,6 @@ export function GameApp({ data, network, edition, picker, turnMomentBoundary, in
         clearRouteKey={publishedClear?.generation}
         clearCardRef={clearCardRef}
         clearReplayStore={publishedClear?.replayStore}
-        clearHistoryRows={publishedClear?.historyRows}
       />
     </>
   );

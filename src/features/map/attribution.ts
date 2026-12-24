@@ -29,6 +29,40 @@ export function collapseAttributionOnce(container: HTMLElement): boolean {
   return true;
 }
 
+/** The OSM attribution guidelines let a credit fold to an "(i)" five seconds after it appears. */
+export const ATTRIBUTION_FOLD_DELAY_MS = 5_000;
+
+/**
+ * Desktop behaviour for one attached attribution control: the full credit shows
+ * for `delayMs` from the moment it first populates, then folds once to its
+ * toggle. MapLibre itself folds it earlier when the map is dragged. Never folds
+ * after the user has used the toggle. Returns the cleanup for detach/unmount.
+ */
+export function foldAttributionLater(container: HTMLElement, delayMs: number = ATTRIBUTION_FOLD_DELAY_MS): () => void {
+  let timer: ReturnType<typeof setTimeout> | null = null;
+  const observer = new MutationObserver(() => startWhenShown());
+  const stop = (): void => {
+    observer.disconnect();
+    container.removeEventListener("click", onClick, true);
+    if (timer !== null) clearTimeout(timer);
+  };
+  const onClick = (event: MouseEvent): void => {
+    if (event.target instanceof Element && event.target.closest(ATTRIBUTION_TOGGLE_SELECTOR)) stop();
+  };
+  const startWhenShown = (): void => {
+    if (timer !== null || !isExpandedAttribution(container)) return;
+    observer.disconnect();
+    timer = setTimeout(() => {
+      stop();
+      collapseAttributionOnce(container);
+    }, delayMs);
+  };
+  observer.observe(container, { attributes: true, attributeFilter: ["class"] });
+  container.addEventListener("click", onClick, true);
+  startWhenShown();
+  return stop;
+}
+
 /**
  * Phone and short-landscape behaviour for one attached attribution control:
  * collapse it once as soon as it shows expanded (at attach time, or when its

@@ -57,7 +57,7 @@ describe("clear replay results card", () => {
     const store = createClearReplayStore({ route: route([[0, 1], [1, 2]]), scheduler });
     store.start();
     scheduler.frameAt(0);
-    scheduler.advance(1_100);
+    scheduler.advance(1_200);
 
     expect(store.getSnapshot()).toEqual({ phase: "done", recordIndex: 2, stepIndex: 2, fraction: 1 });
     expect(store.getUiSnapshot()).toMatchObject({ phase: "done", recordIndex: 2, cardExpanded: false });

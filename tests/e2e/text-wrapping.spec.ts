@@ -79,12 +79,11 @@ const PANEL_CANDIDATE_MINIMUM = 5;
 const CROWDED_PHONE_VIEWPORT = { width: 390, height: 844 } as const;
 const VALID_DIRECTION_VALUES = [-1, 1] as const;
 const MAP_CONTROL_TARGET_SIZE_PX = 44;
-const MAP_OVERVIEW_WIDTH_PX = 70;
+/** The zoom buttons and the overview buttons share one column width. */
+const MAP_CONTROL_WIDTH_PX = 56;
 const MAP_OVERVIEW_TOP_PX = 106;
-const MAP_OVERVIEW_GAP_PX = 4;
 const MAP_OVERVIEW_BUTTON_COUNT = 3;
-const MAP_OVERVIEW_COLUMN_HEIGHT_PX = MAP_OVERVIEW_BUTTON_COUNT * MAP_CONTROL_TARGET_SIZE_PX
-  + (MAP_OVERVIEW_BUTTON_COUNT - 1) * MAP_OVERVIEW_GAP_PX;
+const MAP_OVERVIEW_COLUMN_HEIGHT_PX = MAP_OVERVIEW_BUTTON_COUNT * MAP_CONTROL_TARGET_SIZE_PX;
 
 test.use({ dataset: "real", reducedMotion: "reduce" });
 
@@ -425,7 +424,6 @@ test("short-side slots and overview controls", { tag: "@layout" }, async ({ page
       };
       return {
         overview: box(overviewElement),
-        overviewGap: getComputedStyle(overviewElement).rowGap,
         overviewButtons: Array.from(overviewElement.querySelectorAll("button"), box),
         zoom: box(zoomElement),
         zoomButtons: Array.from(zoomElement.querySelectorAll("button"), box),
@@ -434,14 +432,13 @@ test("short-side slots and overview controls", { tag: "@layout" }, async ({ page
     });
     const details = `${viewport.width}x${viewport.height}: ${JSON.stringify(layout)}`;
     expect(layout.overview.top, details).toBe(MAP_OVERVIEW_TOP_PX);
-    expect(layout.overview.width, details).toBe(MAP_OVERVIEW_WIDTH_PX);
-    expect(layout.overviewGap, details).toBe(`${MAP_OVERVIEW_GAP_PX}px`);
+    expect(layout.overview.width, details).toBe(MAP_CONTROL_WIDTH_PX);
     expect(layout.overviewButtons).toHaveLength(MAP_OVERVIEW_BUTTON_COUNT);
     expect(layout.overview.height, details).toBe(MAP_OVERVIEW_COLUMN_HEIGHT_PX);
-    expect(layout.overviewButtons.every((button) => button.width === MAP_OVERVIEW_WIDTH_PX
+    expect(layout.overviewButtons.every((button) => button.width === MAP_CONTROL_WIDTH_PX
       && button.height === MAP_CONTROL_TARGET_SIZE_PX), details).toBe(true);
     expect(layout.zoomButtons).toHaveLength(2);
-    expect(layout.zoomButtons.every((button) => button.width === MAP_CONTROL_TARGET_SIZE_PX
+    expect(layout.zoomButtons.every((button) => button.width === MAP_CONTROL_WIDTH_PX
       && button.height === MAP_CONTROL_TARGET_SIZE_PX), details).toBe(true);
 
     const intersects = (first: typeof layout.overview, second: typeof layout.zoom): boolean =>

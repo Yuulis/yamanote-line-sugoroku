@@ -5,6 +5,7 @@ import type { Map as MapLibreMap } from "maplibre-gl";
 import type { RouteImageInput, RouteImageState } from "../../src/features/map/routeImage";
 import type { RouteImageDependencies } from "../../src/features/map/routeImage";
 import { useClearRouteImage, type ClearRouteImageController } from "../../src/features/game/useClearRouteImage";
+import { CARD_INPUT, makeDrawingContext } from "./helpers/routeImage";
 import { mountReact, type MountedReact } from "./helpers/reactDom";
 
 const imageInput: RouteImageInput = {
@@ -17,9 +18,8 @@ const imageInput: RouteImageInput = {
     turnSpans: [{ recordIndex: 0, firstStepIndex: 0, endStepIndexExclusive: 1 }],
     bounds: [[139, 35], [139.1, 35.1]],
   },
-  title: "山手線すごろく",
-  editionName: "東京近郊版",
-  summary: { turns: 1, moves: 1, transfers: 0 },
+  ...CARD_INPUT,
+  logoUrl: null,
   railwayCredit: { source: "鉄道データ", licenseName: "CC BY 4.0", licenseUrl: "https://creativecommons.org/licenses/by/4.0/deed.ja" },
 };
 
@@ -51,6 +51,7 @@ class MapDouble {
   addSource(): void {}
   addLayer(): void {}
   fitBounds(): void {}
+  project(): { x: number; y: number } { return { x: 0, y: 0 }; }
   triggerRepaint(): void {}
   redraw(): void {}
   removeLayer(): void {}
@@ -77,14 +78,11 @@ function makeDependencies(): {
   });
   const createCanvas = vi.fn(() => {
     const canvas = document.createElement("canvas");
-    vi.spyOn(canvas, "getContext").mockReturnValue({
-      fillStyle: "", font: "", textAlign: "left", textBaseline: "top",
-      measureText: () => ({ width: 0 }), fillRect: vi.fn(), drawImage: vi.fn(), fillText: vi.fn(),
-    } as unknown as CanvasRenderingContext2D);
+    vi.spyOn(canvas, "getContext").mockReturnValue(makeDrawingContext());
     canvas.toBlob = (callback) => encodes.push(callback);
     return canvas;
   });
-  return { maps, encodes, createMap, dependencies: { mapFactory: { create: createMap }, createCanvas } };
+  return { maps, encodes, createMap, dependencies: { mapFactory: { create: createMap }, createCanvas, loadImage: vi.fn() } };
 }
 
 let mounted: MountedReact | undefined;

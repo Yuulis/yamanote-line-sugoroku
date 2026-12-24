@@ -19,7 +19,7 @@ const COLLECTION = {
   stationsText: "訪れた駅 4/1,586", linesText: "乗った路線 2/134",
 } as const;
 const CLEAR_GAME = { turn: 61, movementHistory: [], config: { startStationId: "tokyo" } } as unknown as GameState;
-const CLEAR_NETWORK = { stationsById: new Map() } as unknown as RailwayNetwork;
+const CLEAR_NETWORK = { stationsById: new Map(), servicesById: new Map() } as unknown as RailwayNetwork;
 const CLEAR_PRESENTATION = createPresentationResolver(CLEAR_NETWORK);
 
 function hudProps(overrides: Partial<GameHudProps> = {}): GameHudProps {

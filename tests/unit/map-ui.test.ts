@@ -1,8 +1,10 @@
 // @vitest-environment jsdom
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   ATTRIBUTION_BOTTOM_PROPERTY,
+  ATTRIBUTION_FOLD_DELAY_MS,
   collapseAttributionOnce,
+  foldAttributionLater,
   watchCompactAttribution,
 } from "../../src/features/map/attribution";
 
@@ -93,6 +95,54 @@ describe("collapseAttributionOnce", () => {
 
     expect(collapseAttributionOnce(container)).toBe(false);
     expect(isExpanded(container)).toBe(true);
+  });
+});
+
+describe("foldAttributionLater", () => {
+  afterEach(() => vi.useRealTimers());
+
+  it("shows the full credit for five seconds, then folds it once", () => {
+    vi.useFakeTimers();
+    const { container, toggle } = fakeAttribution("expanded");
+    const stop = foldAttributionLater(container);
+
+    vi.advanceTimersByTime(ATTRIBUTION_FOLD_DELAY_MS - 1);
+    expect(isExpanded(container)).toBe(true);
+    vi.advanceTimersByTime(1);
+    expect(isExpanded(container)).toBe(false);
+
+    toggle.click();
+    vi.advanceTimersByTime(ATTRIBUTION_FOLD_DELAY_MS * 2);
+    expect(isExpanded(container), "a credit the player opened stays open").toBe(true);
+    stop();
+  });
+
+  it("starts counting only when the credit first populates", async () => {
+    vi.useFakeTimers();
+    const { container, populate } = fakeAttribution("empty");
+    const stop = foldAttributionLater(container);
+    vi.advanceTimersByTime(ATTRIBUTION_FOLD_DELAY_MS * 2);
+
+    populate();
+    await vi.advanceTimersByTimeAsync(ATTRIBUTION_FOLD_DELAY_MS - 1);
+    expect(isExpanded(container)).toBe(true);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(isExpanded(container)).toBe(false);
+    stop();
+  });
+
+  it("does not fold after the player used the toggle or after cleanup", () => {
+    vi.useFakeTimers();
+    const used = fakeAttribution("expanded");
+    foldAttributionLater(used.container);
+    used.toggle.click();
+    used.toggle.click();
+    const left = fakeAttribution("expanded");
+    foldAttributionLater(left.container)();
+
+    vi.advanceTimersByTime(ATTRIBUTION_FOLD_DELAY_MS * 2);
+    expect(isExpanded(used.container)).toBe(true);
+    expect(isExpanded(left.container)).toBe(true);
   });
 });
 

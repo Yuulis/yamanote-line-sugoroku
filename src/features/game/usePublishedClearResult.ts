@@ -8,6 +8,7 @@ import { deriveClearResult, type ClearResult } from "./clearResult";
 import type { PresentationResolver } from "./presentationResolver";
 import { buildHistoryRows, type HistoryRow } from "./historyRows";
 import { createClearReplayStore, type ClearReplayStore } from "./clearReplayStore";
+import { buildRouteImageInput } from "./routeImageInput";
 import { useClearRouteImage } from "./useClearRouteImage";
 import type { RouteImageInput, RouteImageState, RouteImageRailwayCredit } from "../map/routeImage";
 import { exposeRouteImageForE2E } from "../map/e2eHook";
@@ -70,15 +71,9 @@ export function usePublishedClearResult(input: PublishedClearInput): PublishedCl
     [game, network, presentation],
   );
   const routeImageInput = useMemo<RouteImageInput | null>(() => {
-    if (game === null || !result?.route || !railwayCredit) return null;
-    return {
-      route: result.route,
-      title: display.title,
-      editionName: display.subtitle,
-      summary: result.summary,
-      railwayCredit,
-    };
-  }, [display.subtitle, display.title, game, result?.route, result?.summary, railwayCredit]);
+    if (game === null || result === null || !railwayCredit) return null;
+    return buildRouteImageInput({ game, result, network, presentation, display, railwayCredit });
+  }, [game, result, network, presentation, display, railwayCredit]);
   const routeImage = useClearRouteImage(routeImageInput, current.generation);
   useEffect(() => { exposeRouteImageForE2E(routeImageInput, routeImage.state); }, [routeImageInput, routeImage.state]);
   useEffect(() => {

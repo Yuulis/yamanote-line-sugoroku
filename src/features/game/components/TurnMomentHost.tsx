@@ -176,7 +176,7 @@ export function chooseSettleMotion(
 
 /**
  * Space kept free next to a viewport edge for the MapLibre controls while the card takes pointer events: the
- * zoom group and the 全体 / 目標路線 column on the right (10px margin + ~70px + 4px, the toast column uses the same
+ * zoom group and the 全体 / 山手線 column on the right (10px margin + 56px + 18px, the toast column uses the same
  * 84px), the compact attribution toggle top-left and the attribution text bottom-right (10px margin + 44px).
  */
 export const MAP_CONTROL_CLEARANCE_PX: Readonly<{ top: number; right: number; bottom: number; left: number }> = {

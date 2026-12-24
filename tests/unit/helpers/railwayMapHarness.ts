@@ -206,6 +206,7 @@ vi.mock("../../../src/features/map/attribution", () => ({
   ATTRIBUTION_SELECTOR: ".maplibregl-ctrl-attrib",
   buildDataAttribution: vi.fn(),
   watchCompactAttribution: vi.fn(() => () => undefined),
+  foldAttributionLater: vi.fn(() => () => undefined),
 }));
 vi.mock("../../../src/features/map/e2eHook", () => ({
   exposeMapForE2E: vi.fn(),

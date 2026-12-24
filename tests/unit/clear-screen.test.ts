@@ -7,7 +7,7 @@ import type { ClearHighlights as ClearHighlightsModel } from "../../src/features
 import type { ClearRoute } from "../../src/features/game/clearResult";
 import { buildClearHighlightRows } from "../../src/features/game/clearHighlightsPresentation";
 import { buildRailwayNetwork } from "../../src/features/game/engine";
-import { createClearReplayStore } from "../../src/features/game/clearReplayStore";
+import { createClearReplayStore, REPLAY_MIN_TURN_MS } from "../../src/features/game/clearReplayStore";
 import { createPresentationResolver } from "../../src/features/game/presentationResolver";
 import { EDITIONS } from "../../src/features/editions/registry";
 import type { GameState, ItemKind, HarmfulItemKind } from "../../src/types/network";
@@ -55,7 +55,7 @@ describe("clear highlight rows", () => {
       farthestStation: { stationId: "z", distanceKm: 12.349 },
       usedItems: new Map<ItemKind, number>([["double", 2], ["rapid", 1]]),
       avoidedItems: new Map<HarmfulItemKind, number>([["delay", 3]]),
-    }, context);
+    }, context).map(({ key, label, value }) => ({ key, label, value }));
     expect(rows).toEqual([
       { key: "longest-ride", label: "最長の乗車", value: "試験線 4駅（駅x→駅z）" },
       { key: "most-used-line", label: `最も使った路線（${M_LOOP}以外）`, value: "試験線 7区間" },
@@ -63,6 +63,17 @@ describe("clear highlight rows", () => {
       { key: "used-items", label: "使ったアイテム", value: "倍速券×2、快速券×1" },
       { key: "avoided-items", label: "避けた不利なアイテム", value: "遅延×3" },
     ]);
+  });
+
+  it("splits each value into the parts the card draws", () => {
+    const rows = buildClearHighlightRows({
+      ...EMPTY_HIGHLIGHTS,
+      longestRide: { groupId: "group-line", count: 4, fromStationId: "x", toStationId: "z" },
+      usedItems: new Map<ItemKind, number>([["double", 2]]),
+    }, context);
+    expect(rows[0]).toMatchObject({ line: { name: "試験線", color: "#123456" }, figure: "4駅", detail: "（駅x→駅z）", items: [] });
+    expect(rows[1]).toMatchObject({ line: null, figure: "", items: [{ kind: "double", text: "倍速券×2" }] });
+    expect(rows[2]).toMatchObject({ line: null, figure: "なし", items: [] });
   });
 
   it("omits rows without a value and shows なし for empty item rows", () => {
@@ -220,8 +231,8 @@ describe("ClearScreen layout order and history launcher", () => {
       .map(([name]) => name);
   }
 
-  it("puts the history button right after the main actions, before the highlights", () => {
-    expect(order(mountScreen().container)).toEqual(["heading", "numbers", "share", "actions", "history", "highlights"]);
+  it("looks back at the run first: the history button follows the numbers, before sharing and the main actions", () => {
+    expect(order(mountScreen().container)).toEqual(["heading", "numbers", "history", "share", "actions", "highlights"]);
   });
 
   it("renders no history list, disclosure or history heading on the card itself", () => {
@@ -296,7 +307,7 @@ describe("ClearScreen replay strip", () => {
     setViewportWidth(320);
     const { container } = mountScreen(replayProps());
     const card = container.querySelector<HTMLElement>(".clear-screen")!;
-    const details = [...container.querySelectorAll<HTMLElement>(".clear-screen__content, .clear-screen__share-actions")];
+    const details = [...container.querySelectorAll<HTMLElement>(".clear-screen__content")];
     expect(card.classList.contains("clear-screen--replay-collapsed")).toBe(false);
 
     click(buttonByName(container, "軌跡を再生"));
@@ -416,7 +427,7 @@ describe("ClearScreen replay strip", () => {
     expect(dialog.open).toBe(true);
     expect(card.classList.contains("clear-screen--replay-collapsed")).toBe(true);
 
-    // JSDOM does not load the phone CSS; mark both desktop history launchers hidden as that rule does.
+    // Closing falls back to the replay controls when no history launcher is on screen.
     container.querySelectorAll<HTMLButtonElement>(".clear-screen__history-button, .clear-replay-controls__history")
       .forEach((button) => { button.hidden = true; });
 
@@ -455,7 +466,7 @@ describe("ClearScreen replay strip", () => {
       const { container } = mountScreen(replayProps({ replayStore }));
       click(buttonByName(container, "軌跡を再生"));
       act(() => { scheduledFrame?.(0); });
-      now = 551;
+      now = REPLAY_MIN_TURN_MS + 1;
 
       const playingHistory = container.querySelector<HTMLButtonElement>(".clear-replay-controls__history")!;
       click(playingHistory);
@@ -463,10 +474,10 @@ describe("ClearScreen replay strip", () => {
       expect(replayStore.getPhase()).toBe("done");
       const doneHistory = container.querySelector<HTMLButtonElement>(".clear-replay-controls__history");
       expect(doneHistory).not.toBeNull();
-      expect(doneHistory?.parentElement?.classList.contains("clear-replay-controls__done")).toBe(true);
+      expect(doneHistory?.closest(".clear-replay-controls__done")).not.toBeNull();
       expect(buttonByName(container, "結果を表示")).toBeDefined();
 
-      // JSDOM does not load the responsive CSS; hidden simulates the phone rule's display:none for the opener.
+      // Closing falls back to the results button when the opener is not on screen.
       doneHistory!.hidden = true;
       click(buttonByName(container, "閉じる"));
       expect(document.activeElement).toBe(buttonByName(container, "結果を表示"));
@@ -475,7 +486,7 @@ describe("ClearScreen replay strip", () => {
     }
   });
 
-  it("returns focus to 結果を表示 when the replay completes as history opens, even with the done trigger shown", () => {
+  it("returns focus to the history trigger when the replay completes as history opens", () => {
     setViewportWidth(1280);
     let now = 0;
     let scheduledFrame: ((frameTime: number) => void) | null = null;
@@ -491,16 +502,15 @@ describe("ClearScreen replay strip", () => {
       const { container } = mountScreen(replayProps({ replayStore }));
       click(buttonByName(container, "軌跡を再生"));
       act(() => { scheduledFrame?.(0); });
-      now = 551;
+      now = REPLAY_MIN_TURN_MS + 1;
 
-      click(container.querySelector<HTMLButtonElement>(".clear-replay-controls__history")!);
+      const history = container.querySelector<HTMLButtonElement>(".clear-replay-controls__history")!;
+      click(history);
       expect(replayStore.getPhase()).toBe("done");
-      const doneHistory = container.querySelector<HTMLButtonElement>(".clear-replay-controls__history");
-      expect(doneHistory, "the done strip keeps a visible history trigger").not.toBeNull();
-      expect(doneHistory?.hidden).toBe(false);
+      expect(container.querySelector(".clear-replay-controls__history"), "the done strip keeps the same trigger").toBe(history);
 
       click(buttonByName(container, "閉じる"));
-      expect(document.activeElement, "focus does not jump to the newly mounted done trigger").toBe(buttonByName(container, "結果を表示"));
+      expect(document.activeElement).toBe(history);
     } finally {
       replayStore.dispose();
     }
