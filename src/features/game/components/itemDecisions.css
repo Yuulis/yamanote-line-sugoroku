@@ -1,0 +1,441 @@
+/* The decisions an item ticket asks for: 乗る路線 / 進む向き (modal) and 出目の調整 (non-modal sheet).
+   Same look as the play panel: cream surface, white cards, line colours, and the HUD distance pill. */
+.item-dialog--choice,
+.item-adjustment {
+  border-radius: var(--radius-xl);
+  background: var(--color-cream);
+  color: var(--color-text);
+}
+
+/* One choice. The invisible radio covers its card, so a tap anywhere on the card selects it. */
+.item-choice {
+  position: relative;
+  box-sizing: border-box;
+  min-width: 0;
+  min-height: 44px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  overflow-wrap: anywhere;
+  word-break: keep-all;
+}
+
+.item-choice > input {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.item-choice:has(> input:checked) {
+  border-color: var(--color-brand);
+  background: var(--color-brand-tint);
+  box-shadow: inset 0 0 0 1px var(--color-brand);
+}
+
+.item-choice:has(> input:focus-visible) {
+  outline: 3px solid var(--color-focus-ring);
+  outline-offset: 2px;
+}
+
+/* Forced colors drop the tint and shadow and the radio is invisible, so mark the choice by border width. */
+@media (forced-colors: active) {
+  .item-choice:has(> input:checked) { border-width: 3px; }
+}
+
+/* A band in the line colour on the left edge, kept clear of the selection border. */
+.item-choice--line { padding: 10px 12px 10px 20px; }
+
+.item-choice--line::before {
+  position: absolute;
+  inset: 6px auto 6px 6px;
+  width: 6px;
+  border-radius: 3px;
+  background: var(--choice-line);
+  content: "";
+}
+
+.item-choice__mark {
+  position: relative;
+  flex: 0 0 auto;
+  box-sizing: border-box;
+  width: 22px;
+  height: 22px;
+  margin-left: auto;
+  border: 2px solid #8a8f91;
+  border-radius: 50%;
+  background: var(--color-surface);
+}
+
+.item-choice > input:checked ~ .item-choice__mark,
+.item-choice > input:checked ~ * .item-choice__mark {
+  border-color: var(--color-brand-strong);
+  background: var(--color-brand-strong);
+}
+
+.item-choice > input:checked ~ .item-choice__mark::after,
+.item-choice > input:checked ~ * .item-choice__mark::after {
+  position: absolute;
+  top: 2px;
+  left: 6px;
+  width: 4px;
+  height: 9px;
+  border: solid var(--color-surface);
+  border-width: 0 2.5px 2.5px 0;
+  transform: rotate(45deg);
+  content: "";
+}
+
+/* 乗る路線 / 進む向き: the title and the buttons stay in view while the choices scroll. */
+.item-dialog--choice[open] {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+/* ConfirmDialog keeps the 380px .dialog cap. */
+@media (min-width: 601px) {
+  .item-dialog--choice { width: min(560px, calc(100% - 32px)); }
+}
+
+.item-dialog--choice .dialog__body {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+  padding: 0;
+}
+
+.item-dialog__header { padding: 16px 16px 10px; }
+
+.item-dialog__header .dialog__title {
+  margin-bottom: 4px;
+  font-size: 18px;
+  font-weight: 800;
+}
+
+.item-dialog__header .item-dialog__line {
+  margin: 8px 0 6px;
+  line-height: 1.4;
+}
+
+.item-dialog__line .line-badge__name { font-weight: 800; }
+
+.item-dialog__header .item-dialog__hint {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.item-dialog__scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: 4px 16px 12px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.item-dialog__choices {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.item-dialog--choice .dialog__actions {
+  flex: 0 0 auto;
+  padding: 10px 16px 14px;
+  border-top: 1px solid var(--color-rule);
+}
+
+.item-route-option { display: block; }
+
+.item-route-option__head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.item-route-option__name {
+  min-width: 0;
+  font-size: 16px;
+  font-weight: 800;
+  line-height: 1.35;
+}
+
+.item-route-option__detail {
+  display: block;
+  margin-top: 2px;
+  color: var(--color-text-muted);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.item-route-option__directions {
+  display: grid;
+  gap: 5px;
+  margin-top: 7px;
+}
+
+.item-direction-option {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.item-direction-option .item-direction { flex: 1 1 auto; }
+
+.item-direction {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.item-direction__arrow {
+  flex: 0 0 auto;
+  width: 16px;
+  height: 16px;
+}
+
+/* Side by side when both fit; the next stop drops under the direction when they do not. */
+.item-direction__copy {
+  display: flex;
+  flex: 1 1 0;
+  flex-wrap: wrap;
+  column-gap: 8px;
+  min-width: 0;
+}
+
+.item-direction__label { font-weight: 700; }
+.item-direction__next { color: var(--color-text-muted); }
+.item-direction .hud-pill { flex: 0 0 auto; }
+
+/* With only two choices on screen, each direction reads like a platform sign. */
+.item-direction-option .item-direction { gap: 10px; font-size: 14px; }
+.item-direction-option .item-direction__arrow { width: 22px; height: 22px; }
+.item-direction-option .item-direction__copy { flex-direction: column; }
+.item-direction-option .item-direction__label { font-size: 17px; font-weight: 800; }
+
+@media (max-width: 360px) {
+  .item-direction-option { gap: 8px; padding-right: 8px; }
+  .item-direction-option .item-direction { gap: 6px; font-size: 13px; }
+  .item-direction-option .item-direction__arrow { width: 18px; height: 18px; }
+  .item-direction-option .item-direction__label { font-size: 16px; }
+}
+
+/* Short landscape: use the full height and a flatter head, so two directions fit without scrolling. */
+@media (max-height: 500px) {
+  .item-dialog--choice {
+    max-height: calc(100vh - 16px);
+    max-height: calc(100dvh - 16px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+  }
+  .item-dialog__header { padding: 10px 16px 6px; }
+  .item-dialog__header .item-dialog__line { margin: 4px 0; }
+  .item-dialog--choice .dialog__actions { padding-block: 8px; }
+}
+
+.item-dialog__suspended { margin-top: 14px; }
+
+.item-dialog__suspended h3 {
+  margin: 0 0 6px;
+  color: var(--color-text-muted);
+  font-size: 13px;
+}
+
+.item-dialog__suspended ul {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.item-dialog__suspended li {
+  padding: 8px 12px;
+  border: 1.5px dashed #a9a596;
+  border-radius: var(--radius-lg);
+  font-size: 14px;
+}
+
+.item-dialog__suspended .line-badge__name { color: var(--color-text-muted); }
+
+/* 出目の調整: a non-modal sheet anchored bottom-right over the panel and map. */
+.item-adjustment {
+  position: fixed;
+  z-index: var(--layer-adjustment);
+  --item-adjustment-edge: 12px;
+  inset: auto calc(var(--item-adjustment-edge) + env(safe-area-inset-right, 0px)) calc(28px + env(safe-area-inset-bottom, 0px)) auto;
+  /* Clear of the left HUD panel (12px + 310px) plus a 12px gap, then the right edge gap. */
+  width: min(340px, calc(100vw - 346px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)));
+  margin: 0;
+  box-shadow: 0 2px 12px rgb(0 0 0 / 45%);
+}
+
+.item-adjustment .dialog__body { padding: 12px; }
+
+.item-adjustment__header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.item-adjustment .dialog__title {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  font-size: 17px;
+  font-weight: 800;
+}
+
+.item-adjustment .item-adjustment__roll {
+  flex: 0 0 auto;
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.item-adjustment__roll strong { font-size: 22px; font-weight: 800; }
+
+.item-adjustment__choices {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 5px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.item-adjustment__choice {
+  display: grid;
+  grid-template-columns: 70px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  line-height: 1.3;
+}
+
+.item-adjustment__delta { color: var(--color-brand-strong); font-size: 18px; font-weight: 800; }
+.item-adjustment__choice[data-sign="0"] .item-adjustment__delta { color: var(--color-text); font-size: 15px; }
+.item-adjustment__station { min-width: 0; font-size: 15px; font-weight: 700; }
+.item-adjustment__steps { color: var(--color-text-muted); font-size: 13px; font-weight: 700; white-space: nowrap; }
+
+.item-adjustment__notes { margin: 8px 0 10px; }
+
+.item-adjustment .item-dialog__hint {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.item-adjustment__escape-hint { display: none; }
+
+@media (pointer: fine) {
+  .item-adjustment__escape-hint { display: block; }
+}
+
+.item-adjustment .dialog__actions {
+  align-items: stretch;
+  flex-wrap: nowrap;
+  justify-content: flex-start;
+}
+
+.item-adjustment .dialog__actions button {
+  flex: 1 1 0;
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+}
+
+.item-adjustment__primary-actions,
+.item-adjustment__secondary-actions {
+  display: flex;
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.item-adjustment__secondary-actions {
+  padding-inline-start: 8px;
+  border-inline-start: 1px solid var(--color-border);
+}
+
+/* Phones and short landscape: the choices become tiles, so the map above or beside the sheet stays visible. */
+@media (max-width: 600px), (max-height: 500px) {
+  .item-adjustment .dialog__body { padding: 8px 10px 10px; }
+  .item-adjustment__header { gap: 8px; margin-bottom: 6px; }
+  .item-adjustment__header .dice-face { width: 26px; height: 26px; }
+  .item-adjustment .dialog__title { font-size: 15px; }
+  .item-adjustment__roll strong { font-size: 18px; }
+
+  .item-adjustment__choices {
+    grid-template-columns: none;
+    grid-auto-columns: minmax(0, 1fr);
+    /* Dense: each row of the two-row layout fills from the left on its own. */
+    grid-auto-flow: column dense;
+    gap: 4px;
+  }
+
+  .item-adjustment__choices--two-rows .item-adjustment__choice[data-sign="-1"] { grid-row: 1; }
+  .item-adjustment__choices--two-rows .item-adjustment__choice[data-sign="1"] { grid-row: 2; }
+  .item-adjustment__choices--two-rows .item-adjustment__choice[data-sign="0"] { grid-row: 1 / span 2; grid-column: 1; }
+
+  .item-adjustment__choice {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 0;
+    padding: 4px 3px;
+    text-align: center;
+  }
+
+  .item-adjustment__delta { font-size: 16px; line-height: 1.2; }
+  .item-adjustment__choice[data-sign="0"] .item-adjustment__delta { font-size: 14px; white-space: nowrap; }
+  .item-adjustment__station { max-width: 100%; font-size: 12px; line-height: 1.25; }
+  .item-adjustment__steps { font-size: 11px; line-height: 1.3; }
+
+  .item-adjustment__notes { margin: 5px 0 6px; }
+  .item-adjustment .item-dialog__hint { font-size: 12px; line-height: 1.4; }
+}
+
+/* Short landscape: the HUD panel is wider than the free map column, so the sheet may overlay its right edge. */
+@media (min-width: 601px) and (max-height: 500px), (max-width: 600px) and (max-height: 500px) and (orientation: landscape) {
+  .item-adjustment {
+    inset: auto calc(8px + env(safe-area-inset-right, 0px)) calc(8px + env(safe-area-inset-bottom, 0px)) auto;
+    width: min(340px, calc(100vw - 16px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)));
+    max-height: calc(100vh - 16px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+    /* The dynamic viewport excludes a visible mobile toolbar, so the sheet's top stays on screen. */
+    max-height: calc(100dvh - 16px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+  }
+}
+
+/* Portrait phones: a bottom strip over the HUD area (same 8px margins as .game-panel). */
+@media (max-width: 600px) and (orientation: portrait), (max-width: 600px) and (height > 500px) {
+  .item-adjustment {
+    inset: auto calc(8px + env(safe-area-inset-right, 0px)) calc(8px + env(safe-area-inset-bottom, 0px)) calc(8px + env(safe-area-inset-left, 0px));
+    width: auto;
+    /* Without this the UA `dialog:modal` max-width over-constrains the box and drops the right inset. */
+    max-width: none;
+    max-height: 45%;
+  }
+}
+
+/* The smallest phones: the tiles already show which ticket is spent, and the buttons must stay in view. */
+@media (max-width: 600px) and (max-height: 600px) {
+  .item-adjustment__ticket-hint { display: none; }
+}

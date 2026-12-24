@@ -8,6 +8,7 @@ import "./app/renderError.css";
 import "./features/game/components/clearScreen.css";
 import "./features/game/components/titleTicket.css";
 import "./features/game/components/guideScreens.css";
+import "./features/game/components/itemDecisions.css";
 
 const rootElement = document.getElementById("root");
 if (!rootElement) throw new Error("Root element #root not found");

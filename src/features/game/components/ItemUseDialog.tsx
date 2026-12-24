@@ -1,10 +1,14 @@
-import { useId, useLayoutEffect, useRef, useState, type RefObject, type SyntheticEvent } from "react";
+import { useId, useLayoutEffect, useRef, useState, type CSSProperties, type RefObject, type SyntheticEvent } from "react";
 import type { Direction, ItemKind, PreRollItemCommand } from "../../../types/network";
 import type { ItemSessionView } from "../itemSession";
 import type { RailwayNetwork } from "../engine";
+import { splitLineName } from "../hudText";
 import { directionGuidance } from "../itemPresentation";
-import { directionLabel, serviceName, stationName } from "../presentation";
+import { lineBadgeFor, type LineBadgeModel } from "../lineBadge";
+import { directionLabel, stationName } from "../presentation";
 import type { PresentationResolver } from "../presentationResolver";
+import { TARGET_PROXIMITY_COPY } from "../targetProximity";
+import { LineBadge } from "./LineBadge";
 import { PhraseText } from "./PhraseText";
 
 interface ItemUseDialogProps {
@@ -16,6 +20,11 @@ interface ItemUseDialogProps {
   onChoose: (command: PreRollItemCommand) => void;
   onClose: () => void;
 }
+
+type DirectionHint = ItemSessionView["hints"]["direction"];
+type DirectionOption = DirectionHint["directions"][number];
+
+const DISTANCE_HINT = "数字は、次の駅から山手線までの駅数です。";
 
 function useOpenDialog(ref: RefObject<HTMLDialogElement | null>): void {
   useLayoutEffect(() => {
@@ -34,20 +43,54 @@ function handleCancel(event: SyntheticEvent, onClose: () => void): void {
   onClose();
 }
 
-function closerText(
-  directions: ItemSessionView["hints"]["direction"]["directions"],
-  closerDirection: Direction | null,
-  direction: Direction,
-): string {
-  const option = directions.find((candidate) => candidate.direction === direction);
-  if (!option) return "";
-  if (directions.length < 2) {
+/** The sentence assistive technology hears; sighted players read the same facts from the pill. */
+function guidanceText(hint: DirectionHint, option: DirectionOption): string {
+  if (hint.directions.length < 2) {
     const distance = Number.isFinite(option.targetHops)
       ? `次の駅から山手線まで${option.targetHops}駅`
       : "次の駅から山手線へ到達できません";
     return `${distance}。向きは固定です`;
   }
-  return directionGuidance(option.targetHops, closerDirection === direction, closerDirection !== null);
+  return directionGuidance(option.targetHops, hint.closerDirection === option.direction, hint.closerDirection !== null);
+}
+
+function distanceText(targetHops: number): string {
+  if (!Number.isFinite(targetHops)) return "山手線へ行けません";
+  return targetHops === 0 ? "山手線の駅" : `${TARGET_PROXIMITY_COPY.countPrefix}${targetHops}${TARGET_PROXIMITY_COPY.stationSuffix}`;
+}
+
+/** The fill alone tells nearer from farther, like the HUD pill; no fill when the directions do not differ. */
+function pillClass(hint: DirectionHint, option: DirectionOption): string {
+  if (hint.closerDirection === null) return "hud-pill";
+  return `hud-pill hud-pill--${hint.closerDirection === option.direction ? "closer" : "farther"}`;
+}
+
+function lineColor(badge: LineBadgeModel): CSSProperties {
+  return { "--choice-line": badge.color ?? "var(--color-border)" } as CSSProperties;
+}
+
+interface DirectionRowProps {
+  hint: DirectionHint;
+  option: DirectionOption;
+  label: string;
+  nextStation: string;
+  showDistance: boolean;
+}
+
+/** One direction: arrow, terminus side, next stop, and the distance left to the Yamanote Line. */
+function DirectionRow({ hint, option, label, nextStation, showDistance }: DirectionRowProps): React.JSX.Element {
+  return (
+    <span className="item-direction">
+      <svg className="item-direction__arrow" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+        <path d="M4 12h15M13 6l6 6-6 6" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
+      </svg>
+      <span className="item-direction__copy">
+        <span className="item-direction__label"><PhraseText text={label} /></span>
+        <span className="item-direction__next">次は <PhraseText text={nextStation} /></span>
+      </span>
+      {showDistance && <span className={pillClass(hint, option)}>{distanceText(option.targetHops)}</span>}
+    </span>
+  );
 }
 
 export function ItemUseDialog({
@@ -72,6 +115,13 @@ export function ItemUseDialog({
       onChoose({ kind: "direction-ticket", instanceId, direction: selectedDirection });
     }
   };
+  const badgeFor = (serviceId: string): LineBadgeModel =>
+    lineBadgeFor(serviceId, presentation, network.servicesById.get(serviceId)?.color ?? undefined);
+  const describe = (serviceId: string, option: DirectionOption) => ({
+    label: directionLabel(network, serviceId, option.direction),
+    nextStation: stationName(network, option.nextStationId, presentation),
+  });
+  const isRoute = kind === "route-ticket";
   const routes = view.hints.routes.filter((route) => route.selectable);
   const routeGroups = presentation.candidateRows(routes.map((route) => route.serviceId));
   const routeById = new Map(view.hints.routes.map((route) => [route.serviceId, route]));
@@ -79,6 +129,9 @@ export function ItemUseDialog({
     ? view.hints.suspendedServiceIds.filter((serviceId) =>
       network.servicesByStation.get(view.position.currentStationId)?.includes(serviceId) && !routeById.has(serviceId))
     : [];
+  const currentServiceId = view.position.currentServiceId;
+  const currentBadge = badgeFor(currentServiceId);
+  const directionHint = view.hints.direction;
 
   return (
     <dialog
@@ -88,99 +141,94 @@ export function ItemUseDialog({
       onCancel={(event) => handleCancel(event, onClose)}
     >
       <div className="dialog__body">
-        <h2 id={titleId} className="dialog__title">
-          {kind === "route-ticket" ? "乗る路線を選ぶ" : "進む向きを選ぶ"}
-        </h2>
-        {kind === "route-ticket" ? (
-          <>
-            {routes.some((route) => route.isYamanote) && <p className="item-dialog__hint item-dialog__hint--target">
-              <PhraseText text="路線指定券で山手線に乗れます" />
-            </p>}
-            <p className="item-dialog__hint"><PhraseText text="進む向きは抽選です。距離は、山手線までの駅数の目安です。" /></p>
-            {routeGroups.map((group) => {
-              const duplicates = group.serviceIds.length > 1;
-              return <fieldset className="item-dialog__group" key={group.groupId}>
-                <legend><PhraseText text={group.name} /></legend>
-                {group.serviceIds.map((serviceId, index) => {
+        <header className="item-dialog__header">
+          <h2 id={titleId} className="dialog__title">{isRoute ? "乗る路線を選ぶ" : "進む向きを選ぶ"}</h2>
+          {!isRoute && <p className="item-dialog__line"><LineBadge model={currentBadge} size="lg" /></p>}
+          <p className="item-dialog__hint"><PhraseText text={isRoute ? `進む向きは抽選です。${DISTANCE_HINT}` : DISTANCE_HINT} /></p>
+        </header>
+        <div className="item-dialog__scroll">
+          {isRoute ? (
+            <>
+              {routes.length > 0 && <fieldset className="item-dialog__choices">
+                <legend className="visually-hidden">乗る路線</legend>
+                {routeGroups.flatMap((group) => group.serviceIds.map((serviceId, index) => {
                   const route = routeById.get(serviceId)!;
                   const service = network.servicesById.get(serviceId);
-                  const title = serviceName(network, serviceId, presentation);
-                  const specific = service && service.name !== group.name ? service.name
-                    : duplicates ? `系統${index + 1}` : title;
-                  const optionName = `${group.name}${specific !== group.name ? ` — ${specific}` : ""}${route.isYamanote ? "（山手線）" : ""}`;
-                  const details = route.direction.directions.map((option) => {
-                    const nextStation = stationName(network, option.nextStationId, presentation);
-                    return `${directionLabel(network, serviceId, option.direction)}：${nextStation}、${closerText(route.direction.directions, route.direction.closerDirection, option.direction)}`;
-                  }).join("。 ");
+                  const variant = service && service.name !== group.name ? service.name
+                    : group.serviceIds.length > 1 ? `系統${index + 1}` : null;
+                  const { name, detail } = splitLineName(group.name);
+                  const badge = badgeFor(serviceId);
+                  const rows = route.direction.directions.map((option) => ({ option, ...describe(serviceId, option) }));
+                  const spoken = rows.map(({ option, label, nextStation }) =>
+                    `${label}：${nextStation}、${guidanceText(route.direction, option)}`).join("。 ");
                   return <label
                     key={serviceId}
-                    className={`item-route-option${route.isYamanote ? " item-route-option--target" : ""}`}
+                    className={`item-choice item-choice--line item-route-option${route.isYamanote ? " item-route-option--target" : ""}`}
+                    style={lineColor(badge)}
                   >
                     <input
                       type="radio"
                       name={groupId}
                       value={serviceId}
+                      aria-label={`${group.name}${variant ? ` — ${variant}` : ""} ${spoken}`}
                       checked={selectedServiceId === serviceId}
                       onChange={() => setSelectedServiceId(serviceId)}
                     />
-                    <span className="item-route-option__copy">
-                      <span className="item-route-option__name"><PhraseText text={optionName} /></span>
-                      <span className="item-route-option__guidance"><PhraseText text={details} /></span>
+                    <span className="item-route-option__head">
+                      <LineBadge model={badge} showName={false} />
+                      <span className="item-route-option__name"><PhraseText text={name} /></span>
+                      <span className="item-choice__mark" aria-hidden="true" />
+                    </span>
+                    {(detail ?? variant) && <span className="item-route-option__detail">
+                      <PhraseText text={[detail, variant].filter((part) => part !== null).join("・")} />
+                    </span>}
+                    <span className="item-route-option__directions">
+                      {rows.map(({ option, label, nextStation }) => <DirectionRow
+                        key={option.direction} hint={route.direction} option={option} label={label} nextStation={nextStation}
+                        showDistance={!route.isYamanote}
+                      />)}
                     </span>
                   </label>;
-                })}
-              </fieldset>;
-            })}
-            {suspendedServices.length > 0 && <section className="item-dialog__group" aria-label="運休中の路線">
-              <h3>運休中で選べない</h3>
-              <ul>{suspendedServices.map((serviceId) => <li key={serviceId} aria-disabled="true">
-                <PhraseText text={`${serviceName(network, serviceId, presentation)} — 運休中で選べない`} />
-              </li>)}</ul>
-            </section>}
-            {routes.length === 0 && <p>この駅では路線を選べません。</p>}
-          </>
-        ) : (
-          <>
-            <p className="item-dialog__hint"><PhraseText text={`方向指定券で選ぶ路線：${serviceName(network, view.position.currentServiceId, presentation)}`} /></p>
-            <p className="item-dialog__hint"><PhraseText text="距離は、山手線までの駅数の目安です。" /></p>
-            {view.hints.direction.closerDirection === null && view.hints.direction.directions.length > 1 && (
-              <p className="item-dialog__hint"><PhraseText text="どちらの方向も、山手線までの近さは変わりません。" /></p>
-            )}
-            <fieldset className="item-dialog__group">
-              <legend><PhraseText text="進む方向" /></legend>
-              {view.hints.direction.directions.map((option) => {
-                const directionName = directionLabel(network, view.position.currentServiceId, option.direction);
-                const directionDetails = `${stationName(network, option.nextStationId, presentation)}。${closerText(
-                  view.hints.direction.directions,
-                  view.hints.direction.closerDirection,
-                  option.direction,
-                )}`;
-                return <label className="item-direction-option" key={option.direction}>
+                }))}
+              </fieldset>}
+              {suspendedServices.length > 0 && <section className="item-dialog__suspended" aria-label="運休中の路線">
+                <h3>運休中で選べない路線</h3>
+                <ul>{suspendedServices.map((serviceId) => <li key={serviceId} aria-disabled="true">
+                  <LineBadge model={badgeFor(serviceId)} />
+                </li>)}</ul>
+              </section>}
+              {routes.length === 0 && <p>この駅では路線を選べません。</p>}
+            </>
+          ) : (
+            <fieldset className="item-dialog__choices">
+              <legend className="visually-hidden">進む方向</legend>
+              {directionHint.directions.map((option) => {
+                const { label, nextStation } = describe(currentServiceId, option);
+                return <label key={option.direction} className="item-choice item-choice--line item-direction-option" style={lineColor(currentBadge)}>
                   <input
                     type="radio"
                     name={groupId}
                     value={option.direction}
+                    aria-label={`${label} ${nextStation}。${guidanceText(directionHint, option)}`}
                     checked={selectedDirection === option.direction}
                     onChange={() => setSelectedDirection(option.direction)}
                   />
-                  <span>
-                    <strong><PhraseText text={directionName} /></strong>
-                    <span className="item-route-option__guidance"><PhraseText text={directionDetails} /></span>
-                  </span>
+                  <DirectionRow hint={directionHint} option={option} label={label} nextStation={nextStation} showDistance />
+                  <span className="item-choice__mark" aria-hidden="true" />
                 </label>;
               })}
             </fieldset>
-          </>
-        )}
+          )}
+        </div>
         <div className="dialog__actions">
           <button type="button" onClick={onClose}>キャンセル</button>
           <button
             type="button"
             className="button-primary"
-            disabled={kind === "route-ticket" ? selectedServiceId === null : selectedDirection === null}
+            disabled={isRoute ? selectedServiceId === null : selectedDirection === null}
             onClick={confirmChoice}
           >
-            {kind === "route-ticket" ? "この路線に決める" : "この方向に決める"}
+            {isRoute ? "この路線に決める" : "この方向に決める"}
           </button>
         </div>
       </div>
