@@ -181,7 +181,7 @@ describe("rules guide model", () => {
       expect(byKind.get(kind)?.timing).toBe("拾うと自動で発動");
     }
     expect(byKind.get("roll-adjust")?.timing).toBe("出目を見てから使う");
-    expect(byKind.get("delay-certificate")?.timing).toBe("持っているだけで効く");
+    expect(byKind.get("delay-certificate")?.timing).toBe("持っていると自動で発動");
     expect(byKind.get("route-ticket")?.timing).toBe("サイコロを振る前に使う");
   });
 

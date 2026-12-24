@@ -298,8 +298,8 @@ describe("item controls", () => {
     expect(textFor("快速券")).toContain("注意：現在の向きは山手線から遠ざかります。");
     expect(textFor("快速券")).toContain("ほかのアイテムを選択中です。使うと置き換わります。");
     expect(textFor("出目調整券±1")).toContain("遅延・寝過ごしのターンは使えない。");
-    expect(textFor("遅延証明書")).toContain("持っているだけで効く。");
-    expect(textFor("遅延証明書")).not.toContain("持っているだけで効くアイテムです");
+    expect(textFor("遅延証明書")).toContain("持っていると自動で発動。");
+    expect(textFor("遅延証明書")).not.toContain("持っていると自動で発動するアイテムです");
   });
 
   it("shows and dismisses tooltips for hover and keyboard focus, respecting touch and modal Escape", () => {
@@ -562,7 +562,7 @@ describe("item controls", () => {
     expect(disabled.getAttribute("aria-disabled")).toBeNull();
     expect(disabled.getAttribute("aria-describedby")).toBeTruthy();
     expect(mount.container.textContent).toContain("遅延・寝過ごしのターンは使えない");
-    expect(mount.container.textContent).toContain("持っているだけで効く");
+    expect(mount.container.textContent).toContain("持っていると自動で発動");
     const passiveButton = mount.container.querySelector<HTMLButtonElement>(".item-slot--passive button")!;
     expect(passiveButton.hasAttribute("aria-pressed")).toBe(false);
     expect(passiveButton.getAttribute("aria-disabled")).toBeNull();
@@ -581,8 +581,8 @@ describe("item controls", () => {
     dispatchReactEvent(passiveButton, new MouseEvent("click", { bubbles: true }));
     expect(onSelect).toHaveBeenCalledTimes(1);
     expect(mount.container.querySelector(".item-card__action")).toBeNull();
-    expect(mount.container.querySelector(".item-card-popover")?.textContent).toContain("持っているだけで効く");
-    expect(mount.container.querySelector(".item-card-popover")?.textContent).not.toContain("持っているだけで効くアイテムです");
+    expect(mount.container.querySelector(".item-card-popover")?.textContent).toContain("持っていると自動で発動");
+    expect(mount.container.querySelector(".item-card-popover")?.textContent).not.toContain("持っていると自動で発動するアイテムです");
     rerenderInventory(mount, {
       view: itemView({ inventory: [], usableItems: [], draft: { items: [] } }), onSelect,
     });

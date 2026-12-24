@@ -311,11 +311,11 @@ test("the passive certificate slot shows timing without the redundant passive hi
   const button = slot.getByRole("button");
   const description = page.locator(`#${await button.getAttribute("aria-describedby")}`);
   await expect(description).toContainText(ITEM_DESCRIPTIONS["delay-certificate"].effect);
-  await expect(description).toContainText("持っているだけで効く");
-  await expect(description).not.toContainText("持っているだけで効くアイテムです");
+  await expect(description).toContainText("持っていると自動で発動");
+  await expect(description).not.toContainText("持っていると自動で発動するアイテムです");
   await button.hover();
-  await expect(slot.locator(".item-slot__tooltip")).toContainText("持っているだけで効く");
-  await expect(slot.locator(".item-slot__tooltip")).not.toContainText("持っているだけで効くアイテムです");
+  await expect(slot.locator(".item-slot__tooltip")).toContainText("持っていると自動で発動");
+  await expect(slot.locator(".item-slot__tooltip")).not.toContainText("持っていると自動で発動するアイテムです");
   await expect(button).not.toHaveAttribute("aria-disabled");
   await expect(button).not.toHaveAttribute("aria-pressed");
   await expect(button).toHaveAttribute("aria-expanded", "false");

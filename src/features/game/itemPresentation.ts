@@ -91,7 +91,7 @@ export function itemEffectText(kind: ItemKind, policy: ItemPolicy): string {
 
 export function itemTiming(kind: ItemKind): string {
   if (itemTone(kind) === "bad") return AUTOMATIC_ITEM_TIMING;
-  if (kind === "delay-certificate") return "持っているだけで効く";
+  if (kind === "delay-certificate") return "持っていると自動で発動";
   if (isRollAdjustKind(kind)) return "出目を見てから使う";
   return "サイコロを振る前に使う";
 }
@@ -100,7 +100,7 @@ const UNAVAILABLE_LABELS: Readonly<Record<ItemUnavailableReason, string>> = {
   completed: "ゲーム終了後は使えません",
   "decision-pending": "決定中は使えません",
   "forced-turn": "遅延・寝過ごしのターンは使えない",
-  passive: "持っているだけで効くアイテムです",
+  passive: "持っていると自動で発動するアイテムです",
   "after-roll": "出目が出た後に使えるアイテムです",
   "item-already-selected": "ほかのアイテムを選択中",
   "no-route-choice": "選べる路線がありません",

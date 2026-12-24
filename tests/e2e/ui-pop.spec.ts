@@ -252,9 +252,9 @@ test("unusable and passive items remain inspectable with the right card actions"
   const certificate = inventoryItem(page, "遅延証明書");
   await certificate.getByRole("button").click();
   const certificateCard = gamePanel(page).getByRole("dialog", { name: "遅延証明書" });
-  await expect(certificateCard).toContainText("持っているだけで効く");
+  await expect(certificateCard).toContainText("持っていると自動で発動");
   await expect(certificateCard.getByRole("button", { name: "使う" })).toHaveCount(0);
-  await expect(certificateCard).not.toContainText("持っているだけで効くアイテムです");
+  await expect(certificateCard).not.toContainText("持っていると自動で発動するアイテムです");
   for (const viewport of [{ width: 667, height: 375 }, { width: 640, height: 400 }]) {
     await page.setViewportSize(viewport);
     const passiveGeometry = await certificateCard.evaluate((element) => {

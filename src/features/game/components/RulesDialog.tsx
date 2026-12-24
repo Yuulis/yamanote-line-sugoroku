@@ -16,6 +16,7 @@ export interface RulesDialogProps {
 const DIALOG_TITLE = "遊び方";
 const DIALOG_SUBTITLE = "ゲームの進行はそのままです。閉じると続きから遊べます。";
 const CLOSE_LABEL = "閉じる";
+const WIDE_CLOSE_LABEL = "ゲームに戻る";
 const HIDDEN_VISIBILITY_VALUES: ReadonlySet<string> = new Set(["hidden", "collapse"]);
 
 export interface FocusRestorableOptions {
@@ -109,7 +110,11 @@ export function RulesDialog({
           <h1 id={`${idPrefix}-title`} ref={titleRef} className="rules-dialog__title" tabIndex={-1}>{DIALOG_TITLE}</h1>
           <p id={subtitleId} className="rules-dialog__subtitle"><PhraseText text={DIALOG_SUBTITLE} /></p>
         </div>
-        <button type="button" className="rules-dialog__close" onClick={onClose}>{CLOSE_LABEL}</button>
+        {/* guideScreens.css displays one of the two labels: the wide one also says what the subtitle says on phones. */}
+        <button type="button" className="rules-dialog__close" onClick={onClose}>
+          <span className="rules-dialog__close-label">{CLOSE_LABEL}</span>
+          <span className="rules-dialog__close-label rules-dialog__close-label--wide">{WIDE_CLOSE_LABEL}</span>
+        </button>
       </header>
       <div className="rules-dialog__body" tabIndex={0}>
         <RulesGuide model={model} idPrefix={idPrefix} onReplayCoach={onReplayCoach} canReplayCoach={canReplayCoach} />

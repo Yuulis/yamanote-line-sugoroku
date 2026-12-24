@@ -686,7 +686,7 @@ test.describe("adjustment decision overlays a visible hint", () => {
     await expect(rules).toBeVisible();
     await expect(page.getByRole("dialog", { name: "出目を調整しますか？" })).toHaveCount(0);
 
-    await rules.getByRole("button", { name: "閉じる", exact: true }).click();
+    await rules.getByRole("button", { name: "ゲームに戻る", exact: true }).click();
     const adjustment = page.getByRole("dialog", { name: "出目を調整しますか？" });
     await expect(adjustment).toBeVisible();
     await expect(adjustment.getByRole("heading", { name: "出目を調整しますか？" })).toBeFocused();

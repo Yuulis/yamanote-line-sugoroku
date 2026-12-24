@@ -261,7 +261,10 @@ describe("RulesDialog", () => {
     dispatchReactEvent(dialog.querySelector("h1")!, new MouseEvent("click", { bubbles: true }));
     expect(onClose).not.toHaveBeenCalled();
 
-    dispatchReactEvent(dialog.querySelector(".rules-dialog__close")!, new MouseEvent("click", { bubbles: true }));
+    const close = dialog.querySelector(".rules-dialog__close")!;
+    // One label per layout; the stylesheet shows one of them (tests/e2e/guide-layout.spec.ts).
+    expect([...close.children].map((label) => label.textContent)).toEqual(["閉じる", "ゲームに戻る"]);
+    dispatchReactEvent(close, new MouseEvent("click", { bubbles: true }));
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 

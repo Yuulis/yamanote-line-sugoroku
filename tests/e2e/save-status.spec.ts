@@ -139,7 +139,7 @@ test("save popover and rules restore their own openers across resize", async ({ 
     await expect(heading).toBeFocused();
     await expect(explanation).toBeHidden();
     await expect(heading).toBeFocused();
-    await rules.getByRole("button", { name: "閉じる" }).click();
+    await rules.getByRole("button", { name: "ゲームに戻る" }).click();
     await expect(rules).toHaveCount(0);
     await expect(opener).toBeFocused();
   });
@@ -205,7 +205,7 @@ test("a real click on 遊び方 closes the explanation and rules close back to t
   const rules = page.getByRole("dialog", { name: "遊び方" });
   await expect(rules.getByRole("heading", { level: 1, name: "遊び方" })).toBeFocused();
   await expect(saveExplanation(page)).toBeHidden();
-  await rules.getByRole("button", { name: "閉じる" }).click();
+  await rules.getByRole("button", { name: "ゲームに戻る" }).click();
   await expect(rules).toHaveCount(0);
   await expect(opener).toBeFocused();
 });
