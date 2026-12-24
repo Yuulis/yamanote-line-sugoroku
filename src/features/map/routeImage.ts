@@ -4,6 +4,7 @@ import { buildClearRouteGeoJson } from "../game/clearRoute";
 import type { GameSummary } from "../game/gameSummary";
 import { applyClearRouteLayers } from "./clearRouteLayers";
 import { CC_BY_LICENSE_NAME, CC_BY_URL } from "./attribution";
+import { applyQuietBasemap } from "./basemapStyle";
 import { MAP_CENTER, MAP_CREDITS, MAP_MAX_ZOOM, MAP_MIN_ZOOM, MAP_STYLE_URL } from "./mapConfig";
 
 export const ROUTE_IMAGE_WIDTH = 1200;
@@ -46,6 +47,9 @@ export type ExportMap = Pick<
   | "addLayer"
   | "removeLayer"
   | "removeSource"
+  | "setPaintProperty"
+  | "setLayoutProperty"
+  | "setFilter"
   | "fitBounds"
   | "triggerRepaint"
   | "redraw"
@@ -309,6 +313,7 @@ export function renderRouteImage(
     const handleStyleLoad = (): void => {
       if (settled || setupComplete || !map) return;
       try {
+        applyQuietBasemap(map);
         const added = applyClearRouteLayers(map as MapLibreMap, buildClearRouteGeoJson(input.route));
         if (!added) throw new Error("The export map style is not ready for the clear route");
         const [[southWestLongitude, southWestLatitude], [northEastLongitude, northEastLatitude]] = input.route.bounds;
