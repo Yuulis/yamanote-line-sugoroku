@@ -251,6 +251,8 @@ body {
 .first-play-hint__actions button {
   min-height: 44px;
   padding: 6px 10px;
+  /* Scrolled into view, the button keeps clear of the card's edge, focus ring included. */
+  scroll-margin: 6px;
 }
 
 .first-play-hint__actions .first-play-hint__close {
@@ -282,14 +284,9 @@ body {
 /* Short landscape: keep transient content in the map column right of the panel,
    below the zoom controls and left of the 84px overview reservation. */
 @media (min-width: 601px) and (max-height: 500px), (max-width: 600px) and (max-height: 500px) and (orientation: landscape) {
-  .maplibregl-ctrl-top-right .maplibregl-ctrl-group button {
-    width: 44px;
-    height: 44px;
-  }
-
   .maplibregl-ctrl-top-left .maplibregl-ctrl-attrib {
     box-sizing: border-box;
-    max-width: calc(100vw - 72px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px));
+    max-width: calc(100vw - 28px - var(--map-control-width) - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px));
   }
 
   .toast-host {
@@ -407,7 +404,7 @@ body {
   }
 
   .maplibregl-ctrl-top-left .maplibregl-ctrl-attrib {
-    max-width: calc(100vw - 102px - var(--short-side-panel-width) - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px));
+    max-width: calc(100vw - 58px - var(--map-control-width) - var(--short-side-panel-width) - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px));
   }
 }
 
@@ -2662,20 +2659,15 @@ details[open] > summary > .chevron-icon { transform: rotate(180deg); }
   }
 }
 
-/* Phones: the attribution moves to the top-left (see RailwayMap) and the map buttons grow to 44px. */
+/* Phones: the attribution moves to the top-left (see RailwayMap). */
 @media (max-width: 600px) and (orientation: portrait), (max-width: 600px) and (height > 500px) {
-  .maplibregl-ctrl-group button {
-    width: 44px;
-    height: 44px;
-  }
-
-  /* Leave room for the zoom buttons on the right: 10px margin + 44px buttons +
-     10px margin + an 8px gap. Border-box, because MapLibre pads the expanded
-     control (28px left for its toggle), which would otherwise push the credit
-     text under the zoom buttons. */
+  /* Leave room for the zoom buttons on the right: their width, the 10px margins
+     of both controls and an 8px gap. Border-box, because the expanded control
+     is padded for its toggle, which would otherwise push the credit text under
+     the zoom buttons. */
   .maplibregl-ctrl-top-left .maplibregl-ctrl-attrib {
     box-sizing: border-box;
-    max-width: calc(100vw - 72px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px));
+    max-width: calc(100vw - 28px - var(--map-control-width) - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px));
   }
 
 }
