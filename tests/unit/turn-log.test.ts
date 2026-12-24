@@ -30,9 +30,9 @@ describe("turnLogRoll", () => {
       .toEqual({ faces: [], modifier: null, note: "回送（サイコロなし）" });
   });
 
-  it("shows the rolled die, and words only the pips a classic move did not use", () => {
+  it("shows the rolled die alone, also when a classic move did not use every pip", () => {
     expect(turnLogRoll(lastMove())).toEqual({ faces: [4], modifier: null, note: "" });
-    expect(turnLogRoll(lastMove({ unusedPips: 2 })).note).toBe("残り2は使わず");
+    expect(turnLogRoll(lastMove({ unusedPips: 2 }))).toEqual({ faces: [4], modifier: null, note: "" });
   });
 
   it("shows an ordinary item-mode roll as the die alone, even when it passed more stations than pips", () => {
@@ -45,10 +45,10 @@ describe("turnLogRoll", () => {
     expect(turnLogRoll(itemMove({ effectiveFace: 1, pips: 1, physicalHops: 1 }))).toEqual({ faces: [4, 1], modifier: "遅延", note: "" });
   });
 
-  it("adds the distance when an item set it without a die, and leftover pips", () => {
+  it("adds the distance only when neither the die nor the modifier tells it", () => {
     expect(turnLogRoll(itemMove({ movementMode: "rapid" }))).toEqual({ faces: [4], modifier: "快速", note: "4駅" });
     expect(turnLogRoll(itemMove({ command: { items: [{ kind: "double", instanceId: "d" }] } as unknown as ItemRideRecord["command"], pips: 8, unusedPips: 3 })))
-      .toMatchObject({ faces: [4], modifier: "×2", note: "8マス・残り3は使わず" });
+      .toEqual({ faces: [4], modifier: "×2", note: "" });
     expect(turnLogRoll(itemMove({ movementMode: "oversleep", physicalHops: 6 }))).toMatchObject({ modifier: "寝過ごし", note: "6駅" });
   });
 });
