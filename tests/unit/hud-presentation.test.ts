@@ -279,7 +279,7 @@ describe("active harmful effect chips", () => {
     expect([...markup.matchAll(/<span class="visually-hidden">([^<]*)<\/span>/g)].map((match) => match[1]))
       .toEqual(models.map((model) => model.text));
     expect(markup.match(/<button type="button" class="effect-chip effect-chip--bad"[^>]*><span class="effect-chip__icon"><svg[^>]*aria-hidden="true"/g)).toHaveLength(models.length);
-    // The custom tooltip owns hover, so the native title is gone and the full text is the button's accessible name.
+    // Hovering shows nothing, so there is no native title; the full text is the button's accessible name.
     expect(markup).not.toContain("title=");
     expect(markup.match(/<button /g)).toHaveLength(models.length);
     expect(markup).toContain("effect-chip__countdown");

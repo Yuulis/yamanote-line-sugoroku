@@ -1,10 +1,10 @@
 import { Map as MapLibreMap, type MapOptions } from "maplibre-gl";
 import type { ClearRoute } from "../game/clearResult";
 import { buildClearRouteGeoJson } from "../game/clearRoute";
-import type { GameSummary } from "../game/gameSummary";
 import { applyClearRouteLayers } from "./clearRouteLayers";
 import { CC_BY_LICENSE_NAME, CC_BY_URL } from "./attribution";
 import { applyQuietBasemap } from "./basemapStyle";
+import { drawCredits, drawGoal, drawResultCard, drawStops, ROUTE_IMAGE_CARD, type Point, type RouteImageCardInput } from "./routeImageCard";
 import { MAP_CENTER, MAP_CREDITS, MAP_MAX_ZOOM, MAP_MIN_ZOOM, MAP_STYLE_URL } from "./mapConfig";
 
 export const ROUTE_IMAGE_WIDTH = 1200;
@@ -12,12 +12,10 @@ export const ROUTE_IMAGE_HEIGHT = 675;
 export const ROUTE_IMAGE_TIMEOUT_MS = 15_000;
 export const ROUTE_IMAGE_FILENAME = "yamanote-sugoroku-route.png";
 
-const TOP_BAND_HEIGHT = 78;
-const BOTTOM_BAND_TOP = 500;
-const BAND_HORIZONTAL_PADDING = 32;
-const IMAGE_TEXT_COLOR = "#14242e";
-const IMAGE_FONT_STACK = 'system-ui, -apple-system, "Hiragino Sans", "Noto Sans JP", sans-serif';
-const STAT_LABELS = ["所要ターン数", "移動回数", "乗換回数"] as const;
+/** Room for the station marks and, below, for the credits. The card takes the left side. */
+export const ROUTE_IMAGE_FIT_PADDING = {
+  top: 36, right: 44, bottom: 96, left: ROUTE_IMAGE_CARD.left + ROUTE_IMAGE_CARD.width + 36,
+} as const;
 const OSM_CREDIT = "© OpenStreetMap contributors (openstreetmap.org/copyright)";
 
 export interface RouteImageRailwayCredit {
@@ -26,11 +24,10 @@ export interface RouteImageRailwayCredit {
   readonly licenseUrl: string | null;
 }
 
-export interface RouteImageInput {
+export interface RouteImageInput extends RouteImageCardInput {
   readonly route: ClearRoute;
-  readonly title: string;
-  readonly editionName: string;
-  readonly summary: GameSummary;
+  /** Raster wordmark of the edition; the title is written out when it is absent or does not load. */
+  readonly logoUrl: string | null;
   readonly railwayCredit: RouteImageRailwayCredit;
 }
 
@@ -51,6 +48,7 @@ export type ExportMap = Pick<
   | "setLayoutProperty"
   | "setFilter"
   | "fitBounds"
+  | "project"
   | "triggerRepaint"
   | "redraw"
   | "remove"
@@ -63,6 +61,7 @@ export interface ExportMapFactory {
 export interface RouteImageDependencies {
   readonly mapFactory: ExportMapFactory;
   readonly createCanvas: (width: number, height: number) => HTMLCanvasElement;
+  readonly loadImage: (url: string) => Promise<CanvasImageSource>;
 }
 
 export interface PreparedRouteImage {
@@ -86,6 +85,12 @@ export const browserRouteImageDependencies: RouteImageDependencies = {
     canvas.height = height;
     return canvas;
   },
+  loadImage: async (url) => {
+    const image = new Image();
+    image.src = url;
+    await image.decode();
+    return image;
+  },
 };
 
 function railwayCreditText(credit: RouteImageRailwayCredit): string {
@@ -96,57 +101,24 @@ function railwayCreditText(credit: RouteImageRailwayCredit): string {
 
 function creditLines(input: RouteImageInput): readonly string[] {
   const mapCredits: string[] = MAP_CREDITS.map(({ label }) => label === "© OpenStreetMap contributors" ? OSM_CREDIT : label);
-  return [...mapCredits, railwayCreditText(input.railwayCredit)];
+  return [mapCredits.join("　"), railwayCreditText(input.railwayCredit)];
 }
 
-function wrapToWidth(context: CanvasRenderingContext2D, text: string, width: number): string[] {
-  const lines: string[] = [];
-  let current = "";
-  for (const character of Array.from(text)) {
-    const candidate = `${current}${character}`;
-    if (current !== "" && context.measureText(candidate).width > width) {
-      lines.push(current);
-      current = character;
-    } else {
-      current = candidate;
-    }
+/** Stations where a turn ended, once each. The start and goal station gets its own mark. */
+function turnStops(route: ClearRoute): readonly (readonly [number, number])[] {
+  const stops = new Map<string, readonly [number, number]>();
+  for (const { destination } of route.turnSpans) {
+    if (destination) stops.set(destination.join(), [destination[0], destination[1]]);
   }
-  if (current !== "") lines.push(current);
-  return lines;
+  return [...stops.values()];
 }
 
-function composeInformationBands(context: CanvasRenderingContext2D, input: RouteImageInput): void {
-  context.fillStyle = "#ffffff";
-  context.fillRect(0, 0, ROUTE_IMAGE_WIDTH, TOP_BAND_HEIGHT);
-  context.fillRect(0, BOTTOM_BAND_TOP, ROUTE_IMAGE_WIDTH, ROUTE_IMAGE_HEIGHT - BOTTOM_BAND_TOP);
-
-  context.fillStyle = IMAGE_TEXT_COLOR;
-  context.textAlign = "left";
-  context.textBaseline = "top";
-  context.font = `700 24px ${IMAGE_FONT_STACK}`;
-  context.fillText(input.title, BAND_HORIZONTAL_PADDING, 14);
-  context.font = `400 16px ${IMAGE_FONT_STACK}`;
-  context.fillText(input.editionName, BAND_HORIZONTAL_PADDING, 48);
-
-  const values = [input.summary.turns, input.summary.moves, input.summary.transfers];
-  const columnWidth = (ROUTE_IMAGE_WIDTH - BAND_HORIZONTAL_PADDING * 2) / STAT_LABELS.length;
-  context.font = `600 16px ${IMAGE_FONT_STACK}`;
-  STAT_LABELS.forEach((label, index) => {
-    const value = values[index] ?? 0;
-    const suffix = index === 0 ? "ターン" : "回";
-    context.fillText(`${label}：${value}${suffix}`, BAND_HORIZONTAL_PADDING + columnWidth * index, BOTTOM_BAND_TOP + 16);
-  });
-
-  context.font = `400 12px ${IMAGE_FONT_STACK}`;
-  let y = BOTTOM_BAND_TOP + 48;
-  const lineHeight = 17;
-  const maxWidth = ROUTE_IMAGE_WIDTH - BAND_HORIZONTAL_PADDING * 2;
-  for (const creditLine of creditLines(input)) {
-    for (const wrappedLine of wrapToWidth(context, creditLine, maxWidth)) {
-      context.fillText(wrappedLine, BAND_HORIZONTAL_PADDING, y);
-      y += lineHeight;
-    }
-  }
+function composeImage(context: CanvasRenderingContext2D, input: RouteImageInput, project: (position: readonly [number, number]) => Point, logo: CanvasImageSource | null): void {
+  drawStops(context, turnStops(input.route).map(project));
+  const start = input.route.steps[0]?.points[0];
+  if (start) drawGoal(context, project([start[0], start[1]]), input.goalName);
+  drawCredits(context, creditLines(input), { width: ROUTE_IMAGE_WIDTH, height: ROUTE_IMAGE_HEIGHT });
+  drawResultCard(context, input, logo);
 }
 
 function exportError(reason: unknown): Error {
@@ -189,6 +161,8 @@ export function renderRouteImage(
     let context: CanvasRenderingContext2D | null = null;
     let map: ExportMap | null = null;
     let setupComplete = false;
+    /** undefined while the wordmark is loading, null when the card writes the title instead. */
+    let logo: CanvasImageSource | null | undefined = input.logoUrl === null ? null : undefined;
     let idleArmed = false;
     let captureStarted = false;
     let settled = false;
@@ -283,7 +257,7 @@ export function renderRouteImage(
     };
 
     const handleIdle = (): void => {
-      if (settled || !setupComplete || !idleArmed || captureStarted || !map || !imageCanvas || !context) return;
+      if (settled || !setupComplete || !idleArmed || captureStarted || logo === undefined || !map || !imageCanvas || !context) return;
       captureStarted = true;
       try {
         map.redraw();
@@ -294,7 +268,8 @@ export function renderRouteImage(
         context.fillStyle = "#ffffff";
         context.fillRect(0, 0, ROUTE_IMAGE_WIDTH, ROUTE_IMAGE_HEIGHT);
         context.drawImage(mapCanvas, 0, 0);
-        composeInformationBands(context, input);
+        const exportMap = map;
+        composeImage(context, input, ([longitude, latitude]) => exportMap.project([longitude, latitude]), logo);
         const mapCleanupError = combineErrors(releaseMap());
         if (mapCleanupError) throw mapCleanupError;
         imageCanvas.toBlob((blob) => {
@@ -318,7 +293,7 @@ export function renderRouteImage(
         if (!added) throw new Error("The export map style is not ready for the clear route");
         const [[southWestLongitude, southWestLatitude], [northEastLongitude, northEastLatitude]] = input.route.bounds;
         map.fitBounds([[southWestLongitude, southWestLatitude], [northEastLongitude, northEastLatitude]], {
-          padding: { top: TOP_BAND_HEIGHT + 12, right: 24, bottom: ROUTE_IMAGE_HEIGHT - BOTTOM_BAND_TOP + 12, left: 24 },
+          padding: { ...ROUTE_IMAGE_FIT_PADDING },
           duration: 0,
           maxZoom: MAP_MAX_ZOOM,
         });
@@ -330,6 +305,12 @@ export function renderRouteImage(
       } catch (error) {
         fail(error);
       }
+    };
+
+    /** A wordmark that fails to load does not cost the image. The repaint brings the idle event the capture waits for. */
+    const handleLogo = (loaded: CanvasImageSource | null): void => {
+      logo = loaded;
+      if (!settled && idleArmed) map?.triggerRepaint();
     };
 
     try {
@@ -377,6 +358,7 @@ export function renderRouteImage(
       contextLostListener = handleContextLost;
       map.getCanvas().addEventListener("webglcontextlost", handleContextLost);
       mapOn(map, "style.load", onStyleLoad);
+      if (input.logoUrl !== null) dependencies.loadImage(input.logoUrl).then(handleLogo, () => handleLogo(null));
     } catch (error) {
       fail(error);
     }

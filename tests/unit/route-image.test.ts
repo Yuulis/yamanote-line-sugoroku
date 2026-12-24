@@ -3,7 +3,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Map as MapLibreMap } from "maplibre-gl";
 import type { ClearRoute } from "../../src/features/game/clearResult";
 import type { RouteImageDependencies, RouteImageInput } from "../../src/features/map/routeImage";
-import { renderRouteImage, ROUTE_IMAGE_HEIGHT, ROUTE_IMAGE_WIDTH } from "../../src/features/map/routeImage";
+import { renderRouteImage, ROUTE_IMAGE_FIT_PADDING, ROUTE_IMAGE_HEIGHT, ROUTE_IMAGE_WIDTH } from "../../src/features/map/routeImage";
+import { CARD_INPUT, makeDrawingContext, type DrawingContext } from "./helpers/routeImage";
 
 const route: ClearRoute = {
   steps: [{
@@ -16,10 +17,9 @@ const route: ClearRoute = {
 };
 
 const input: RouteImageInput = {
+  ...CARD_INPUT,
   route,
-  title: "山手線すごろく",
-  editionName: "試験版",
-  summary: { turns: 12, moves: 34, transfers: 5 },
+  logoUrl: null,
   railwayCredit: {
     source: "「鉄道データ」（提供元）を加工して作成",
     licenseName: "CC BY 4.0",
@@ -27,25 +27,12 @@ const input: RouteImageInput = {
   },
 };
 
-type TextContext = CanvasRenderingContext2D & { readonly calls: string[] };
-
-function makeCanvas(): HTMLCanvasElement & { readonly textContext: TextContext; toBlob: (callback: BlobCallback, type?: string) => void } {
+function makeCanvas(): HTMLCanvasElement & { readonly textContext: DrawingContext; toBlob: (callback: BlobCallback, type?: string) => void } {
   const canvas = document.createElement("canvas") as HTMLCanvasElement & {
-    textContext: TextContext;
+    textContext: DrawingContext;
     toBlob: (callback: BlobCallback, type?: string) => void;
   };
-  const calls: string[] = [];
-  const textContext = {
-    calls,
-    fillStyle: "",
-    font: "",
-    textAlign: "left",
-    textBaseline: "top",
-    measureText: vi.fn(() => ({ width: 0 } as TextMetrics)),
-    fillRect: vi.fn(),
-    drawImage: vi.fn(),
-    fillText: vi.fn((text: string) => { calls.push(text); }),
-  } as unknown as TextContext;
+  const textContext = makeDrawingContext();
   Object.defineProperty(canvas, "textContext", { value: textContext });
   vi.spyOn(canvas, "getContext").mockReturnValue(textContext);
   canvas.toBlob = (callback, type) => callback(new Blob(["png"], { type }));
@@ -96,6 +83,10 @@ class MapDouble {
     this.layers.push(layer);
   }
   fitBounds(bounds: unknown, options: unknown): void { this.calls.push("fitBounds"); this.fitArguments = [bounds, options]; }
+  project([longitude, latitude]: [number, number]): { x: number; y: number } {
+    this.calls.push("project");
+    return { x: longitude, y: latitude };
+  }
   triggerRepaint(): void { this.calls.push("triggerRepaint"); }
   redraw(): void { this.calls.push("redraw"); }
   removeLayer(): void { this.calls.push("removeLayer"); }
@@ -106,7 +97,7 @@ class MapDouble {
 function setup(canvas = makeCanvas()): { map: MapDouble; createMap: ReturnType<typeof vi.fn>; dependencies: RouteImageDependencies } {
   const map = new MapDouble();
   const createMap = vi.fn(() => map as unknown as MapLibreMap);
-  return { map, createMap, dependencies: { mapFactory: { create: createMap }, createCanvas: vi.fn(() => canvas) } };
+  return { map, createMap, dependencies: { mapFactory: { create: createMap }, createCanvas: vi.fn(() => canvas), loadImage: vi.fn() } };
 }
 
 function armAndCapture(map: MapDouble): void {
@@ -153,7 +144,7 @@ describe("renderRouteImage", () => {
     expect(map.calls.indexOf("on:idle")).toBeLessThan(map.calls.indexOf("triggerRepaint"));
     expect(map.fitArguments).toEqual([
       [[139.7, 35.6], [139.8, 35.7]],
-      { padding: { top: 90, right: 24, bottom: 187, left: 24 }, duration: 0, maxZoom: 17 },
+      { padding: ROUTE_IMAGE_FIT_PADDING, duration: 0, maxZoom: 17 },
     ]);
     expect(map.sourceData).toMatchObject({
       type: "FeatureCollection",
@@ -196,6 +187,7 @@ describe("renderRouteImage", () => {
     const failingDependencies: RouteImageDependencies = {
       mapFactory: dependencies.mapFactory,
       createCanvas: vi.fn(() => canvas),
+      loadImage: vi.fn(),
     };
     const controller = new AbortController();
     const addAbortListener = vi.spyOn(controller.signal, "addEventListener");
@@ -235,26 +227,76 @@ describe("renderRouteImage", () => {
     await expect(promise).resolves.toMatchObject({ size: 3 });
   });
 
-  it("draws the title, edition, three summary values, and all four plain-text credit lines exactly", async () => {
+  it("draws the goal, all credits in full, and the result card", async () => {
     const canvas = makeCanvas();
     const { map, dependencies } = setup(canvas);
     const promise = renderRouteImage(input, new AbortController().signal, dependencies);
     armAndCapture(map);
     await promise;
 
-    expect(canvas.textContext.calls).toEqual([
-      "山手線すごろく",
-      "試験版",
-      "所要ターン数：12ターン",
-      "移動回数：34回",
-      "乗換回数：5回",
-      "OpenFreeMap",
-      "© OpenMapTiles",
-      "© OpenStreetMap contributors (openstreetmap.org/copyright)",
+    expect(canvas.textContext.texts.map(({ text }) => text)).toEqual([
+      "新橋",
+      "OpenFreeMap　© OpenMapTiles　© OpenStreetMap contributors (openstreetmap.org/copyright)",
       "鉄道データ: 「鉄道データ」（提供元）を加工して作成（CC BY 4.0 https://creativecommons.org/licenses/by/4.0/deed.ja）",
+      "JY", "クリア！",
+      "山手線すごろく", "試験版",
+      "全30区間", "踏破",
+      "所要ターン数", "12", "ターン",
+      "移動回数", "34", "回",
+      "乗換回数", "5", "回",
+      "訪れた駅", "21", "/1,586",
+      "乗った路線", "2", "/134",
+      "JY", "試験",
+      "example.test",
     ]);
-    expect(canvas.textContext.font).toContain("12px");
-    expect(canvas.textContext.fillRect).toHaveBeenCalled();
+  });
+
+  it("marks each station where a turn ended once, before the map is released", async () => {
+    const canvas = makeCanvas();
+    const { map, dependencies } = setup(canvas);
+    const project = vi.spyOn(map, "project");
+    const span = { recordIndex: 0, firstStepIndex: 0, endStepIndexExclusive: 1 };
+    const turnSpans = [
+      { ...span, destination: [139.8, 35.7] as [number, number] }, { ...span, destination: [139.75, 35.65] as [number, number] },
+      { ...span, destination: [139.8, 35.7] as [number, number] }, span,
+    ];
+    const promise = renderRouteImage({ ...input, route: { ...route, turnSpans } }, new AbortController().signal, dependencies);
+    armAndCapture(map);
+    await promise;
+
+    expect(project.mock.calls.map(([position]) => position)).toEqual([[139.8, 35.7], [139.75, 35.65], [139.7, 35.6]]);
+    expect(map.calls.lastIndexOf("project")).toBeLessThan(map.calls.indexOf("remove"));
+  });
+
+  it("waits for the wordmark, then captures on the idle of the requested repaint", async () => {
+    const canvas = makeCanvas();
+    const { map, dependencies } = setup(canvas);
+    const logo = document.createElement("canvas");
+    let finishLogo: (image: CanvasImageSource) => void = () => {};
+    const loadImage = vi.fn(() => new Promise<CanvasImageSource>((resolve) => { finishLogo = resolve; }));
+    const promise = renderRouteImage({ ...input, logoUrl: "/logo.png" }, new AbortController().signal, { ...dependencies, loadImage });
+    armAndCapture(map);
+    expect(loadImage).toHaveBeenCalledExactlyOnceWith("/logo.png");
+    expect(map.calls).not.toContain("redraw");
+
+    const repaints = map.calls.filter((call) => call === "triggerRepaint").length;
+    finishLogo(logo);
+    await vi.waitFor(() => expect(map.calls.filter((call) => call === "triggerRepaint")).toHaveLength(repaints + 1));
+    map.emit("idle");
+    await promise;
+    expect(vi.mocked(canvas.textContext.drawImage).mock.calls.map(([image]) => image)).toEqual([map.canvas, logo]);
+    expect(canvas.textContext.texts.map(({ text }) => text)).not.toContain("山手線すごろく");
+  });
+
+  it("writes the title when the wordmark does not load", async () => {
+    const canvas = makeCanvas();
+    const { map, dependencies } = setup(canvas);
+    const loadImage = vi.fn(() => Promise.reject(new Error("404")));
+    const promise = renderRouteImage({ ...input, logoUrl: "/logo.png" }, new AbortController().signal, { ...dependencies, loadImage });
+    await Promise.resolve();
+    armAndCapture(map);
+    await expect(promise).resolves.toMatchObject({ type: "image/png" });
+    expect(canvas.textContext.texts.map(({ text }) => text)).toContain("山手線すごろく");
   });
 
   it("rejects a fatal MapLibre resource error even if idle follows", async () => {

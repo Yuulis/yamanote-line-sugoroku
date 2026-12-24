@@ -99,14 +99,14 @@ function dice(): HTMLButtonElement {
 }
 
 describe("in-game rules entry points", () => {
-  it("menu rules action sits outside the five options", async () => {
+  it("menu rules action is the first link", async () => {
     openApp(itemScenario("route", network));
     const opener = openRulesFromMenu();
 
     const menu = mounted!.container.querySelector("section.game-panel__menu")!;
-    expect(menu.querySelectorAll(".game-panel__options button")).toHaveLength(5);
-    expect(opener.closest(".game-panel__options")).toBeNull();
-    expect(opener.previousElementSibling?.classList.contains("game-panel__options")).toBe(true);
+    expect([...menu.querySelectorAll(".game-panel__links button")].map((link) => link.textContent)).toEqual([
+      "遊び方", "タイトルに戻る", "新しく始める",
+    ]);
     expect(rulesDialog()).not.toBeNull();
     expect(document.activeElement).toBe(rulesDialog()!.querySelector("h1"));
 
@@ -118,10 +118,8 @@ describe("in-game rules entry points", () => {
   it("persistent lottery details targets lottery", async () => {
     openApp(itemScenario("route", network));
     click("ログ");
-    const lottery = mounted!.container.querySelector(".game-panel__lottery")!;
-    const opener = button("抽選のルールを詳しく見る");
-    expect(opener.textContent).toBe("詳しく");
-    expect(lottery.textContent).not.toContain("詳しく");
+    const opener = button("抽選の確率を見る");
+    expect(opener.closest("details")?.className).toBe("game-panel__candidates");
     dispatchReactEvent(opener, new MouseEvent("click", { bubbles: true }));
 
     expect(document.activeElement?.tagName).toBe("H2");

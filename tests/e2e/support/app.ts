@@ -205,6 +205,26 @@ export async function closeGameMenu(page: Page): Promise<void> {
   await expect(region).toBeHidden();
 }
 
+/** 現在地を追う in the open menu; its state is `aria-checked`. */
+export function followSwitch(page: Page): Locator {
+  return gamePanel(page).getByRole("switch", { name: "現在地を追う", exact: true });
+}
+
+/** One option of 駒の速さ or 演出 in the open menu. */
+export function settingOption(page: Page, setting: "駒の速さ" | "演出", option: string): Locator {
+  return gamePanel(page).getByRole("group", { name: setting, exact: true }).getByRole("radio", { name: option, exact: true });
+}
+
+/** Asks for a new game from the open menu; the caller answers the confirmation. */
+export async function requestNewGame(page: Page): Promise<void> {
+  await gamePanel(page).getByRole("button", { name: "新しく始める", exact: true }).click();
+}
+
+/** Leaves the game from the open menu. */
+export async function returnToTitle(page: Page): Promise<void> {
+  await gamePanel(page).getByRole("button", { name: "タイトルに戻る", exact: true }).click();
+}
+
 /**
  * Locate an inventory slot by its visible item heading. S20 keeps that
  * heading inside `.item-slot`; S21 adds an item-card opener to the slot and
@@ -564,4 +584,14 @@ export function combinedAdjustmentMomentGame(bundle: RailwayBundle): ItemGameSta
     game = result.state.pending?.kind === "discard" ? resolveItemDiscard(result.state, result.state.pending.item.id).state : result.state;
   }
   return game;
+}
+
+/** Sets the map credit open or folded with its own toggle, which also cancels the automatic fold of a wide window. */
+export async function setAttributionExpanded(attribution: Locator, expanded: boolean): Promise<void> {
+  const isExpanded = (): Promise<boolean> =>
+    attribution.evaluate((element) => element.classList.contains("maplibregl-compact-show"));
+  const toggle = attribution.locator(".maplibregl-ctrl-attrib-button");
+  await toggle.click();
+  if (await isExpanded() !== expanded) await toggle.click();
+  await expect.poll(isExpanded).toBe(expanded);
 }

@@ -1,7 +1,7 @@
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test } from "./fixtures";
-import { openClearHistory, readMap } from "./support/app";
+import { openClearHistory, readMap, setAttributionExpanded } from "./support/app";
 import {
   DESKTOP, PHONE_MEDIUM, PHONE_SMALL, SCREENSHOT_DIR, SCREENSHOTS_S5_ENABLED, SCREENSHOTS_S5B_ENABLED,
   cameraPaddingChanged, clearWithOneRoll, expectCaptionTurnFramed, expectExpandedPhoneSheet,
@@ -11,15 +11,25 @@ import {
 
 // Issue #69 replay presentation cases. Shared clear/result setup lives in clear-replay-share-support.ts.
 test.use({ dataset: "real" });
+/** The player holds the turn, the seek bar, the transport and the speeds; the map keeps the rest of the phone. */
+const PHONE_PLAYER_MAX_HEIGHT_PX = 240;
 const SCREENSHOTS_S25_ENABLED = Boolean(process.env.ISSUE72_S25_SCREENSHOTS) && !process.env.CI;
 
+/** The folded credit and the open one both stay clear of the strip; the open one shows its text. */
 async function expectAttributionOutsideStrip(page: import("@playwright/test").Page): Promise<void> {
   const attribution = page.locator(".maplibregl-ctrl-attrib");
   const attributionText = attribution.locator(".maplibregl-ctrl-attrib-inner");
+  await setAttributionExpanded(attribution, false);
   await expect(attribution).toBeVisible();
+  expect(await attributionIntersectsStrip(page), "the folded attribution must not intersect the replay strip").toBe(false);
+  await setAttributionExpanded(attribution, true);
   await expect(attributionText).toBeVisible();
   expect((await attributionText.innerText()).trim(), "the visible MapLibre attribution contains credit text").not.toBe("");
-  const intersects = await page.evaluate(() => {
+  expect(await attributionIntersectsStrip(page), "the open attribution must not intersect the replay strip").toBe(false);
+}
+
+async function attributionIntersectsStrip(page: import("@playwright/test").Page): Promise<boolean> {
+  return page.evaluate(() => {
     const attributionElement = document.querySelector(".maplibregl-ctrl-attrib");
     const stripElement = document.querySelector(".clear-screen--replay-collapsed");
     if (!attributionElement || !stripElement) throw new Error("The map attribution and replay strip must both be present");
@@ -28,7 +38,6 @@ async function expectAttributionOutsideStrip(page: import("@playwright/test").Pa
     return attributionRect.left < stripRect.right && attributionRect.right > stripRect.left
       && attributionRect.top < stripRect.bottom && attributionRect.bottom > stripRect.top;
   });
-  expect(intersects, "the map attribution rectangle must not intersect the replay strip").toBe(false);
 }
 
 async function setRangeValue(range: import("@playwright/test").Locator, value: number): Promise<void> {
@@ -76,8 +85,8 @@ test.describe("turn-synced replay", () => {
   test.use({ reducedMotion: "no-preference" });
 
   test("keeps the caption and partial route in the same turn, completes, and replays", async ({ page }) => {
-    // Measured 24-30 s on two local workers once the strip adds explicit results steps; 30 s flaked.
-    test.setTimeout(60_000);
+    // WebKit on CI takes 38 s to over 60 s, so 60 s flaked.
+    test.setTimeout(120_000);
     await page.setViewportSize(DESKTOP);
     const clear = await clearWithOneRoll(page);
     // The route source is filled asynchronously after the clear (WebKit can lag a frame), so wait for it.
@@ -277,8 +286,9 @@ test.describe("turn-synced replay", () => {
     const fast = clear.getByRole("button", { name: "速度: はやい" });
     await expect(normal).toHaveAttribute("aria-pressed", "true");
     await expect(normal).toHaveCSS("font-weight", "700");
-    await expect.poll(() => normal.evaluate((button) => getComputedStyle(button, "::after").content)).toContain("✓");
-    await page.waitForTimeout(1_200);
+    // The first turns take 0.6, 1.2, 1.1 and 2.7 s at the normal speed, so this wait ends in different turns.
+    const WATCH_MS = 3_000;
+    await page.waitForTimeout(WATCH_MS);
     const normalProgress = Number(await caption.getAttribute("data-record-index"));
     expect(normalProgress).toBeGreaterThan(0);
 
@@ -290,9 +300,9 @@ test.describe("turn-synced replay", () => {
     await expect(fast).toHaveAttribute("aria-pressed", "true");
     await expect(normal).toHaveAttribute("aria-pressed", "false");
     await expect(fast).toHaveCSS("font-weight", "700");
-    await page.waitForTimeout(1_200);
+    await page.waitForTimeout(WATCH_MS);
     const fastProgress = Number(await caption.getAttribute("data-record-index"));
-    expect(fastProgress, "fast mode should advance more saved turns in the same 1.2 seconds").toBeGreaterThan(normalProgress);
+    expect(fastProgress, "fast mode should advance more saved turns in the same time").toBeGreaterThan(normalProgress);
 
     await clear.getByRole("button", { name: "全経路を表示" }).click();
     await clear.getByRole("button", { name: "結果を表示" }).click();
@@ -312,22 +322,22 @@ test.describe("turn-synced replay", () => {
     const caption = page.locator(".clear-replay-caption");
     // The route image is drawn with real frames; let it finish before the fake clock freezes them.
     await waitForSettledShareRow(clear);
-    // Replay time only moves when the test says so: two normal-speed turns (550 ms each) per step below. Each step
+    // Replay time only moves when the test says so: each step below ends one of the first turns (0.6 and 1.2 s). It
     // runs one frame (the replay anchors its clock on it) and then jumps, so a due frame fires once instead of
     // rendering every frame of the jump in software WebGL.
     const installTime = new Date("2026-11-23T00:00:00.000Z");
     const CLOCK_PAUSE_MARGIN_MS = 10_000;
-    const TWO_TURNS_MS = 1_100;
+    const NEXT_TURN_MS = 1_100;
     const ONE_FRAME_MS = 20;
-    const advanceTwoTurns = async (): Promise<void> => {
+    const advanceToNextTurn = async (): Promise<void> => {
       await page.clock.runFor(ONE_FRAME_MS);
-      await page.clock.fastForward(TWO_TURNS_MS);
+      await page.clock.fastForward(NEXT_TURN_MS);
       await page.clock.runFor(ONE_FRAME_MS);
     };
     await page.clock.install({ time: installTime });
     await page.clock.pauseAt(new Date(installTime.getTime() + CLOCK_PAUSE_MARGIN_MS));
     await startReplay(clear);
-    await advanceTwoTurns();
+    await advanceToNextTurn();
     await expect.poll(async () => Number(await caption.getAttribute("data-record-index"))).toBeGreaterThan(0);
 
     const dialog = await openClearHistory(clear);
@@ -336,7 +346,7 @@ test.describe("turn-synced replay", () => {
     const index = await caption.getAttribute("data-record-index");
     const features = (await readClearRoute(page))?.featureCount;
     expect(features, "the partial route is drawn when the dialog opens").toBeGreaterThan(0);
-    await advanceTwoTurns();
+    await advanceToNextTurn();
     await expect(caption).toHaveAttribute("data-record-index", index!);
     expect((await readClearRoute(page))?.featureCount, "the paused route does not grow while the dialog is open").toBe(features);
     await dialog.getByRole("button", { name: "閉じる" }).click();
@@ -345,7 +355,7 @@ test.describe("turn-synced replay", () => {
 
     // The same clock does advance the replay once the user resumes, so the paused check above is not vacuous.
     await resume.click();
-    await advanceTwoTurns();
+    await advanceToNextTurn();
     await expect.poll(async () => Number(await caption.getAttribute("data-record-index"))).toBeGreaterThan(Number(index));
   });
 
@@ -357,37 +367,35 @@ test.describe("turn-synced replay", () => {
     await expect(caption).toBeVisible();
     await clear.getByRole("button", { name: "一時停止" }).click();
     const station = caption.locator(".clear-replay-caption__station");
+    await expect(caption.locator(".dice-face").first(), "the roll is drawn as dice").toBeVisible();
     await expect(station).toHaveCSS("white-space", "nowrap");
     await expect(station).toHaveCSS("overflow", "hidden");
     await expect(station).toHaveCSS("text-overflow", "ellipsis");
-    const textGaps = await caption.evaluate((element) => {
+    await expect(caption.locator(".line-badge__name"), "the line is named, not only marked").not.toBeEmpty();
+    const stacked = await caption.evaluate((element) => {
       const roll = element.querySelector(".clear-replay-caption__roll")!.getBoundingClientRect();
-      const arrow = element.querySelector(".clear-replay-caption__arrow")!.getBoundingClientRect();
-      const target = element.querySelector(".clear-replay-caption__station")!.getBoundingClientRect();
-      return { beforeArrow: arrow.left - roll.right, afterArrow: target.left - arrow.right };
+      const arrival = element.querySelector(".clear-replay-caption__arrival")!.getBoundingClientRect();
+      return arrival.top >= roll.bottom - 1;
     });
-    expect(textGaps.beforeArrow, "the rendered station arrow has space after the roll").toBeGreaterThanOrEqual(3);
-    expect(textGaps.afterArrow, "the rendered station arrow has space before the station").toBeGreaterThanOrEqual(3);
-    const accessibleCaption = await caption.getAttribute("aria-label");
-    expect(accessibleCaption).toMatch(/\s→\s/);
-    expect(accessibleCaption).not.toMatch(/\d→\s*\d/);
+    expect(stacked, "the arrival stands on its own line, apart from the dice").toBe(true);
+    await expect(caption.locator(".visually-hidden")).toHaveText(/^\d+ターン目：.+、出目\d.*、.+に到着$/);
     await station.evaluate((element) => { element.textContent = "東京国際クルーズターミナル"; });
     const clipping = await station.evaluate((element) => ({
       scrollWidth: element.scrollWidth,
       clientWidth: element.clientWidth,
-      captionHeight: element.closest(".clear-replay-caption")!.getBoundingClientRect().height,
-      oneLineHeight: parseFloat(getComputedStyle(element.closest(".clear-replay-caption")!).fontSize) * 1.35 + 10,
+      height: element.getBoundingClientRect().height,
+      twoLineHeight: parseFloat(getComputedStyle(element).fontSize) * 2.2,
     }));
     expect(clipping.scrollWidth, "the long station name must overflow its own clipped span").toBeGreaterThan(clipping.clientWidth);
-    expect(clipping.captionHeight, "the caption remains a single line").toBeLessThanOrEqual(clipping.oneLineHeight + 1);
+    expect(clipping.height, "the station remains a single line").toBeLessThan(clipping.twoLineHeight);
     await expectNoHorizontalOverflow(page, clear);
     await expectReachable(clear, clear.getByRole("button", { name: "再開" }), "再開");
     await expectReachable(clear, clear.getByRole("button", { name: "全経路を表示" }), "全経路を表示");
   });
 
   test("collapses the phone card to replay controls and refits the partial route at 320px and 390px", { tag: "@layout" }, async ({ page }) => {
-    // Measured 32-50 s on two local workers once the seek-bar reachability checks run at both widths.
-    test.setTimeout(90_000);
+    // Measured 32-50 s on two local workers and over 90 s on three.
+    test.setTimeout(150_000);
     await page.setViewportSize(PHONE_SMALL);
     const clear = await clearWithOneRoll(page);
     const caption = page.locator(".clear-replay-caption");
@@ -401,7 +409,7 @@ test.describe("turn-synced replay", () => {
     await expect(clear.locator(".clear-screen__content").first()).toBeHidden();
     await expect(clear.getByRole("heading", { name: "クリア！" })).toHaveCount(0);
     await expect(clear.getByRole("button", { name: "結果をコピー" })).toHaveCount(0);
-    await expect(clear.getByRole("button", { name: "移動履歴を見る" })).toHaveCount(0);
+    await expectReachable(clear, clear.getByRole("button", { name: "移動履歴を見る" }), "移動履歴を見る");
     await expectPhoneTurnControls(page, clear);
     await expect(caption).toBeVisible();
     await expect.poll(async () => Number(await caption.getAttribute("data-record-index"))).toBeGreaterThan(0);
@@ -410,9 +418,9 @@ test.describe("turn-synced replay", () => {
       { message: "the camera padding changes when the card collapses" }).toBe(true);
     await expectCaptionTurnFramed(page);
     const smallBand = await measureCollapsedBand(clear);
-    expect(smallBand.height, "the replay band stays low").toBeLessThanOrEqual(130);
+    expect(smallBand.height, "the replay player stays low").toBeLessThanOrEqual(PHONE_PLAYER_MAX_HEIGHT_PX);
     expect(smallBand.bottomGap, "the replay band stays bottom-anchored").toBeLessThanOrEqual(9);
-    expect(smallBand.controlRows, "replay controls fit within two rows").toBeLessThanOrEqual(2);
+    expect(smallBand.controlRows, "transport and speed are the only two button rows").toBe(2);
     expect(smallBand.controlsInside, "all replay controls meet the target size inside the band").toBe(true);
     console.log(`S5b 320x568 band=${smallBand.height.toFixed(1)}px map=${smallBand.openMapWidth.toFixed(1)}x${smallBand.openMapHeight.toFixed(1)}px`);
 
@@ -441,9 +449,9 @@ test.describe("turn-synced replay", () => {
     await expectPartialRouteDrawn(page, "390px playback");
     await expectCaptionTurnFramed(page);
     const mediumBand = await measureCollapsedBand(clear);
-    expect(mediumBand.height).toBeLessThanOrEqual(130);
+    expect(mediumBand.height).toBeLessThanOrEqual(PHONE_PLAYER_MAX_HEIGHT_PX);
     expect(mediumBand.bottomGap).toBeLessThanOrEqual(9);
-    expect(mediumBand.controlRows).toBeLessThanOrEqual(2);
+    expect(mediumBand.controlRows).toBe(2);
     expect(mediumBand.controlsInside).toBe(true);
     console.log(`S5b 390x844 band=${mediumBand.height.toFixed(1)}px map=${mediumBand.openMapWidth.toFixed(1)}x${mediumBand.openMapHeight.toFixed(1)}px`);
     await clear.getByRole("button", { name: "全経路を表示" }).click();
@@ -461,7 +469,11 @@ test.describe("turn-synced replay", () => {
     await startReplay(clear);
     await expect(clear).toHaveClass(/clear-screen--replay-collapsed/);
     await clear.getByRole("button", { name: "速度: はやい" }).click();
-    await expect(clear.getByRole("button", { name: "結果を表示" })).toBeVisible({ timeout: 40_000 });
+    // The whole route takes about a minute even at the fast speed; watch only the end of it.
+    const range = clear.locator("input[type='range']");
+    await setRangeValue(range, Number(await range.getAttribute("max")) - 1);
+    await expect(clear.getByRole("button", { name: "一時停止" })).toBeVisible();
+    await expect(clear.getByRole("button", { name: "結果を表示" })).toBeVisible({ timeout: 20_000 });
     await expect(clear).toHaveClass(/clear-screen--replay-collapsed/);
     await expectRouteFramedBesideCard(page);
     await clear.getByRole("button", { name: "結果を表示" }).click();
@@ -493,6 +505,8 @@ test.describe("turn-synced replay", () => {
   });
 
   test("uses a bottom strip on desktop and expands results explicitly", async ({ page }) => {
+    // Ran just over the default 30 s with three local workers.
+    test.setTimeout(60_000);
     await page.setViewportSize(DESKTOP);
     const clear = await clearWithOneRoll(page);
     await startReplay(clear);
@@ -537,7 +551,7 @@ test.describe("turn-synced replay", () => {
     expect(centered).toBe(true);
   });
 
-  test("moves focus from the desktop history trigger to replay controls when a closed-dialog layout shrinks", { tag: "@layout" }, async ({ page }) => {
+  test("keeps focus on the history trigger when the layout shrinks to a phone", { tag: "@layout" }, async ({ page }) => {
     // Measured 24-30 s on two local workers once the strip adds explicit results steps; 30 s flaked.
     test.setTimeout(60_000);
     await page.setViewportSize(DESKTOP);
@@ -549,7 +563,8 @@ test.describe("turn-synced replay", () => {
     await expect(clear.getByRole("dialog", { name: "移動履歴" })).toHaveCount(0);
 
     await page.setViewportSize(PHONE_MEDIUM);
-    await expect(clear.getByRole("button", { name: "一時停止" })).toBeFocused();
+    await expect(history).toBeVisible();
+    await expect(history).toBeFocused();
     await expect(clear.getByRole("dialog", { name: "移動履歴" })).toHaveCount(0);
   });
 
@@ -570,7 +585,7 @@ test.describe("turn-synced replay", () => {
     await dialog.getByRole("button", { name: "閉じる" }).click();
     await expect(dialog).toBeHidden();
     await expect(clear).toHaveClass(/clear-screen--replay-collapsed/);
-    await expect(clear.getByRole("button", { name: "再開" })).toBeFocused();
+    await expect(clear.getByRole("button", { name: "移動履歴を見る" })).toBeFocused();
   });
 
   test("saves S5b phone replay screenshots on request", async ({ page }) => {

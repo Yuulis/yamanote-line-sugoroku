@@ -4,14 +4,14 @@ import { StrictMode, createElement } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { GameApp } from "../../src/app/GameApp";
 import { loadRailwayData } from "../../src/data/loaders";
-import { EDITIONS, saveKeyForEdition } from "../../src/features/editions/registry";
+import { EDITIONS } from "../../src/features/editions/registry";
 import type { EditionRegistry } from "../../src/features/editions/types";
 import { createItemGame, serializeGame } from "../../src/features/game/engine";
 import { FIRST_PLAY_HINT_IDS, type GuideCandidate } from "../../src/features/game/firstPlayGuide";
 import { networkFromData } from "../../src/features/game/networkFromData";
 import * as turnMomentPresentation from "../../src/features/game/turnMomentPresentation";
 import {
-  GUIDE_STARTED_KEY,
+  GUIDE_HINTS_DISABLED_KEY,
   guideHintStorageKey,
 } from "../../src/features/game/store/guide";
 import { FIRST_TURN_NOTICE_KEY } from "../../src/features/game/store/notices";
@@ -89,12 +89,6 @@ function click(label: string): void {
   dispatchReactEvent(button(label), new MouseEvent("click", { bubbles: true }));
 }
 
-function lastGuideSnapshot(): { sessionId: number | null } {
-  const snapshot = guideSnapshots.at(-1);
-  if (!snapshot) throw new Error("Expected useFirstPlayGuide to run");
-  return { sessionId: snapshot.sessionId };
-}
-
 function lastGuideOptions() {
   const snapshot = guideSnapshots.at(-1);
   if (!snapshot) throw new Error("Expected useFirstPlayGuide to run");
@@ -138,7 +132,7 @@ afterEach(() => {
   localStorage.clear();
 });
 
-describe("GameApp first-play eligibility", () => {
+describe("GameApp first-play hints", () => {
   it("blocks a hint on the first render that publishes its pickup toast", () => {
     const candidate: GuideCandidate = {
       key: "1:1:item",
@@ -211,7 +205,7 @@ describe("GameApp first-play eligibility", () => {
     expect(card?.closest(".game-panel")).toBeNull();
     expect(card?.closest(".toast-host")).toBeNull();
     expect(lastGuideOptions().obscured).toBe(false);
-    expect(localStorage.getItem(guideHintStorageKey("lottery"))).toBe("1");
+    expect(localStorage.getItem(guideHintStorageKey("lottery"))).toBe(__APP_VERSION__);
     const writesBeforeRules = vi.spyOn(Storage.prototype, "setItem");
     const details = card?.querySelector<HTMLButtonElement>("[data-guide-action=details]");
     if (!details) throw new Error("Expected the 詳しく action on the hint card");
@@ -227,183 +221,58 @@ describe("GameApp first-play eligibility", () => {
     const restoredCard = mounted!.container.querySelector<HTMLElement>(".first-play-hint");
     expect(restoredCard?.getAttribute("data-guide-candidate-key")).toBe(candidate.key);
     expect(document.activeElement).toBe(restoredCard?.querySelector("[data-guide-action=details]"));
-    expect(localStorage.getItem(guideHintStorageKey("lottery"))).toBe("1");
+    expect(localStorage.getItem(guideHintStorageKey("lottery"))).toBe(__APP_VERSION__);
     expect(writesBeforeRules.mock.calls.filter(([key]) => key === guideHintStorageKey("lottery"))).toHaveLength(0);
     expect(mounted!.container.querySelector('[role="status"]')?.textContent).not.toBe(candidate.copy.text);
   });
 
-  it("does not display forwarded candidates to an existing player", () => {
-    const candidate: GuideCandidate = {
-      key: "1:1:lottery",
-      sessionId: 1,
-      turn: 1,
-      copy: { copyId: "lottery-service", hintId: "lottery", sectionId: "lottery", text: "抽選の説明" },
-    };
-    const derive = turnMomentPresentation.deriveTurnMomentDisplay;
-    vi.spyOn(turnMomentPresentation, "deriveTurnMomentDisplay").mockImplementation((input) => {
-      const display = derive(input);
-      return display ? { ...display, guideCandidates: [candidate] } : display;
-    });
-    localStorage.setItem(GUIDE_STARTED_KEY, "1");
-    mountApp();
-
-    click("はじめから");
-
-    expect(lastGuideOptions().candidateKeys).toContain(candidate.key);
-    expect(lastGuideOptions().sessionId).toBeNull();
-    expect(mounted!.container.querySelector(".first-play-hint")).toBeNull();
-    expect(localStorage.getItem(guideHintStorageKey("lottery"))).toBeNull();
-  });
-
-  it("fixes eligibility before the turn-zero save and binds it to that new session", () => {
-    const writeOrder: string[] = [];
-    let startedReads = 0;
-    const setItem = Storage.prototype.setItem;
-    const getItem = Storage.prototype.getItem;
-    vi.spyOn(Storage.prototype, "getItem").mockImplementation(function (this: Storage, key) {
-      if (key === GUIDE_STARTED_KEY) startedReads += 1;
-      return getItem.call(this, key);
-    });
-    vi.spyOn(Storage.prototype, "setItem").mockImplementation(function (this: Storage, key, value) {
-      writeOrder.push(key);
-      setItem.call(this, key, value);
-    });
+  it("shows an existing player the hints again after an update, once per version", () => {
+    for (const hintId of FIRST_PLAY_HINT_IDS) localStorage.setItem(guideHintStorageKey(hintId), "0.0.1");
+    localStorage.setItem(FIRST_TURN_NOTICE_KEY, "1");
     mountApp(true);
 
     click("はじめから");
-
-    expect(startedReads).toBe(1);
-    expect(localStorage.getItem(GUIDE_STARTED_KEY)).toBe("1");
-    expect(writeOrder.indexOf(GUIDE_STARTED_KEY)).toBeGreaterThanOrEqual(0);
-    expect(writeOrder.indexOf(GUIDE_STARTED_KEY)).toBeLessThan(writeOrder.indexOf(edition.saveKey));
-    expect(lastGuideSnapshot()).toEqual({ sessionId: 1 });
-    expect(localStorage.getItem(edition.saveKey)).not.toBeNull();
-    expect(JSON.parse(localStorage.getItem(edition.saveKey)!).turn).toBe(0);
     expect(mounted!.container.querySelector(".first-play-hint")).not.toBeNull();
+    expect(localStorage.getItem(guideHintStorageKey("start"))).toBe(__APP_VERSION__);
 
-    localStorage.setItem(FIRST_TURN_NOTICE_KEY, "1");
     click("メニュー");
-    expect(lastGuideSnapshot()).toEqual({ sessionId: 1 });
-    expect(startedReads).toBe(2);
-    expect(writeOrder.filter((key) => key === GUIDE_STARTED_KEY)).toHaveLength(1);
+    click("タイトルに戻る");
+    click("はじめから");
+    expect(mounted!.container.querySelector(".first-play-hint")).toBeNull();
   });
 
-  it("remembers an existing save observation after the player deletes it", () => {
-    localStorage.setItem(edition.saveKey, serializeGame(createItemGame(edition.config, "existing-save", network)));
-    mountApp();
-
-    click("セーブを削除");
-    click("削除する");
-    expect(localStorage.getItem(edition.saveKey)).toBeNull();
-    click("はじめから");
-
-    expect(localStorage.getItem(GUIDE_STARTED_KEY)).toBeNull();
-    expect(lastGuideSnapshot()).toEqual({ sessionId: null });
-  });
-
-  it("remembers a successful turn-zero save after the save is deleted in the same mount", () => {
-    const getItem = Storage.prototype.getItem;
-    let startedReadCount = 0;
-    vi.spyOn(Storage.prototype, "getItem").mockImplementation(function (this: Storage, key) {
-      if (key === GUIDE_STARTED_KEY) {
-        startedReadCount += 1;
-        if (startedReadCount === 1) throw new Error("temporarily blocked");
-      }
-      return getItem.call(this, key);
-    });
-    mountApp();
-
-    click("はじめから");
-
-    expect(startedReadCount).toBe(1);
-    expect(lastGuideSnapshot()).toEqual({ sessionId: null });
-    expect(JSON.parse(localStorage.getItem(edition.saveKey)!).turn).toBe(0);
-
-    localStorage.removeItem(edition.saveKey);
-    click("メニュー");
-    click("タイトル");
-    expect(localStorage.getItem(edition.saveKey)).toBeNull();
-    click("はじめから");
-
-    expect(startedReadCount).toBe(2);
-    expect(lastGuideSnapshot()).toEqual({ sessionId: null });
-  });
-
-  it("checks saves for every known edition before allowing the guide", () => {
-    const otherEdition = { ...edition, id: "other-edition", saveKey: saveKeyForEdition("other-edition") };
-    const editions = [edition, otherEdition] as const satisfies EditionRegistry;
-    localStorage.setItem(otherEdition.saveKey, serializeGame(createItemGame(edition.config, "other-save", network)));
-    mountApp(false, editions);
-
-    click("はじめから");
-
-    expect(localStorage.getItem(GUIDE_STARTED_KEY)).toBeNull();
-    expect(lastGuideSnapshot()).toEqual({ sessionId: null });
-  });
-
-  it("never marks a resumed turn-zero session as first play", () => {
+  it("shows the opening hint in a game resumed before its first roll", () => {
     localStorage.setItem(edition.saveKey, serializeGame(createItemGame(edition.config, "resume-turn-zero", network)));
     mountApp();
 
     click("つづきから");
 
-    expect(localStorage.getItem(GUIDE_STARTED_KEY)).toBeNull();
-    expect(lastGuideSnapshot()).toEqual({ sessionId: null });
+    expect(mounted!.container.querySelector(".first-play-hint")?.textContent).toContain("出た目の数だけ駅を進みます。");
   });
 
-  it("treats an invalid save payload as an existing save", () => {
-    localStorage.setItem(edition.saveKey, "not a valid game save");
+  it("shows no hint in any version once the player chose もう表示しない", () => {
+    localStorage.setItem(GUIDE_HINTS_DISABLED_KEY, "1");
     mountApp();
 
     click("はじめから");
 
-    expect(localStorage.getItem(GUIDE_STARTED_KEY)).toBeNull();
-    expect(lastGuideSnapshot()).toEqual({ sessionId: null });
+    expect(mounted!.container.querySelector(".first-play-hint")).toBeNull();
   });
 
-  it("keeps the in-memory started decision after every storage write fails", () => {
-    const attemptedWrites: string[] = [];
-    vi.spyOn(Storage.prototype, "setItem").mockImplementation(function (this: Storage, key) {
-      attemptedWrites.push(key);
-      throw new Error("quota");
+  it("shows a hint once per launch when its seen flag cannot be written", () => {
+    const setItem = Storage.prototype.setItem;
+    vi.spyOn(Storage.prototype, "setItem").mockImplementation(function (this: Storage, key, value) {
+      if (key.includes(":guide:")) throw new Error("quota");
+      setItem.call(this, key, value);
     });
     mountApp();
 
     click("はじめから");
-    expect(lastGuideSnapshot()).toEqual({ sessionId: 1 });
+    expect(mounted!.container.querySelector(".first-play-hint")).not.toBeNull();
     click("メニュー");
-    click("タイトル");
+    click("タイトルに戻る");
     click("はじめから");
-
-    expect(attemptedWrites.filter((key) => key === GUIDE_STARTED_KEY)).toHaveLength(1);
-    expect(lastGuideSnapshot()).toEqual({ sessionId: null });
-  });
-
-  it("suppresses eligibility when the #68 flag is set", () => {
-    seedFlag(FIRST_TURN_NOTICE_KEY);
-    mountApp();
-    click("はじめから");
-    expect(localStorage.getItem(GUIDE_STARTED_KEY)).toBeNull();
-    expect(lastGuideSnapshot().sessionId).toBeNull();
-  });
-
-  it("suppresses eligibility when only the save key is unreadable", () => {
-    const getItem = Storage.prototype.getItem;
-    const readKeys: string[] = [];
-    vi.spyOn(Storage.prototype, "getItem").mockImplementation(function (this: Storage, key) {
-      readKeys.push(key);
-      if (key === edition.saveKey) throw new Error("save key blocked");
-      return getItem.call(this, key);
-    });
-    mountApp();
-
-    click("はじめから");
-
-    expect(readKeys).toContain(FIRST_TURN_NOTICE_KEY);
-    expect(readKeys).toContain(GUIDE_STARTED_KEY);
-    expect(localStorage.getItem(FIRST_TURN_NOTICE_KEY)).toBeNull();
-    expect(localStorage.getItem(GUIDE_STARTED_KEY)).toBeNull();
-    expect(lastGuideSnapshot().sessionId).toBeNull();
+    expect(mounted!.container.querySelector(".first-play-hint")).toBeNull();
   });
 });
 
@@ -413,14 +282,10 @@ describe("first-play unit seed helper", () => {
 
     seedFirstPlayGuide(store);
 
-    expect(store.getItem(GUIDE_STARTED_KEY)).toBe("1");
     for (const hintId of FIRST_PLAY_HINT_IDS) {
-      expect(store.getItem(guideHintStorageKey(hintId))).toBe("1");
+      expect(store.getItem(guideHintStorageKey(hintId))).toBe(__APP_VERSION__);
     }
     expect(store.getItem(FIRST_TURN_NOTICE_KEY)).toBeNull();
   });
 });
 
-function seedFlag(key: string): void {
-  localStorage.setItem(key, "1");
-}

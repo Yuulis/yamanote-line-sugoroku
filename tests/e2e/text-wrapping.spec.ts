@@ -79,12 +79,11 @@ const PANEL_CANDIDATE_MINIMUM = 5;
 const CROWDED_PHONE_VIEWPORT = { width: 390, height: 844 } as const;
 const VALID_DIRECTION_VALUES = [-1, 1] as const;
 const MAP_CONTROL_TARGET_SIZE_PX = 44;
-const MAP_OVERVIEW_WIDTH_PX = 70;
+/** The zoom buttons and the overview buttons share one column width. */
+const MAP_CONTROL_WIDTH_PX = 56;
 const MAP_OVERVIEW_TOP_PX = 106;
-const MAP_OVERVIEW_GAP_PX = 4;
 const MAP_OVERVIEW_BUTTON_COUNT = 3;
-const MAP_OVERVIEW_COLUMN_HEIGHT_PX = MAP_OVERVIEW_BUTTON_COUNT * MAP_CONTROL_TARGET_SIZE_PX
-  + (MAP_OVERVIEW_BUTTON_COUNT - 1) * MAP_OVERVIEW_GAP_PX;
+const MAP_OVERVIEW_COLUMN_HEIGHT_PX = MAP_OVERVIEW_BUTTON_COUNT * MAP_CONTROL_TARGET_SIZE_PX;
 
 test.use({ dataset: "real", reducedMotion: "reduce" });
 
@@ -204,9 +203,6 @@ async function expectPhoneHudState(
   diceLabel: string = PHONE_HUD_IDLE_DICE_LABEL,
 ) {
   await panelLayoutSettled(page);
-  // The pointer rests where the title's button was; on an effect chip it would open the tooltip.
-  await page.mouse.move(0, 0);
-  await expect(page.locator(".effect-chip__tooltip")).toHaveCount(0);
   const measurement = await measureCompactHud(page);
   const { panel, dice, slots, floats } = measurement;
   const details = `${viewport.width}x${viewport.height} ${state}: ${JSON.stringify(measurement)}`;
@@ -428,7 +424,6 @@ test("short-side slots and overview controls", { tag: "@layout" }, async ({ page
       };
       return {
         overview: box(overviewElement),
-        overviewGap: getComputedStyle(overviewElement).rowGap,
         overviewButtons: Array.from(overviewElement.querySelectorAll("button"), box),
         zoom: box(zoomElement),
         zoomButtons: Array.from(zoomElement.querySelectorAll("button"), box),
@@ -437,14 +432,13 @@ test("short-side slots and overview controls", { tag: "@layout" }, async ({ page
     });
     const details = `${viewport.width}x${viewport.height}: ${JSON.stringify(layout)}`;
     expect(layout.overview.top, details).toBe(MAP_OVERVIEW_TOP_PX);
-    expect(layout.overview.width, details).toBe(MAP_OVERVIEW_WIDTH_PX);
-    expect(layout.overviewGap, details).toBe(`${MAP_OVERVIEW_GAP_PX}px`);
+    expect(layout.overview.width, details).toBe(MAP_CONTROL_WIDTH_PX);
     expect(layout.overviewButtons).toHaveLength(MAP_OVERVIEW_BUTTON_COUNT);
     expect(layout.overview.height, details).toBe(MAP_OVERVIEW_COLUMN_HEIGHT_PX);
-    expect(layout.overviewButtons.every((button) => button.width === MAP_OVERVIEW_WIDTH_PX
+    expect(layout.overviewButtons.every((button) => button.width === MAP_CONTROL_WIDTH_PX
       && button.height === MAP_CONTROL_TARGET_SIZE_PX), details).toBe(true);
     expect(layout.zoomButtons).toHaveLength(2);
-    expect(layout.zoomButtons.every((button) => button.width === MAP_CONTROL_TARGET_SIZE_PX
+    expect(layout.zoomButtons.every((button) => button.width === MAP_CONTROL_WIDTH_PX
       && button.height === MAP_CONTROL_TARGET_SIZE_PX), details).toBe(true);
 
     const intersects = (first: typeof layout.overview, second: typeof layout.zoom): boolean =>
@@ -916,11 +910,10 @@ test("panel wrapping", { tag: "@layout" }, async ({ page, railwayBundle }) => {
 
   await restoreGame(page, panelCandidateGame(railwayBundle));
   await openGameLog(page);
-  const lotteryText: Locator = panel.locator(".game-panel__lottery");
-  await expect(lotteryText).toBeVisible();
-  const lotteryLayout = await measureTextLayout(lotteryText);
-  expect(lotteryLayout.hintOffsets.length).toBeGreaterThan(0);
-  expect(lotteryLayout.widthFits).toBe(true);
+  const logSummary: Locator = panel.locator(".turn-log");
+  await expect(logSummary.locator(".turn-log__ride .line-badge")).toBeVisible();
+  await expectNoHorizontalOverflow(logSummary.locator(".turn-log__ride"));
+  await expectNoHorizontalOverflow(logSummary);
 
   const routeSummary: Locator = panel.locator(".game-panel__route-summary");
   await routeSummary.locator("summary").click();

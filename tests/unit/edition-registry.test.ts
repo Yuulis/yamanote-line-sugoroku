@@ -42,7 +42,7 @@ describe("edition registry", () => {
     const edition = EDITIONS[0]!;
     expect(edition.dataBaseUrl).toBe(`${import.meta.env.BASE_URL}data/`);
     expect(edition.config).toBe(DEFAULT_GAME_CONFIG);
-    expect(edition.config.rulesetVersion).toBe("tokyo-suburban-items-2");
+    expect(edition.config.rulesetVersion).toBe("tokyo-suburban-items-3");
     expect(edition.expectedStationCounts).toEqual(EXPECTED_STATION_COUNTS);
     const indexHtml = readFileSync(fileURLToPath(new URL("../../index.html", import.meta.url)), "utf8");
     expect(indexHtml).toContain(`<title>${edition.display.documentTitle}</title>`);
@@ -51,6 +51,7 @@ describe("edition registry", () => {
       subtitle: "東京近郊版",
       documentTitle: "山手線すごろく — 東京近郊版",
       logoUrl: `${import.meta.env.BASE_URL}logo.svg`,
+      logoImageUrl: "/logo.png",
       ticket: {
         start: "新橋",
         goal: "新橋",

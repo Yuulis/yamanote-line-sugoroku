@@ -218,6 +218,6 @@ describe("FirstPlayHint card", () => {
     expect(store.values.size).toBe(0);
     act(() => guide().onCardShown(currentAck));
     act(() => guide().onStatusAcknowledged(currentAck));
-    expect([...store.values.values()]).toEqual(["1"]);
+    expect([...store.values.values()]).toEqual([__APP_VERSION__]);
   });
 });

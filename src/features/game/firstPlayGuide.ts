@@ -12,40 +12,6 @@ export const FIRST_PLAY_HINT_IDS = [
 
 export type GuideHintId = (typeof FIRST_PLAY_HINT_IDS)[number];
 
-export interface GuideStorageRead {
-  readonly readable: boolean;
-  readonly value: string | null;
-}
-
-export type SaveLookupKind = "none" | "valid" | "invalid" | "unavailable";
-
-export interface FirstPlayEligibilityInput {
-  /** Resume is never eligible, including a saved game at turn zero. */
-  readonly resumed: boolean;
-  /** Sticky for the app launch: any earlier save discovery excludes this launch. */
-  readonly existingSaveObserved: boolean;
-  /** Results from every known edition save lookup. */
-  readonly saveLookups: readonly SaveLookupKind[];
-  readonly firstTurnNotice: GuideStorageRead;
-  readonly guideStarted: GuideStorageRead;
-  /** In-memory started state survives a failed persistent write during this launch. */
-  readonly startedInMemory: boolean;
-}
-
-export function isGuideFlagSet(read: GuideStorageRead): boolean {
-  return read.readable && read.value === "1";
-}
-
-/** Fail closed whenever a save or persistent flag could not be classified. */
-export function isFirstPlayEligible(input: FirstPlayEligibilityInput): boolean {
-  if (input.resumed || input.existingSaveObserved || input.startedInMemory) return false;
-  if (input.saveLookups.length === 0 || input.saveLookups.some((kind) => kind === "unavailable")) return false;
-  if (input.saveLookups.some((kind) => kind !== "none")) return false;
-  if (!input.firstTurnNotice.readable || !input.guideStarted.readable) return false;
-  if (isGuideFlagSet(input.firstTurnNotice) || isGuideFlagSet(input.guideStarted)) return false;
-  return true;
-}
-
 export type GuideCopyId =
   | "start"
   | "lottery-service"

@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import { ANIMATION_SPEEDS } from "../../src/features/game/gameConfig";
 import {
   DEFAULT_GAME_SETTINGS,
-  nextPresentationLevel,
   PRESENTATION_LEVELS,
   type GameSettings,
 } from "../../src/features/game/gameSettings";
@@ -57,18 +56,12 @@ describe("game settings defaults and presentation levels", () => {
     });
   });
 
-  it("provides the three presentation labels in cycle order", () => {
+  it("provides the three presentation labels from most to least", () => {
     expect(PRESENTATION_LEVELS).toEqual([
       { id: "all", label: "すべて" },
       { id: "important", label: "重要なときだけ" },
       { id: "none", label: "なし" },
     ]);
-  });
-
-  it("cycles presentation from all to important to none and back to all", () => {
-    expect(nextPresentationLevel("all")).toBe("important");
-    expect(nextPresentationLevel("important")).toBe("none");
-    expect(nextPresentationLevel("none")).toBe("all");
   });
 });
 

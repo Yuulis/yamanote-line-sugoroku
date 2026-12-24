@@ -1,8 +1,11 @@
-import { useId, useLayoutEffect, useRef, useState, type MouseEvent, type RefObject, type SyntheticEvent } from "react";
+import { Fragment, useId, useLayoutEffect, useRef, useState, type MouseEvent, type RefObject, type SyntheticEvent } from "react";
 import type { GameState, ItemGameState } from "../../../types/network";
 import type { RailwayNetwork } from "../engine";
 import { buildHistoryRows, type HistoryRow } from "../historyRows";
 import type { PresentationResolver } from "../presentationResolver";
+import { ActionIcon } from "./ActionIcon";
+import { DiceFaceIcon } from "./DiceFaceIcon";
+import { LineBadge } from "./LineBadge";
 import { PhraseText } from "./PhraseText";
 
 export const HISTORY_PAGE_SIZE = 20;
@@ -29,13 +32,34 @@ interface HistoryDialogProps extends ClearHistoryProps {
   onClose: () => void;
 }
 
+/** The roll as dice. The digits stay for assistive technology; item names stay visible beside the dice. */
+function HistoryRoll({ row }: { row: HistoryRow }): React.JSX.Element {
+  const { faces } = row.roll;
+  if (faces.length === 0) return <PhraseText text={row.rollText} />;
+  const [digits, ...effects] = row.rollText.split("・");
+  return (
+    <>
+      <span className="visually-hidden">{digits}</span>
+      {faces.map((face, index) => <Fragment key={index}>
+        {index > 0 && <svg className="clear-history__changed" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false">
+          <path d="M2 8h11M9 4l4 4-4 4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>}<DiceFaceIcon face={face} size={26} />
+      </Fragment>)}
+      {effects.map((effect) => <Fragment key={effect}><span className="visually-hidden">・</span><span>{effect}</span></Fragment>)}
+    </>
+  );
+}
+
 function HistoryRowItem({ row }: { row: HistoryRow }) {
   return (
     <li className="clear-history__row" data-record-index={row.recordIndex} data-record-kind={row.kind}>
       <span className="clear-history__turn">{row.turnText}</span>
-      <span className="clear-history__roll"><PhraseText text={row.rollText} /></span>
+      <span className="clear-history__roll"><HistoryRoll row={row} /></span>
       <span className="clear-history__move"><PhraseText text={row.moveText} /></span>
-      {row.lineText !== null && <span className="clear-history__line"><PhraseText text={row.lineText} /></span>}
+      {row.lineText !== null && <span className="clear-history__ride">
+        {row.lineBadge && <LineBadge model={row.lineBadge} showName={false} size="sm" />}
+        <span className="clear-history__line"><PhraseText text={row.lineText} /></span>
+      </span>}
       {row.notes.length > 0 && (
         <div className="clear-history__notes">
           {row.notes.map((note, index) => (
@@ -129,7 +153,7 @@ export function ClearHistory({ game, network, presentation, rows, onBeforeOpen, 
         onBeforeOpen?.();
         changeOpen(true);
       }}>
-        移動履歴を見る
+        <ActionIcon kind="history" />移動履歴を見る
       </button>
       {open && (
         <HistoryDialog

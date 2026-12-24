@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode, type Ref } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode, type Ref } from "react";
 import type { GameState, ItemGameState } from "../../../types/network";
 import type { RailwayNetwork } from "../engine";
 import type { ClearResult } from "../clearResult";
@@ -12,6 +12,10 @@ import { stationName } from "../presentation";
 import type { PresentationResolver } from "../presentationResolver";
 import type { CollectionProgress } from "../collectionProgress";
 import { trackEvent } from "../../analytics/analytics";
+import { lineBadgeFor } from "../lineBadge";
+import { linePlateTextColor } from "../hudText";
+import { ActionIcon } from "./ActionIcon";
+import { ChevronIcon } from "./ChevronIcon";
 import { PhraseText } from "./PhraseText";
 import { ClearAnnouncements, type ClearAnnouncement } from "./ClearAnnouncements";
 import { ClearHighlights } from "./ClearHighlights";
@@ -82,6 +86,23 @@ const UNAVAILABLE_IMAGE: RouteImageState = { kind: "unavailable" };
 const IMAGE_FAILED_NOTE = "画像を作成できませんでした。文面だけで共有できます。";
 const noop = (): void => {};
 
+function formatCount(value: number): string {
+  return value.toLocaleString("ja-JP");
+}
+
+function Stat({ label, value, unit }: { label: string; value: number; unit: string }): React.JSX.Element {
+  return <div><dt><PhraseText text={label} /></dt><dd>{formatCount(value)}<span className="clear-screen__stat-unit">{unit}</span></dd></div>;
+}
+
+/** Commemorative head mark, like the plate on a special train. Decorative: the sentence below says the same. */
+function ClearHeadMark(): React.JSX.Element {
+  return (
+    <span className="clear-screen__head-mark" aria-hidden="true">
+      <span>全30区間</span><strong>踏破</strong>
+    </span>
+  );
+}
+
 /** Shown once the clearing move has finished animating (spec 6.1). */
 export function ClearScreen({ game, network, presentation, result, historyRows, replayStore, reducedMotion = false, collection, saveStatus, itemNotice, completionAnnouncement = "", shareActions = browserResultShareActions(), routeImage = UNAVAILABLE_IMAGE, imageShareActions: injectedImageActions, onImageDownloadStarted = noop, onPlayAgain, onShowTitle, cardRef }: ClearScreenProps) {
   const [shareMessage, setShareMessage] = useState<string | null>(null);
@@ -121,7 +142,7 @@ export function ClearScreen({ game, network, presentation, result, historyRows, 
         focusedRegionRef.current = "other";
         return;
       }
-      if (target.closest(".clear-screen__content, .clear-screen__share-actions")) {
+      if (target.closest(".clear-screen__content")) {
         focusedRegionRef.current = "content";
       } else if (target.closest(".clear-replay-controls")) {
         focusedRegionRef.current = "controls";
@@ -133,24 +154,10 @@ export function ClearScreen({ game, network, presentation, result, historyRows, 
     // element being removed keeps the last region so the collapse/expand handoff can still restore focus.
     const onFocusOut = (event: FocusEvent): void => {
       const target = event.target instanceof HTMLElement ? event.target : null;
-      const isHistoryTrigger = target?.matches(".clear-replay-controls__history") ?? false;
-      if (!target || (event.relatedTarget !== null && !isHistoryTrigger)) return;
+      if (!target || event.relatedTarget !== null) return;
       queueMicrotask(() => {
         const active = document.activeElement;
         if (!target.isConnected || (active !== null && active !== document.body)) return;
-        // Keep the lost-control marker until the breakpoint effect can hand off focus from the
-        // desktop history trigger that the phone layout just hid with display:none.
-        if (getPhoneWidth() && target.matches(".clear-replay-controls__history")) {
-          const card = clearCardRef.current;
-          if (card?.querySelector<HTMLDialogElement>("dialog.clear-history")?.open) return;
-          const fallback = [...(card?.querySelectorAll<HTMLButtonElement>(".clear-replay-controls__toggle, .clear-replay-controls__results") ?? [])]
-            .find(isVisibleInLayout);
-          if (fallback) {
-            fallback.focus({ preventScroll: true });
-            return;
-          }
-        }
-        if (event.relatedTarget !== null) return;
         focusedRegionRef.current = "other";
         focusedElementRef.current = null;
       });
@@ -208,8 +215,8 @@ export function ClearScreen({ game, network, presentation, result, historyRows, 
     if (!wasOpen || historyDialogOpen) return;
     const card = clearCardRef.current;
     if (!card || isVisibleInLayout(historyOpenerRef.current)) return;
-    const target = [...card.querySelectorAll<HTMLButtonElement>(".clear-replay-controls__toggle, .clear-replay-controls__results")]
-      .find(isVisibleInLayout);
+    const target = [".clear-replay-controls__toggle", ".clear-replay-controls__results"]
+      .map((selector) => card.querySelector<HTMLButtonElement>(selector)).find(isVisibleInLayout);
     target?.focus({ preventScroll: true });
   }, [historyDialogOpen, phoneWidth, replayCollapsed, replayPhase, replayUi.cardExpanded]);
   useLayoutEffect(() => {
@@ -307,15 +314,26 @@ export function ClearScreen({ game, network, presentation, result, historyRows, 
       : null, outcome === "failed");
   };
   const goalName = stationName(network, game.config.startStationId, presentation);
+  const targetServiceId = game.config.targetServiceId;
+  const targetBadge = lineBadgeFor(targetServiceId, presentation, network.servicesById.get(targetServiceId)?.color);
+  const bandStyle = {
+    "--strip-color": targetBadge.color ?? "var(--color-ink)",
+    "--strip-text": targetBadge.textColor ?? "var(--color-surface)",
+  } as CSSProperties;
   const imageActionsAvailable = routeImage.kind === "pending" || routeImage.kind === "ready";
   const imagePending = routeImage.kind === "pending";
   return (
     <section ref={setCardRef} className={`clear-screen${replayCollapsed ? " clear-screen--replay-collapsed" : ""}`} aria-labelledby="clear-title">
       <ClearAnnouncements completion={completionAnnouncement} message={announcement} />
       <div className="clear-screen__content" hidden={replayCollapsed} aria-hidden={replayCollapsed} inert={replayCollapsed}>
-        <h1 ref={headingRef} id="clear-title" className="clear-screen__title" tabIndex={-1}>
-          クリア！
-        </h1>
+        <div className="clear-screen__band" style={bandStyle}>
+          {targetBadge.code !== null && <span className="hud-strip__code" aria-hidden="true"
+            style={{ color: linePlateTextColor(targetBadge.color) }}>{targetBadge.code}</span>}
+          <h1 ref={headingRef} id="clear-title" className="clear-screen__title" tabIndex={-1}>
+            クリア！
+          </h1>
+          <ClearHeadMark />
+        </div>
         <p className="clear-screen__summary"><PhraseText text={`山手線の外回り全30区間を踏破し、${goalName}に戻りました。`} /></p>
         {saveStatus !== "saved" && (
           <p className="clear-screen__save-warning" role="alert">
@@ -324,32 +342,49 @@ export function ClearScreen({ game, network, presentation, result, historyRows, 
         )}
         {itemNotice}
         <dl className="clear-screen__stats">
-          <dt>所要ターン数</dt>
-          <dd>{turns}ターン</dd>
-          <dt>移動回数（駅間）</dt>
-          <dd>{moves}回</dd>
-          <dt>乗換回数</dt>
-          <dd>{transfers}回</dd>
+          <Stat label="所要ターン数" value={turns} unit="ターン" />
+          <Stat label="移動回数（駅間）" value={moves} unit="回" />
+          <Stat label="乗換回数" value={transfers} unit="回" />
           {collection && (
             <>
-              <dt><PhraseText text="訪れた駅" /></dt>
-              <dd>{collection.visitedStations.toLocaleString("ja-JP")}/{collection.totalStations.toLocaleString("ja-JP")}</dd>
-              <dt><PhraseText text="乗った路線" /></dt>
-              <dd>{collection.riddenLines.toLocaleString("ja-JP")}/{collection.totalLines.toLocaleString("ja-JP")}</dd>
+              <Stat label="訪れた駅" value={collection.visitedStations} unit={`/${formatCount(collection.totalStations)}`} />
+              <Stat label="乗った路線" value={collection.riddenLines} unit={`/${formatCount(collection.totalLines)}`} />
             </>
           )}
         </dl>
       </div>
-      <div className="clear-screen__share">
-        <div className="clear-screen__share-actions" hidden={replayCollapsed} aria-hidden={replayCollapsed} inert={replayCollapsed}>
-          <button type="button" onClick={copyResult}>結果をコピー</button>
+      <div className="clear-screen__review">
+        {result.route !== null && (
+          <ClearReplayControls
+            store={activeReplayStore}
+            rows={savedRows}
+            reducedMotion={reducedMotion}
+            onAnnounce={announce}
+            onShowHistory={openHistoryFromReplay}
+          />
+        )}
+        <ClearHistory
+          game={game}
+          network={network}
+          presentation={presentation}
+          rows={savedRows}
+          onBeforeOpen={() => activeReplayStore.pause()}
+          open={historyDialogOpen}
+          onOpenChange={setHistoryDialogOpen}
+          openerRef={historyOpenerRef}
+        />
+      </div>
+      <div className="clear-screen__content" hidden={replayCollapsed} aria-hidden={replayCollapsed} inert={replayCollapsed}>
+        {result.route === null && <p className="clear-screen__replay-unavailable">経路を描画できないため、軌跡を再生できません。</p>}
+        <div className="clear-screen__share">
+          <button type="button" onClick={copyResult}><ActionIcon kind="copy" />結果をコピー</button>
           {canShare && !fileShareSupported && (
             <button
               type="button"
               onClick={shareResult}
               onFocus={() => { textShareFocusedRef.current = true; }}
               onBlur={() => { textShareFocusedRef.current = false; }}
-            >共有</button>
+            ><ActionIcon kind="share" />共有</button>
           )}
           {imageActionsAvailable && (
             <>
@@ -359,27 +394,16 @@ export function ClearScreen({ game, network, presentation, result, historyRows, 
                 onClick={imageShare.shareToX}
                 disabled={imagePending}
                 aria-describedby={imagePending ? "clear-image-pending-note" : undefined}
-              >Xでシェア</button>
+              ><ActionIcon kind="x" />Xでシェア</button>
               <button
                 type="button"
                 onClick={imageShare.saveImage}
                 disabled={imagePending}
                 aria-describedby={imagePending ? "clear-image-pending-note" : undefined}
-              >画像を保存</button>
+              ><ActionIcon kind="save" />画像を保存</button>
             </>
           )}
         </div>
-        {result.route !== null && (
-          <ClearReplayControls
-            store={activeReplayStore}
-            reducedMotion={reducedMotion}
-            onAnnounce={announce}
-            onShowHistory={openHistoryFromReplay}
-          />
-        )}
-      </div>
-      <div className="clear-screen__content" hidden={replayCollapsed} aria-hidden={replayCollapsed} inert={replayCollapsed}>
-        {result.route === null && <p className="clear-screen__replay-unavailable">経路を描画できないため、軌跡を再生できません。</p>}
         <p className="clear-screen__share-status">{shareMessage}</p>
         {routeImage.kind === "failed" && <p className="clear-screen__image-note">{IMAGE_FAILED_NOTE}</p>}
         {showShareText && (
@@ -390,7 +414,7 @@ export function ClearScreen({ game, network, presentation, result, historyRows, 
         )}
         <div className="clear-screen__actions">
           <button type="button" className="button-primary" onClick={onPlayAgain}>
-            もう一度遊ぶ
+            <ActionIcon kind="newGame" />もう一度遊ぶ
           </button>
           <button type="button" onClick={onShowTitle}>
             タイトルへ
@@ -403,26 +427,16 @@ export function ClearScreen({ game, network, presentation, result, historyRows, 
             >画像を準備中…</p>
           )}
         </div>
-      </div>
-      <ClearHistory
-        game={game}
-        network={network}
-        presentation={presentation}
-        rows={savedRows}
-        onBeforeOpen={() => activeReplayStore.pause()}
-        open={historyDialogOpen}
-        onOpenChange={setHistoryDialogOpen}
-        openerRef={historyOpenerRef}
-      />
-      <div className="clear-screen__content" hidden={replayCollapsed} aria-hidden={replayCollapsed} inert={replayCollapsed}>
         <a
-          className="clear-screen__x-text-link"
+          className="menu-row clear-screen__x-text-link"
           href={buildXIntentUrl(shareText)}
           target="_blank"
           rel="noopener"
           onClick={imageShare.handOffTextToX}
         >
-          文面だけXに投稿
+          <ActionIcon kind="x" />
+          <span className="menu-row__label">文面だけXに投稿</span>
+          <ChevronIcon kind="link" />
         </a>
         <ClearHighlights
           highlights={result.highlights}

@@ -8,28 +8,30 @@ import { itemScenario, itemScenarioStart } from "./fixtures/itemScenarios";
 import { isRollAdjustKind } from "../../src/features/game/itemRollAdjust";
 import { PRODUCT_HUB_GAME_SEED } from "./fixtures/seeds";
 import {
-  combinedMomentGame,
-  combinedAdjustmentMomentGame,
-  closeGameMenu,
-  movementDurationMs,
-  markerPosition,
-  waitForRollOutcome,
   clickDice,
+  closeGameMenu,
+  combinedAdjustmentMomentGame,
+  combinedMomentGame,
   diceButton,
   diceMoment,
   expectAcceptedSave,
   freezeClock,
   gamePanel,
-  openGameMenu,
+  markerPosition,
+  movementDurationMs,
   openGameLog,
+  openGameMenu,
   openTitle,
   panelStat,
   readMap,
   readSave,
+  returnToTitle,
+  settingOption,
   stampsExpected,
   startNewGame,
   targetCompletedIds,
   targetFeatureIds,
+  waitForRollOutcome,
   writeSaveText,
 } from "./support/app";
 import { NORMAL_STAGE_MS, advanceLotteryFlip, advanceLotterySettle, advanceArrival, advanceMovement, advancePickup, advanceStamps, advanceTumble, awaitStage, arrivalStagesForSpeed, advanceStageForSpeed, FRAME_MS, NORMAL_STEP_MS, stageDurationMs, stageMsForSpeed, type PresentedStage, type MomentSpeedId } from "./support/turnMoments";
@@ -599,7 +601,7 @@ for (const end of ["スキップ", "タイトル"] as const) {
       await expect(arrivalBanner(page)).toHaveCount(0);
     } else {
       await openGameMenu(page);
-      await gamePanel(page).getByRole("button", { name: "タイトル" }).click();
+      await returnToTitle(page);
       await expect(gamePanel(page)).toHaveCount(0);
     }
     await expect.poll(async () => (await readMap(page))?.flashFilterIds).toEqual([]);
@@ -677,7 +679,7 @@ test("lottery flip and settle keep HUD, highlight, platform, log, upcoming stati
       .toEqual([...new Set([...railwayBundle.network.segmentsById.values()].filter((segment) => segment.serviceId === record.resolvedRide.serviceId).flatMap((segment) => segment.geometryFeatureIds))]);
     await expect.poll(async () => (await readMap(page))?.marker)
       .toEqual(markerPosition(railwayBundle, { ...saved, currentServiceId: record.resolvedRide.serviceId }));
-    await expect(gamePanel(page).locator(".game-panel__lottery")).toHaveText("抽選: —");
+    await expect(gamePanel(page).locator(".game-panel__lottery")).toHaveText("—");
     await expect(gamePanel(page).locator(".game-panel__candidates")).toHaveCount(0);
     expect(await gamePanel(page).locator('section[aria-label="乗車中の次の駅"]').textContent()).toBe(oldUpcoming);
     await expect(status).toHaveText(arrivalCopy!);
@@ -1008,10 +1010,10 @@ test.describe("S15 pickup and delayed discard", () => {
 // S16: cross-feature composition. Adjustment/goal/save-failure boundaries remain
 // in the S11/S12 cases, accessibility.spec.ts and save-errors.spec.ts.
 const SPEED_CASES = [
-  { id: "slow", label: "ゆっくり", clicks: 3, stepMs: 600 },
-  { id: "normal", label: "ふつう", clicks: 0, stepMs: 450 },
-  { id: "fast", label: "はやい", clicks: 1, stepMs: 300 },
-  { id: "very-fast", label: "とても速い", clicks: 2, stepMs: 120 },
+  { id: "slow", label: "ゆっくり", stepMs: 600 },
+  { id: "normal", label: "ふつう", stepMs: 450 },
+  { id: "fast", label: "はやい", stepMs: 300 },
+  { id: "very-fast", label: "とても速い", stepMs: 120 },
 ] as const;
 
 async function combinedTo(page: Page, bundle: RailwayBundle, checkpoint: string): Promise<ItemGameState> {
@@ -1050,9 +1052,7 @@ for (const speed of SPEED_CASES) {
     await resumeFrozen(page, base);
     await expect.poll(async () => (await readMap(page))?.styleLoaded).toBe(true);
     await openGameMenu(page);
-    const speedButton = gamePanel(page).getByRole("button", { name: /^アニメーション速度:/ });
-    for (let index: number = 0; index < speed.clicks; index += 1) await speedButton.click();
-    await expect(speedButton).toContainText(speed.label);
+    await settingOption(page, "駒の速さ", speed.label).check();
     await closeGameMenu(page);
     await page.evaluate((flashLayerId) => {
       const original: typeof window.setTimeout = window.setTimeout.bind(window);
@@ -1082,7 +1082,8 @@ for (const speed of SPEED_CASES) {
     expect(record.landingSnapshot!.services.length).toBeGreaterThan(1);
     // Change the setting while this turn is active; the entire chain keeps its captured speed.
     await openGameMenu(page);
-    await speedButton.click();
+    const nextSpeed: MomentSpeedId = speed.id === "slow" ? "normal" : "slow";
+    await settingOption(page, "駒の速さ", nextSpeed === "slow" ? "ゆっくり" : "ふつう").check();
     await closeGameMenu(page);
     await diceButton(page).focus();
     const boundaries = new Map<PresentedStage, string>();
@@ -1144,8 +1145,6 @@ for (const speed of SPEED_CASES) {
     // The next turn captures the newly selected speed.
     await diceButton(page).click();
     await awaitStage(page, "tumble");
-    const nextSpeed: MomentSpeedId = speed.id === "slow" ? "normal" : speed.id === "normal" ? "fast"
-      : speed.id === "fast" ? "very-fast" : "slow";
     await page.clock.runFor(stageMsForSpeed("tumble", nextSpeed)! - 1);
     await expect(diceMoment(page)).toHaveAttribute("data-stage", "tumble");
     await page.clock.runFor(1);
@@ -1378,12 +1377,12 @@ test("S16 unavailable map does not block pickup, retry or mandatory discard", as
   expect(await readSave(page)).toEqual(expected);
 });
 
-for (const exit of ["タイトル", "新規"] as const) {
+for (const exit of ["タイトルに戻る", "新しく始める"] as const) {
   test(`S16 ${exit} during lottery removes the host and no old moment reaches the replacement session`, async ({ page, railwayBundle }) => {
     await combinedTo(page, railwayBundle, "lottery-flip");
     await openGameMenu(page);
     await gamePanel(page).getByRole("button", { name: exit, exact: true }).click();
-    if (exit === "タイトル") await page.getByRole("button", { name: "はじめから" }).click();
+    if (exit === "タイトルに戻る") await page.getByRole("button", { name: "はじめから" }).click();
     await page.getByRole("alertdialog").getByRole("button", { name: "新しく始める", exact: true }).click();
     await expect(page.locator(".turn-moment-host")).toHaveCount(0);
     await expect(panelStat(page, "ターン数")).toHaveText("0");
@@ -1439,9 +1438,9 @@ test("S8 a menu presentation change applies only to the next roll", async ({ pag
   await clickDice(page);
   await awaitStage(page, "tumble");
   await openGameMenu(page);
-  const control = gamePanel(page).getByRole("button", { name: /^演出:/ });
+  const control = settingOption(page, "演出", "なし");
   await control.click(); await control.click();
-  await expect(control).toHaveText("演出: なし");
+  await expect(control).toBeChecked();
   await closeGameMenu(page);
   await advanceTumble(page);
   await advanceMovement(page, PAST_ANY_MOVEMENT_MS);

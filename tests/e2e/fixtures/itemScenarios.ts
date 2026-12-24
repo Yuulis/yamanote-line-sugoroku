@@ -4,7 +4,9 @@ import { ITEM_GAME_CONFIG } from "../../../src/features/game/gameConfig";
 
 // First ascending 128-bit hex seeds with the scenario, replayed with no active
 // items and choosing the new pickup on overflow. Turns name the completed base.
-// Scenario pins were re-searched with weighted items-2 drops. The adjustment
+// Scenario pins were re-searched with weighted items-2 drops; items-3 moved only direction
+// (usable on the fixture and real datasets), certificate, and adjust-harmful (a -1 ride that suspends 山手線 while
+// the player boards another line). The adjustment
 // pin keeps the original raw-2 / turn-8 presentation fixture; discard-adjust
 // holds an adjustable ticket before a full-inventory decision. adjust-wide is
 // the first ascending seed through 0x560b (decimal 22027) with all three ticket
@@ -22,16 +24,16 @@ export const ITEM_SCENARIOS = {
   adjust: { seed: "000000000000000000000000000000c8", turn: 8 },
   "adjust-lottery": { seed: "00000000000000000000000000000009", turn: 8 },
   "adjust-toast": { seed: "0000000000000000000000000000000f", turn: 8 },
-  "adjust-harmful": { seed: "00000000000000000000000000000024", turn: 7 },
+  "adjust-harmful": { seed: "00000000000000000000000000001a0d", turn: 1 },
   "adjust-wide": { seed: "0000000000000000000000000000560b", turn: 5 },
   oversleep: { seed: "00000000000000000000000000000004", turn: 8 },
   "oversleep-pickup": { seed: "00000000000000000000000000000002", turn: 8 },
   discard: { seed: "00000000000000000000000000000004", turn: 6 },
   "discard-adjust": { seed: "00000000000000000000000000000009", turn: 13 },
-  certificate: { seed: "00000000000000000000000000000005", turn: 19 },
+  certificate: { seed: "00000000000000000000000000000005", turn: 20 },
   deadhead: { seed: "00000000000000000000000000000032", turn: 8 },
   route: { seed: "0000000000000000000000000000000c", turn: 2 },
-  direction: { seed: "00000000000000000000000000000005", turn: 15 },
+  direction: { seed: "00000000000000000000000000000032", turn: 17 },
 } as const;
 export type ItemScenario = keyof typeof ITEM_SCENARIOS;
 

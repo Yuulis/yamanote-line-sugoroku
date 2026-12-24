@@ -12,7 +12,7 @@ import { itemActionIdentity, itemSessionView, itemLastMove } from "../../src/fea
 import { networkFromData } from "../../src/features/game/networkFromData";
 import { createPresentationResolver } from "../../src/features/game/presentationResolver";
 import { directionLabel, serviceName, stationName } from "../../src/features/game/presentation";
-import { dispatchReactEvent, mountReact, type MountedReact } from "./helpers/reactDom";
+import { chooseSetting, chosenSetting, dispatchReactEvent, type MountedReact, mountReact } from "./helpers/reactDom";
 import { itemScenario } from "../e2e/fixtures/itemScenarios";
 
 import { resumeSession, startSession, reduceGameSession, type GameSession } from "../../src/features/game/gameSession";
@@ -30,11 +30,12 @@ import type { useGameApp } from "../../src/features/game/useGameApp";
 import { ITEM_GAME_CONFIG, type AnimationSpeedId } from "../../src/features/game/gameConfig";
 import { LEGACY_CAPITAL_REGION_CONFIG } from "./fixtures/legacyConfig";
 import { FIXTURE_GAME_SEED, LEGACY_FIXTURE_GAME_SEED } from "../e2e/fixtures/seeds";
-import { seedFirstTurnNotice } from "./helpers/notices";
+import { seedFirstPlayGuide, seedFirstTurnNotice } from "./helpers/notices";
 
 beforeEach(() => {
   localStorage.removeItem(SETTINGS_STORAGE_KEY);
   seedFirstTurnNotice(localStorage);
+  seedFirstPlayGuide(localStorage);
 });
 
 const { railwayMapProps, injection, commits, lotteryCommits, momentCommits, trackEvent } = vi.hoisted(() => ({
@@ -171,8 +172,8 @@ describe("GameApp shared turn moment display", () => {
     expect(mounted!.container.querySelector('[data-stat="ride"]')?.textContent).toBe("テスト南線");
     expect(mounted!.container.querySelector('[data-stat="direction"]')?.textContent).toBe("大森方面");
     expect(mounted!.container.querySelector('[data-stat="roll"]')?.textContent).toBe("2（2マス、2駅移動）");
-    expect(mounted!.container.querySelector(".game-panel__lottery")?.textContent).toBe("抽選: 品川：山手線・テスト南線から抽選 → テスト南線 ／ 乗車方向は大森方面のみ");
-    expect(mounted!.container.querySelector(".game-panel__candidates")).toBeNull();
+    expect(mounted!.container.querySelector(".game-panel__lottery")?.textContent).toBe("品川：山手線・テスト南線から抽選 → テスト南線 ／ 乗車方向は大森方面のみ");
+    expect(mounted!.container.querySelector(".game-panel__candidates summary")?.textContent).toBe("抽選の候補2");
     expect(status()).toBe("2ターン目：出目2（2マス、2駅移動）、品川に到着。品川：山手線・テスト南線から抽選 → テスト南線 ／ 乗車方向は大森方面のみ。踏破 4/30。サイコロを振れます");
     expect(mounted!.container.querySelectorAll(".toast-host__toast")).toHaveLength(0);
 
@@ -804,9 +805,9 @@ describe("GameApp decision and empty-event publication", () => {
     inject(result); render({ ...propsFor({ attempt, revealStage: "lottery-flip", restoredOrOmitted: false }), network: extendedNetwork });
     expect(mounted!.container.querySelector(".game-panel__candidates")).toBeNull();
     render({ ...propsFor({ attempt, revealStage: "done", restoredOrOmitted: false }), network: extendedNetwork });
-    expect(mounted!.container.querySelector(".game-panel__candidates summary")?.textContent).toBe("抽選候補をすべて表示（5抽選枠）");
+    expect(mounted!.container.querySelector(".game-panel__candidates summary")?.textContent).toBe("抽選の候補5");
     expect([...mounted!.container.querySelectorAll(".game-panel__candidates li")].map((entry) => entry.textContent)).toEqual([
-      "山手線", "テスト南線", "テスト西線", "テスト東線", "テスト北線",
+      "JY山手線", "テスト南線", "テスト西線", "テスト東線", "テスト北線",
     ]);
   });
   it("publishes draw-slot counts independently of grouped candidate rows", () => {
@@ -834,12 +835,11 @@ describe("GameApp decision and empty-event publication", () => {
     const attempt = attemptFor(origin);
     inject(result);
     render({ ...propsFor({ attempt, revealStage: "lottery-flip", restoredOrOmitted: false }), data, network: extendedNetwork });
-    expect(mounted!.container.querySelector(".game-panel__candidates summary")?.textContent).toBe("抽選候補をすべて表示（6抽選枠）");
-    expect(mounted!.container.querySelectorAll(".game-panel__candidates li")).toHaveLength(4);
+    expect(mounted!.container.querySelector(".game-panel__candidates")).toBeNull();
     render({ ...propsFor({ attempt, revealStage: "done", restoredOrOmitted: false }), data, network: extendedNetwork });
-    expect(mounted!.container.querySelector(".game-panel__candidates summary")?.textContent).toBe("抽選候補をすべて表示（5抽選枠）");
+    expect(mounted!.container.querySelector(".game-panel__candidates summary")?.textContent).toBe("抽選の候補5");
     expect([...mounted!.container.querySelectorAll(".game-panel__candidates li")].map((entry) => entry.textContent)).toEqual([
-      "山手線", "テスト南線", "テスト西線", "テスト追加線（抽選枠2）",
+      "JY山手線", "テスト南線", "テスト西線", "テスト追加線抽選枠2",
     ]);
   });
   it("keeps the certificate in the HUD until its cancellation is published", () => {
@@ -853,7 +853,7 @@ describe("GameApp decision and empty-event publication", () => {
     expect(mounted!.container.querySelector(".item-event-notice")).toBeNull();
     render(propsFor({ attempt, revealStage: "done", restoredOrOmitted: false }));
     expect([...mounted!.container.querySelectorAll(".item-slot h3")].map((entry) => entry.textContent)).toEqual(["方向指定券"]);
-    expect(mounted!.container.querySelector(".item-event-notice")?.textContent).toBe("20ターン目のアイテム拾った運休を遅延証明書で打ち消しました");
+    expect(mounted!.container.querySelector(".item-event-notice")?.textContent).toBe("21ターン目のアイテム拾った寄り道を遅延証明書で打ち消しました");
     expect(mounted!.container.querySelector(".game-panel__roll")?.getAttribute("aria-disabled")).toBe("false");
   });
   it("holds a discard dialog and new inventory until pickup is published", () => {
@@ -2051,7 +2051,7 @@ describe("S14 lottery publication lifecycle", () => {
     expect(lotteryStage()).toBe("lottery-flip");
     const start = lotteryCommits.length;
     click("メニュー");
-    click("速度: ふつう");
+    chooseSetting(mounted!.container, "駒の速さ", "はやい");
     advance(1_999);
     expect(lotteryStage()).toBe("lottery-flip");
     advance(1);
@@ -2203,9 +2203,8 @@ describe("S16 combined publication boundaries", () => {
 describe("S6 very-fast GameApp integration", () => {
   function selectVeryFast(): void {
     click("メニュー");
-    click("速度: ふつう");
-    click("速度: はやい");
-    expect(mounted!.container.querySelector(".game-panel__menu")?.textContent).toContain("とても速い");
+    chooseSetting(mounted!.container, "駒の速さ", "とても速い");
+    expect(chosenSetting(mounted!.container, "駒の速さ")).toBe("とても速い");
     click("メニュー");
   }
 
@@ -2217,7 +2216,7 @@ describe("S6 very-fast GameApp integration", () => {
     if (pending?.kind !== "roll") throw new Error("Expected a pending adjustment");
     expect(tumble()).toEqual({ stage: "tumble", raw: String(pending.rawRoll), stamps: [] });
     click("メニュー");
-    click("速度: とても速い");
+    chooseSetting(mounted!.container, "駒の速さ", "ゆっくり");
     click("メニュー");
     advance(159);
     expect(adjustmentDialog()).toBeNull();
@@ -2437,27 +2436,26 @@ describe.each(["important", "none"] as const)("S7 %s integration", (level) => {
 
 
 describe("S8 persisted presentation settings", () => {
-  it("cycles the real menu and preserves the stored choice under a live OS override", () => {
+  it("chooses in the real menu and preserves the stored choice under a live OS override", () => {
     const setReduced = motionPreference(false);
     openWithFrames(itemScenario("route", network));
     click("メニュー");
     for (const label of ["重要なときだけ", "なし", "すべて", "重要なときだけ"]) {
-      click("演出:");
-      expect(mounted!.container.textContent).toContain(`演出: ${label}`);
+      chooseSetting(mounted!.container, "演出", label);
+      expect(chosenSetting(mounted!.container, "演出")).toBe(label);
     }
     const saved = localStorage.getItem(SETTINGS_STORAGE_KEY);
     expect(JSON.parse(saved!).presentationLevel).toBe("important");
     const writes = vi.spyOn(Storage.prototype, "setItem");
     setReduced(true);
-    const control = mounted!.container.querySelector<HTMLButtonElement>('[aria-label^="演出:"]')!;
-    expect(control.textContent?.trim()).toBe("演出: 省略");
-    expect(control.disabled).toBe(true);
-    press(control);
+    const settings = [...mounted!.container.querySelectorAll<HTMLFieldSetElement>("fieldset.menu-setting")];
+    expect(settings.map((setting) => setting.disabled)).toEqual([true, true]);
+    chooseSetting(mounted!.container, "演出", "なし");
     expect(writes).not.toHaveBeenCalled();
     expect(localStorage.getItem(SETTINGS_STORAGE_KEY)).toBe(saved);
     setReduced(false);
-    expect(control.textContent?.trim()).toBe("演出: 重要なときだけ");
-    expect(control.disabled).toBe(false);
+    expect(chosenSetting(mounted!.container, "演出")).toBe("重要なときだけ");
+    expect(settings.map((setting) => setting.disabled)).toEqual([false, false]);
   });
 
   it.each(["important", "none"] as const)("uses stored %s with movement masking and mandatory discard", (level) => {
@@ -2495,7 +2493,7 @@ describe("S8 persisted presentation settings", () => {
     openWithFrames(createItemGame(edition.config, FIXTURE_GAME_SEED, network));
     click("サイコロを振る");
     expect(tumble()?.stage).toBe("tumble");
-    click("メニュー"); click("演出:"); click("演出:");
+    click("メニュー"); chooseSetting(mounted!.container, "演出", "なし");
     expect(JSON.parse(localStorage.getItem(SETTINGS_STORAGE_KEY)!).presentationLevel).toBe("none");
     expect(tumble()?.stage).toBe("tumble");
     advance(600);

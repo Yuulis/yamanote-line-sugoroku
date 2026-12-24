@@ -67,9 +67,10 @@ test("keeps the dice button at one HUD position across variable content and save
   if (testInfo.project.name === "phone-chromium") {
     await openGameLog(page);
     const fullRoll = panelStat(page, "出目");
-    await expect(fullRoll).toBeVisible();
     await expect(fullRoll).toContainText("駅移動");
-    await expect.poll(() => fullRoll.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true);
+    const shownRoll = gamePanel(page).locator(".turn-log__roll");
+    await expect(shownRoll).toBeInViewport();
+    await expect.poll(() => shownRoll.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true);
     await closeGameLog(page);
     await expect.poll(() => gamePanel(page).evaluate((element) => element.scrollTop)).toBe(0);
   }

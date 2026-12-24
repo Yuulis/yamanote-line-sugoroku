@@ -33,7 +33,7 @@ import {
 } from "../../src/features/map/railwayLayers";
 import type { ItemGameState } from "../../src/types/network";
 import { itemScenario } from "../e2e/fixtures/itemScenarios";
-import { dispatchReactEvent, mountReact, type MountedReact } from "./helpers/reactDom";
+import { chooseSetting, dispatchReactEvent, type MountedReact, mountReact } from "./helpers/reactDom";
 
 // S13: the completed-segment flash that runs concurrently with the arrival stage.
 
@@ -672,11 +672,10 @@ describe("S13 flash in GameApp", () => {
 
   it("uses the arrival duration captured with the roll, not a later 速度 change", () => {
     openSaved(itemScenario("delay", network));
-    click("速度");
-    expect(mounted!.container.textContent).toContain("速度: はやい");
+    chooseSetting(mounted!.container, "駒の速さ", "はやい");
     playToArrival(FAST_ARRIVAL_MS / ARRIVAL_MS);
     expect(flash()?.durationMs).toBe(FAST_ARRIVAL_MS);
-    click("速度");
+    chooseSetting(mounted!.container, "駒の速さ", "とても速い");
     expect(flash()?.durationMs).toBe(FAST_ARRIVAL_MS);
     advance(FAST_ARRIVAL_MS);
     expect(flash()).toBeNull();
@@ -769,7 +768,7 @@ describe("S13 flash in GameApp", () => {
     openSaved(itemScenario("delay", network));
     playToArrival();
     expect(flash()).not.toBeNull();
-    click("タイトル");
+    click("タイトルに戻る");
     expect(mounted!.container.querySelector(".game-panel")).toBeNull();
     expect(flash()).toBeNull();
   });

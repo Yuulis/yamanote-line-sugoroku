@@ -1,6 +1,17 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
-import { closeGameMenu, gamePanel, openGameMenu, openTitle, readMap, rollOnce, startNewGame } from "./support/app";
+import {
+  closeGameMenu,
+  followSwitch,
+  gamePanel,
+  openGameMenu,
+  openTitle,
+  readMap,
+  requestNewGame,
+  rollOnce,
+  settingOption,
+  startNewGame,
+} from "./support/app";
 import { seedGameSettings } from "./support/settings";
 
 test.use({ dataset: "fixture", reducedMotion: "no-preference" });
@@ -37,10 +48,10 @@ test("persists menu speed and follow through reload without the seed overwriting
   await startNewGame(page);
   const panel = gamePanel(page);
   await panel.getByRole("button", { name: "メニュー", exact: true }).click();
-  await panel.getByRole("button", { name: "アニメーション速度: ふつう（押すと切り替え）", exact: true }).click();
-  await panel.getByRole("button", { name: "追尾: ON", exact: true }).click();
-  await expect(panel.getByRole("button", { name: "アニメーション速度: はやい（押すと切り替え）", exact: true })).toBeVisible();
-  await expect(panel.getByRole("button", { name: "追尾: OFF", exact: true })).toBeVisible();
+  await settingOption(page, "駒の速さ", "はやい").check();
+  await followSwitch(page).click();
+  await expect(settingOption(page, "駒の速さ", "はやい")).toBeChecked();
+  await expect(followSwitch(page)).not.toBeChecked();
   const expected = { version: 1, speedId: "fast", follow: false, presentationLevel: "important" };
   const readPayload = (): Promise<unknown> => page.evaluate(() =>
     JSON.parse(localStorage.getItem("yamanote-line-sugoroku:settings:v1")!));
@@ -49,8 +60,8 @@ test("persists menu speed and follow through reload without the seed overwriting
   await page.reload();
   await page.getByRole("button", { name: /^つづきから/ }).click();
   await panel.getByRole("button", { name: "メニュー", exact: true }).click();
-  await expect(panel.getByRole("button", { name: "アニメーション速度: はやい（押すと切り替え）", exact: true })).toBeVisible();
-  await expect(panel.getByRole("button", { name: "追尾: OFF", exact: true })).toBeVisible();
+  await expect(settingOption(page, "駒の速さ", "はやい")).toBeChecked();
+  await expect(followSwitch(page)).not.toBeChecked();
   await expect.poll(readPayload).toEqual(expected);
 });
 
@@ -82,7 +93,7 @@ test("現在地 recentres turn zero and resumes persisted following after a pan"
   const readSettings = (): Promise<unknown> => page.evaluate(() =>
     JSON.parse(localStorage.getItem("yamanote-line-sugoroku:settings:v1")!));
   await openGameMenu(page);
-  await expect(gamePanel(page).getByRole("button", { name: "追尾: ON", exact: true })).toBeVisible();
+  await expect(followSwitch(page)).toBeChecked();
   await expect.poll(readSettings).toEqual(expectedSettings);
   await closeGameMenu(page);
 
@@ -90,7 +101,7 @@ test("現在地 recentres turn zero and resumes persisted following after a pan"
   await page.getByRole("button", { name: /^つづきから/ }).click();
   await expect(gamePanel(page)).toBeVisible();
   await openGameMenu(page);
-  await expect(gamePanel(page).getByRole("button", { name: "追尾: ON", exact: true })).toBeVisible();
+  await expect(followSwitch(page)).toBeChecked();
   await expect.poll(readSettings).toEqual(expectedSettings);
   await closeGameMenu(page);
 
@@ -105,19 +116,19 @@ test("現在地 recentres turn zero and resumes persisted following after a pan"
   await page.mouse.move(dragStart.x + MAP_PAN_DISTANCE_PX, dragStart.y);
   await page.mouse.up();
   await openGameMenu(page);
-  await expect(gamePanel(page).getByRole("button", { name: "追尾: OFF", exact: true })).toBeVisible();
+  await expect(followSwitch(page)).not.toBeChecked();
   await closeGameMenu(page);
 
   await page.getByRole("button", { name: "現在地", exact: true }).click();
   await expectCameraAt(page, snapshot.marker);
   await openGameMenu(page);
-  await expect(gamePanel(page).getByRole("button", { name: "追尾: ON", exact: true })).toBeVisible();
+  await expect(followSwitch(page)).toBeChecked();
   await closeGameMenu(page);
 
   await page.getByRole("button", { name: "現在地", exact: true }).click();
   await expectCameraAt(page, snapshot.marker);
   await openGameMenu(page);
-  await expect(gamePanel(page).getByRole("button", { name: "追尾: ON", exact: true })).toBeVisible();
+  await expect(followSwitch(page)).toBeChecked();
   await expect.poll(readSettings).toEqual(expectedSettings);
 });
 
@@ -127,11 +138,9 @@ test("very-fast menu speed survives reload with the existing settings payload", 
   await startNewGame(page);
   const panel = gamePanel(page);
   await panel.getByRole("button", { name: "メニュー", exact: true }).click();
-  const speed = panel.getByRole("button", { name: /^アニメーション速度:/ });
-  await speed.click();
-  await expect(speed).toContainText("はやい");
-  await speed.click();
-  await expect(speed).toHaveText("速度: とても速い");
+  const speed = settingOption(page, "駒の速さ", "とても速い");
+  await expect(speed).not.toBeChecked();
+  await speed.check();
   const payload = { version: 1, speedId: "very-fast", follow: true, presentationLevel: "all" };
   const readPayload = (): Promise<unknown> => page.evaluate(() =>
     JSON.parse(localStorage.getItem("yamanote-line-sugoroku:settings:v1")!));
@@ -139,12 +148,12 @@ test("very-fast menu speed survives reload with the existing settings payload", 
   await page.reload();
   await page.getByRole("button", { name: /^つづきから/ }).click();
   await panel.getByRole("button", { name: "メニュー", exact: true }).click();
-  await expect(speed).toHaveText("速度: とても速い");
+  await expect(speed).toBeChecked();
   await expect.poll(readPayload).toEqual(payload);
 });
 
 for (const width of [1280, 390]) {
-  test(`presentation cycles and survives reload and new game with one-line menu labels at ${width}px`, { tag: "@layout" }, async ({ page }, testInfo) => {
+  test(`presentation survives reload and new game with one-line menu labels at ${width}px`, { tag: "@layout" }, async ({ page }, testInfo) => {
     await page.setViewportSize({ width, height: 800 });
     await openTitle(page);
     await startNewGame(page);
@@ -155,17 +164,16 @@ for (const width of [1280, 390]) {
       else await menu.click();
     };
     await openSettings();
-    const presentation = panel.getByRole("button", { name: /^演出:/ });
-    await expect(presentation).toHaveText("演出: すべて");
-    for (const label of ["重要なときだけ", "なし", "すべて", "重要なときだけ"]) {
-      await presentation.click();
-      await expect(presentation).toHaveText(`演出: ${label}`);
+    await expect(settingOption(page, "演出", "すべて")).toBeChecked();
+    for (const label of ["なし", "重要なときだけ"]) {
+      await settingOption(page, "演出", label).check();
+      await expect(settingOption(page, "演出", "すべて")).not.toBeChecked();
     }
-    const speed = panel.getByRole("button", { name: /^アニメーション速度:/ });
-    await speed.click(); await speed.click();
-    await expect(speed).toHaveText("速度: とても速い");
-    for (const button of [speed, presentation]) {
-      expect(await button.evaluate((element) => {
+    await settingOption(page, "駒の速さ", "とても速い").check();
+    const optionLabels = await panel.locator(".segmented__option span").all();
+    expect(optionLabels).toHaveLength(7);
+    for (const optionLabel of optionLabels) {
+      expect(await optionLabel.evaluate((element) => {
         const range = document.createRange();
         range.selectNodeContents(element);
         return { lines: new Set([...range.getClientRects()].map((rect) => rect.top)).size, fits: element.scrollWidth <= element.clientWidth };
@@ -179,14 +187,14 @@ for (const width of [1280, 390]) {
     await page.reload();
     await page.getByRole("button", { name: /^つづきから/ }).click();
     await openSettings();
-    await expect(presentation).toHaveText("演出: 重要なときだけ");
+    await expect(settingOption(page, "演出", "重要なときだけ")).toBeChecked();
     await menu.click();
     await rollOnce(page);
     await openSettings();
-    await panel.getByRole("button", { name: "新規", exact: true }).click();
-    await page.getByRole("button", { name: "新しく始める", exact: true }).click();
+    await requestNewGame(page);
+    await page.getByRole("alertdialog").getByRole("button", { name: "新しく始める", exact: true }).click();
     await openSettings();
-    await expect(presentation).toHaveText("演出: 重要なときだけ");
+    await expect(settingOption(page, "演出", "重要なときだけ")).toBeChecked();
     await expect.poll(readPayload).toEqual(payload);
   });
 }
@@ -197,11 +205,12 @@ test("OS reduction disables presentation without changing the stored choice", as
   await openTitle(page);
   await startNewGame(page);
   await gamePanel(page).getByRole("button", { name: "メニュー", exact: true }).click();
-  const control = gamePanel(page).getByRole("button", { name: /^演出:/ });
-  await expect(control).toHaveText("演出: 省略");
+  const control = settingOption(page, "演出", "重要なときだけ");
   await expect(control).toBeDisabled();
+  await expect(control).toBeChecked();
+  await expect(gamePanel(page).getByText("アニメーションを省略しています。")).toBeVisible();
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem("yamanote-line-sugoroku:settings:v1")!).presentationLevel)).toBe("important");
   await page.emulateMedia({ reducedMotion: "no-preference" });
-  await expect(control).toHaveText("演出: 重要なときだけ");
   await expect(control).toBeEnabled();
+  await expect(control).toBeChecked();
 });

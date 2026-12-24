@@ -26,6 +26,8 @@ body {
   --color-text: #263238;
   --color-text-muted: #555555;
   --color-border: #c7c7c7;
+  /* Hairline between rows on the cream surface. */
+  --color-rule: #ded8c8;
   --color-good: #236b2a;
   --color-bad: #b71c1c;
   /* Filled tones: light green against dark red also differ in lightness, so they do not depend on hue. */
@@ -249,6 +251,8 @@ body {
 .first-play-hint__actions button {
   min-height: 44px;
   padding: 6px 10px;
+  /* Scrolled into view, the button keeps clear of the card's edge, focus ring included. */
+  scroll-margin: 6px;
 }
 
 .first-play-hint__actions .first-play-hint__close {
@@ -280,14 +284,9 @@ body {
 /* Short landscape: keep transient content in the map column right of the panel,
    below the zoom controls and left of the 84px overview reservation. */
 @media (min-width: 601px) and (max-height: 500px), (max-width: 600px) and (max-height: 500px) and (orientation: landscape) {
-  .maplibregl-ctrl-top-right .maplibregl-ctrl-group button {
-    width: 44px;
-    height: 44px;
-  }
-
   .maplibregl-ctrl-top-left .maplibregl-ctrl-attrib {
     box-sizing: border-box;
-    max-width: calc(100vw - 72px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px));
+    max-width: calc(100vw - 28px - var(--map-control-width) - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px));
   }
 
   .toast-host {
@@ -329,8 +328,8 @@ body {
 /* Phones: the attribution sits top-left. RailwayMap publishes its bottom edge
    (--map-attribution-bottom, collapsed 44px toggle or expanded credit) and the
    stack starts 8px below it, aligned with its left edge. The column ends left of
-   the zoom group and the overview buttons (10px + ~70px + 4px gap), so the stack
-   clears the attribution, the zoom group and 全体 / 目標路線 at any length. */
+   the zoom group and the overview buttons (10px + 56px + 18px gap), so the stack
+   clears the attribution, the zoom group and 全体 / 山手線 at any length. */
 @media (max-width: 600px) and (orientation: portrait), (max-width: 600px) and (height > 500px) {
   .toast-host {
     top: max(calc(env(safe-area-inset-top, 0px) + 12px), calc(var(--map-attribution-bottom, 0px) + 8px));
@@ -363,23 +362,23 @@ body {
   }
 }
 
-/* Top-left attribution (phones and short landscape only, see RailwayMap): it
-   starts collapsed there, so its toggle gets a 44×44px target; the expanded
-   credit text starts right of it. `.map-container` outranks MapLibre's own
-   equal-specificity rules whatever the stylesheet order. */
-.map-container .maplibregl-ctrl-top-left > .maplibregl-ctrl-attrib.maplibregl-compact {
+/* The attribution folds to its toggle in both corners (see RailwayMap), so the toggle gets a 44×44px target;
+   the expanded credit text starts beside it. `.map-container` outranks MapLibre's own equal-specificity rules
+   whatever the stylesheet order. */
+.map-container .maplibregl-ctrl-attrib.maplibregl-compact {
   box-sizing: border-box;
   min-height: 44px;
-  padding: 2px 44px 2px 0;
   border-radius: 22px;
 }
 
-.map-container .maplibregl-ctrl-top-left > .maplibregl-ctrl-attrib.maplibregl-compact-show {
-  padding: 2px 8px 2px 48px;
-  border-radius: 12px;
-}
+.map-container .maplibregl-ctrl-top-left > .maplibregl-ctrl-attrib.maplibregl-compact { padding: 2px 44px 2px 0; }
+.map-container .maplibregl-ctrl-bottom-right > .maplibregl-ctrl-attrib.maplibregl-compact { padding: 2px 0 2px 44px; }
 
-.map-container .maplibregl-ctrl-top-left .maplibregl-ctrl-attrib.maplibregl-compact .maplibregl-ctrl-attrib-button {
+.map-container .maplibregl-ctrl-attrib.maplibregl-compact-show { border-radius: 12px; }
+.map-container .maplibregl-ctrl-top-left > .maplibregl-ctrl-attrib.maplibregl-compact-show { padding: 2px 8px 2px 48px; }
+.map-container .maplibregl-ctrl-bottom-right > .maplibregl-ctrl-attrib.maplibregl-compact-show { padding: 12px 48px 12px 12px; }
+
+.map-container .maplibregl-ctrl-attrib.maplibregl-compact .maplibregl-ctrl-attrib-button {
   width: 44px;
   height: 44px;
   border-radius: 22px;
@@ -405,7 +404,7 @@ body {
   }
 
   .maplibregl-ctrl-top-left .maplibregl-ctrl-attrib {
-    max-width: calc(100vw - 102px - var(--short-side-panel-width) - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px));
+    max-width: calc(100vw - 58px - var(--map-control-width) - var(--short-side-panel-width) - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px));
   }
 }
 
@@ -413,6 +412,7 @@ body {
    and the toast/hint column. Reserve the map controls and safe-area insets at every width. */
 :root {
   --compact-panel-height: 216px;
+  --map-control-width: 56px;
   --short-side-panel-width: min(392px, calc(100vw - 224px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)));
 }
 
@@ -1331,31 +1331,6 @@ button[aria-disabled="true"] {
   clip-path: none;
 }
 
-/* Fixed and outside the scrolling chip row, so the row's overflow never clips it. */
-.effect-chip__tooltip {
-  position: fixed;
-  z-index: var(--layer-panel);
-  box-sizing: border-box;
-  width: max-content;
-  max-width: min(260px, calc(100vw - 16px));
-  margin: 0;
-  padding: 8px 10px;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-  background: var(--color-surface-raised);
-  box-shadow: var(--shadow-md);
-  color: var(--color-ink);
-  font-size: 12px;
-  line-height: 1.45;
-  overflow-wrap: anywhere;
-  /* Never blocks the controls it covers; EffectChips keeps it open while the pointer is over it. */
-  pointer-events: none;
-}
-
-.effect-chip__tooltip p { margin: 2px 0 0; }
-.effect-chip__tooltip-name { font-size: 13px; font-weight: bold; }
-.effect-chip__tooltip-timing { color: var(--color-text-muted); }
-
 .effect-chip__label {
   min-width: 0;
   max-width: 100%;
@@ -1372,68 +1347,13 @@ button[aria-disabled="true"] {
   }
 }
 
-.game-panel__lottery {
-  margin: 6px 0 0;
-  font-size: 12px;
-  line-height: 1.5;
-  word-break: keep-all;
-  overflow-wrap: anywhere;
-}
-
-/* In-game rules entry points: 遊び方 after the menu options, 詳しく beside the persistent lottery line. */
-.rules-opener,
-.game-panel__lottery-row {
-  --rules-opener-gap: 6px;
-  --rules-opener-padding-inline: 10px;
-}
-
+/* The rules guide link inside the draw candidates (and, larger, in the item card). */
 .rules-opener {
   flex: 0 0 auto;
-  padding: 0 var(--rules-opener-padding-inline);
-  font-size: 12px;
+  padding: 0 14px;
+  font-size: 13px;
+  font-weight: 700;
   white-space: nowrap;
-}
-
-.rules-opener--menu {
-  width: 100%;
-  margin-top: var(--rules-opener-gap);
-}
-
-/* The row owns the line's top margin (a flex container does not collapse it); the text stays top-aligned. */
-.game-panel__lottery-row {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--rules-opener-gap);
-  margin-top: var(--rules-opener-gap);
-}
-
-.game-panel__lottery-row > .game-panel__lottery {
-  flex: 1 1 auto;
-  min-width: 0;
-  margin: 0;
-  align-self: auto;
-}
-
-.game-panel__route-summary {
-  margin-top: 6px;
-  font-size: 12px;
-  word-break: keep-all;
-  overflow-wrap: anywhere;
-}
-
-.game-panel__candidates {
-  word-break: keep-all;
-  overflow-wrap: anywhere;
-}
-
-.game-panel__route-summary h2 {
-  margin: 8px 0 2px;
-  font-size: 12px;
-}
-
-.game-panel__route-summary ol {
-  margin: 0;
-  padding-left: 22px;
 }
 
 .edition-picker {
@@ -1463,21 +1383,11 @@ button[aria-disabled="true"] {
   text-align: center;
 }
 
-.game-panel__options {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 6px;
-  margin-top: 6px;
-}
-
-.game-panel__menu {
-  display: block;
-}
-
 .game-panel__shortcut-hint {
   display: none;
-  margin: 6px 0 0;
-  font-size: 11px;
+  margin: 4px 0 0;
+  color: var(--color-text-muted);
+  font-size: 12px;
   line-height: 1.4;
 }
 
@@ -1488,29 +1398,17 @@ button[aria-disabled="true"] {
   }
 }
 
-/* Must stay more specific than every .game-panel__menu display rule (incl. the
-   short-landscape `display: contents`), so a closed menu is never rendered. */
 .game-panel__menu[hidden] {
   display: none;
 }
 
 .phone-menu__content { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; min-width: 0; }
 .phone-menu__content[hidden], .phone-menu__section[hidden] { display: none; }
+/* ログ and メニュー as two tabs on one rule: the open one is filled. Desktop toggles them, the phone menu switches them. */
 .phone-menu__sections {
-  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px;
-}
-
-.game-panel__log-trigger,
-.game-panel__menu-trigger {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 44px;
-  padding: 4px 10px;
-  border: 1.5px solid #b9b4a5;
-  border-radius: var(--radius-lg);
-  font-weight: 700;
-  text-align: left;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  border-bottom: 2px solid var(--color-ink);
 }
 
 .game-panel__disclosures {
@@ -1520,15 +1418,31 @@ button[aria-disabled="true"] {
     "log-trigger menu-trigger"
     "log log"
     "menu menu";
-  gap: 8px;
 }
 
-.game-panel__log-trigger {
-  grid-area: log-trigger;
+.game-panel__log-trigger { grid-area: log-trigger; }
+.game-panel__menu-trigger { grid-area: menu-trigger; }
+
+.game-panel__log-trigger,
+.game-panel__menu-trigger,
+.phone-menu__section-button {
+  min-height: 44px;
+  padding: 4px 10px;
+  border: 0;
+  border-radius: var(--radius-md) var(--radius-md) 0 0;
+  background: transparent;
+  color: var(--color-ink);
+  font-size: 14px;
+  font-weight: 700;
 }
 
-.game-panel__menu-trigger {
-  grid-area: menu-trigger;
+.game-panel__log-trigger,
+.game-panel__menu-trigger { border-bottom: 2px solid var(--color-ink); }
+
+:is(.game-panel__log-trigger, .game-panel__menu-trigger)[aria-expanded="true"],
+.phone-menu__section-button[aria-pressed="true"] {
+  background: var(--color-ink);
+  color: #ffffff;
 }
 
 .game-panel__log {
@@ -1545,83 +1459,175 @@ button[aria-disabled="true"] {
   min-width: 0;
 }
 
-.game-panel__turn-facts {
-  margin: 0 0 8px;
-  padding: 8px;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-  background: var(--color-cream);
-  color: var(--color-text);
+/* One turn as three label-and-value rows. */
+.turn-log { padding-top: 14px; }
+
+.turn-log__turn {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: 13px;
+  font-weight: 700;
 }
 
-.game-panel__turn-facts h2 {
-  margin: 0 0 4px;
-  font-size: 0.9rem;
-}
+.turn-log__turn-number { margin-right: 3px; color: var(--color-ink); font-size: 26px; font-weight: 800; line-height: 1.1; }
 
-.game-panel__turn-facts dl {
+.turn-log__rows { margin: 4px 0 0; }
+
+.turn-log__row {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  gap: 4px 8px;
-  margin: 0;
+  grid-template-columns: 40px minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  min-height: 52px;
+  border-bottom: 1px solid var(--color-rule);
 }
 
-.game-panel__turn-facts dd {
-  min-width: 0;
-  margin: 0;
-}
+.turn-log__row dt { color: var(--color-text-muted); font-size: 13px; }
+.turn-log__row dd { position: relative; min-width: 0; margin: 0; padding-block: 8px; }
 
-.game-panel__log-value {
+.turn-log__roll,
+.turn-log__arrival {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
   overflow-wrap: anywhere;
-  color: var(--color-text);
 }
 
-.game-panel__effect-texts {
-  font-size: 12px;
+.turn-log__arrival { align-items: baseline; }
+.turn-log__arrow { color: var(--color-text-muted); }
+.turn-log__modifier { font-size: 15px; }
+.turn-log__note { min-width: 0; font-size: 13px; }
+.turn-log__station { font-size: 17px; word-break: keep-all; }
+.turn-log__ride { display: flex; min-width: 0; font-size: 15px; }
+.turn-log__ride .line-badge__name { font-size: 15px; font-weight: 700; }
+
+.dice-face { flex: 0 0 auto; }
+.dice-face__body { fill: #ffffff; stroke: var(--color-ink); stroke-width: 2.5; }
+.dice-face__pip { fill: var(--color-ink); }
+.dice-face__pip--single { fill: var(--color-brand); }
+.dice-face--text { font-size: 18px; font-weight: 800; }
+
+/* Rows of the menu and the log: a label, an optional value, and a chevron when the row opens something. */
+.menu-row,
+.game-panel__log summary,
+.game-panel__legend-operator summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 48px;
+  padding: 0;
+  border: 0;
+  border-bottom: 1px solid var(--color-rule);
+  border-radius: 0;
+  background: transparent;
+  color: var(--color-ink);
+  font-size: 14px;
+  line-height: 1.4;
+  text-align: left;
+  cursor: pointer;
+  list-style: none;
 }
 
-.game-panel__effect-texts h2 {
-  margin: 8px 0 2px;
-  font-size: 12px;
+.game-panel summary::-webkit-details-marker { display: none; }
+.menu-row__label { flex: 1 1 auto; min-width: 0; font-weight: 700; overflow-wrap: anywhere; }
+.menu-row__value { flex: 0 0 auto; color: var(--color-text-muted); font-size: 13px; font-variant-numeric: tabular-nums; }
+.menu-row__icon { flex: 0 0 auto; }
+
+.chevron-icon { flex: 0 0 auto; transition: transform var(--motion-fast); }
+[aria-expanded="true"] > .chevron-icon,
+details[open] > summary > .chevron-icon { transform: rotate(180deg); }
+
+@media (hover: hover) {
+  .menu-row:hover:not(:disabled),
+  .game-panel summary:hover,
+  .segmented__option:hover > input:enabled:not(:checked) + span { background: rgb(38 50 56 / 6%); }
 }
 
-.game-panel__effect-texts ul {
-  margin: 0;
-  padding-left: 20px;
-  line-height: 1.5;
-}
-
-.game-panel__log-icon,
-.game-panel__log-chevron,
-.game-panel__menu-icon,
-.game-panel__menu-chevron {
-  width: 18px;
-  height: 18px;
+.menu-switch {
+  position: relative;
   flex: 0 0 auto;
-  color: currentColor;
+  width: 46px;
+  height: 26px;
+  border-radius: var(--radius-pill);
+  background: #737c80;
+  transition: background-color var(--motion-fast);
 }
 
-.game-panel__log-chevron,
-.game-panel__menu-chevron {
-  margin-left: auto;
+.menu-switch::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #ffffff;
+  transition: transform var(--motion-fast);
 }
 
-.game-panel__options button {
-  padding: 0 2px;
-  font-size: 12px;
+[aria-checked="true"] > .menu-switch { background: var(--color-brand-strong); }
+[aria-checked="true"] > .menu-switch::after { transform: translateX(20px); }
+
+.menu-setting { min-width: 0; margin: 0; padding: 10px 0 12px; border: 0; border-bottom: 1px solid var(--color-rule); }
+.menu-setting legend { float: left; padding: 0; font-size: 14px; }
+.game-panel__menu-note { margin: 8px 0; color: var(--color-text-muted); font-size: 12px; line-height: 1.5; }
+
+.segmented {
+  clear: both;
+  display: flex;
+  padding: 3px;
+  border-radius: var(--radius-lg);
+  background: #ebe5d6;
+}
+
+.menu-setting .segmented { position: relative; top: 6px; margin-bottom: 6px; }
+.segmented__option { position: relative; flex: 1 1 auto; cursor: pointer; }
+.segmented__option input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: inherit; }
+
+.segmented__option span {
+  display: grid;
+  place-items: center;
+  min-height: 38px;
+  padding: 0 5px;
+  border-radius: var(--radius-md);
+  color: #465056;
+  font-size: 13px;
+  font-weight: 600;
   white-space: nowrap;
 }
 
-.game-panel__options .game-panel__option--wide {
-  grid-column: 1 / -1;
+.segmented__option input:checked + span { background: var(--color-ink); color: #ffffff; }
+.segmented__option input:focus-visible + span { outline: 3px solid var(--color-focus-ring); outline-offset: 2px; }
+.menu-setting:disabled .segmented__option { cursor: default; }
+.menu-setting:disabled .segmented__option span { color: var(--color-text-disabled); }
+.menu-setting:disabled .segmented__option input:checked + span { background: #cfc9b9; color: var(--color-ink); }
+
+.game-panel__route-summary,
+.game-panel__candidates {
+  font-size: 13px;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
 }
 
-.game-panel__options button[aria-pressed="true"],
-.phone-menu__section-button[aria-pressed="true"] {
-  background: var(--color-brand-tint);
-  border: 1px solid var(--color-brand);
-  border-radius: var(--radius-sm);
+.game-panel__route-summary h2 { margin: 12px 0 4px; font-size: 13px; }
+.game-panel__route-summary p { margin: 0; }
+.game-panel__route-summary ol { margin: 0; padding-left: 24px; line-height: 1.7; }
+.game-panel__candidates ul { display: grid; gap: 8px; margin: 10px 0; padding: 0; list-style: none; }
+.game-panel__candidates li { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.game-panel__candidates .rules-opener { width: 100%; margin-bottom: 10px; }
+
+.game-panel__log :is(.game-panel__effect-texts, .item-event-notice) {
+  margin: 0;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--color-rule);
+  font-size: 13px;
 }
+
+.game-panel__log :is(.game-panel__effect-texts, .item-event-notice) h2 { margin: 0 0 4px; font-size: 13px; }
+.game-panel__log :is(.game-panel__effect-texts, .item-event-notice) ul { margin: 0; padding-left: 18px; line-height: 1.6; }
 
 .game-panel__save {
   display: flex;
@@ -1661,27 +1667,20 @@ button[aria-disabled="true"] {
 .game-panel__legend {
   display: flex;
   flex-wrap: wrap;
-  gap: 2px 12px;
-  margin: 8px 0 0;
-  padding: 0;
+  gap: 4px 16px;
+  margin: 0;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--color-rule);
   list-style: none;
+  color: #465056;
   font-size: 12px;
 }
 
-.game-panel__legend li {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-}
-
-.game-panel__legend-note {
-  flex-basis: 100%;
-  color: #555555;
-  line-height: 1.45;
-}
+.game-panel__legend li { display: flex; align-items: center; gap: 6px; }
 
 .legend-swatch {
   display: inline-block;
+  flex: 0 0 auto;
   width: 22px;
 }
 
@@ -1694,7 +1693,9 @@ button[aria-disabled="true"] {
 }
 
 .legend-swatch--service {
-  border-top: 3px solid;
+  width: 5px;
+  height: 22px;
+  border-radius: 2px;
 }
 
 .legend-swatch--current {
@@ -1997,34 +1998,6 @@ button[aria-disabled="true"] {
   font-size: 12px;
 }
 
-.item-slot__tooltip {
-  position: absolute;
-  left: 0;
-  right: 0;
-  /* Below the slots: above them the tooltip would cover the dice button. */
-  top: 100%;
-  z-index: 2;
-  margin: 0;
-  padding: 8px 10px;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-  background: var(--color-surface-raised);
-  box-shadow: var(--shadow-md);
-  color: var(--color-ink);
-  font-size: 12px;
-  line-height: 1.45;
-  overflow-wrap: anywhere;
-  /* Never blocks the controls it covers; InventoryPanel keeps it open while the pointer is over it. */
-  pointer-events: none;
-}
-
-.item-slot__tooltip p { margin: 2px 0 0; }
-.item-slot__tooltip-name { font-size: 13px; font-weight: bold; }
-.item-slot__tooltip-timing,
-.item-slot__tooltip-note { color: var(--color-text-muted); }
-.item-slot__tooltip-hint { color: var(--color-good); }
-.item-slot__tooltip-hint--caution,
-.item-slot__tooltip-reason { color: var(--color-warning); }
 .item-slot--empty .item-slot__empty { line-height: 1.2; }
 
 .item-dialog {
@@ -2124,7 +2097,6 @@ button[aria-disabled="true"] {
 }
 
 @supports (word-break: auto-phrase) {
-  .game-panel__lottery,
   .game-panel__route-summary,
   .game-panel__candidates,
   .item-staged-summary {
@@ -2455,7 +2427,7 @@ button[aria-disabled="true"] {
   margin: 0 0 0 auto;
 }
 
-/* Matches the 14px footer actions beside it (the shared .rules-opener is 12px). */
+/* Matches the 14px footer actions beside it (the shared .rules-opener is 13px). */
 .item-card__footer .rules-opener {
   font-size: 14px;
 }
@@ -2687,26 +2659,17 @@ button[aria-disabled="true"] {
   }
 }
 
-/* Phones: the attribution moves to the top-left (see RailwayMap) and the map buttons grow to 44px. */
+/* Phones: the attribution moves to the top-left (see RailwayMap). */
 @media (max-width: 600px) and (orientation: portrait), (max-width: 600px) and (height > 500px) {
-  .maplibregl-ctrl-group button {
-    width: 44px;
-    height: 44px;
-  }
-
-  /* Leave room for the zoom buttons on the right: 10px margin + 44px buttons +
-     10px margin + an 8px gap. Border-box, because MapLibre pads the expanded
-     control (28px left for its toggle), which would otherwise push the credit
-     text under the zoom buttons. */
+  /* Leave room for the zoom buttons on the right: their width, the 10px margins
+     of both controls and an 8px gap. Border-box, because the expanded control
+     is padded for its toggle, which would otherwise push the credit text under
+     the zoom buttons. */
   .maplibregl-ctrl-top-left .maplibregl-ctrl-attrib {
     box-sizing: border-box;
-    max-width: calc(100vw - 72px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px));
+    max-width: calc(100vw - 28px - var(--map-control-width) - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px));
   }
 
-  .game-panel__legend {
-    margin-top: 4px;
-    font-size: 11px;
-  }
 }
 
 @media (max-width: 600px) {
@@ -2736,117 +2699,100 @@ button[aria-disabled="true"] {
   top: calc(106px + env(safe-area-inset-top, 0px));
   right: calc(10px + env(safe-area-inset-right, 0px));
   display: grid;
-  width: 70px;
-  gap: 4px;
+  width: var(--map-control-width);
+}
+
+/* Zoom and overview read as one column of cream cards. `.map-container` outranks MapLibre's own rules. */
+.map-overview,
+.map-container .maplibregl-ctrl-top-right .maplibregl-ctrl-group {
+  border-radius: var(--radius-lg);
+  background: var(--color-cream);
+  box-shadow: var(--shadow-md);
+  overflow: hidden;
+}
+
+.map-container .maplibregl-ctrl-top-right .maplibregl-ctrl-group button {
+  width: var(--map-control-width);
+  height: 44px;
+  border-radius: 0;
+  background: transparent;
 }
 
 .map-overview button {
+  display: grid;
   height: 44px;
   box-sizing: border-box;
-  background: #ffffff;
-  border: 1px solid #aaaaaa;
-  border-radius: 4px;
+  align-content: center;
+  justify-items: center;
+  gap: 2px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--color-ink);
 }
 
-.game-panel__legend-toggle {
-  display: block;
-  width: calc(100% - 82px);
-  min-height: 44px;
-  margin-top: 8px;
-  padding: 4px 8px;
-  font-size: 12px;
-  text-align: left;
-  white-space: nowrap;
-  background: #ffffff;
-  border: 1px solid #aaaaaa;
-  border-radius: 4px;
+.map-overview button + button,
+.map-container .maplibregl-ctrl-top-right .maplibregl-ctrl-group button + button { border-top: 1px solid var(--color-rule); }
+
+/* The card clips its corners, so the focus ring goes inside. */
+.map-overview button:focus-visible,
+.map-container .maplibregl-ctrl-top-right .maplibregl-ctrl-group button:focus-visible {
+  outline: 3px solid var(--color-focus-ring);
+  outline-offset: -3px;
+  box-shadow: none;
 }
 
-.game-panel__legend-reset {
-  float: right;
-  width: 76px;
-  min-height: 44px;
-  margin-top: -44px;
-  padding: 4px;
-  font-size: 12px;
-  white-space: nowrap;
-  background: #ffffff;
-  border: 1px solid #aaaaaa;
-  border-radius: 4px;
+.map-overview button:active:where(:not(:disabled)),
+.map-container .maplibregl-ctrl-top-right .maplibregl-ctrl-group button:active:where(:not(:disabled)) {
+  transform: none;
+  background: var(--color-rule);
 }
 
+@media (hover: hover) {
+  .map-overview button:hover:where(:not(:disabled)),
+  .map-container .maplibregl-ctrl-top-right .maplibregl-ctrl-group button:hover:where(:not(:disabled)) { background: #efe9db; }
+}
+
+.map-overview button:disabled { color: var(--color-text-disabled); }
+.map-overview__icon { display: block; }
+.map-overview__label { font-size: 11px; font-weight: 700; line-height: 1.1; white-space: nowrap; }
+
+/* Every line of the map, by operator. It scrolls inside the menu, so the rows after it stay close. */
 .game-panel__legend-groups {
-  max-height: 160px;
-  margin-top: 4px;
+  max-height: 320px;
   overflow-y: auto;
+  border-bottom: 1px solid var(--color-rule);
 }
 
-.game-panel__legend-operator {
-  width: 100%;
-}
+.game-panel__legend-reset { width: 100%; margin-block: 10px 6px; font-size: 13px; font-weight: 700; }
 
-.game-panel summary {
-  cursor: pointer;
-  min-height: 44px;
-  padding-block: 12px;
-  box-sizing: border-box;
-  line-height: 20px;
-}
+.game-panel__legend-operator { display: grid; grid-template-columns: 36px minmax(0, 1fr); align-items: start; }
+.game-panel__legend-operator + .game-panel__legend-operator { border-top: 1px solid var(--color-rule); }
+.game-panel__legend-operator summary { border-bottom: 0; }
+.game-panel__legend-operator ul { margin: 0 0 6px; padding: 0; list-style: none; }
 
-.game-panel__legend-operator summary {
-  white-space: nowrap;
-}
-
-.game-panel__legend-operator ul,
-.game-panel__candidates ul {
-  margin: 0 0 6px;
-  padding-left: 20px;
-  line-height: 1.6;
-}
-
-.game-panel__legend-operator li {
-  list-style: none;
-}
-
-.game-panel__legend-operator label {
-  display: inline-flex;
+.game-panel__legend-operator label,
+.game-panel__legend-locked {
+  display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 10px;
   min-height: 44px;
+  font-size: 14px;
   cursor: pointer;
 }
+
+.game-panel__legend-locked { cursor: default; }
+.game-panel__legend-locked .menu-row__label { font-weight: 400; }
+.game-panel__legend-lock { flex: 0 0 20px; width: 20px; color: var(--color-text-muted); }
+.game-panel__legend-operator .game-panel__legend-select-all { min-height: 48px; }
 
 .game-panel__legend-operator input[type="checkbox"] {
-  width: 18px;
-  height: 18px;
+  flex: 0 0 auto;
+  width: 20px;
+  height: 20px;
   margin: 0;
-  accent-color: var(--color-brand);
-}
-
-.game-panel__legend-select-all {
-  padding-left: 4px;
-  font-weight: bold;
-  white-space: nowrap;
-}
-
-.game-panel__candidates {
-  font-size: 12px;
-}
-
-.game-panel__legend {
-  max-height: none;
-}
-
-/* Desktop: the panel itself scrolls, so every legend row stays reachable unclipped. */
-@media (min-width: 601px) {
-  .game-panel__legend {
-    max-height: none;
-    overflow-y: visible;
-  }
-
-  .game-panel__legend-groups {
-    max-height: 320px;
-  }
+  accent-color: var(--color-ink);
 }
 
 /* Compact panel: phones, short landscape and desktop zoom (COMPACT_HUD_MEDIA_QUERY). */
@@ -2860,7 +2806,7 @@ button[aria-disabled="true"] {
     /* Fixed, so the dice never move: strip 36 + body (8 + hero 50 + 8 + dice 52 + 8 + slots 44 + 10). */
     height: var(--compact-panel-height);
     max-height: none;
-    /* The floats, the menu and the item tooltips open outside this box. */
+    /* The floats and the menu open outside this box. */
     overflow: visible;
     box-shadow: 0 1px 8px rgb(0 0 0 / 30%);
     font-size: 13px;
@@ -2965,9 +2911,6 @@ button[aria-disabled="true"] {
   .item-slot--selected .item-slot__button { padding: 0; }
   .item-slot__icon { display: inline-flex; flex: 0 0 auto; }
   .item-slot__icon .item-icon { width: 26px; height: 26px; }
-
-  /* Above the panel: over the dice it would hide them, and below there is no room. */
-  .item-slot__tooltip { top: auto; bottom: calc(100% + 8px); z-index: 3; }
 
   .phone-menu__trigger {
     display: flex;

@@ -10,9 +10,9 @@ import {
 } from "../../src/features/game/engine";
 import type { ItemGameState, RailwayNetwork } from "../../src/features/game/engine";
 import { FIRST_PLAY_HINT_IDS } from "../../src/features/game/firstPlayGuide";
-import { GUIDE_STARTED_KEY, guideHintStorageKey } from "../../src/features/game/store/guide";
+import { guideHintStorageKey } from "../../src/features/game/store/guide";
 import { FIXTURE_GAME_SEED } from "./fixtures/seeds";
-import { expect, test } from "./fixtures";
+import { APP_VERSION, expect, test } from "./fixtures";
 import {
   diceButton,
   diceMoment,
@@ -31,10 +31,7 @@ import { expectFixedPhonePanel } from "./support/layout";
 
 const FIRST_TURN_NOTICE_KEY = "yamanote-line-sugoroku:notice:auto-resume:v1";
 const FIRST_TURN_NOTICE_TEXT = "自動で保存しています。閉じても続きから遊べます";
-const FIRST_PLAY_GUIDE_KEYS = [
-  GUIDE_STARTED_KEY,
-  ...FIRST_PLAY_HINT_IDS.map(guideHintStorageKey),
-];
+const FIRST_PLAY_GUIDE_KEYS = FIRST_PLAY_HINT_IDS.map(guideHintStorageKey);
 const NOTICE_SCREENSHOT_DIRECTORY = resolve(process.cwd(), ".claude/logs/screenshots");
 const DESKTOP_VIEWPORT = { width: 1280, height: 800 };
 const PHONE_VIEWPORT = { width: 320, height: 568 };
@@ -168,7 +165,7 @@ test("first completed save notices once across reload", async ({ page }) => {
   await page.setViewportSize(DESKTOP_VIEWPORT);
   await openTitle(page);
   expect(await page.evaluate((keys) => keys.map((key) => localStorage.getItem(key)), FIRST_PLAY_GUIDE_KEYS))
-    .toEqual(FIRST_PLAY_GUIDE_KEYS.map(() => "1"));
+    .toEqual(FIRST_PLAY_GUIDE_KEYS.map(() => APP_VERSION));
   expect(await page.evaluate((key) => localStorage.getItem(key), FIRST_TURN_NOTICE_KEY)).toBeNull();
   await startNewGame(page);
   await completeOneTurn(page);
@@ -194,10 +191,10 @@ test.describe("first-play guide fixture opt-out", () => {
     await openTitle(page);
     expect(await page.evaluate((keys) => keys.map((key) => localStorage.getItem(key)), FIRST_PLAY_GUIDE_KEYS))
       .toEqual(FIRST_PLAY_GUIDE_KEYS.map(() => null));
-    await page.evaluate((key) => localStorage.setItem(key, "custom"), GUIDE_STARTED_KEY);
+    await page.evaluate((key) => localStorage.setItem(key, "custom"), guideHintStorageKey("start"));
     await page.reload();
     await expect(titleScreen(page)).toBeVisible();
-    expect(await page.evaluate((key) => localStorage.getItem(key), GUIDE_STARTED_KEY)).toBe("custom");
+    expect(await page.evaluate((key) => localStorage.getItem(key), guideHintStorageKey("start"))).toBe("custom");
   });
 });
 

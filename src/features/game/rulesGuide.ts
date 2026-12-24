@@ -163,13 +163,13 @@ function controlsSection(): SectionBody {
   const levels = PRESENTATION_LEVELS.map(({ label }) => label).join(LABEL_SEPARATOR);
   return {
     paragraphs: [
-      `メニューの「速度」で移動の速さ（${speeds}）、「演出」で演出の量（${levels}）を切り替えます。`,
+      `メニューの「駒の速さ」で移動の速さ（${speeds}）、「演出」で演出の量（${levels}）を選べます。`,
       "「スキップ」で、移動の演出を飛ばせます。",
-      "「追尾」がONのときは、地図が現在地を追いかけます。地図を手で動かすとOFFになります。",
+      "「現在地を追う」がオンのときは、地図が現在地を追いかけます。地図を手で動かすとオフになります。",
     ],
     details: {
       label: "端末で動きを減らしているとき",
-      paragraphs: ["アニメーションは省略され、「速度」と「演出」は切り替えられません。"],
+      paragraphs: ["アニメーションは省略され、「駒の速さ」と「演出」は選べません。"],
     },
   };
 }
@@ -213,6 +213,8 @@ function itemSection(policy: ItemPolicy | undefined): SectionBody {
       paragraphs: [
         `アイテムを拾う確率は${pickupPercent}%です。${harmful ? `そのうち${policy.harmfulChancePercent}%は不利なアイテムです。` : ""}`,
         "持ち物がいっぱいのときに拾うと、新しいものも含めて、捨てるものを1つ選びます。",
+        ...(harmful && policy.harmfulKinds.includes("suspension")
+          ? ["運休になるのは、着いた駅に止まる路線のうち、次に乗る路線以外の1つです。"] : []),
       ],
     },
   };

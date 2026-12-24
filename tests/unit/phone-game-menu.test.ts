@@ -20,9 +20,9 @@ function phoneMenuProps(overrides: Partial<PhoneGameMenuProps> = {}): PhoneGameM
 
 function menuProps(overrides: Partial<GameMenuProps> = {}): GameMenuProps {
   return {
-    expanded: true, onExpandedChange: vi.fn(), follow: true, reducedMotion: false, speedLabel: "ふつう",
+    expanded: true, onExpandedChange: vi.fn(), follow: true, reducedMotion: false, speedId: "normal" as const,
     presentationLevel: "all", lines: [], targetColor: undefined, selectedGroupIds: null,
-    onToggleFollow: vi.fn(), onCycleSpeed: vi.fn(), onCyclePresentation: vi.fn(), onNewGame: vi.fn(),
+    onToggleFollow: vi.fn(), onSelectSpeed: vi.fn(), onSelectPresentation: vi.fn(), onNewGame: vi.fn(),
     onShowTitle: vi.fn(), onToggleGroup: vi.fn(), onSetOperator: vi.fn(), onShowAll: vi.fn(), ...overrides,
   };
 }
@@ -30,7 +30,7 @@ function menuProps(overrides: Partial<GameMenuProps> = {}): GameMenuProps {
 function logProps(overrides: Partial<TurnLogDrawerProps> = {}): TurnLogDrawerProps {
   return {
     expanded: true, onExpandedChange: vi.fn(), logRegionId: "turn-log", logOpenerRef: createRef<HTMLElement>(),
-    arrival: null, roll: "1マス", lottery: null, notice: null, routeSummary: null, candidates: null, effectTexts: [],
+    summary: createElement("p", { "data-stat": "roll" }, "1マス"), notice: null, routeSummary: null, candidates: null, effectTexts: [],
     ...overrides,
   };
 }
@@ -50,7 +50,7 @@ describe("embedded phone disclosures", () => {
       const log = mount.container.querySelector<HTMLElement>("#turn-log")!;
       expect(log.getAttribute("aria-label")).toBe("ターンのログ");
       expect(log.querySelector('[data-stat="roll"]')?.textContent).toBe("1マス");
-      expect(mount.container.querySelector(".game-panel__menu")?.firstElementChild?.getAttribute("data-testid")).toBe("save");
+      expect(mount.container.querySelector(".game-panel__links")?.nextElementSibling?.getAttribute("data-testid")).toBe("save");
       expect(mount.container.querySelector(".game-panel__menu")?.getAttribute("aria-label")).toBe("メニュー");
     } finally {
       mount.cleanup();
@@ -71,14 +71,14 @@ describe("embedded phone disclosures", () => {
     } finally { mount.cleanup(); }
   });
 
-  it.each(["新規", "タイトル"] as const)("returns focus to the parent trigger for %s", (label) => {
+  it.each(["新しく始める", "タイトルに戻る"] as const)("returns focus to the parent trigger for %s", (label) => {
     const parentTriggerRef = createRef<HTMLElement>();
     const mount = mountReact(createElement("div", null,
       createElement("button", { ref: parentTriggerRef, type: "button" }, "親メニュー"),
       createElement(GameMenu, { ...menuProps(), embedded: true, parentTriggerRef }),
     ));
     try {
-      const action = [...mount.container.querySelectorAll(".game-panel__options button")]
+      const action = [...mount.container.querySelectorAll(".game-panel__links button")]
         .find((button) => button.textContent === label);
       if (!action) throw new Error(`Missing embedded menu action: ${label}`);
       dispatchReactEvent(action, new MouseEvent("click", { bubbles: true }));

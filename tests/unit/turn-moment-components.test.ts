@@ -927,8 +927,8 @@ function panelValue(): GamePanelProps {
   });
   return {
     session, network, lines: [], turnDisplay, requiredCount: 4,
-    saveStatus: "saved", follow: true, speedLabel: "標準", presentationLevel: "all" as const, onCyclePresentation: vi.fn(), reducedMotion: false,
-    onRoll: vi.fn(), onSkip: vi.fn(), onToggleFollow: vi.fn(), onCycleSpeed: vi.fn(), onNewGame: vi.fn(), onShowTitle: vi.fn(),
+    saveStatus: "saved", follow: true, speedId: "normal" as const, presentationLevel: "all" as const, onSelectPresentation: vi.fn(), reducedMotion: false,
+    onRoll: vi.fn(), onSkip: vi.fn(), onToggleFollow: vi.fn(), onSelectSpeed: vi.fn(), onNewGame: vi.fn(), onShowTitle: vi.fn(),
     onEditItemDraft: vi.fn(),
   };
 }

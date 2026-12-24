@@ -13,20 +13,23 @@ import {
   closeGameMenu,
   diceButton,
   diceMoment,
+  followSwitch,
   freezeClock,
   gamePanel,
-  openGameMenu,
   openGameLog,
+  openGameMenu,
   openTitle,
   panelStat,
   readMap,
   readSave,
   readSaveText,
+  requestNewGame,
+  returnToTitle,
   rollOnce,
   stampsExpected,
   titleScreen,
-  writeSaveText,
   useInventoryItem,
+  writeSaveText,
 } from "./support/app";
 import { advanceLotteryFlip, advanceLotterySettle, advanceArrival, advanceMovement, advancePickup, advanceStamps, advanceTumble } from "./support/turnMoments";
 
@@ -250,7 +253,7 @@ test.describe("game accessibility and text navigation", () => {
 
     await rollOnce(page);
     await openGameMenu(page);
-    await gamePanel(page).getByRole("button", { name: "タイトル" }).click();
+    await returnToTitle(page);
     const titleHeading = titleScreen(page).getByRole("heading", { name: "山手線すごろく" });
     await expect(titleHeading).toBeFocused();
     await expect.poll(() => page.locator(".map-container").evaluate((element) => Boolean(element.closest("[inert]")))).toBe(true);
@@ -298,7 +301,7 @@ test.describe("game accessibility and text navigation", () => {
     });
 
     await openGameMenu(page);
-    await gamePanel(page).getByRole("button", { name: "追尾: ON" }).click();
+    await followSwitch(page).click();
     await closeGameMenu(page);
     await expect.poll(() => page.evaluate(() => (window as unknown as { __announcementChanges?: string[] }).__announcementChanges?.length ?? -1)).toBe(0);
 
@@ -333,7 +336,7 @@ test.describe("game accessibility and text navigation", () => {
     await expect(summary).toContainText("2ターン目");
 
     await openGameMenu(page);
-    await gamePanel(page).getByRole("button", { name: "新規" }).click();
+    await requestNewGame(page);
     await page.getByRole("alertdialog", { name: "新しく始めますか？" }).getByRole("button", { name: "新しく始める" }).click();
     await expect(panelStat(page, "ターン数")).toHaveText("0");
     await expect(summary).toHaveText("サイコロを振れます");
@@ -369,7 +372,7 @@ test.describe("game accessibility and text navigation", () => {
     });
 
     await openGameMenu(page);
-    await gamePanel(page).getByRole("button", { name: "追尾: ON" }).click();
+    await followSwitch(page).click();
     await closeGameMenu(page);
     await expect.poll(() => page.evaluate(() => (window as unknown as { __announcementChanges?: string[] }).__announcementChanges?.length ?? -1)).toBe(0);
     await rollOnce(page);
@@ -385,7 +388,7 @@ test.describe("game accessibility and text navigation", () => {
     await page.getByRole("button", { name: "はじめから" }).click();
     await openGameLog(page);
     const route = gamePanel(page).locator(".game-panel__route-summary");
-    await route.getByText("地図なしで確認").click();
+    await route.getByText("未踏破の区間と次の駅").click();
 
     const remaining = route.getByRole("region", { name: "山手線の未踏破区間" });
     await expect(remaining.getByRole("heading")).toHaveText("山手線の未踏破区間（30）");
@@ -489,11 +492,9 @@ test.describe("game menu disclosure", () => {
       if (isOpen) {
         await expect(region).toBeVisible();
         await expect(trigger).toBeFocused();
-        // The save state heads the menu, then the options.
+        // The options head the menu; the save state is at its end.
         await page.keyboard.press("Tab");
-        await expect(panel.getByRole("button", { name: "セーブ: 自動保存済み" })).toBeFocused();
-        await page.keyboard.press("Tab");
-        await expect(panel.getByRole("button", { name: "追尾: ON" })).toBeFocused();
+        await expect(followSwitch(page)).toBeFocused();
         await page.keyboard.press("Escape");
         await expect(trigger).toHaveAttribute("aria-expanded", "false");
         await expect(trigger).toBeFocused();
@@ -509,7 +510,9 @@ test.describe("game menu disclosure", () => {
     const panel = gamePanel(page);
     const trigger = panel.getByRole("button", { name: "メニュー", exact: true });
     const legendToggle = panel.locator(".game-panel__legend-toggle").first();
-    const operator = panel.locator(".game-panel__legend-operator").first();
+    // An operator whose only line is the locked target line has nothing to hide.
+    const operator = panel.locator(".game-panel__legend-operator")
+      .filter({ has: page.locator("li input[type=checkbox]") }).first();
     await operator.locator("summary").click();
     const groupFilter = operator.getByRole("checkbox").last();
     await groupFilter.uncheck();
@@ -522,21 +525,21 @@ test.describe("game menu disclosure", () => {
     await openGameMenu(page);
     await expect(legendToggle).toHaveAttribute("aria-expanded", expanded!);
     if (expanded !== "true") await legendToggle.click();
-    if (!(await operator.evaluate((element) => (element as HTMLDetailsElement).open))) {
+    if (!(await operator.locator("details").evaluate((element) => (element as HTMLDetailsElement).open))) {
       await operator.locator("summary").click();
     }
     await expect(operator.getByRole("checkbox").last()).not.toBeChecked();
     await expect(trigger).toHaveAttribute("aria-expanded", "true");
   });
 
-  test("returns keyboard focus visibly to the menu trigger after cancelling 新規", async ({ page }) => {
+  test("returns keyboard focus visibly to the menu trigger after cancelling 新しく始める", async ({ page }) => {
     await openTitle(page);
     await page.getByRole("button", { name: "はじめから" }).click();
     await rollOnce(page);
     const panel = gamePanel(page);
     await openGameMenu(page);
     const trigger = panel.getByRole("button", { name: "メニュー", exact: true });
-    const newGame = panel.getByRole("button", { name: "新規", exact: true });
+    const newGame = panel.getByRole("button", { name: "新しく始める", exact: true });
     await newGame.focus();
     await page.keyboard.press("Enter");
     const confirmation = page.getByRole("alertdialog", { name: "新しく始めますか？" });
@@ -573,7 +576,7 @@ test.describe("game menu disclosure", () => {
     await expect(panel.getByRole("button", { name: "メニュー", exact: true })).toHaveAttribute("aria-expanded", "true");
   });
 
-  test("Escape closes 新規 confirmation before the roll adjustment", async ({ page, railwayBundle }) => {
+  test("Escape closes the new game confirmation before the roll adjustment", async ({ page, railwayBundle }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     const game = itemScenario("adjust", railwayBundle.network);
     await page.goto("/");
@@ -588,7 +591,7 @@ test.describe("game menu disclosure", () => {
     await expect(adjustment).toBeVisible();
     expect((await readSave(page))?.pending?.kind).toBe("roll");
 
-    const newGame = panel.getByRole("button", { name: "新規", exact: true });
+    const newGame = panel.getByRole("button", { name: "新しく始める", exact: true });
     await newGame.evaluate((element) => (element as HTMLButtonElement).click());
     const confirmation = page.getByRole("alertdialog", { name: "新しく始めますか？" });
     await expect(confirmation).toBeVisible();
@@ -604,7 +607,7 @@ test.describe("game menu disclosure", () => {
     expect((await readSave(page))?.movementHistory).toHaveLength(game.movementHistory.length + 1);
   });
 
-  test("新規 confirmation Escape preserves the staged item before the next Escape clears it", async ({ page, railwayBundle }) => {
+  test("new game confirmation Escape preserves the staged item before the next Escape clears it", async ({ page, railwayBundle }) => {
     const game = itemScenario("double", railwayBundle.network);
     await page.goto("/");
     await writeSaveText(page, serializeGame(game));
@@ -617,7 +620,7 @@ test.describe("game menu disclosure", () => {
     await expect(slot).toHaveClass(/item-slot--selected/);
     await expect(panel.getByText("倍速券を選択中")).toBeVisible();
     await openGameMenu(page);
-    const newGame = panel.getByRole("button", { name: "新規", exact: true });
+    const newGame = panel.getByRole("button", { name: "新しく始める", exact: true });
     await newGame.focus();
     await page.keyboard.press("Enter");
     const confirmation = page.getByRole("alertdialog", { name: "新しく始めますか？" });
@@ -649,7 +652,7 @@ test.describe("turn log disclosure", () => {
     await expect(explanation.locator("[hidden], .visually-hidden")).toHaveCount(0);
   });
 
-  test("shows the pending oversleep sentence as visible log text, not only in the chip tooltip", async ({ page, railwayBundle }) => {
+  test("shows the pending oversleep sentence as visible log text, not only in the chip name", async ({ page, railwayBundle }) => {
     const game = playItemTurn(itemScenario("oversleep-pickup", railwayBundle.network), {}, railwayBundle.network).state;
     expect(game.effects.oversleepPending).toBe(true);
     await page.goto("/");
@@ -803,10 +806,10 @@ test.describe("compact layouts and map follow padding", { tag: "@layout" }, () =
       expect(targetBox.x).toBeGreaterThanOrEqual(menuBox.x);
       expect(targetBox.x + targetBox.width).toBeLessThanOrEqual(menuBox.x + menuBox.width);
     };
-    const assertCompactLotteryVisible = () => assertInsideMenu(".game-panel__lottery");
+    const assertCompactLotteryVisible = () => assertInsideMenu(".turn-log__ride");
     const assertCompactOptionsVisible = async () => {
       await assertInsideMenu(".game-panel__options");
-      await expect(panel.locator(".game-panel__options button")).toHaveCount(5);
+      await expect(panel.locator(".game-panel__options").locator("[role=switch], [type=radio]")).toHaveCount(8);
     };
 
     await openGameLog(page);
@@ -912,14 +915,14 @@ test.describe("compact layouts and map follow padding", { tag: "@layout" }, () =
     await preserveMapIdentity();
     await rollOnce(page);
     await openGameMenu(page);
-    await gamePanel(page).getByRole("button", { name: "新規" }).click();
+    await requestNewGame(page);
     await page.getByRole("alertdialog", { name: "新しく始めますか？" }).getByRole("button", { name: "新しく始める" }).click();
     await expect(panelStat(page, "ターン数")).toHaveText("0");
     await rollOnce(page);
     await verifyReplacementPanel();
 
     await openGameMenu(page);
-    await gamePanel(page).getByRole("button", { name: "タイトル" }).click();
+    await returnToTitle(page);
     await expect(titleScreen(page)).toBeVisible();
     await titleScreen(page).getByRole("button", { name: /つづきから/ }).click();
     await expect(gamePanel(page)).toBeVisible();

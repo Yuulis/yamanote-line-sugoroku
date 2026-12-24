@@ -2,11 +2,14 @@ import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
 import {
   closeGameMenu,
+  followSwitch,
   gamePanel,
   loadManifestSource,
   openGameMenu,
   openTitle,
   readMap,
+  returnToTitle,
+  setAttributionExpanded,
   startNewGame,
   titleScreen,
 } from "./support/app";
@@ -108,7 +111,7 @@ test("[8.3-1] title, then map and controls are visible without hiding the map", 
   await openGameMenu(page);
   await expect(panel.getByRole("button", { name: "サイコロを振る" })).toBeEnabled();
   await expect(panel.getByRole("button", { name: "スキップ" })).toBeVisible();
-  await expect(panel.getByRole("button", { name: /追尾/ })).toBeVisible();
+  await expect(followSwitch(page)).toBeVisible();
   await closeGameMenu(page);
   await expect.poll(async () => (await readMap(page))?.styleLoaded).toBe(true);
   await expect(page.getByRole("alert")).toHaveCount(0);
@@ -210,8 +213,11 @@ test("[8.3-8] data and map attribution are reachable on the title and play scree
     await page.keyboard.press("Space");
     await expect(attribution).toHaveClass(/maplibregl-compact-show/);
   } else {
-    const expanded = await attribution.evaluate((element) => element.classList.contains("maplibregl-compact-show"));
-    if (!expanded) await toggle.click();
+    // The full credit shows by itself first, folds after a few seconds, and opens again from its toggle.
+    await expect(attribution).toHaveClass(/maplibregl-compact/);
+    await expect(attribution).not.toHaveClass(/maplibregl-compact-show/, { timeout: 15_000 });
+    await expect(attribution.locator(".maplibregl-ctrl-attrib-inner")).toBeHidden();
+    await setAttributionExpanded(attribution, true);
   }
   const inner = attribution.locator(".maplibregl-ctrl-attrib-inner");
   await expect(inner).toContainText(source.attribution);
@@ -226,7 +232,7 @@ test("[8.3-8] data and map attribution are reachable on the title and play scree
 
   // The full credits stay one click away from the play screen.
   await openGameMenu(page);
-  await gamePanel(page).getByRole("button", { name: "タイトル" }).click();
+  await returnToTitle(page);
   await titleScreen(page).getByRole("button", { name: "クレジット" }).click();
   await expect(credits).toBeVisible();
   await expect(credits).toContainText(source.license);

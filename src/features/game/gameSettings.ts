@@ -19,14 +19,3 @@ export const PRESENTATION_LEVELS = [
   { id: "important", label: "重要なときだけ" },
   { id: "none", label: "なし" },
 ] as const satisfies readonly { id: PresentationLevel; label: string }[];
-
-export function nextPresentationLevel(level: PresentationLevel): PresentationLevel {
-  switch (level) {
-    case "all":
-      return "important";
-    case "important":
-      return "none";
-    case "none":
-      return "all";
-  }
-}

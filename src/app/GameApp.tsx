@@ -32,16 +32,8 @@ import type { RollAttempt, TurnMomentObservation, TurnOrigin } from "../features
 import { attemptOwnsAnimation, useTurnMoments } from "../features/game/animation/useTurnMoments";
 import { ArrivalBanner, TurnMomentHost, turnMomentArrivalModel, turnMomentDiceModel } from "../features/game/components/TurnMomentHost";
 import { DiceTumble } from "../features/game/components/DiceTumble";
-import type { AppState, GameSession } from "../features/game/gameSession";
-import {
-  isFirstPlayEligible,
-  type GuideCandidate,
-} from "../features/game/firstPlayGuide";
-import {
-  readFirstTurnNoticeForGuide,
-  readGuideStarted,
-  writeGuideStarted,
-} from "../features/game/store/guide";
+import type { GameSession } from "../features/game/gameSession";
+import type { GuideCandidate } from "../features/game/firstPlayGuide";
 import { useFirstPlayGuide } from "../features/game/useFirstPlayGuide";
 import { createPresentationResolver } from "../features/game/presentationResolver";
 import { directionLabel, serviceName, stationName } from "../features/game/presentation";
@@ -50,7 +42,7 @@ import { type MapFollow, type RailwayMapMode, RailwayMap } from "../features/map
 import { CC_BY_LICENSE_NAME, CC_BY_URL } from "../features/map/attribution";
 import type { MapProgress } from "../features/map/railwayLayers";
 import type { GameState, ItemRollAdjustment, ItemTurnCommand, LineMetadata } from "../types/network";
-import { readSave, type SaveLookup } from "../features/game/store/persistence";
+import type { SaveLookup } from "../features/game/store/persistence";
 import { hasGameProgress } from "../features/game/gameSession";
 import { overwriteProgressText } from "../features/game/resumePresentation";
 import { ToastHost } from "../features/game/components/ToastHost";
@@ -103,16 +95,7 @@ interface ToastBaseline {
   keys: ReadonlySet<string>;
 }
 
-interface FirstPlayGuideSession {
-  readonly sessionId: number;
-  readonly entryTurn: number;
-}
-
 const NO_TOAST_BASELINE: ToastBaseline = { sessionId: null, keys: new Set() };
-
-function nextSessionId(state: AppState): number {
-  return state.screen === "title" ? state.lastSessionId + 1 : state.session.sessionId + 1;
-}
 
 function speedById(id: AnimationSpeedId) {
   return ANIMATION_SPEEDS.find((speed) => speed.id === id) ?? ANIMATION_SPEEDS[1];
@@ -129,21 +112,12 @@ export function GameApp({ data, network, edition, picker, turnMomentBoundary, in
     [network, uiPresentation],
   );
   const config = edition.config;
-  const { settings: { speedId, follow, presentationLevel }, cycleSpeed, cyclePresentation, toggleFollow, stopFollowing, resumeFollowing, beginAdjustmentPreview, endAdjustmentPreview } = useGameSettings(storage);
+  const { settings: { speedId, follow, presentationLevel }, selectSpeed, selectPresentation, toggleFollow, stopFollowing, resumeFollowing, beginAdjustmentPreview, endAdjustmentPreview } = useGameSettings(storage);
   const requiredIds = useMemo(
     () => new Set(targetSegmentIds(edition.config, network)),
     [edition.config, network],
   );
   const app = useGameApp(network, storage, config, edition.saveKey, { settings: { speedId, follow, presentationLevel }, requiredIds });
-  const existingSaveObserved = useRef(false);
-  const guideStartedInMemory = useRef(false);
-  const [firstPlayGuideSession, setFirstPlayGuideSession] = useState<FirstPlayGuideSession | null>(null);
-  if (app.saveAttempt?.result === "saved") {
-    existingSaveObserved.current = true;
-  }
-  if (app.saveLookup && (app.saveLookup.kind === "valid" || app.saveLookup.kind === "invalid")) {
-    existingSaveObserved.current = true;
-  }
   const reducedMotion = usePrefersReducedMotion();
   const rideTarget = useRef<HTMLElement>(null);
   const directionTarget = useRef<HTMLElement>(null);
@@ -177,10 +151,6 @@ export function GameApp({ data, network, edition, picker, turnMomentBoundary, in
   }), [edition.config, network, presentation, requiredIds]);
   const session = app.state.screen === "game" ? app.state.session : null;
   const game = session?.game ?? null;
-  const activeFirstPlayGuideSession = firstPlayGuideSession !== null
-    && firstPlayGuideSession.sessionId === session?.sessionId
-    && game !== null && game.turn >= firstPlayGuideSession.entryTurn
-    ? firstPlayGuideSession : null;
   const speed = speedById(speedId);
   const itemView = app.itemView;
   // Item mode only: the attempt snapshot of what is on screen when the roll is accepted.
@@ -250,7 +220,6 @@ export function GameApp({ data, network, edition, picker, turnMomentBoundary, in
   }, [titleTicket, reducedMotion]);
   const resumeSaved = useCallback((saved: GameState) => {
     leaveTitle();
-    setFirstPlayGuideSession(null);
     app.resume(app.saveLookup?.kind === "valid" ? app.saveLookup.game : saved);
   }, [app.resume, app.saveLookup, leaveTitle]);
   // The attempt's movement runs at the speed captured with its roll and only once its pre-move moment released it.
@@ -349,29 +318,8 @@ export function GameApp({ data, network, edition, picker, turnMomentBoundary, in
     leaveTitle();
     setConfirm(null);
     setNotice(null);
-    const saveLookups = picker.editions.map((knownEdition) =>
-      readSave(storage, network, config, knownEdition.saveKey).kind,
-    );
-    if (saveLookups.some((kind) => kind === "valid" || kind === "invalid")) {
-      existingSaveObserved.current = true;
-    }
-    const eligible = isFirstPlayEligible({
-      resumed: false,
-      existingSaveObserved: existingSaveObserved.current,
-      saveLookups,
-      firstTurnNotice: readFirstTurnNoticeForGuide(storage),
-      guideStarted: readGuideStarted(storage),
-      startedInMemory: guideStartedInMemory.current,
-    });
-    const nextId = nextSessionId(app.state);
-    const binding: FirstPlayGuideSession | null = eligible ? { sessionId: nextId, entryTurn: 0 } : null;
-    if (eligible) {
-      guideStartedInMemory.current = true;
-      writeGuideStarted(storage);
-    }
     newGame();
-    setFirstPlayGuideSession(binding);
-  }, [app.state, config, leaveTitle, newGame, network, picker.editions, storage]);
+  }, [leaveTitle, newGame]);
 
   const requestNewGame = useCallback(() => {
     const saved = saveLookup?.kind === "valid" ? saveLookup.game : null;
@@ -540,7 +488,7 @@ export function GameApp({ data, network, edition, picker, turnMomentBoundary, in
     onNoticeShown: handleNoticeShown,
   });
   const firstPlayGuide = useFirstPlayGuide({
-    sessionId: activeFirstPlayGuideSession?.sessionId ?? null,
+    sessionId,
     candidates: turnDisplay?.guideCandidates ?? NO_GUIDE_CANDIDATES,
     turn: game?.turn ?? 0,
     storage,
@@ -598,7 +546,7 @@ export function GameApp({ data, network, edition, picker, turnMomentBoundary, in
           requiredCount={requiredIds.size}
           saveStatus={app.saveStatus}
           follow={follow}
-          speedLabel={speed?.label ?? ""}
+          speedId={speedId}
           presentationLevel={presentationLevel}
           reducedMotion={reducedMotion}
           confirmationOpen={confirm !== null}
@@ -620,8 +568,8 @@ export function GameApp({ data, network, edition, picker, turnMomentBoundary, in
           onDiscardItem={guardedDiscardItem}
           onSkip={skip}
           onToggleFollow={toggleFollow}
-          onCycleSpeed={cycleSpeed}
-          onCyclePresentation={cyclePresentation}
+          onSelectSpeed={selectSpeed}
+          onSelectPresentation={selectPresentation}
           onNewGame={requestNewGame}
           onShowTitle={showTitle}
           onItemDialogOpenChange={setItemDialogOpen}
@@ -705,7 +653,6 @@ export function GameApp({ data, network, edition, picker, turnMomentBoundary, in
         clearRouteKey={publishedClear?.generation}
         clearCardRef={clearCardRef}
         clearReplayStore={publishedClear?.replayStore}
-        clearHistoryRows={publishedClear?.historyRows}
       />
     </>
   );

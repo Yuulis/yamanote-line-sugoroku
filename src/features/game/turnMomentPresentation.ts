@@ -15,7 +15,8 @@ import { progressMilestoneToast, targetSegmentsMilestoneToast, turnToasts, type 
 import { deriveProgressCrossings, type MilestoneFlash, type ProgressCrossing } from "./progressMilestones";
 import { maskTurnMomentItemView } from "./turnMomentItems";
 import { adjustmentLandings, displayedHeading, firstTargetCompletionTurn, type AdjustmentLanding, type GoalGuidance } from "./mapGuidance";
-import { deriveTurnResult, type TurnResultModel } from "./turnResultCard";
+import { turnLogRoll, type TurnLogArrival, type TurnLogRoll } from "./turnLog";
+import { deriveTurnResult, shortTurnResultRide, type TurnResultModel, type TurnResultRide } from "./turnResultCard";
 import {
   buildGuideCopy,
   createGuideCandidate,
@@ -81,6 +82,11 @@ export interface TurnMomentDisplay {
   adjustmentLandings: readonly AdjustmentLanding[];
   rollText: string;
   arrivalText: string | null;
+  /** Visual counterparts of `rollText` and `arrivalText` for the log. */
+  logRoll: TurnLogRoll;
+  logArrival: TurnLogArrival | null;
+  /** The ride the log's draw row shows; null while nothing is decided or its draw is still running. */
+  logRide: TurnResultRide | null;
   lotteryText: string;
   lotteryDisplayText: string;
   candidateRows: readonly PresentationCandidateRow[];
@@ -413,6 +419,13 @@ export function deriveTurnMomentDisplay(input: TurnMomentDisplayInput): TurnMome
     input.network,
     input.presentation,
   );
+  const logArrival: TurnLogArrival | null = isBeforeArrival || !current ? null : {
+    stationName: input.presentation.stationName(current.stopStationId),
+    completed: completedCount,
+    required: requiredCount,
+    goal: current.stopReason === "goal",
+  };
+  const logRideMove = lotteryPublished ? current : phase === "pre-move" ? previousLastMove(input) : null;
   const lotteryText = lotteryPublished && current
     ? landingText(current, input.network, input.presentation)
     : landingText(previousLastMove(input), input.network, input.presentation);
@@ -525,6 +538,9 @@ export function deriveTurnMomentDisplay(input: TurnMomentDisplayInput): TurnMome
     adjustmentLandings: landings,
     rollText,
     arrivalText,
+    logRoll: turnLogRoll(isBeforeArrival ? lastMove : current),
+    logArrival,
+    logRide: logRideMove ? shortTurnResultRide(logRideMove, input.network, input.presentation) : null,
     lotteryText,
     lotteryDisplayText,
     candidateRows,

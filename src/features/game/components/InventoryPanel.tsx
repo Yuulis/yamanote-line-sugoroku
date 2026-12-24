@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
+import { useCallback, useId, useMemo, useRef } from "react";
 import type { ItemKind } from "../../../types/network";
 import type { ItemSessionView } from "../itemSession";
 import type { OpenRules } from "../rulesGuide";
@@ -7,7 +7,6 @@ import {
   itemUnavailableText,
 } from "../itemPresentation";
 import { ItemIcon } from "./ItemIcon";
-import { modalDialogOpen } from "./GameMenu";
 import { ItemCard, ItemCardPopover } from "./ItemCard";
 import { setTargetRef, type TurnMomentTargetRef } from "./TurnMomentHost";
 
@@ -29,12 +28,6 @@ export interface InventoryPanelProps {
   headerTargetRef?: TurnMomentTargetRef;
   /** Shows the card's 詳しく action, which opens the rules at the items section. */
   onOpenRules?: OpenRules;
-}
-
-interface DescriptionPart {
-  readonly className: string;
-  readonly text: string;
-  readonly caution?: boolean;
 }
 
 interface InventoryItemPopoverProps {
@@ -86,32 +79,16 @@ function withSentenceEnd(text: string): string {
   return text.endsWith("。") ? text : `${text}。`;
 }
 
-function pointInside(element: Element | null, x: number, y: number): boolean {
-  if (!element) return false;
-  const rect: DOMRect = element.getBoundingClientRect();
-  return x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom;
-}
-
 export function InventoryPanel({
   view, openItemId, onOpenItemChange, onUse, itemUseLocked = false, decisionOpen = view.decision !== null,
   slotTargetRefs, headerTargetRef, onOpenRules,
 }: InventoryPanelProps): React.JSX.Element {
   const generatedId: string = useId();
   const headingId: string = `item-inventory-heading-${generatedId}`;
-  // Tooltip state follows the item instance (ids are never reused), not the slot position: when items shift or a
-  // slot empties and refills, nothing reappears without a new hover or focus.
-  const [tooltipItemId, setTooltipItemId] = useState<string | null>(null);
-  const [dismissedItemId, setDismissedItemId] = useState<string | null>(null);
-  const pointerDownRef = useRef<boolean>(false);
-  const hoveredItemRef = useRef<string | null>(null);
-  const focusedItemRef = useRef<string | null>(null);
-  const hoveredSlotRef = useRef<HTMLLIElement | null>(null);
-  const tooltipElementRef = useRef<HTMLDivElement | null>(null);
   const openerRefs = useRef(new Map<string, HTMLButtonElement>());
   const openItemIdRef = useRef<string | null>(openItemId);
   const closedItemIdRef = useRef<string | null>(null);
   const pressRef = useRef<string | null>(null);
-  const suppressFocusTooltipRef = useRef<string | null>(null);
   const lastOpenItemRef = useRef<{ id: string; kind: ItemKind } | null>(null);
   const headerRef = useCallback((element: HTMLOListElement | null): void => setTargetRef(headerTargetRef, element), [headerTargetRef]);
   const slotRefs = useMemo(() => Array.from({ length: INVENTORY_SLOT_COUNT }, (_, index) => {
@@ -119,87 +96,8 @@ export function InventoryPanel({
     return target ? (element: HTMLLIElement | null): void => setTargetRef(target, element) : undefined;
   }), [slotTargetRefs]);
   openItemIdRef.current = openItemId;
-  const inventoryKey: string = view.inventory.map((item) => item.id).join(" ");
-  // An item used or discarded while its tooltip was shown shows nothing and must not keep owning Escape.
-  const shownItemId: string | null = tooltipItemId !== null && view.inventory.some((item) => item.id === tooltipItemId)
-    ? tooltipItemId
-    : null;
   const openInstance = openItemId ? view.inventory.find((item) => item.id === openItemId) : undefined;
   if (openInstance) lastOpenItemRef.current = { id: openInstance.id, kind: openInstance.kind };
-
-  const hideTooltip = (itemId: string): void => {
-    setTooltipItemId((current: string | null) => current === itemId ? null : current);
-  };
-
-  const clearDismissalWhenInactive = (itemId: string): void => {
-    if (hoveredItemRef.current === itemId || focusedItemRef.current === itemId) return;
-    setDismissedItemId((current: string | null) => current === itemId ? null : current);
-  };
-
-  const showTooltip = (itemId: string): void => {
-    if (dismissedItemId === itemId) return;
-    setTooltipItemId(itemId);
-  };
-
-  useEffect(() => {
-    const present = (itemId: string | null): boolean => itemId !== null && view.inventory.some((item) => item.id === itemId);
-    if (!present(hoveredItemRef.current)) {
-      hoveredItemRef.current = null;
-      hoveredSlotRef.current = null;
-    }
-    if (!present(focusedItemRef.current)) focusedItemRef.current = null;
-    setTooltipItemId((current: string | null) => present(current) ? current : null);
-    setDismissedItemId((current: string | null) => present(current) ? current : null);
-  }, [inventoryKey]);
-
-  useEffect(() => {
-    if (shownItemId === null) return;
-    const handleEscape = (event: KeyboardEvent): void => {
-      if (event.key !== "Escape" || event.defaultPrevented || modalDialogOpen()) return;
-      // An open item card owns Escape (native modal -> card -> tooltip), whichever listener was registered first.
-      if (openItemIdRef.current !== null) return;
-      event.preventDefault();
-      setDismissedItemId(shownItemId);
-      setTooltipItemId(null);
-    };
-    window.addEventListener("keydown", handleEscape, true);
-    return () => window.removeEventListener("keydown", handleEscape, true);
-  }, [shownItemId]);
-
-  useEffect(() => {
-    if (openItemId) {
-      suppressFocusTooltipRef.current = openItemId;
-      setTooltipItemId((current) => current === openItemId ? null : current);
-      setDismissedItemId(openItemId);
-    }
-  }, [openItemId]);
-
-  useEffect(() => {
-    if (openItemId !== null) return;
-    const suppressedItemId: string | null = suppressFocusTooltipRef.current;
-    suppressFocusTooltipRef.current = null;
-    if (suppressedItemId && hoveredItemRef.current !== suppressedItemId && focusedItemRef.current !== suppressedItemId) {
-      setDismissedItemId((current) => current === suppressedItemId ? null : current);
-    }
-  }, [openItemId]);
-
-  // The tooltip takes no pointer events (it must never block the disclosure triggers under it), so "hovering the
-  // tooltip" is tracked by position: it stays while the pointer is over the slot or the tooltip (WCAG 1.4.13).
-  // Registered for the whole time a tooltip is shown, so a hover that starts after keyboard focus is tracked too.
-  useEffect(() => {
-    if (shownItemId === null) return;
-    const handlePointerMove = (event: PointerEvent): void => {
-      if (hoveredItemRef.current !== shownItemId) return;
-      if (pointInside(tooltipElementRef.current, event.clientX, event.clientY)) return;
-      if (pointInside(hoveredSlotRef.current, event.clientX, event.clientY)) return;
-      hoveredItemRef.current = null;
-      hoveredSlotRef.current = null;
-      if (focusedItemRef.current !== shownItemId) hideTooltip(shownItemId);
-      clearDismissalWhenInactive(shownItemId);
-    };
-    window.addEventListener("pointermove", handlePointerMove);
-    return () => window.removeEventListener("pointermove", handlePointerMove);
-  }, [shownItemId]);
 
   const closeCard = (): void => {
     if (openItemId) {
@@ -240,34 +138,20 @@ export function InventoryPanel({
           const hint = itemHint(kind, view.hints);
           const reason: string | null = itemUnavailableText(kind, action?.reason);
           const replacement: boolean = !selected && action?.usable === true && view.draft.items.length > 0;
-          const parts: DescriptionPart[] = [
-            { className: "effect", text: description.effect },
-            { className: "timing", text: itemTiming(kind) },
-            ...(hint ? [{ className: "hint", text: hint.text, caution: hint.caution }] : []),
-            ...(reason ? [{ className: "reason", text: reason }] : []),
-            ...(replacement ? [{ className: "note", text: ITEM_REPLACEMENT_NOTE }] : []),
+          const descriptions: string[] = [
+            description.effect,
+            itemTiming(kind),
+            ...(hint ? [hint.text] : []),
+            ...(reason ? [reason] : []),
+            ...(replacement ? [ITEM_REPLACEMENT_NOTE] : []),
           ];
           const descriptionId: string = `item-description-${generatedId}-${index}`;
           const slotClass: string = `item-slot item-slot--${itemTone(kind)}${selected ? " item-slot--selected" : ""}${passive ? " item-slot--passive" : ""}${!action?.usable && !passive ? " item-slot--unavailable" : ""}`;
-          const tooltipVisible: boolean = shownItemId === item.id && openItemId !== item.id;
 
           return <li
             key={item.id}
             ref={slotRef}
             className={slotClass}
-            onPointerEnter={(event: React.PointerEvent<HTMLLIElement>) => {
-              if (event.pointerType === "touch") return;
-              hoveredItemRef.current = item.id;
-              hoveredSlotRef.current = event.currentTarget;
-              showTooltip(item.id);
-            }}
-            onPointerLeave={(event: React.PointerEvent<HTMLLIElement>) => {
-              if (shownItemId === item.id && pointInside(tooltipElementRef.current, event.clientX, event.clientY)) return;
-              hoveredItemRef.current = null;
-              hoveredSlotRef.current = null;
-              if (focusedItemRef.current !== item.id) hideTooltip(item.id);
-              clearDismissalWhenInactive(item.id);
-            }}
           >
             <h3 className="visually-hidden">{description.name}</h3>
             <button
@@ -281,24 +165,9 @@ export function InventoryPanel({
                 else openerRefs.current.delete(item.id);
               }}
               onPointerDownCapture={() => {
-                pointerDownRef.current = true;
                 pressRef.current = openItemIdRef.current === item.id || closedItemIdRef.current === item.id ? item.id : null;
               }}
-              onFocus={() => {
-                focusedItemRef.current = item.id;
-                if (suppressFocusTooltipRef.current === item.id) suppressFocusTooltipRef.current = null;
-                else if (!pointerDownRef.current) showTooltip(item.id);
-                pointerDownRef.current = false;
-              }}
-              onBlur={() => {
-                focusedItemRef.current = null;
-                if (hoveredItemRef.current !== item.id) hideTooltip(item.id);
-                clearDismissalWhenInactive(item.id);
-              }}
               onClick={(event) => {
-                setDismissedItemId(item.id);
-                hideTooltip(item.id);
-                pointerDownRef.current = false;
                 const reclick: boolean = event.detail > 0 && pressRef.current === item.id;
                 pressRef.current = null;
                 if (reclick || openItemIdRef.current === item.id) {
@@ -313,15 +182,8 @@ export function InventoryPanel({
               <span className="visually-hidden">{description.name}{selected ? "（選択中）" : ""}の詳細</span>
             </button>
             <span id={descriptionId} className="visually-hidden">
-              {parts.map((part: DescriptionPart) => withSentenceEnd(part.text)).join(" ")}
+              {descriptions.map(withSentenceEnd).join(" ")}
             </span>
-            {tooltipVisible && <div ref={tooltipElementRef} className="item-slot__tooltip" role="tooltip" aria-hidden="true">
-              <p className="item-slot__tooltip-name">{description.name}</p>
-              {parts.map((part: DescriptionPart) => <p
-                key={part.className}
-                className={`item-slot__tooltip-${part.className}${part.caution ? " item-slot__tooltip-hint--caution" : ""}`}
-              >{withSentenceEnd(part.text)}</p>)}
-            </div>}
           </li>;
         })}
       </ol>

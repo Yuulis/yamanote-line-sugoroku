@@ -8,6 +8,8 @@ import {
 } from "./presentation";
 import { ITEM_SHORT_NAMES } from "./itemPresentation";
 import { isRollAdjustKind } from "./itemRollAdjust";
+import { lineBadgeFor, type LineBadgeModel } from "./lineBadge";
+import { turnLogRoll, type TurnLogRoll } from "./turnLog";
 import type { PresentationResolver } from "./presentationResolver";
 import type { RailwayNetwork } from "./engine";
 
@@ -36,12 +38,18 @@ export interface HistoryRow {
   /** Item kinds consumed on this turn; roll-adjust is also exposed by `adjusted`. */
   readonly effectKinds: readonly ItemKind[];
   readonly effectText: string;
+  /** The dice and what changed them, worded like the turn log. */
+  readonly roll: TurnLogRoll;
+  /** Items of this turn that left the roll alone, e.g. 路線指定. */
+  readonly otherEffectText: string;
   readonly fromStationName: string;
   readonly toStationName: string;
   readonly hopCount: number;
   readonly lineName: string | null;
   readonly directionText: string | null;
-  /** Short roll form shared by the dialog and map caption. */
+  /** Mark and colour of the ridden line; null for a deadhead. */
+  readonly lineBadge: LineBadgeModel | null;
+  /** Short roll form shared by the dialog and the replay card. */
   readonly rollText: string;
   /** `永田町 → 半蔵門（3駅）`, resolved for the line that was ridden. */
   readonly moveText: string;
@@ -51,6 +59,8 @@ export interface HistoryRow {
   readonly notes: readonly HistoryNote[];
 }
 
+/** Items the caption already words: ×2, 快速 and the deadhead train. */
+const ROLL_EFFECT_KINDS: ReadonlySet<ItemKind> = new Set(["double", "rapid", "deadhead"]);
 const ITEM_LABEL = "アイテム";
 const TRUNCATION_LABEL = "途中停止";
 const LANDING_LABEL = "到着";
@@ -79,9 +89,11 @@ function shortRollText(
   if (kind === "deadhead") return "回送";
   const roll = rawRoll === null || effectiveRoll === null
     ? "—"
-    : adjusted ? `出目${rawRoll}→${effectiveRoll}` : `出目${rawRoll}`;
+    : effectiveRoll !== rawRoll ? `出目${rawRoll}→${effectiveRoll}` : `出目${rawRoll}`;
   const names = effects.filter((effect) => !isRollAdjustKind(effect)).map((effect) => ITEM_SHORT_NAMES[effect]);
-  return names.length > 0 ? `${roll}・${names.join("・")}` : roll;
+  // Only an adjustment ticket or a due delay changes the face.
+  const delayed = effectiveRoll !== rawRoll && !adjusted;
+  return [roll, ...(delayed ? ["遅延"] : []), ...names].join("・");
 }
 
 function truncationText(
@@ -126,11 +138,14 @@ function classicRow(
     adjusted: false,
     effectKinds,
     effectText: "",
+    roll: { faces: [record.roll], modifier: null, note: "" },
+    otherEffectText: "",
     fromStationName,
     toStationName,
     hopCount: record.traversedSegmentIds.length,
     lineName: line.lineName,
     directionText: line.directionText,
+    lineBadge: lineBadgeFor(record.serviceId, presentation, network.servicesById.get(record.serviceId)?.color),
     rollText: shortRollText("ride", record.roll, record.roll, false, effectKinds),
     moveText: `${endpointNames(record.serviceId, record.fromStationId, record.toStationId, presentation)}（${record.traversedSegmentIds.length}駅）`,
     lineText: line.lineText,
@@ -171,7 +186,8 @@ function itemRow(
   const rawRoll = isDeadhead ? null : record.rawRoll;
   const effectiveRoll = isDeadhead ? null : record.effectiveFace;
   const adjusted = !isDeadhead && record.adjustment !== null;
-  const effectText = effectKinds.filter((effect) => !isRollAdjustKind(effect)).map((effect) => ITEM_SHORT_NAMES[effect]).join("・");
+  const namedEffects = effectKinds.filter((effect) => !isRollAdjustKind(effect));
+  const effectText = namedEffects.map((effect) => ITEM_SHORT_NAMES[effect]).join("・");
   return {
     kind: isDeadhead ? "deadhead" : "item-ride",
     recordIndex,
@@ -182,11 +198,14 @@ function itemRow(
     adjusted,
     effectKinds,
     effectText,
+    roll: turnLogRoll(move),
+    otherEffectText: namedEffects.filter((effect) => !ROLL_EFFECT_KINDS.has(effect)).map((effect) => ITEM_SHORT_NAMES[effect]).join("・"),
     fromStationName,
     toStationName,
     hopCount: record.traversedSegmentIds.length,
     lineName: line?.lineName ?? null,
     directionText: line?.directionText ?? null,
+    lineBadge: isDeadhead ? null : lineBadgeFor(move.serviceId, presentation, network.servicesById.get(move.serviceId)?.color),
     rollText: shortRollText(isDeadhead ? "deadhead" : "item-ride", rawRoll, effectiveRoll, adjusted, effectKinds),
     moveText: `${endpointNames(move.serviceId, record.fromStationId, record.toStationId, presentation)}（${record.traversedSegmentIds.length}駅）`,
     lineText: line?.lineText ?? null,

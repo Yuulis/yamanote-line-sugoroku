@@ -14,7 +14,7 @@ import { networkFromData } from "../../src/features/game/networkFromData";
 import type { ItemGameState } from "../../src/types/network";
 import { turnToasts } from "../../src/features/game/toastQueue";
 import { itemLastMove } from "../../src/features/game/itemSession";
-import { dispatchReactEvent, flushReact, mountReact, type MountedReact } from "./helpers/reactDom";
+import { chooseSetting, chosenSetting, confirmNewGame, dispatchReactEvent, flushReact, followSwitchOn, type MountedReact, mountReact } from "./helpers/reactDom";
 import { itemScenario, ITEM_SCENARIOS } from "../e2e/fixtures/itemScenarios";
 import { playTurn } from "../e2e/fixtures/productGame";
 import { ITEM_DESCRIPTIONS } from "../../src/features/game/itemPresentation";
@@ -85,13 +85,13 @@ describe("RailwayMap panel session key", () => {
     const resumedKey = railwayMapProps.mock.calls.at(-1)?.[0].panelKey;
     expect(typeof resumedKey).toBe("number");
 
-    click("新規");
     click("新しく始める");
+    confirmNewGame(mounted!.container);
     const newGameKey = railwayMapProps.mock.calls.at(-1)?.[0].panelKey;
     expect(typeof newGameKey).toBe("number");
     expect(newGameKey).not.toBe(resumedKey);
 
-    click("タイトル");
+    click("タイトルに戻る");
     expect(railwayMapProps.mock.calls.at(-1)?.[0].panelKey).toBeUndefined();
   });
 });
@@ -108,24 +108,24 @@ it("keeps settings for a new game and never persists manual camera panning", () 
   }));
   click("つづきから");
   click("メニュー");
-  click("速度");
-  click("演出:");
+  chooseSetting(mounted.container, "駒の速さ", "はやい");
+  chooseSetting(mounted.container, "演出", "重要なときだけ");
   const savedSettings = localStorage.getItem(SETTINGS_STORAGE_KEY);
   expect(JSON.parse(savedSettings!)).toEqual({ version: 1, speedId: "fast", follow: true, presentationLevel: "important" });
   const pan = railwayMapProps.mock.calls.at(-1)?.[0].follow?.onUserCameraMove;
   if (!pan) throw new Error("Expected the camera pan callback");
   act(() => { pan(); pan(); });
-  expect(mounted.container.textContent).toContain("追尾: OFF");
+  expect(followSwitchOn(mounted.container)).toBe(false);
   expect(localStorage.getItem(SETTINGS_STORAGE_KEY)).toBe(savedSettings);
-  click("追尾");
-  expect(mounted.container.textContent).toContain("追尾: ON");
-  click("追尾");
-  click("新規");
+  click("現在地を追う");
+  expect(followSwitchOn(mounted.container)).toBe(true);
+  click("現在地を追う");
   click("新しく始める");
+  confirmNewGame(mounted!.container);
   click("メニュー");
-  expect(mounted.container.textContent).toContain("速度: はやい");
-  expect(mounted.container.textContent).toContain("演出: 重要なときだけ");
-  expect(mounted.container.textContent).toContain("追尾: OFF");
+  expect(chosenSetting(mounted.container, "駒の速さ")).toBe("はやい");
+  expect(chosenSetting(mounted.container, "演出")).toBe("重要なときだけ");
+  expect(followSwitchOn(mounted.container)).toBe(false);
   expect(JSON.parse(localStorage.getItem(SETTINGS_STORAGE_KEY)!)).toEqual({
     version: 1, speedId: "fast", follow: false, presentationLevel: "important",
   });
@@ -370,7 +370,7 @@ describe("item progress in GameApp", () => {
     openApp(itemScenario("route", network));
     const firstToast = rollUntilToast();
     advanceTime(1500);
-    click("新規");
+    click("新しく始める");
     expect(mounted!.container.querySelector('[role="alertdialog"]')).not.toBeNull();
     advanceTime(10000);
     expect(mounted!.container.querySelector(".toast-host__toast")?.textContent).toBe(firstToast);
@@ -392,14 +392,14 @@ describe("item progress in GameApp", () => {
     expect(toastTexts()).toContain(oldToast);
     advanceTime(10000);
     expect(toastTexts()).toContain(oldToast);
-    click("新規");
+    click("新しく始める");
     // Pin the new session's seed so its first toast-bearing turn is deterministic (fixture route seed).
     const routeSeedBytes = ITEM_SCENARIOS.route.seed.match(/../g)!.map((pair) => Number.parseInt(pair, 16));
     vi.spyOn(crypto, "getRandomValues").mockImplementation(<T extends ArrayBufferView | null>(array: T): T => {
       if (array instanceof Uint8Array) array.set(routeSeedBytes.slice(0, array.length));
       return array;
     });
-    click("新しく始める");
+    confirmNewGame(mounted!.container);
     expect(JSON.parse(localStorage.getItem(edition.saveKey)!).rngSeed).toBe(ITEM_SCENARIOS.route.seed);
     expect(mounted!.container.querySelector(".item-dialog")).toBeNull();
     expect(mounted!.container.querySelectorAll(".toast-host__toast")).toHaveLength(0);
@@ -419,7 +419,7 @@ describe("item progress in GameApp", () => {
     // The fixture's next turn reaches a station where the route ticket has a choice.
     rollTurn();
     openRouteTicketDialog();
-    click("新規");
+    click("新しく始める");
     expect(mounted!.container.querySelector('[role="alertdialog"]')).not.toBeNull();
     advanceTime(10000);
     expect(toastTexts()).toContain(toastText);
@@ -774,8 +774,7 @@ describe("S10b speed capture", () => {
     // S11: the move starts when the tumble releases it.
     advanceTumble(NORMAL_TUMBLE_MS);
     runFrame(1_000);
-    click("速度");
-    expect(mounted!.container.textContent).toContain("速度: はやい");
+    chooseSetting(mounted!.container, "駒の速さ", "はやい");
     // Past the whole move at 300 ms per hop, still moving: 450 ms was captured at the start.
     runFrame(1_000 + fastFirst + 1);
     expect(readScreen().dice).toBe("移動中…");
@@ -809,8 +808,7 @@ describe("S10b speed capture", () => {
     const { frames, runFrame, normalFirst, fastFirst } = speedFixture();
 
     click("サイコロを振る");
-    click("速度");
-    expect(mounted!.container.textContent).toContain("速度: はやい");
+    chooseSetting(mounted!.container, "駒の速さ", "はやい");
     // The はやい tumble would be over by now; the captured normal tumble still holds the move.
     advanceTumble(FAST_TUMBLE_MS);
     expect(frames).toHaveLength(0);

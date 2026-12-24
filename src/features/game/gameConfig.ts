@@ -43,7 +43,7 @@ const ITEM_POLICY: ItemPolicy = {
 /** The sole playable Tokyo suburban ruleset. */
 export const ITEM_GAME_CONFIG: GameConfig = {
   ...CLASSIC_GAME_CONFIG,
-  rulesetVersion: "tokyo-suburban-items-2",
+  rulesetVersion: "tokyo-suburban-items-3",
   serviceLottery: {
     kindWeights: { local: 1, rapid: 1 },
     target: { kind: "share", numerator: 1, denominator: 2 },

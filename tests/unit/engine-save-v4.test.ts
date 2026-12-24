@@ -332,16 +332,23 @@ describe("save v5 seeded outcome and RNG verification", () => {
       event.item.kind = kind;
     }, rngMismatch);
   });
-  it("rejects a legal alternative suspension target with a consistently forged timer state", () => {
+  it.each(["alternative", "riding"] as const)("rejects a forged %s suspension target with a consistent timer state", (target) => {
     const state = findState({ dropChancePerMille: 1000, harmfulChancePercent: 100, harmfulKinds: ["suspension"] },
-      (current) => current.turn === 1 && current.pending === null && (network.servicesByStation.get(current.currentStationId)?.length ?? 0) > 1);
+      (current) => current.turn === 1 && current.pending === null && (network.servicesByStation.get(current.currentStationId)?.length ?? 0) > 2);
     expectRejected(state, (copy) => {
       const event = ride(copy).itemEvents[0];
       if (event?.type !== "harmful-scheduled" || event.effect !== "suspension") throw new Error("Expected suspension");
-      const serviceId = network.servicesByStation.get(copy.currentStationId)!.find((id) => id !== event.serviceId)!;
+      const serviceId = target === "riding" ? copy.currentServiceId
+        : network.servicesByStation.get(copy.currentStationId)!.find((id) => id !== event.serviceId && id !== copy.currentServiceId)!;
       event.serviceId = serviceId;
       copy.effects = { ...copy.effects, suspensions: [{ serviceId, expiresTurn: event.expiresTurn }] };
-    }, rngMismatch);
+    }, target === "riding" ? invalid : rngMismatch);
+  });
+  it("restores a guaranteed-drop game whose only harmful kind had no service to suspend", () => {
+    const state = findState({ dropChancePerMille: 1000, harmfulChancePercent: 100, harmfulKinds: ["suspension"] },
+      (current) => current.turn === 1 && current.pending === null && ride(current).itemEvents.length === 0);
+    expect(network.servicesByStation.get(state.currentStationId)).toHaveLength(1);
+    expect(restore(state)).toEqual(state);
   });
   it("checks the pending roll's raw die and RNG after reconstructing completed history", () => {
     const state = beginItemTurn(firstDrop, noItems, network).state;

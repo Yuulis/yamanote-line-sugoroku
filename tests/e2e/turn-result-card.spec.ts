@@ -581,9 +581,6 @@ test("pill reveals the log above the panel and restores focus", { tag: "@layout"
   await page.setViewportSize({ width: 1280, height: 800 });
   await expect(pill).toHaveCount(0);
   await expect(log).toBeVisible();
-  // The pointer now rests on the inventory, whose hover tooltip would take the first Escape.
-  await page.mouse.move(1000, 400);
-  await expect(page.locator(".item-slot__tooltip")).toHaveCount(0);
   await page.keyboard.press("Escape");
   await expect(log).toBeHidden();
   const trigger = panel.getByRole("button", { name: "ログ", exact: true });

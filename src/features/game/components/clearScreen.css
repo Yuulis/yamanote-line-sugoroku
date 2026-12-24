@@ -1,34 +1,69 @@
 /* Clear screen card. The base position/stacking rule shared with the title screen stays in src/styles.css; this
    file is imported after it (src/main.tsx), so equal-specificity rules here win. */
 .clear-screen {
+  --clear-pad-x: 20px;
   top: 50%;
   left: 50%;
   transform: translate(-50%, -50%);
-  width: min(440px, calc(100% - 24px));
+  box-sizing: border-box;
+  width: min(480px, calc(100% - 24px));
   max-height: calc(100% - 80px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
   overflow-y: auto;
-  padding: 16px 20px;
-  border-radius: 10px;
-  background: rgb(255 255 255 / 96%);
+  padding: 0 var(--clear-pad-x) 12px;
+  border-radius: var(--radius-xl);
+  background: var(--color-cream);
   box-shadow: 0 2px 12px rgb(0 0 0 / 35%);
+  color: var(--color-ink);
+}
+
+/* Head of the card in the target line's colour, like the strip of the game panel. */
+.clear-screen__band {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  box-sizing: border-box;
+  height: 62px;
+  margin-inline: calc(-1 * var(--clear-pad-x));
+  padding-inline: var(--clear-pad-x);
+  background: var(--strip-color);
+  color: var(--strip-text);
 }
 
 .clear-screen__title {
-  margin: 0 0 4px;
-  font-size: 24px;
-  text-align: center;
+  margin: 0;
+  font-size: 28px;
+  font-weight: 800;
+  line-height: 1.2;
 }
 
-/* These wrappers add state without changing the existing clear-card flow. */
-.clear-screen__content,
-.clear-screen__share-actions {
-  display: contents;
+/* A train head mark hung on the band; the summary below keeps clear of it. */
+.clear-screen__head-mark {
+  position: absolute;
+  top: 12px;
+  right: var(--clear-pad-x);
+  display: grid;
+  box-sizing: border-box;
+  width: 88px;
+  height: 88px;
+  place-content: center;
+  justify-items: center;
+  border: 4px solid var(--color-brand-strong);
+  border-radius: 50%;
+  outline: 2px solid var(--color-surface);
+  background: var(--color-surface);
+  box-shadow: inset 0 0 0 2px var(--color-surface), inset 0 0 0 3px var(--color-brand-strong), 0 2px 6px rgb(0 0 0 / 30%);
+  color: var(--color-brand-strong);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.15;
 }
 
-.clear-screen__content[hidden],
-.clear-screen__share-actions[hidden] {
-  display: none;
-}
+.clear-screen__head-mark strong { font-size: 25px; font-weight: 800; }
+
+/* The wrapper adds state without changing the card's flow. */
+.clear-screen__content { display: contents; }
+.clear-screen__content[hidden] { display: none; }
 
 .clear-screen__summary,
 .clear-history,
@@ -38,6 +73,8 @@
 }
 
 .clear-screen__summary {
+  margin: 12px 104px 12px 0;
+  font-size: 14px;
   line-height: 1.5;
 }
 
@@ -52,62 +89,148 @@
 .clear-screen__save-warning {
   margin: 8px 0;
   padding: 6px 10px;
-  border-radius: 6px;
+  border-radius: var(--radius-md);
   background: #fff3cd;
   color: #8a4b00;
   font-weight: bold;
 }
 
 .clear-screen__subtitle {
-  margin: 12px 0 4px;
+  margin: 20px 0 0;
   font-size: 15px;
 }
 
+/* The turn count leads; the four smaller numbers stand in two columns beside it. */
 .clear-screen__stats {
   display: grid;
-  grid-template-columns: auto 1fr;
-  gap: 2px 12px;
-  margin: 8px 0;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 10px 20px;
+  margin: 0 0 14px;
+  padding-block: 12px;
+  border-block: 1px solid var(--color-rule);
 }
+
+.clear-screen__stats dt { color: var(--color-text-muted); font-size: 12px; line-height: 1.3; }
 
 .clear-screen__stats dd {
   margin: 0;
-  font-weight: bold;
+  font-size: 20px;
+  font-weight: 800;
+  line-height: 1.25;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
-.clear-screen__highlights {
-  margin-top: 12px;
+.clear-screen__stat-unit { margin-left: 1px; font-size: 12px; font-weight: 700; }
+
+.clear-screen__stats > :first-child {
+  display: flex;
+  grid-row: span 2;
+  flex-direction: column;
+  justify-content: space-between;
+  padding-right: 20px;
+  border-right: 1px solid var(--color-rule);
 }
+
+.clear-screen__stats > :first-child dd { font-size: 54px; line-height: 1; }
+.clear-screen__stats > :first-child .clear-screen__stat-unit { margin-left: 3px; font-size: 14px; }
 
 .clear-screen__highlight-list {
   display: grid;
-  gap: 6px;
   margin: 0;
-  font-size: 13px;
+  font-size: 14px;
 }
 
 .clear-screen__highlight-row {
   display: grid;
-  gap: 1px;
-  padding-bottom: 6px;
-  border-bottom: 1px solid #eeeeee;
+  gap: 4px;
+  padding-block: 10px;
+  border-bottom: 1px solid var(--color-rule);
 }
 
-.clear-screen__highlight-row dt {
-  color: #555555;
-  font-size: 12px;
-}
+.clear-screen__highlight-row:last-child { border-bottom: 0; }
+.clear-screen__highlight-row dt { color: var(--color-text-muted); font-size: 12px; }
 
 .clear-screen__highlight-row dd {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
   margin: 0;
-  font-weight: bold;
+  font-weight: 700;
   line-height: 1.45;
 }
 
-.clear-screen__history-button {
-  display: block;
-  width: 100%;
+.clear-screen__highlight-figure { font-size: 16px; font-weight: 800; }
+.clear-screen__highlight-detail { margin-left: -4px; font-size: 13px; font-weight: 400; }
+.clear-screen__highlight-item { display: inline-flex; align-items: center; gap: 4px; margin-right: 8px; }
+
+/* Looking back at the run: the replay first, the history beside it. */
+.clear-screen__review {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  gap: 8px;
+}
+
+.clear-replay-controls__start,
+.clear-screen__history-button,
+.clear-screen__actions button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  box-sizing: border-box;
+  min-width: 0;
+  min-height: 50px;
+  padding: 0 10px;
+  border: 1.5px solid var(--color-ink);
+  border-radius: 10px;
+  color: var(--color-ink);
+  font-size: 15px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.clear-screen .clear-replay-controls__start,
+.clear-screen .clear-replay-controls__start:active { background: var(--color-ink); color: var(--color-surface); }
+
+.clear-screen__share {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  gap: 8px;
   margin-top: 8px;
+}
+
+.clear-screen__share button {
+  display: grid;
+  min-width: 0;
+  min-height: 56px;
+  place-content: center;
+  justify-items: center;
+  gap: 3px;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  background: #ebe5d6;
+  color: var(--color-ink);
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.clear-screen__share button:disabled { background: #efebdf; color: #5f6a70; }
+
+/* Four actions (a device that shares text but not files) take two rows. */
+.clear-screen__share:has(> :nth-child(4)) {
+  grid-auto-flow: row;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+@media (hover: hover) {
+  .clear-screen__share button:hover:enabled { background: #e2dac7; }
 }
 
 .clear-screen__actions {
@@ -115,36 +238,22 @@
   display: grid;
   grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
   gap: 8px;
-  margin-top: 12px;
+  margin-top: 16px;
 }
 
-.clear-screen__actions button {
-  min-width: 0;
-  white-space: nowrap;
-}
-
-.clear-screen__share {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 12px;
-}
-
-.clear-screen__share button {
-  flex: 0 0 auto;
-  white-space: nowrap;
-}
+.clear-screen__actions .button-primary { border-color: var(--color-brand-strong); color: var(--color-surface); }
 
 .clear-screen__image-pending-note {
   box-sizing: border-box;
   position: absolute;
-  top: -11px;
+  top: -14px;
   right: 0;
   left: 0;
   margin: 0;
-  color: #555555;
+  color: var(--color-text-muted);
   font-size: 11px;
   line-height: 1;
+  text-align: right;
   pointer-events: none;
 }
 
@@ -156,59 +265,132 @@
   display: contents;
 }
 
-.clear-replay-controls__start {
-  flex: 0 0 auto;
-  white-space: nowrap;
-}
-
-.clear-replay-controls__active {
-  display: flex;
-  flex: 1 0 100%;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
-}
-
+/* The player: turn, seek bar, transport, speed and links. Phones stack it; see the media queries below. */
+.clear-replay-controls__active,
 .clear-replay-controls__done {
-  display: flex;
+  display: grid;
   flex: 1 0 100%;
-  flex-wrap: wrap;
+  grid-template-areas:
+    "head head head"
+    "seek seek seek"
+    "speeds transport links";
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   align-items: center;
-  gap: 6px;
-}
-
-.clear-replay-controls__turn {
-  display: flex;
-  flex: 1 1 250px;
+  gap: 6px 12px;
   min-width: 0;
-  align-items: center;
-  gap: 6px;
 }
 
-.clear-replay-controls__turn-label {
-  flex: 0 0 auto;
-  color: #444444;
-  font-size: 12px;
-  white-space: nowrap;
+.clear-replay-controls__head {
+  display: flex;
+  grid-area: head;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+  min-height: 48px;
 }
+
+.clear-replay-controls__complete { margin: 0; font-size: 20px; font-weight: 700; }
+.clear-replay-controls__complete span { margin-left: 8px; color: var(--color-text-muted); font-size: 13px; }
+
+.clear-replay-controls__turn { display: contents; }
 
 .clear-replay-controls__seek {
-  flex: 1 1 auto;
-  min-width: 48px;
+  --seek-fill: calc(11px + (100% - 22px) * var(--seek-progress, 0));
+  grid-area: seek;
+  width: 100%;
+  height: 28px;
   margin: 0;
-  accent-color: #1f547e;
+  background: transparent;
+  cursor: pointer;
+  appearance: none;
 }
 
-.clear-replay-controls__step {
+.clear-replay-controls__seek::-webkit-slider-runnable-track {
+  height: 8px;
+  border-radius: var(--radius-pill);
+  background: linear-gradient(to right, var(--seek-color, var(--color-ink)) var(--seek-fill), #d9d2c1 var(--seek-fill));
+}
+
+.clear-replay-controls__seek::-moz-range-track {
+  height: 8px;
+  border-radius: var(--radius-pill);
+  background: linear-gradient(to right, var(--seek-color, var(--color-ink)) var(--seek-fill), #d9d2c1 var(--seek-fill));
+}
+
+.clear-replay-controls__seek::-webkit-slider-thumb {
+  box-sizing: border-box;
+  width: 22px;
+  height: 22px;
+  margin-top: -7px;
+  border: 5px solid var(--color-brand);
+  border-radius: 50%;
+  background: #ffffff;
+  appearance: none;
+}
+
+.clear-replay-controls__seek::-moz-range-thumb {
+  box-sizing: border-box;
+  width: 22px;
+  height: 22px;
+  border: 5px solid var(--color-brand);
+  border-radius: 50%;
+  background: #ffffff;
+}
+
+.clear-replay-controls__seek:focus-visible {
+  outline: 3px solid var(--color-focus-ring);
+  outline-offset: 2px;
+  border-radius: var(--radius-md);
+}
+
+.clear-replay-controls__transport {
+  display: flex;
+  grid-area: transport;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.clear-replay-controls__step,
+.clear-replay-controls__toggle {
+  display: grid;
   box-sizing: border-box;
   flex: 0 0 auto;
-  min-width: 44px;
-  min-height: 44px;
+  width: 44px;
+  height: 44px;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--color-ink);
 }
 
-.clear-replay-controls__secondary {
-  display: contents;
+.clear-replay-controls__step:disabled { background: transparent; color: #a7a393; }
+.clear-replay-controls__toggle { width: 52px; height: 52px; background: var(--color-brand-strong); color: #ffffff; }
+.clear-replay-controls__toggle:active:where(:not(:disabled)) { background: var(--color-brand-strong); }
+
+.clear-replay-controls__links {
+  display: flex;
+  grid-area: links;
+  justify-content: flex-end;
+  gap: 8px;
 }
+
+.clear-replay-controls__links button,
+.clear-replay-controls__results {
+  flex: 0 0 auto;
+  min-height: 44px;
+  padding-inline: 12px;
+  border: 1.5px solid var(--color-ink);
+  border-radius: 10px;
+  color: var(--color-ink);
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.clear-replay-controls__results { display: inline-flex; align-items: center; gap: 4px; padding-right: 8px; }
 
 /* Replay keeps the measured card as a compact bottom obstruction on both layouts. */
 .clear-screen--replay-collapsed {
@@ -216,64 +398,56 @@
   bottom: calc(12px + env(safe-area-inset-bottom, 0px));
   left: 50%;
   transform: translateX(-50%);
-  width: min(840px, calc(100% - 32px));
+  width: min(620px, calc(100% - 32px));
   max-height: none;
   overflow: visible;
-  padding: 8px 12px;
+  padding: 12px 18px;
 }
 
-.clear-screen--replay-collapsed .clear-screen__share {
-  gap: 0;
-  margin: 0;
-}
-
-.clear-screen--replay-collapsed > .clear-screen__history-button {
+.clear-screen--replay-collapsed .clear-screen__history-button {
   display: none;
 }
 
-.clear-screen--replay-collapsed .clear-screen__replay-unavailable,
-.clear-screen--replay-collapsed .clear-screen__share-status,
-.clear-screen--replay-collapsed .clear-screen__share-fallback {
-  display: none;
-}
-
-.clear-screen--replay-collapsed .clear-replay-controls__history {
-  flex: 0 0 auto;
-}
-
-.clear-screen--replay-collapsed .clear-replay-controls__results {
-  flex: 0 0 auto;
-}
-
-/* On desktop the bottom-right attribution stays readable above the replay strip. The offset is
-   measured from the strip's live top edge so the paused strip can grow without covering credits. */
+/* On desktop the open bottom-right attribution stays readable above the replay strip. The offset is measured from
+   the strip's live top edge so the paused strip can grow without covering credits. Folded, its toggle fits beside
+   the strip, except on windows too narrow for both. */
 @media (min-width: 601px) and (min-height: 501px) {
-  .map-container .maplibregl-ctrl-bottom-right {
+  .map-container .maplibregl-ctrl-bottom-right:has(.maplibregl-compact-show) {
     bottom: var(--clear-replay-attribution-bottom, 0px);
   }
 }
 
+@media (min-width: 601px) and (max-width: 780px) and (min-height: 501px) {
+  .map-container .maplibregl-ctrl-bottom-right { bottom: var(--clear-replay-attribution-bottom, 0px); }
+}
+
 .clear-replay-controls__speeds {
-  display: inline-flex;
-  flex: 0 1 auto;
-  gap: 2px;
+  display: flex;
+  grid-area: speeds;
+  justify-self: start;
+  min-width: 0;
+  padding: 3px;
+  border-radius: var(--radius-lg);
+  background: #ebe5d6;
 }
 
 .clear-replay-controls__speeds button {
-  padding: 4px 7px;
-  font-size: 12px;
+  flex: 1 1 auto;
+  min-width: 52px;
+  min-height: 44px;
+  padding: 0 6px;
+  border: 0;
+  background: transparent;
+  color: #465056;
+  font-size: 13px;
+  font-weight: 600;
   white-space: nowrap;
 }
 
 .clear-replay-controls__speeds button[aria-pressed="true"] {
-  border: 2px solid #163b5c;
-  background: #1f547e;
-  color: #fff;
+  background: var(--color-ink);
+  color: #ffffff;
   font-weight: 700;
-}
-
-.clear-replay-controls__speeds button[aria-pressed="true"]::after {
-  content: " ✓";
 }
 
 .clear-screen__replay-unavailable {
@@ -281,43 +455,38 @@
   font-size: 12px;
 }
 
-.clear-replay-caption {
-  position: fixed;
-  z-index: var(--layer-turn-moment);
-  top: calc(12px + env(safe-area-inset-top, 0px));
-  left: max(72px, calc(env(safe-area-inset-left, 0px) + 64px));
-  right: calc(12px + env(safe-area-inset-right, 0px));
-  display: flex;
-  align-items: baseline;
-  box-sizing: border-box;
+.clear-replay-caption { flex: 1 1 auto; min-width: 0; }
+
+/* Line and turn on top, roll and arrival below: two facts side by side, not a move from one to the other. */
+.clear-replay-caption__visual {
+  display: grid;
+  grid-template-areas:
+    "line line turn"
+    "roll arrival arrival";
+  grid-template-columns: minmax(166px, auto) minmax(0, 1fr) auto;
+  grid-auto-rows: 26px;
+  align-items: center;
+  gap: 4px 16px;
   min-width: 0;
-  margin: 0 auto;
-  padding: 5px 10px;
-  border-radius: 6px;
-  background: rgb(255 255 255 / 94%);
-  box-shadow: 0 1px 6px rgb(0 0 0 / 24%);
-  color: #202124;
-  font-size: 14px;
-  font-weight: 600;
-  line-height: 1.35;
   white-space: nowrap;
-  pointer-events: none;
 }
 
-.clear-replay-caption__turn,
-.clear-replay-caption__roll {
-  flex: 0 0 auto;
-}
-
-.clear-replay-caption__arrow {
-  flex: 0 0 auto;
-  margin-inline: 0.3em;
-}
+.clear-replay-caption__line { grid-area: line; min-width: 0; font-size: 16px; font-weight: 700; }
+.clear-replay-caption__line .line-badge { display: flex; }
+.clear-replay-caption__line .line-badge__name { overflow: hidden; font-size: 16px; text-overflow: ellipsis; }
+.clear-replay-caption__turn { grid-area: turn; color: var(--color-text-muted); font-size: 13px; font-weight: 600; line-height: 1.1; }
+.clear-replay-caption__turn strong { color: var(--color-ink); font-size: 20px; font-variant-numeric: tabular-nums; }
+.clear-replay-caption__roll { display: flex; grid-area: roll; align-items: center; gap: 5px; min-width: 0; overflow: hidden; font-size: 13px; }
+.clear-replay-caption__label { flex: 0 0 auto; margin-right: 5px; color: var(--color-text-muted); font-size: 13px; }
+.clear-replay-caption__changed { color: var(--color-text-muted); }
+.clear-replay-caption__modifier { flex: 0 0 auto; margin-left: 2px; font-size: 15px; }
+.clear-replay-caption__arrival { display: flex; grid-area: arrival; align-items: center; gap: 5px; min-width: 0; }
 
 .clear-replay-caption__station {
   flex: 0 1 auto;
   min-width: 0;
   overflow: hidden;
+  font-size: 17px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -341,13 +510,8 @@
   font-size: 12px;
 }
 
-/* The text-only X link is always available; it follows the history button as a quiet secondary action. */
-.clear-screen__x-text-link {
-  display: inline-block;
-  margin-top: 8px;
-  padding-block: 8px;
-  font-size: 13px;
-}
+/* The text-only X link is always available, as a row below the main actions. */
+.clear-screen__x-text-link { margin-top: 8px; text-decoration: none; }
 
 .clear-screen__x-text-link:focus-visible {
   outline: 3px solid var(--color-focus-ring);
@@ -379,8 +543,15 @@
 
 .clear-screen__paging button {
   flex: 0 0 auto;
+  padding-inline: 12px;
+  border: 1.5px solid var(--color-ink);
+  border-radius: 10px;
+  color: var(--color-ink);
+  font-weight: 700;
   white-space: nowrap;
 }
+
+.clear-screen__paging button:disabled { border-color: #cfcaba; background: #efebdf; color: #5f6a70; }
 
 .clear-screen__paging button:focus-visible,
 .clear-history__header button:focus-visible,
@@ -397,10 +568,10 @@
   max-height: calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 32px);
   padding: 0;
   border: none;
-  border-radius: 8px;
-  background: #ffffff;
+  border-radius: var(--radius-xl);
+  background: var(--color-cream);
   box-shadow: 0 2px 12px rgb(0 0 0 / 40%);
-  color: var(--color-text);
+  color: var(--color-ink);
 }
 
 .clear-history[open] {
@@ -417,18 +588,23 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 8px 16px;
-  border-bottom: 1px solid #d0d0d0;
+  padding: 10px 20px;
+  border-bottom: 2px solid var(--color-ink);
 }
 
 .clear-history__title {
   margin: 0;
-  font-size: 18px;
+  font-size: 20px;
+  font-weight: 800;
 }
 
 .clear-history__header button {
   flex: 0 0 auto;
   min-width: 72px;
+  border: 1.5px solid var(--color-ink);
+  border-radius: var(--radius-lg);
+  color: var(--color-ink);
+  font-weight: 700;
   white-space: nowrap;
 }
 
@@ -436,39 +612,42 @@
   flex: 1 1 auto;
   min-height: 0;
   margin: 0;
-  padding: 0 16px;
+  padding: 0 20px;
   overflow-y: auto;
   overscroll-behavior: contain;
   list-style: none;
-  font-size: 13px;
+  font-size: 14px;
 }
 
 .clear-history .clear-screen__paging {
   margin: 0;
-  padding: 8px 16px;
-  border-top: 1px solid #d0d0d0;
+  padding: 8px 20px;
+  border-top: 1px solid var(--color-rule);
 }
 
 /* Desktop columns: turn, roll and effects, movement, line; notes sit under the movement. */
 .clear-history__row {
   display: grid;
-  grid-template-columns: 5.5em minmax(0, 1.2fr) minmax(0, 1.5fr) minmax(0, 1.2fr);
-  gap: 2px 12px;
-  padding: 6px 0;
-  border-bottom: 1px solid #eeeeee;
+  grid-template-columns: 5.5em 8.5em minmax(0, 1.2fr) minmax(0, 1fr);
+  align-items: center;
+  gap: 4px 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--color-rule);
   line-height: 1.45;
 }
 
-.clear-history__turn {
-  color: #555555;
-  font-weight: bold;
-}
+.clear-history__turn { color: var(--color-text-muted); font-size: 13px; font-weight: 700; }
+.clear-history__roll { display: flex; position: relative; flex-wrap: wrap; align-items: center; gap: 2px 5px; font-weight: 700; }
+.clear-history__changed { flex: 0 0 auto; color: var(--color-text-muted); }
+.clear-history__move { font-weight: 700; }
+.clear-history__ride { display: flex; align-items: center; gap: 6px; min-width: 0; font-size: 13px; }
+.clear-history__ride > .line-badge { flex: 0 0 auto; }
 
 .clear-history__notes {
   display: grid;
   grid-column: 2 / -1;
   gap: 2px;
-  color: #444444;
+  font-size: 13px;
 }
 
 .clear-history__note {
@@ -478,8 +657,8 @@
 .clear-history__note-label {
   display: inline-block;
   margin-right: 0.6em;
-  color: #555555;
-  font-weight: bold;
+  color: var(--color-text-muted);
+  font-weight: 700;
 }
 
 /* Phones: bottom sheet above the attribution button, map visible above it. The cap is 65%; the three numbers,
@@ -494,17 +673,22 @@
     transform: none;
     width: auto;
     max-height: 65%;
-    padding: 10px 14px;
   }
 
-  .clear-screen__title {
-    margin: 0;
-    font-size: 20px;
-    line-height: 1.2;
+  .clear-screen {
+    --clear-pad-x: 14px;
+    padding-bottom: 8px;
   }
+
+  .clear-screen__band { height: 42px; gap: 10px; }
+  .clear-screen__band .hud-strip__code { min-width: 40px; height: 28px; font-size: 15px; }
+  .clear-screen__title { font-size: 20px; }
+
+  .clear-screen__head-mark { top: 6px; width: 66px; height: 66px; border-width: 3px; font-size: 8.5px; }
+  .clear-screen__head-mark strong { font-size: 18px; }
 
   .clear-screen__summary {
-    margin: 2px 0;
+    margin: 6px 74px 6px 0;
     font-size: 13px;
     line-height: 1.4;
   }
@@ -519,37 +703,25 @@
     font-size: 13px;
   }
 
-  .clear-screen__stats {
-    gap: 0 12px;
-    margin: 2px 0;
-    font-size: 14px;
-    line-height: 1.2;
-  }
+  .clear-screen__stats { gap: 4px 10px; margin-bottom: 8px; padding-block: 6px; }
+  .clear-screen__stats dt { font-size: 11px; }
+  .clear-screen__stats dd { font-size: 17px; line-height: 1.2; }
+  .clear-screen__stat-unit { font-size: 11px; }
+  .clear-screen__stats > :first-child { padding-right: 10px; }
+  .clear-screen__stats > :first-child dd { font-size: 40px; }
+  .clear-screen__stats > :first-child .clear-screen__stat-unit { margin-left: 2px; font-size: 11px; }
 
-  .clear-screen__share {
-    margin-top: 0;
-  }
+  .clear-screen__review { gap: 6px; }
+  .clear-screen__share { gap: 6px; margin-top: 6px; }
+  .clear-screen__share button { min-height: 48px; gap: 2px; font-size: 12px; }
+  .clear-screen__actions { gap: 6px; margin-top: 14px; }
+  .clear-screen__x-text-link { margin-top: 4px; }
 
-  .clear-screen__actions {
-    margin-top: 12px;
-  }
+  .clear-replay-controls__start,
+  .clear-screen__history-button,
+  .clear-screen__actions button { min-height: 44px; padding-inline: 4px; font-size: 14px; }
 
-  .clear-screen__history-button {
-    margin-top: 6px;
-  }
-
-  .clear-screen__actions {
-    gap: 6px;
-  }
-
-  .clear-replay-caption {
-    right: calc(8px + env(safe-area-inset-right, 0px));
-    left: max(64px, calc(env(safe-area-inset-left, 0px) + 56px));
-    padding: 4px 7px;
-    font-size: 12px;
-  }
-
-  /* During replay the measured card becomes a bottom-anchored control band. The hidden wrappers use the native
+  /* During replay the measured card becomes a bottom-anchored player. The hidden wrappers use the native
      hidden/inert semantics as well as display:none, so their actions leave both layout and keyboard navigation. */
   .clear-screen--replay-collapsed {
     bottom: calc(8px + env(safe-area-inset-bottom, 0px));
@@ -560,110 +732,70 @@
     padding: 8px 12px;
   }
 
-  .clear-screen--replay-collapsed .clear-replay-controls__active {
-    display: grid;
-    flex: 1 0 100%;
-    grid-template-columns: minmax(0, 1fr) max-content;
-    align-items: stretch;
-    gap: 6px;
-    min-width: 0;
+  .clear-replay-controls__active,
+  .clear-replay-controls__done {
+    grid-template-areas:
+      "head head head"
+      "seek seek seek"
+      "history transport finish"
+      "speeds speeds speeds";
+    gap: 4px 6px;
   }
 
-  .clear-screen--replay-collapsed .clear-replay-controls__done {
-    display: grid;
-    flex: 1 0 100%;
-    grid-template-columns: minmax(0, 1fr);
-    align-items: stretch;
-    gap: 6px;
-    min-width: 0;
+  .clear-replay-controls__links { display: contents; }
+  .clear-replay-controls__links button { padding-inline: 8px; font-size: 13px; }
+  .clear-replay-controls__history { grid-area: history; justify-self: start; }
+  .clear-replay-controls__finish { grid-area: finish; justify-self: end; }
+  .clear-replay-controls__transport { gap: 4px; }
+  .clear-replay-controls__speeds { justify-self: stretch; }
+  .clear-replay-caption__visual {
+    grid-template-areas:
+      "line line"
+      "roll turn"
+      "arrival arrival";
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0 8px;
+  }
+  .clear-replay-caption__line,
+  .clear-replay-caption__line .line-badge__name { font-size: 15px; }
+
+  /* The history dialog stacks each turn: same DOM, the turn and its dice share the first line, names wrap in full. */
+  .clear-history__row { grid-template-columns: auto minmax(0, 1fr); }
+
+  .clear-history__move,
+  .clear-history__ride,
+  .clear-history__notes { grid-column: 1 / -1; }
+}
+
+/* The narrowest phones: 結果 shares the head while paused, so the dice speak for themselves. */
+@media (max-width: 360px) {
+  .clear-replay-caption__roll .clear-replay-caption__label,
+  .clear-replay-caption__turn-unit { display: none; }
+}
+
+/* Short screens: the turn, the transport and the links share one row, so the map keeps its height. */
+@media (max-height: 500px) {
+  .clear-screen--replay-collapsed { width: min(760px, calc(100% - 16px)); padding: 8px 12px; }
+  .clear-replay-controls__active,
+  .clear-replay-controls__done {
+    grid-template-areas:
+      "head transport links"
+      "speeds seek seek";
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    gap: 4px 10px;
   }
 
-  .clear-screen--replay-collapsed .clear-replay-controls__turn {
-    grid-column: 1;
-    grid-row: 1;
-    gap: 4px;
+  .clear-replay-controls__links { display: flex; gap: 4px; }
+  .clear-replay-controls__links button,
+  .clear-replay-controls__results { padding-inline: 8px; font-size: 13px; }
+  .clear-replay-controls__transport { gap: 0; }
+  .clear-replay-caption__visual {
+    grid-template-areas:
+      "line turn"
+      "roll arrival";
+    grid-template-columns: minmax(0, auto) minmax(0, 1fr);
+    gap: 4px 10px;
   }
-
-  .clear-screen--replay-collapsed .clear-replay-controls__done .clear-replay-controls__turn {
-    grid-column: 1;
-  }
-
-  .clear-screen--replay-collapsed .clear-replay-controls__seek {
-    min-width: 44px;
-  }
-
-  .clear-screen--replay-collapsed .clear-replay-controls__toggle {
-    grid-column: 2;
-    grid-row: 1;
-    padding-inline: 6px;
-    white-space: nowrap;
-  }
-
-  .clear-screen--replay-collapsed .clear-replay-controls__secondary {
-    display: grid;
-    grid-column: 1 / -1;
-    grid-row: 2;
-    grid-template-columns: minmax(0, 1fr) max-content max-content;
-    align-items: stretch;
-    gap: 4px;
-    min-width: 0;
-  }
-
-  .clear-screen--replay-collapsed .clear-replay-controls__active > button,
-  .clear-screen--replay-collapsed .clear-replay-controls__speeds button {
-    box-sizing: border-box;
-    min-width: 44px;
-    min-height: 44px;
-  }
-
-  .clear-screen--replay-collapsed .clear-replay-controls__speeds {
-    display: grid;
-    flex: initial;
-    grid-template-columns: repeat(3, minmax(44px, 1fr));
-    gap: 0;
-    min-width: 0;
-  }
-
-  .clear-screen--replay-collapsed .clear-replay-controls__speeds button {
-    box-sizing: border-box;
-    min-width: 44px;
-    min-height: 44px;
-    padding: 1px 0;
-    font-size: 10px;
-  }
-
-  .clear-screen--replay-collapsed .clear-replay-controls__finish {
-    grid-column: 2;
-    width: auto;
-    padding-inline: 2px;
-    font-size: 10px;
-  }
-
-  .clear-screen--replay-collapsed .clear-replay-controls__results {
-    grid-column: 3;
-    box-sizing: border-box;
-    width: auto;
-    min-height: 44px;
-    padding-inline: 2px;
-    font-size: 10px;
-    white-space: nowrap;
-  }
-
-  .clear-screen--replay-collapsed .clear-replay-controls__done .clear-replay-controls__results {
-    grid-column: 1;
-    width: 100%;
-  }
-
-  .clear-screen--replay-collapsed .clear-replay-controls__history {
-    display: none;
-  }
-
-  /* The history dialog stacks each turn: same DOM, one column, names wrap in full. */
-  .clear-history__row {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .clear-history__notes {
-    grid-column: auto;
-  }
+  .clear-replay-caption__turn { justify-self: end; }
+  .clear-replay-caption__label { display: none; }
 }
