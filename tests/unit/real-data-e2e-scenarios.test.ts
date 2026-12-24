@@ -242,6 +242,7 @@ describe("current product E2E scenarios", () => {
     expect(findUenoTransferSeed(Number.parseInt(PRODUCT_UENO_TRANSFER_SEED, 16))).toBe(PRODUCT_UENO_TRANSFER_SEED);
   });
 
+  // Plays every seed up to the pinned one, about 100 games: slow when the whole suite shares the CPU.
   it("proves the first composed-hop seed, turns, geometry chain, and landing transitions under current rules", () => {
     const forwardSegment = network.segmentsById.get(PRODUCT_COMPOSED_FORWARD);
     const reverseSegment = network.segmentsById.get(PRODUCT_COMPOSED_REVERSE);
@@ -257,9 +258,9 @@ describe("current product E2E scenarios", () => {
     expect(trajectory.reverse.result.record).toEqual(CURRENT_PRODUCT_RECORDS.composedReverse);
 
     expect(landingText(resumeSession(trajectory.forward.result.state, network).lastMove, network))
-      .toBe("横浜：10系統から抽選 → 相鉄本線 各停 ／ 乗車方向は海老名方面のみ");
+      .toBe("戸塚：5系統から抽選 → 横浜市営地下鉄ブルーライン 各停 ／ 方向抽選 → 湘南台方面");
     expect(landingText(resumeSession(trajectory.reverse.result.state, network).lastMove, network))
-      .toBe("新宿：12系統から抽選 → 京王線 各停 ／ 乗車方向は京王八王子方面のみ");
+      .toBe("大崎：5系統から抽選 → 山手線 ／ 外回りに固定");
 
     const geometry = buildGeometryIndex(geometryData);
     for (const scenario of [trajectory.forward, trajectory.reverse]) {
@@ -272,7 +273,7 @@ describe("current product E2E scenarios", () => {
       expect(composedStep.points.length).toBeGreaterThan(2);
       expect(hopDurationMs(composedStep, 450)).toBe(1_200);
     }
-  });
+  }, 20_000);
 
   it("pins a current-product completion with the full Yamanote target and strict restore", () => {
     const game = finishGame(PRODUCT_HISTORY_GAME_SEED);

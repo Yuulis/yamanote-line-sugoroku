@@ -68,6 +68,19 @@ export async function loadReference(network: RailwayNetwork): Promise<{ run: (se
   } };
 }
 
+/**
+ * The spike may suspend any service at the arrival station; production leaves out the one the player rides next and
+ * redraws the kind when no other service is left. Only the drop's effect and the item stream may then differ, on a
+ * turn where the spike scheduled a suspension or a certificate cancelled the harmful drop.
+ */
+function differsBySuspensionTarget(before: TurnTrace | undefined, spike: TurnTrace, fields: readonly string[]): boolean {
+  if (!fields.every((field) => field === "effects" || field === "items")) return false;
+  const known = new Set(before?.effects.suspension.map((entry) => JSON.stringify(entry)));
+  if (spike.effects.suspension.some((entry) => !known.has(JSON.stringify(entry)))) return true;
+  const certificates = (trace: TurnTrace | undefined): number => trace?.inventory.filter((kind) => kind === "delay-certificate").length ?? 0;
+  return !fields.includes("effects") && certificates(spike) < certificates(before);
+}
+
 export function firstDivergence(reference: readonly TurnTrace[], production: readonly TurnTrace[]): { turn: number; classification: string; fields: string[]; reference: TurnTrace | null; production: TurnTrace | null } | null {
   for (let index = 0; index < Math.max(reference.length, production.length); index += 1) {
     const left = reference[index];
@@ -77,7 +90,8 @@ export function firstDivergence(reference: readonly TurnTrace[], production: rea
     if (fields.length === 0) continue;
     const oedo = left.mode === "oversleep" && left.ride === "toei-oedo-loop";
     const singletonRoute = left.action === "route-ticket" && right.action !== "route-ticket" && left.routes.length === 1 && left.routes[0] === "jr-yamanote";
-    const classification = singletonRoute ? "singleton-route-eligibility" : oedo ? "oedo-oversleep-hop-limit" : fields.includes("action") ? "policy-decision" : fields.includes("rawRoll") ? "pre-roll-rng" : fields.includes("station") || fields.includes("hops") ? "movement" : fields.includes("service") || fields.includes("direction") || fields.includes("main") ? "landing" : fields.includes("items") || fields.includes("inventory") ? "drop-or-discard" : "movement-metadata";
+    const suspensionTarget = differsBySuspensionTarget(reference[index - 1], left, fields);
+    const classification = suspensionTarget ? "suspension-target-eligibility" : singletonRoute ? "singleton-route-eligibility" : oedo ? "oedo-oversleep-hop-limit" : fields.includes("action") ? "policy-decision" : fields.includes("rawRoll") ? "pre-roll-rng" : fields.includes("station") || fields.includes("hops") ? "movement" : fields.includes("service") || fields.includes("direction") || fields.includes("main") ? "landing" : fields.includes("items") || fields.includes("inventory") ? "drop-or-discard" : "movement-metadata";
     return { turn: index + 1, classification, fields, reference: left, production: right };
   }
   return null;

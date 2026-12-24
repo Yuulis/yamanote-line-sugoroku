@@ -1,7 +1,7 @@
 // Structural outcomes use the same S5 validators and movement/effect primitives;
 // seeded replay independently drives the public S5 phased API with player commands.
 import type {
-  ItemGameState, ItemLandingSnapshot, ItemPosition, ItemTurnRecord, PendingItemRoll,
+  ItemGameState, ItemLandingSnapshot, ItemPosition, ItemTurnRecord, PendingItemRoll, ServiceId,
 } from "../../../types/network";
 import { GameEngineError } from "./errors";
 import { createItemGame } from "./game";
@@ -11,7 +11,7 @@ import { itemLandingOptions, routeTicketOptions } from "./itemOptions";
 import { isAdjustedFaceInRange, isRollAdjustDeltaForKind, isRollAdjustKind } from "../itemRollAdjust";
 import { beginItemTurn, finishItemTurn, resolveItemDiscard } from "./itemTurn";
 import { prepareItemTurn, type PreparedItemTurn } from "./itemTurnPreparation";
-import { resolvePendingItemDiscard, type ItemDropResult } from "./items";
+import { harmfulKindsAt, resolvePendingItemDiscard, suspendableServices, type ItemDropResult } from "./items";
 import { resolveLandingEvent } from "./landing";
 import type { RailwayNetwork } from "./network";
 import { invalidSave, sameJson } from "./saveSchema";
@@ -21,14 +21,18 @@ function match(actual: unknown, saved: unknown, message: string): void {
 }
 
 /** Supply only the selected outcome; recompute its consequences and event payload. */
-function recordedDrop(state: ItemGameState, prepared: PreparedItemTurn, record: ItemTurnRecord, network: RailwayNetwork): ItemDropResult {
+function recordedDrop(
+  state: ItemGameState, prepared: PreparedItemTurn, record: ItemTurnRecord, suspendable: readonly ServiceId[],
+): ItemDropResult {
   const policy = state.config.itemPolicy;
   const event = record.itemEvents[prepared.events.length];
+  const harmfulKinds = harmfulKindsAt(policy, suspendable);
   const inventory = prepared.inventory.map((item) => ({ ...item }));
   const effects = structuredClone(prepared.effects);
   const base: ItemDropResult = { inventory, effects, events: [], nextItemRngState: state.itemRngState };
   if (event === undefined || event.type === "discarded") {
-    if (policy.dropChancePerMille === 1000) invalidSave("A guaranteed drop is missing");
+    // A harmful draw drops nothing where suspension is the only harmful kind and has no service to hit.
+    if (policy.dropChancePerMille === 1000 && (policy.harmfulChancePercent === 0 || harmfulKinds.length > 0)) invalidSave("A guaranteed drop is missing");
     return base;
   }
   if (policy.dropChancePerMille === 0) invalidSave("A drop is impossible under this policy");
@@ -45,7 +49,7 @@ function recordedDrop(state: ItemGameState, prepared: PreparedItemTurn, record: 
   }
   if (event.type !== "harmful-scheduled" && event.type !== "cancelled-by-certificate") invalidSave("Illegal drop event");
   const kind = event.item;
-  if (policy.harmfulChancePercent === 0 || !policy.harmfulKinds.includes(kind)) invalidSave("Illegal harmful drop");
+  if (policy.harmfulChancePercent === 0 || !harmfulKinds.includes(kind)) invalidSave("Illegal harmful drop");
   const certificate = inventory.find((item) => item.kind === "delay-certificate");
   if (certificate) {
     return { ...base, inventory: consumeInventoryInstance(inventory, certificate.id).inventory,
@@ -60,7 +64,7 @@ function recordedDrop(state: ItemGameState, prepared: PreparedItemTurn, record: 
     case "detour": return { ...base, effects: scheduleDetour(effects), events: [{ type: "harmful-scheduled", item: kind, effect: kind }] };
     case "oversleep": return { ...base, effects: scheduleOversleep(effects), events: [{ type: "harmful-scheduled", item: kind, effect: kind }] };
     case "suspension": {
-      if (event.effect !== "suspension" || !(network.servicesByStation.get(record.toStationId) ?? []).includes(event.serviceId)) invalidSave("Illegal suspension target");
+      if (event.effect !== "suspension" || !suspendable.includes(event.serviceId)) invalidSave("Illegal suspension target");
       const expiresTurn = prepared.turn + policy.suspensionTurns;
       return { ...base, effects: scheduleSuspension(effects, event.serviceId, expiresTurn),
         events: [{ type: "harmful-scheduled", item: kind, effect: kind, serviceId: event.serviceId, expiresTurn }] };
@@ -126,7 +130,9 @@ function structuralTurn(state: ItemGameState, record: ItemTurnRecord, network: R
       prepared.events.push({ type: "effect-activated", effect: "detour" });
     }
   }
-  const drop = moved.cleared ? null : recordedDrop(state, prepared, record, network);
+  const nextRide = moved.mode === "deadhead" ? moved.relocation : landing ?? prepared.ride;
+  const drop = moved.cleared ? null : recordedDrop(state, prepared, record,
+    suspendableServices(network.servicesByStation.get(moved.stationId) ?? [], nextRide.serviceId));
   let inventory = drop?.inventory ?? prepared.inventory;
   const itemEvents = [...prepared.events, ...(drop?.events ?? [])];
   if (drop?.pendingDiscard) {
@@ -149,7 +155,6 @@ function structuralTurn(state: ItemGameState, record: ItemTurnRecord, network: R
     unusedPips: moved.unusedPips, stopReason: moved.stopReason,
   };
   match(expected, record, "Item record contradicts its structural replay");
-  const nextRide = moved.mode === "deadhead" ? moved.relocation : landing ?? prepared.ride;
   return { ...state, status: moved.cleared ? "completed" : "playing", turn: prepared.turn,
     currentStationId: moved.stationId, currentServiceId: nextRide.serviceId, direction: nextRide.direction,
     completedSegmentIds: moved.completedSegmentIds, inventory, effects: drop?.effects ?? prepared.effects };

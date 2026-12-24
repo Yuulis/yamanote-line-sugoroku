@@ -183,7 +183,9 @@ unchanged. It compares greedy turn traces and reproduces the frozen aggregate;
 production policies never import that copy. The first divergent turn is saved
 for each seed. Oedo oversleep intentionally differs (spike: 2 × station count;
 production: six hops); corrected production pip metadata does not change a
-movement destination. Any new divergence class requires investigation before
+movement destination. Since `tokyo-suburban-items-3` the suspension target differs
+too: production never suspends the service the player rides next (class
+`suspension-target-eligibility`). Any new divergence class requires investigation before
 accepting distribution tolerance.
 
 The full, unsharded 5,000-game run enforces the round-3 reference tolerances:
