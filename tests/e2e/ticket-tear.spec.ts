@@ -64,14 +64,14 @@ test.describe("first play", () => {
     await openTitle(page);
     await page.evaluate(() => {
       window.__ticketTears = [];
-      const showModal = HTMLDialogElement.prototype.showModal;
-      HTMLDialogElement.prototype.showModal = function () {
-        window.__ticketTears?.push(document.querySelector(".ticket-tear") ? "covered" : "clear");
-        showModal.call(this);
-      };
+      new MutationObserver((records) => {
+        const shown = records.flatMap((record) => [...record.addedNodes])
+          .some((node) => node instanceof HTMLElement && node.matches(".first-play-hint"));
+        if (shown) window.__ticketTears?.push(document.querySelector(".ticket-tear") ? "covered" : "clear");
+      }).observe(document.body, { childList: true, subtree: true });
     });
     await page.getByRole("button", { name: "はじめから", exact: true }).click();
-    await expect(page.getByRole("dialog", { name: "最初のガイド" })).toBeVisible();
+    await expect(page.locator(".first-play-hint")).toBeVisible();
     expect(await tears(page)).toEqual(["clear"]);
   });
 });

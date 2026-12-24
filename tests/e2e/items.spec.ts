@@ -912,3 +912,16 @@ test.describe("long rapid goal arrival", () => {
     await expect(reopened.locator(".clear-screen__history li")).toHaveText(historicalText);
   });
 });
+
+test.describe("the Escape hint of the roll adjustment", () => {
+  test.use({ reducedMotion: "reduce" });
+
+  test("is shown only to players with a keyboard at hand", { tag: "@layout" }, async ({ page, railwayBundle, hasTouch }) => {
+    await scenario(page, railwayBundle, "adjust");
+    await diceButton(page).click();
+    const adjustment = page.getByRole("dialog", { name: "出目を調整しますか？" });
+    await expect(adjustment).toBeVisible();
+    await expect(adjustment.locator(".item-adjustment__escape-hint")).toBeVisible({ visible: !hasTouch });
+    await expect(adjustment.locator(".item-adjustment__caution")).toBeVisible();
+  });
+});

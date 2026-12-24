@@ -1,4 +1,4 @@
-import { memo, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type RefObject } from "react";
+import { memo, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import type { ItemKind, ItemRollAdjustment, ItemTurnCommand, LineMetadata, PreRollItemCommand } from "../../../types/network";
 import { nextStationId, targetSegmentIds, type RailwayNetwork } from "../engine";
 import type { PresentationLevel } from "../gameSettings";
@@ -56,7 +56,7 @@ import {
   type NoticeAnnouncementState,
   type SelectedNoticeAnnouncement,
 } from "../saveNotice";
-import type { CoachStep, GuideAcknowledgement, GuideAnnouncement, GuideCandidate } from "../firstPlayGuide";
+import type { GuideAcknowledgement, GuideAnnouncement, GuideCandidate } from "../firstPlayGuide";
 
 const UPCOMING_STATION_COUNT = 5;
 const LOTTERY_RULES_LABEL = "抽選のルールを詳しく見る";
@@ -84,9 +84,6 @@ export interface GamePanelProps {
   confirmationOpen?: boolean;
   /** The in-game rules dialog is open: suspends shortcuts and defers the decision modals. */
   rulesOpen?: boolean;
-  /** The first-play coach is a render-time open surface and blocks shortcuts before showModal effects run. */
-  coachOpen?: boolean;
-  readonly coachTargets?: Partial<Record<CoachStep, RefObject<HTMLElement | null>>>;
   onOpenRules?: PanelOpenRules;
   /** The #68 notice after ToastHost actually displays it; key and selected copy stay paired. */
   firstTurnNoticeAnnouncement?: NoticeAnnouncementCopy | null;
@@ -235,19 +232,17 @@ export const GamePanel = memo(function GamePanel(props: GamePanelProps) {
   const latestRollRequestRef = useRef({
     key: rollRequestKey,
     canRoll: turnDisplay.canRoll,
-    coachOpen: props.coachOpen ?? false,
     onRoll: props.onRoll,
   });
   latestRollRequestRef.current = {
     key: rollRequestKey,
     canRoll: turnDisplay.canRoll,
-    coachOpen: props.coachOpen ?? false,
     onRoll: props.onRoll,
   };
   const consumedReadyKeyRef = useRef<string | null>(null);
   const requestRoll = useCallback(() => {
     const latest = latestRollRequestRef.current;
-    if (latest.coachOpen || !latest.canRoll || consumedReadyKeyRef.current === latest.key) return false;
+    if (!latest.canRoll || consumedReadyKeyRef.current === latest.key) return false;
     consumedReadyKeyRef.current = latest.key;
     latest.onRoll();
     return true;
@@ -457,7 +452,7 @@ export const GamePanel = memo(function GamePanel(props: GamePanelProps) {
     baseText: baseAnnouncement,
     candidate: milestoneCandidate,
     surface: announcementSurface,
-    canPublish: documentVisible && !rulesOpen && !props.confirmationOpen && !props.coachOpen && !itemDialogOpen,
+    canPublish: documentVisible && !rulesOpen && !props.confirmationOpen && !itemDialogOpen,
     consumed: milestoneCandidate !== null
       && props.milestoneLedger?.consumed.has(milestoneCandidate.key) === true,
     held: props.milestoneLedger?.held ?? null,
@@ -467,7 +462,6 @@ export const GamePanel = memo(function GamePanel(props: GamePanelProps) {
     rulesOpen,
     confirmationOpen: props.confirmationOpen ?? false,
     itemDialogOpen,
-    coachOpen: props.coachOpen ?? false,
   });
   // A notice can end the milestone hold without changing the ordinary copy it covers.
   const announcement = selectAnnouncement({
@@ -522,7 +516,7 @@ export const GamePanel = memo(function GamePanel(props: GamePanelProps) {
   useGameShortcuts({
     canRoll: turnDisplay.canRoll,
     canSkip: turnDisplay.canSkip,
-    surfaceOpen: activeSurface !== null || (props.coachOpen ?? false),
+    surfaceOpen: activeSurface !== null,
     itemDialogOpen: itemDialogOpen || rulesOpen,
   }, { onRoll: requestRoll, onSkip: props.onSkip });
   useEffect(() => {
@@ -800,8 +794,6 @@ export const GamePanel = memo(function GamePanel(props: GamePanelProps) {
         canSkip={turnDisplay.canSkip}
         rideTargetRef={props.turnMomentTargets?.ride}
         directionTargetRef={props.turnMomentTargets?.direction}
-        coachDiceTargetRef={props.coachTargets?.dice}
-        coachProgressTargetRef={props.coachTargets?.progress}
         disclosures={isCompact
           ? <PhoneGameMenu expanded={activeSurface === "phone-menu"} section={phoneSection}
             numbers={<HudNumbers turn={turnDisplay.turn} collection={turnDisplay.collection} />}

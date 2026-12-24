@@ -3,8 +3,10 @@ import { DEFAULT_GAME_CONFIG } from "../../src/features/game/gameConfig";
 import { createItemGame, serializeGame } from "../../src/features/game/engine";
 import {
   GUIDE_HINTS_DISABLED_KEY,
+  GUIDE_STARTED_KEY,
   guideHintStorageKey,
 } from "../../src/features/game/store/guide";
+import { FIRST_TURN_NOTICE_KEY } from "../../src/features/game/store/notices";
 import { expect, test } from "./fixtures";
 import type { RailwayBundle } from "./fixtures/bundle";
 import { ITEM_SCENARIOS } from "./fixtures/itemScenarios";
@@ -34,12 +36,14 @@ import { seedGameSettings } from "./support/settings";
 import { advanceTumble } from "./support/turnMoments";
 
 const EXPECTED_COPY: Readonly<Record<string, RegExp>> = {
-  lottery: /乗換駅で移動を終えると|移動を終えた駅で|次に乗る路線と進む向き/,
-  "off-target": /以外の路線では、.+に近づく向きが抽選で出やすくなっています。/,
-  item: /アイテムを手に入れました。使うタイミングは、持ち物の説明で確認できます。|持ち物がいっぱいのときは、持っているものと新しいものから、捨てるものを1つ選びます。/,
-  "harmful-item": /不利なアイテムは持ち物には入らず|遅延証明書が、不利なアイテムを打ち消しました。/,
-  terminus: /終点に着くと、出目が余っていてもそこで止まります。/,
+  start: /出た目の数だけ駅を進みます。.+の全\d+区間を踏破して、.+に着くとクリアです。/,
+  lottery: /乗換駅で止まると、次に乗る路線(と進む向き)?を抽選します。|止まった駅で、次に進む向きを抽選します。/,
+  "off-target": /以外の路線では、.+に近づく向きが出やすくなっています。/,
+  item: /アイテムを手に入れました。持ち物を押すと、効果と使うタイミングが分かります。|持ち物がいっぱいです。新しいものも含めて、捨てるものを1つ選びます。/,
+  "harmful-item": /不利なアイテムは持ち物に入らず、自動で発動します。|遅延証明書が不利なアイテムを打ち消しました。/,
+  terminus: /終点に着くと、出目が余っていても止まります。/,
 };
+const FIRST_TURN_NOTICE_TEXT = "自動で保存しています。閉じても続きから遊べます";
 const HINT_ORDER = ["lottery", "off-target", "item", "harmful-item", "terminus"] as const;
 const EXPECTED_FIRST_HINTS = ["lottery", "terminus", "harmful-item", "off-target", "item"] as const;
 
@@ -238,15 +242,19 @@ async function playUntilDiscardDecision(page: Page): Promise<void> {
   throw new Error("No discard decision appeared before the game cleared");
 }
 
-async function startEligibleGame(page: Page): Promise<void> {
+async function startWithOpeningHint(page: Page): Promise<void> {
   await openTitle(page);
   await startNewGame(page);
-  const coach = page.getByRole("dialog", { name: "最初のガイド" });
-  await expect(coach).toBeVisible();
-  await coach.getByRole("button", { name: "とばす", exact: true }).click();
-  await expect(coach).toHaveCount(0);
-  await expect(diceButton(page)).toBeFocused();
+  await expect(hintCard(page)).toHaveAttribute("data-guide-candidate-key", /^\d+:0:start$/);
+  await expect(hintCard(page)).toContainText(EXPECTED_COPY.start!);
+}
+
+/** A first game whose opening hint has been read and closed, so the next card comes from a turn. */
+async function startEligibleGame(page: Page): Promise<void> {
+  await startWithOpeningHint(page);
+  await hintCard(page).getByRole("button", { name: "閉じる", exact: true }).click();
   await expect(hintCard(page)).toHaveCount(0);
+  await expect(diceButton(page)).toBeFocused();
 }
 
 async function firstHint(page: Page, maxTurns = 60): Promise<{ key: string; id: string }> {
@@ -306,6 +314,51 @@ async function writeExistingSave(page: Page, railwayBundle: RailwayBundle): Prom
   await writeSaveText(page, serializeGame(save));
 }
 
+test("a first game explains itself in one hint and can be rolled at once", async ({ page }) => {
+  await startWithOpeningHint(page);
+  await expect(page.locator("dialog[open]")).toHaveCount(0);
+  await expect.poll(() => page.evaluate((key) => localStorage.getItem(key), guideHintStorageKey("start"))).toBe("1");
+  await expect(page.locator(".toast-host__text", { hasText: FIRST_TURN_NOTICE_TEXT })).toHaveCount(0);
+
+  // Rolling without closing the hint is the usual path: the hint leaves by itself.
+  await diceReady(page).click();
+  await expect(panelStat(page, "ターン数")).toHaveText("1");
+  await expect(page.locator('.first-play-hint[data-guide-candidate-key$=":start"]')).toHaveCount(0);
+  await expect(page.locator(".toast-host__text", { hasText: FIRST_TURN_NOTICE_TEXT })).toBeVisible();
+  await expect.poll(() => page.evaluate((key) => localStorage.getItem(key), FIRST_TURN_NOTICE_KEY)).toBe("1");
+});
+
+test("the opening hint leaves for good when the first roll starts moving", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await startWithOpeningHint(page);
+  await diceReady(page).click();
+  await expect(page.locator(".turn-moment-host__card")).toBeVisible();
+  await expect(hintCard(page)).toHaveCount(0);
+  await gamePanel(page).getByRole("button", { name: "演出をスキップ", exact: true }).click();
+  await expect(diceReady(page)).toBeVisible();
+  await expect(page.locator('.first-play-hint[data-guide-candidate-key$=":start"]')).toHaveCount(0);
+});
+
+test("the opening hint opens the summary of the rules", async ({ page }) => {
+  await startWithOpeningHint(page);
+  await hintCard(page).getByRole("button", { name: "詳しく", exact: true }).click();
+  const rules = page.getByRole("dialog", { name: "遊び方" });
+  await expect(rules.getByRole("heading", { level: 2, name: "ゲームの流れ" })).toBeFocused();
+  await expect(rules.locator(".rules-guide__summary li")).toHaveCount(3);
+  await expect(rules.getByText("終点や収録範囲の端に着くと")).toBeVisible();
+});
+
+test("resuming a save at turn zero shows no opening hint", async ({ page, railwayBundle }) => {
+  await openTitle(page);
+  await writeExistingSave(page, railwayBundle);
+  await page.reload();
+  await page.getByRole("button", { name: /^つづきから/ }).click();
+  await expect(gamePanel(page)).toBeVisible();
+  await expect(diceReady(page)).toBeVisible();
+  await expect(hintCard(page)).toHaveCount(0);
+  await expect.poll(() => page.evaluate((key) => localStorage.getItem(key), GUIDE_STARTED_KEY)).toBeNull();
+});
+
 test("@layout first eligible published hint opens its rules section and restores 詳しく focus", async ({ page }) => {
   await page.setViewportSize({ width: 667, height: 375 });
   await startEligibleGame(page);
@@ -356,7 +409,6 @@ test("closing advances one card, and disabling hints persists across reload and 
   await expect(titleScreen(page)).toBeVisible();
   await page.getByRole("button", { name: /^つづきから/ }).click();
   await expect(gamePanel(page)).toBeVisible();
-  await expect(page.locator(".first-play-coach")).toHaveCount(0);
   await expect(hintCard(page)).toHaveCount(0);
   await rollOnce(page);
   await expect(hintCard(page)).toHaveCount(0);
@@ -390,7 +442,7 @@ for (const level of [
   });
 }
 
-test("OS reduced motion still publishes hints and allows the coach skip", async ({ page }) => {
+test("OS reduced motion still publishes hints", async ({ page }) => {
   await seedGameSettings(page, { speedId: "normal", follow: true, presentationLevel: "all" });
   await page.emulateMedia({ reducedMotion: "reduce" });
   await startEligibleGame(page);
@@ -408,7 +460,6 @@ test("resuming a save from an eligible guide session does not restore its hints"
   await expect(titleScreen(page)).toBeVisible();
   await page.getByRole("button", { name: /^つづきから/ }).click();
   await expect(gamePanel(page)).toBeVisible();
-  await expect(page.locator(".first-play-coach")).toHaveCount(0);
   await expect(hintCard(page)).toHaveCount(0);
   await expect.poll(() => page.evaluate((key) => localStorage.getItem(key), guideHintStorageKey(first.id as typeof HINT_ORDER[number])))
     .toBe("1");
@@ -451,7 +502,7 @@ test("existing players receive no first-play hints", async ({ page, railwayBundl
   await page.reload();
   await expect(titleScreen(page)).toBeVisible();
   await startNewGame(page);
-  await expect(page.locator(".first-play-coach")).toHaveCount(0);
+  await expect(hintCard(page)).toHaveCount(0);
   for (let turn = 0; turn < 8; turn += 1) {
     await rollOnce(page);
     await expect(hintCard(page)).toHaveCount(0);
@@ -807,7 +858,7 @@ test("a hidden tab withdraws and restores the same hint without status or duplic
   await expectHintRestored(page, snapshot);
 });
 
-test("coach replay over a visible hint restores the same candidate without status or duplicate seen writes", async ({ page }) => {
+test("opening the rules over a visible hint restores the same candidate without status or duplicate seen writes", async ({ page }) => {
   await startEligibleGame(page);
   await firstHint(page);
   const snapshot = await visibleHintSnapshot(page);
@@ -816,15 +867,63 @@ test("coach replay over a visible hint restores the same candidate without statu
   await gamePanel(page).getByRole("button", { name: "遊び方", exact: true }).click();
   const rules = page.getByRole("dialog", { name: "遊び方" });
   await expect(rules).toBeVisible();
-  await rules.getByRole("button", { name: "最初のガイドをもう一度見る", exact: true }).click();
-  const coach = page.getByRole("dialog", { name: "最初のガイド" });
-  await expect(coach).toBeVisible();
   await expect(hintCard(page)).toHaveCount(0);
   await expectHintNotAnnounced(page, snapshot.copy);
 
-  await coach.getByRole("button", { name: "とばす", exact: true }).click();
+  await rules.getByRole("button", { name: "ゲームに戻る", exact: true }).click();
   await expectHintRestored(page, snapshot);
 });
+
+async function hintLayout(page: Page) {
+  return page.evaluate(() => {
+    const rect = (selector: string): { left: number; top: number; right: number; bottom: number } | null => {
+      const element = document.querySelector<HTMLElement>(selector);
+      if (!element) return null;
+      const box = element.getBoundingClientRect();
+      return { left: box.left, top: box.top, right: box.right, bottom: box.bottom };
+    };
+    const rects = (selector: string): { left: number; top: number; right: number; bottom: number }[] =>
+      [...document.querySelectorAll<HTMLElement>(selector)].map((element) => {
+        const box = element.getBoundingClientRect();
+        return { left: box.left, top: box.top, right: box.right, bottom: box.bottom };
+      });
+    const overlap = (first: NonNullable<ReturnType<typeof rect>>, second: NonNullable<ReturnType<typeof rect>>): boolean =>
+      first.left < second.right && first.right > second.left && first.top < second.bottom && first.bottom > second.top;
+    const card = rect(".first-play-hint");
+    if (!card) throw new Error("Expected a visible first-play hint");
+    const cardElement = document.querySelector<HTMLElement>(".first-play-hint");
+    if (!cardElement) throw new Error("Expected the hint card element");
+    const buttons = [...cardElement.querySelectorAll<HTMLElement>("button")];
+    const actionsReachable = buttons.every((button) => {
+      button.scrollIntoView({ block: "nearest", inline: "nearest" });
+      const box = button.getBoundingClientRect();
+      const cardBox = cardElement.getBoundingClientRect();
+      return box.left >= 0 && box.top >= 0 && box.right <= window.innerWidth && box.bottom <= window.innerHeight
+        && box.left >= cardBox.left && box.right <= cardBox.right
+        && box.top >= cardBox.top && box.bottom <= cardBox.bottom;
+    });
+    return {
+      width: window.innerWidth,
+      height: window.innerHeight,
+      card,
+      occupied: [".game-panel", ".turn-result__pill", ".map-overview", ".maplibregl-ctrl"]
+        .map((selector) => ({ selector, rects: rects(selector) })),
+      overlapsOccupied: [".game-panel", ".turn-result__pill", ".map-overview", ".maplibregl-ctrl", ".turn-moment-host__card"]
+        .flatMap((selector) => rects(selector).filter((box) => overlap(card, box)).map(() => selector)),
+      actionsReachable,
+    };
+  });
+}
+
+async function expectHintInFreeMapArea(page: Page): Promise<void> {
+  const layout = await hintLayout(page);
+  expect(layout.card.left).toBeGreaterThanOrEqual(0);
+  expect(layout.card.top).toBeGreaterThanOrEqual(0);
+  expect(layout.card.right).toBeLessThanOrEqual(layout.width);
+  expect(layout.card.bottom).toBeLessThanOrEqual(layout.height);
+  expect(layout.overlapsOccupied, JSON.stringify(layout)).toEqual([]);
+  expect(layout.actionsReachable).toBe(true);
+}
 
 for (const viewport of [
   { width: 320, height: 568, expandAttribution: true },
@@ -834,7 +933,10 @@ for (const viewport of [
 ]) {
   test(`@layout first-play hint stays in the free map area at ${viewport.width}x${viewport.height}`, async ({ page }) => {
     await page.setViewportSize(viewport);
-    await startEligibleGame(page);
+    await startWithOpeningHint(page);
+    await expectHintInFreeMapArea(page);
+    await hintCard(page).getByRole("button", { name: "閉じる", exact: true }).click();
+    await expect(hintCard(page)).toHaveCount(0);
     if (viewport.expandAttribution) {
       const attribution = page.locator(".maplibregl-ctrl-attrib");
       const attributionToggle = attribution.locator(".maplibregl-ctrl-attrib-button");
@@ -862,51 +964,7 @@ for (const viewport of [
       }).length), `${selector} must be visible with a positive-area rectangle at ${viewport.width}x${viewport.height}`)
         .toBeGreaterThan(0);
     }
-    const layout = await page.evaluate(() => {
-      const rect = (selector: string): { left: number; top: number; right: number; bottom: number } | null => {
-        const element = document.querySelector<HTMLElement>(selector);
-        if (!element) return null;
-        const box = element.getBoundingClientRect();
-        return { left: box.left, top: box.top, right: box.right, bottom: box.bottom };
-      };
-      const rects = (selector: string): { left: number; top: number; right: number; bottom: number }[] =>
-        [...document.querySelectorAll<HTMLElement>(selector)].map((element) => {
-          const box = element.getBoundingClientRect();
-          return { left: box.left, top: box.top, right: box.right, bottom: box.bottom };
-        });
-      const overlap = (first: NonNullable<ReturnType<typeof rect>>, second: NonNullable<ReturnType<typeof rect>>): boolean =>
-        first.left < second.right && first.right > second.left && first.top < second.bottom && first.bottom > second.top;
-      const card = rect(".first-play-hint");
-      if (!card) throw new Error("Expected a visible first-play hint");
-      const cardElement = document.querySelector<HTMLElement>(".first-play-hint");
-      if (!cardElement) throw new Error("Expected the hint card element");
-      const buttons = [...cardElement.querySelectorAll<HTMLElement>("button")];
-      const actionsReachable = buttons.every((button) => {
-        button.scrollIntoView({ block: "nearest", inline: "nearest" });
-        const box = button.getBoundingClientRect();
-        const cardBox = cardElement.getBoundingClientRect();
-        return box.left >= 0 && box.top >= 0 && box.right <= window.innerWidth && box.bottom <= window.innerHeight
-          && box.left >= cardBox.left && box.right <= cardBox.right
-          && box.top >= cardBox.top && box.bottom <= cardBox.bottom;
-      });
-      return {
-        width: window.innerWidth,
-        height: window.innerHeight,
-        card,
-        occupied: [".game-panel", ".turn-result__pill", ".map-overview", ".maplibregl-ctrl"]
-          .map((selector) => ({ selector, rects: rects(selector) })),
-        overlapsOccupied: [".game-panel", ".turn-result__pill", ".map-overview", ".maplibregl-ctrl", ".turn-moment-host__card"]
-          .flatMap((selector) => rects(selector).filter((box) => overlap(card, box)).map(() => selector)),
-        actionsReachable,
-      };
-    });
-
-    expect(layout.card.left).toBeGreaterThanOrEqual(0);
-    expect(layout.card.top).toBeGreaterThanOrEqual(0);
-    expect(layout.card.right).toBeLessThanOrEqual(layout.width);
-    expect(layout.card.bottom).toBeLessThanOrEqual(layout.height);
-    expect(layout.overlapsOccupied, JSON.stringify(layout)).toEqual([]);
-    expect(layout.actionsReachable).toBe(true);
+    await expectHintInFreeMapArea(page);
     if (viewport.width === 320) {
       await expect(panelStat(page, "現在駅")).toBeVisible();
       await expectFixedPhonePanel(page);

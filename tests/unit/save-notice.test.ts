@@ -141,7 +141,7 @@ describe("first-turn notice storage", () => {
   });
 
   it("uses the agreed notice copy", () => {
-    expect(FIRST_TURN_NOTICE_TEXT).toBe("自動で保存しています。いつでも閉じて、続きから遊べます");
+    expect(FIRST_TURN_NOTICE_TEXT).toBe("自動で保存しています。閉じても続きから遊べます");
   });
 });
 
@@ -271,10 +271,9 @@ describe("notice announcement arbitration", () => {
     ["rules", { rulesOpen: true }],
     ["confirmation", { confirmationOpen: true }],
     ["local item dialog", { itemDialogOpen: true }],
-    ["coach", { coachOpen: true }],
   ] as const)("defers notice announcement while the %s owns the panel", (_label, owned) => {
     const decisionOwned = isNoticeAnnouncementOwned({
-      engineDecisionOpen: false, rulesOpen: false, confirmationOpen: false, itemDialogOpen: false, coachOpen: false,
+      engineDecisionOpen: false, rulesOpen: false, confirmationOpen: false, itemDialogOpen: false,
       ...owned,
     });
     expect(decisionOwned).toBe(true);

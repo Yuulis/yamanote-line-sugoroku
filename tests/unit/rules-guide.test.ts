@@ -10,6 +10,7 @@ import {
   buildRulesGuide,
   type RulesGuideItem,
   type RulesGuideModel,
+  type RulesGuideSection,
   type RulesSectionId,
 } from "../../src/features/game/rulesGuide";
 import type { GameConfig, ItemKind, ItemPolicy } from "../../src/types/network";
@@ -28,10 +29,16 @@ function itemPolicyWith(overrides: Partial<ItemPolicy>): GameConfig {
   return configWith({ itemPolicy: { ...BASE_ITEM_POLICY, ...overrides, beneficialKinds, beneficialWeights } });
 }
 
-function text(model: RulesGuideModel, id: RulesSectionId): string {
+function sectionOf(model: RulesGuideModel, id: RulesSectionId): RulesGuideSection {
   const section = model.sections.find((candidate) => candidate.id === id);
   if (!section) throw new Error(`Missing section ${id}`);
-  return section.paragraphs.join("\n");
+  return section;
+}
+
+/** Everything a section says, folded or not. */
+function text(model: RulesGuideModel, id: RulesSectionId): string {
+  const { paragraphs, details } = sectionOf(model, id);
+  return [...paragraphs, ...(details?.paragraphs ?? [])].join("\n");
 }
 
 describe("rules guide model", () => {
@@ -46,6 +53,32 @@ describe("rules guide model", () => {
       "save",
     ]);
     expect(model.sections.every((section) => section.heading.length > 0)).toBe(true);
+  });
+
+  it("opens with a three-line summary of the whole game", () => {
+    const model = buildRulesGuide(ITEM_GAME_CONFIG, {
+      targetServiceName: "テスト環状線", startStationName: "起点駅", targetDirectionLabel: "右回り", targetSegmentCount: 12,
+    });
+
+    expect(model.sections[0]?.paragraphs).toEqual([
+      "起点駅からスタートし、サイコロの出目の数だけ駅を進みます。",
+      "乗換駅で止まると、次に乗る路線を抽選します。",
+      "テスト環状線（右回り）の全12区間を踏破して、起点駅に着くとクリアです。",
+    ]);
+  });
+
+  it("folds odds and exceptions away from what every player needs", () => {
+    const model = buildRulesGuide(ITEM_GAME_CONFIG);
+    const shown = model.sections.flatMap((section) => section.paragraphs).join("\n");
+
+    expect(shown).not.toMatch(/%|確率|重み|分の/);
+    expect(model.sections.map(({ id, details }) => [id, details?.label ?? null])).toEqual([
+      ["goal", "止まり方の決まり"],
+      ["lottery", "抽選の確率"],
+      ["items", "拾う確率と、持ち物がいっぱいのとき"],
+      ["controls", "端末で動きを減らしているとき"],
+      ["save", null],
+    ]);
   });
 
   it("derives share lottery figures from config", () => {
@@ -121,21 +154,20 @@ describe("rules guide model", () => {
     const noHarmKinds = buildRulesGuide(itemPolicyWith({ harmfulKinds: [] }));
 
     expect(text(model, "items")).toContain("12.5%");
-    expect(text(model, "items")).toContain("拾ったアイテムのうち40%は不利なアイテムです。不利なアイテムは持ち物には入らず、それぞれ決まったタイミングで自動で効きます。");
-    expect(text(noHarm, "items")).not.toContain("拾ったアイテムのうち");
-    expect(text(noHarmKinds, "items")).not.toContain("拾ったアイテムのうち");
+    expect(text(model, "items")).toContain("そのうち40%は不利なアイテムです。");
+    expect(text(model, "items")).toContain("不利なアイテムは持ち物に入らず、自動で発動します。");
+    expect(text(noHarm, "items")).not.toContain("不利なアイテム");
+    expect(text(noHarmKinds, "items")).not.toContain("不利なアイテム");
   });
 
-  it("derives capacity activation limit and durations", () => {
+  it("derives the capacity and the activation limit", () => {
     const model = buildRulesGuide(
-      itemPolicyWith({ inventoryCapacity: 4, maxActiveItemsPerTurn: 2, delayTurns: 2, suspensionTurns: 7 }),
+      itemPolicyWith({ inventoryCapacity: 4, maxActiveItemsPerTurn: 2 }),
     );
     const items = text(model, "items");
 
     expect(items).toContain("有利なアイテムは4個まで持てます");
     expect(items).toContain("1ターンに2個まで");
-    expect(items).toContain("遅延は拾ってから2ターン後");
-    expect(items).toContain("運休は7ターン");
   });
 
   it("uses the supplied target service name in lottery sentences", () => {
@@ -199,19 +231,19 @@ describe("rules guide model", () => {
     const goal = (config: GameConfig): string => text(buildRulesGuide(config, names), "goal");
     const truncate = goal(ITEM_GAME_CONFIG);
 
-    expect(truncate).toContain("起点駅からスタートします");
+    expect(truncate).toContain("起点駅からスタートし");
     expect(truncate).toContain("テスト環状線（右回り）の");
-    expect(truncate).toContain("踏破を終えていれば、テスト環状線では起点駅に着いた時点で止まってクリア");
-    expect(truncate).toContain("ほかの路線では、移動の最後にちょうど起点駅に止まる必要");
-    expect(truncate).toContain("終点や収録範囲の端に着いたときは、出目が余っていてもそこで止まります");
-    expect(goal(configWith({ goalArrivalPolicy: "exact-stop" }))).toContain("踏破を終えていれば、どの路線でも、移動の最後にちょうど起点駅に止まる");
-    expect(goal(configWith({ goalArrivalPolicy: "pass-through" }))).toContain("踏破を終えていれば、どの路線でも、起点駅に着いた時点で止まってクリア");
+    expect(truncate).toContain("踏破した後は、テスト環状線なら起点駅に着いた時点でクリア");
+    expect(truncate).toContain("ほかの路線では、移動の最後にちょうど起点駅で止まる必要");
+    expect(truncate).toContain("終点や収録範囲の端に着くと、出目が余っていても止まります");
+    expect(goal(configWith({ goalArrivalPolicy: "exact-stop" }))).toContain("踏破した後は、どの路線でも、移動の最後にちょうど起点駅で止まる");
+    expect(goal(configWith({ goalArrivalPolicy: "pass-through" }))).toContain("踏破した後は、どの路線でも、起点駅に着いた時点でクリア");
     expect(text(buildRulesGuide(ITEM_GAME_CONFIG, names), "lottery")).toContain("テスト環状線では、いつも右回りに進みます");
   });
 
   it("never hard-codes proper names when none are supplied", () => {
     const model = buildRulesGuide(ITEM_GAME_CONFIG);
-    const all = [...model.sections.flatMap((section) => section.paragraphs), ...model.shortcuts].join("\n");
+    const all = [...model.sections.map((section) => text(model, section.id)), ...model.shortcuts].join("\n");
 
     for (const name of ["新橋", "山手線", "外回り"]) expect(all).not.toContain(name);
     expect(text(model, "goal")).toContain("出発駅");
@@ -220,24 +252,15 @@ describe("rules guide model", () => {
   it("says the direction is redrawn at every arrival station whatever the weights", () => {
     const weighted = text(buildRulesGuide(ITEM_GAME_CONFIG), "lottery");
     const equal = text(buildRulesGuide(configWith({ directionLottery: { towardTargetWeight: 1 } })), "lottery");
-    const redraw = "乗換駅でなくても、移動を終えた駅で進む向きを抽選し直します";
+    const redraw = "乗換駅でなくても、止まるたびに進む向きを抽選します";
 
     expect(weighted).toContain(`目標路線以外の路線では、${redraw}`);
     expect(equal).toContain(`目標路線以外の路線では、${redraw}`);
     expect(equal).toContain("目標路線以外の路線では、進む向きはどちらも同じ確率です。");
   });
 
-  it("omits duration sentences when harmful items cannot occur", () => {
-    const noHarm = text(buildRulesGuide(itemPolicyWith({ harmfulChancePercent: 0 })), "items");
-    const harmful = text(buildRulesGuide(ITEM_GAME_CONFIG), "items");
-
-    expect(noHarm).not.toContain("ターン後に効き");
-    expect(noHarm).not.toContain("の間続き");
-    expect(harmful).toContain("ターン後に効き");
-  });
-
   it("says that the current line can be drawn again", () => {
-    expect(text(buildRulesGuide(ITEM_GAME_CONFIG), "lottery")).toContain("いま乗っている路線も候補に入ります");
+    expect(text(buildRulesGuide(ITEM_GAME_CONFIG), "lottery")).toContain("いまの路線も候補に入る");
   });
 
   it("uses settings labels from their existing tables", () => {
@@ -247,7 +270,7 @@ describe("rules guide model", () => {
     expect(controls).toContain(PRESENTATION_LEVELS.map(({ label }) => label).join("→"));
     expect(controls).not.toContain("おまかせ");
     expect(controls).toContain("「スキップ」で、移動の演出を飛ばせます。");
-    expect(controls).toContain("動きを減らしているときは、アニメーションは省略され、「速度」と「演出」は切り替えられません");
+    expect(controls).toContain("アニメーションは省略され、「速度」と「演出」は切り替えられません");
     expect(controls).toContain("「追尾」");
   });
 

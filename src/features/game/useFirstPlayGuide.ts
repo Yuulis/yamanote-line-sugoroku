@@ -32,6 +32,7 @@ function loadGuideQueueState(sessionId: number | null, storage: StorageLike | nu
 export interface UseFirstPlayGuideOptions {
   readonly sessionId: number | null;
   readonly candidates: readonly GuideCandidate[];
+  readonly turn: number;
   readonly storage: StorageLike | null;
   /** Caller folds modal and animation ownership into this render-time visibility gate. */
   readonly obscured: boolean;
@@ -110,9 +111,16 @@ export function useFirstPlayGuide(options: UseFirstPlayGuideOptions): UseFirstPl
     if (options.showClear) transition({ type: "discard" });
   }, [options.sessionId, options.showClear, transition]);
 
+  // The start hint tells the player to roll; once they have, it has nothing left to say.
+  const startHintDone = state.current !== null && guideCandidateHintId(state.current) === "start"
+    && options.turn > state.current.turn;
+  useEffect(() => {
+    if (startHintDone) transition({ type: "closeCurrent" });
+  }, [startHintDone, transition]);
+
   const documentVisible = options.documentVisible ?? browserVisible;
   const canPresent = options.sessionId !== null && stateRef.current.sessionId === options.sessionId
-    && documentVisible && !options.obscured && !options.showClear
+    && documentVisible && !options.obscured && !options.showClear && !startHintDone
     && !stateRef.current.hintsDisabled && !stateRef.current.ended;
 
   useEffect(() => {

@@ -96,7 +96,7 @@ export function ItemUseDialog({
             {routes.some((route) => route.isYamanote) && <p className="item-dialog__hint item-dialog__hint--target">
               <PhraseText text="路線指定券で山手線に乗れます" />
             </p>}
-            <p className="item-dialog__hint"><PhraseText text="路線を決めた後の向きは抽選です。次の駅までの距離は乗車時間ではなく、山手線までの駅数の目安です。" /></p>
+            <p className="item-dialog__hint"><PhraseText text="進む向きは抽選です。距離は、山手線までの駅数の目安です。" /></p>
             {routeGroups.map((group) => {
               const duplicates = group.serviceIds.length > 1;
               return <fieldset className="item-dialog__group" key={group.groupId}>
@@ -142,9 +142,9 @@ export function ItemUseDialog({
         ) : (
           <>
             <p className="item-dialog__hint"><PhraseText text={`方向指定券で選ぶ路線：${serviceName(network, view.position.currentServiceId, presentation)}`} /></p>
-            <p className="item-dialog__hint"><PhraseText text="距離は山手線までの駅数の目安で、乗車時間ではありません。" /></p>
+            <p className="item-dialog__hint"><PhraseText text="距離は、山手線までの駅数の目安です。" /></p>
             {view.hints.direction.closerDirection === null && view.hints.direction.directions.length > 1 && (
-              <p className="item-dialog__hint"><PhraseText text="どちらの方向にも短い方向はありません。" /></p>
+              <p className="item-dialog__hint"><PhraseText text="どちらの方向も、山手線までの近さは変わりません。" /></p>
             )}
             <fieldset className="item-dialog__group">
               <legend><PhraseText text="進む方向" /></legend>

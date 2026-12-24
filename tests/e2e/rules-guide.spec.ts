@@ -57,8 +57,16 @@ test("rules retain essential content on phone", { tag: "@layout" }, async ({ pag
   for (const section of model.sections) {
     await expect(rules.getByRole("heading", { level: 2, name: section.heading })).toBeAttached();
     // The live model also carries names and the direction, so it has at least the count-free paragraphs.
-    const paragraphCount = await rules.locator(`#title-rules-${section.id} p`).count();
-    expect(paragraphCount).toBeGreaterThanOrEqual(section.paragraphs.length);
+    const lines = rules.locator(`#title-rules-${section.id}`).locator(".rules-guide__summary li, p");
+    expect(await lines.count()).toBeGreaterThanOrEqual(section.paragraphs.length + (section.details?.paragraphs.length ?? 0));
+    if (!section.details) continue;
+    const details = rules.locator(`#title-rules-${section.id} .rules-guide__details`);
+    const folded = details.locator("p").first();
+    await expect(folded).toBeHidden();
+    await details.locator("summary").click();
+    await expect(folded).toBeVisible();
+    await details.locator("summary").click();
+    await expect(folded).toBeHidden();
   }
   const rows = rules.locator(".rules-guide__item");
   await expect(rows).toHaveCount(model.items.length);
@@ -356,6 +364,7 @@ test("title, lottery and item rule entry points reach visible sections", async (
     const heading = rulesDialog(page).getByRole("heading", { level: 2, name: lottery.heading });
     await expect(heading).toBeFocused();
     await expect(heading).toBeInViewport();
+    await expect(rulesDialog(page).getByText("2分の1の確率")).toBeVisible();
     await page.keyboard.press("Escape");
     await expect(rulesDialog(page)).toHaveCount(0);
     await expect(opener).toBeFocused();

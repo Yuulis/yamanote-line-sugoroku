@@ -91,7 +91,7 @@ describe("RulesGuide", () => {
   it("marks one section as current and follows the focused heading", () => {
     const container = mountGuide();
     const current = () => [...container.querySelectorAll('.rules-guide__nav [aria-current="true"]')].map((button) => button.textContent);
-    expect(current()).toEqual(["ゴール"]);
+    expect(current()).toEqual(["ゲームの流れ"]);
 
     Element.prototype.scrollIntoView = vi.fn();
     scrollStubbed = true;
@@ -119,6 +119,30 @@ describe("RulesGuide", () => {
     expect(current()).toBe("セーブ");
   });
 
+  it("lists the summary in order and keeps the details folded until asked", () => {
+    const container = mountGuide();
+    const goal = model.sections[0]!;
+
+    const summary = container.querySelector(`#${ID_PREFIX}-goal ol.rules-guide__summary`);
+    expect([...summary!.children].map((line) => line.textContent)).toEqual(goal.paragraphs);
+    const folded = [...container.querySelectorAll<HTMLDetailsElement>("details.rules-guide__details")];
+    expect(folded.map((details) => details.querySelector("summary")?.textContent))
+      .toEqual(model.sections.flatMap((section) => section.details ? [section.details.label] : []));
+    expect(folded.every((details) => !details.open)).toBe(true);
+  });
+
+  it("unfolds only the section a player asked to know more about", () => {
+    const container = mountGuide();
+    Element.prototype.scrollIntoView = vi.fn();
+    scrollStubbed = true;
+    const openSections = () => [...container.querySelectorAll("details[open]")].map((details) => details.closest("section")?.id);
+
+    act(() => { focusRulesSection(container, ID_PREFIX, "items"); });
+    expect(openSections()).toEqual([]);
+    act(() => { focusRulesSection(container, ID_PREFIX, "lottery", true); });
+    expect(openSections()).toEqual([`${ID_PREFIX}-lottery`]);
+  });
+
   it("keeps shortcut content semantically separate", () => {
     const container = mountGuide();
 
@@ -132,27 +156,6 @@ describe("RulesGuide", () => {
       expect(model.shortcuts.some((line) => section.textContent?.includes(line))).toBe(false);
     }
     expect(container.querySelectorAll(".rules-guide__nav button")).toHaveLength(SECTION_IDS.length);
-  });
-
-  it("offers the coach replay only when the host supplies the game action", () => {
-    const onReplayCoach = vi.fn();
-    const container = mountGuide({ onReplayCoach, canReplayCoach: true });
-    const replay = [...container.querySelectorAll<HTMLButtonElement>("button")]
-      .find((button) => button.textContent === "最初のガイドをもう一度見る");
-
-    expect(replay).toBeDefined();
-    expect(replay?.disabled).toBe(false);
-    dispatchReactEvent(replay!, new MouseEvent("click", { bubbles: true }));
-    expect(onReplayCoach).toHaveBeenCalledTimes(1);
-  });
-
-  it("disables coach replay when the host says a game surface owns the turn", () => {
-    const container = mountGuide({ onReplayCoach: vi.fn(), canReplayCoach: false });
-    const replay = [...container.querySelectorAll<HTMLButtonElement>("button")]
-      .find((button) => button.textContent === "最初のガイドをもう一度見る");
-
-    expect(replay).toBeDefined();
-    expect(replay?.disabled).toBe(true);
   });
 
   it("marks only duplicate detail for phone reduction", () => {
@@ -171,7 +174,7 @@ describe("RulesGuide", () => {
     for (const timing of harmfulTimings) {
       expect(timing?.textContent).toContain(AUTO_TRIGGER_WORDING);
     }
-    expect(itemsText).toContain("不利なアイテムは持ち物には入らず、それぞれ決まったタイミングで自動で効きます。");
+    expect(itemsText).toContain("不利なアイテムは持ち物に入らず、自動で発動します。");
     for (const row of beneficial) {
       expect(row.querySelector(".rules-guide__item-timing")?.matches(PHONE_REDUCED_SELECTOR)).toBe(false);
     }
@@ -236,7 +239,6 @@ describe("TitleScreen rules sub-screen", () => {
     const sections = [...container.querySelectorAll("section.rules-guide__section")];
     expect(sections.map((section) => section.id)).toEqual(SECTION_IDS.map((id) => `${TITLE_RULES_ID_PREFIX}-${id}`));
     expect(container.querySelector(".title-screen__rules-body .rules-guide")).not.toBeNull();
-    expect(buttonNamed(container, "最初のガイドをもう一度見る")).toBeUndefined();
 
     clickButton(container, BACK_BUTTON_NAME);
 

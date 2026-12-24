@@ -218,7 +218,7 @@ describe("published first-play guide candidates", () => {
       sectionId: "lottery" as const,
       text: "方向を抽選します。",
     };
-    const coach = { ...hint, copyId: "coach-dice" as const, hintId: null };
+    const notAHint = { ...hint, hintId: null };
 
     expect(createGuideCandidate(42, 7, hint)).toEqual({
       key: "42:7:lottery",
@@ -226,7 +226,7 @@ describe("published first-play guide candidates", () => {
       turn: 7,
       copy: hint,
     });
-    expect(createGuideCandidate(42, 7, coach)).toBeNull();
+    expect(createGuideCandidate(42, 7, notAHint)).toBeNull();
   });
 
   it.each([
@@ -295,6 +295,18 @@ describe("published first-play guide candidates", () => {
     expect(display.guideCandidates.map((candidate) => candidate.copy.hintId)).not.toContain("off-target");
   });
 
+  it("publishes the start hint before the first roll and never after it", () => {
+    const fresh: GameSession = {
+      sessionId: SESSION_ID, game: createGame(DEFAULT_CONFIG, "guide-start", network), phase: "idle", lastMove: null, animation: null,
+    };
+    const [start, ...others] = derive(fresh).guideCandidates;
+
+    expect(others).toEqual([]);
+    expect(start).toMatchObject({ key: `${SESSION_ID}:0:start`, turn: 0, copy: { copyId: "start", hintId: "start", sectionId: "goal" } });
+    expect(start?.copy.text).toContain("出た目の数だけ駅を進みます。");
+    expect(hintIds(sessionWithPublishedMove())).not.toContain("start");
+  });
+
   it("omits off-target copy on the target service even with two distinct direction distances", () => {
     expect(buildGuideCopy({
       kind: "off-target",
@@ -309,7 +321,7 @@ describe("published first-play guide candidates", () => {
     const display = derive(sessionWithPublishedMove());
     const candidate = display.guideCandidates.find((entry) => entry.copy.hintId === "off-target");
     expect(candidate?.copy).toMatchObject({ copyId: "off-target", sectionId: "lottery" });
-    expect(candidate?.copy.text).toContain("に近づく向きが抽選で出やすくなっています。");
+    expect(candidate?.copy.text).toContain("に近づく向きが出やすくなっています。");
   });
 
   it.each([

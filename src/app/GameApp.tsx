@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import type { RefObject } from "react";
 import type { RailwayData } from "../data/loaders";
 import { displayedProgress, sessionProgress } from "../features/game/animation/displayedProgress";
 import { buildGeometryIndex } from "../features/game/animation/movePath";
@@ -7,8 +6,7 @@ import { useMoveAnimation } from "../features/game/animation/useMoveAnimation";
 import { ClearScreen } from "../features/game/components/ClearScreen";
 import { ConfirmDialog } from "../features/game/components/ConfirmDialog";
 import { GamePanel, type PanelOpenRules } from "../features/game/components/GamePanel";
-import { isFocusRestorable, RulesDialog } from "../features/game/components/RulesDialog";
-import { FirstPlayCoach, type FirstPlayCoachCloseReason } from "../features/game/components/FirstPlayCoach";
+import { RulesDialog } from "../features/game/components/RulesDialog";
 import { tearTicket } from "../features/game/components/ticketTear";
 import { TitleScreen } from "../features/game/components/TitleScreen";
 import { type RailwayNetwork, isItemSave, targetSegmentIds } from "../features/game/engine";
@@ -36,15 +34,12 @@ import { ArrivalBanner, TurnMomentHost, turnMomentArrivalModel, turnMomentDiceMo
 import { DiceTumble } from "../features/game/components/DiceTumble";
 import type { AppState, GameSession } from "../features/game/gameSession";
 import {
-  buildCoachSteps,
   isFirstPlayEligible,
-  type CoachStep,
   type GuideCandidate,
 } from "../features/game/firstPlayGuide";
 import {
   readFirstTurnNoticeForGuide,
   readGuideStarted,
-  writeGuideCoachSeen,
   writeGuideStarted,
 } from "../features/game/store/guide";
 import { useFirstPlayGuide } from "../features/game/useFirstPlayGuide";
@@ -94,28 +89,6 @@ interface RulesRequest {
   readonly getFallbackFocus: () => HTMLElement | null;
 }
 
-export interface FirstPlayCoachReplayAvailability {
-  readonly sessionId: number | null;
-  readonly panelShown: boolean;
-  readonly gameStatus: GameState["status"] | null;
-  readonly turnCanRoll: boolean;
-  readonly pendingDecision: boolean;
-  readonly itemUseDialogOpen: boolean;
-  readonly confirmationOpen: boolean;
-  readonly showClear: boolean;
-}
-
-export function isFirstPlayCoachReplayAllowed(state: FirstPlayCoachReplayAvailability): boolean {
-  return state.sessionId !== null
-    && state.panelShown
-    && state.gameStatus === "playing"
-    && state.turnCanRoll
-    && !state.pendingDecision
-    && !state.itemUseDialogOpen
-    && !state.confirmationOpen
-    && !state.showClear;
-}
-
 const NO_PROGRESS: MapProgress = { completedFeatureIds: [], currentPosition: null };
 const NO_LINES: readonly LineMetadata[] = [];
 const NO_MOVE_EVENTS: TurnMomentObservation["movementEvents"] = [];
@@ -133,14 +106,6 @@ interface ToastBaseline {
 interface FirstPlayGuideSession {
   readonly sessionId: number;
   readonly entryTurn: number;
-}
-
-interface FirstPlayCoachRuntimeState {
-  readonly autoGuideSessionId: number | null;
-  readonly currentSessionId: number | null;
-  readonly replaySessionId: number | null;
-  readonly open: boolean;
-  readonly completed: boolean;
 }
 
 const NO_TOAST_BASELINE: ToastBaseline = { sessionId: null, keys: new Set() };
@@ -173,17 +138,6 @@ export function GameApp({ data, network, edition, picker, turnMomentBoundary, in
   const existingSaveObserved = useRef(false);
   const guideStartedInMemory = useRef(false);
   const [firstPlayGuideSession, setFirstPlayGuideSession] = useState<FirstPlayGuideSession | null>(null);
-  const [firstPlayCoachClosedSessionId, setFirstPlayCoachClosedSessionId] = useState<number | null>(null);
-  const [firstPlayCoachReplaySessionId, setFirstPlayCoachReplaySessionId] = useState<number | null>(null);
-  const firstPlayCoachClosedSessionInMemory = useRef<number | null>(null);
-  const firstPlayCoachSeenSessionInMemory = useRef<number | null>(null);
-  const firstPlayCoachRuntime = useRef<FirstPlayCoachRuntimeState>({
-    autoGuideSessionId: null,
-    currentSessionId: null,
-    replaySessionId: null,
-    open: false,
-    completed: false,
-  });
   if (app.saveAttempt?.result === "saved") {
     existingSaveObserved.current = true;
   }
@@ -197,14 +151,6 @@ export function GameApp({ data, network, edition, picker, turnMomentBoundary, in
   const inventorySlot1Target = useRef<HTMLElement>(null);
   const inventorySlot2Target = useRef<HTMLElement>(null);
   const inventoryHeaderTarget = useRef<HTMLElement>(null);
-  const coachDiceTarget = useRef<HTMLElement>(null);
-  const coachProgressTarget = useRef<HTMLElement>(null);
-  const coachMapTarget = useRef<HTMLElement>(null);
-  const coachTargets = useMemo<Partial<Record<CoachStep, RefObject<HTMLElement | null>>>>(() => ({
-    dice: coachDiceTarget,
-    progress: coachProgressTarget,
-    map: coachMapTarget,
-  }), []);
   const turnMomentTargets = useMemo(() => ({ ride: rideTarget, direction: directionTarget,
     slots: [inventorySlot0Target, inventorySlot1Target, inventorySlot2Target], inventoryHeader: inventoryHeaderTarget }), []);
   const [confirm, setConfirm] = useState<PendingConfirm>(null);
@@ -235,52 +181,6 @@ export function GameApp({ data, network, edition, picker, turnMomentBoundary, in
     && firstPlayGuideSession.sessionId === session?.sessionId
     && game !== null && game.turn >= firstPlayGuideSession.entryTurn
     ? firstPlayGuideSession : null;
-  const automaticFirstPlayCoachOpen = activeFirstPlayGuideSession !== null
-    && game?.status === "playing"
-    && firstPlayCoachClosedSessionId !== activeFirstPlayGuideSession.sessionId
-    && firstPlayCoachClosedSessionInMemory.current !== activeFirstPlayGuideSession.sessionId;
-  const firstPlayCoachOpen = game?.status === "playing"
-    && (automaticFirstPlayCoachOpen || firstPlayCoachReplaySessionId === session?.sessionId);
-  firstPlayCoachRuntime.current = {
-    autoGuideSessionId: activeFirstPlayGuideSession?.sessionId ?? null,
-    currentSessionId: session?.sessionId ?? null,
-    replaySessionId: firstPlayCoachReplaySessionId,
-    open: firstPlayCoachOpen,
-    completed: game?.status === "completed",
-  };
-  const coachSteps = useMemo(() => buildCoachSteps({
-    config,
-    targetName: serviceName(network, config.targetServiceId, presentation),
-    startName: stationName(network, config.startStationId, presentation),
-  }), [config, network, presentation]);
-  const onFirstPlayCoachShown = useCallback((): void => {
-    const current = firstPlayCoachRuntime.current;
-    const isReplay = current.replaySessionId !== null && current.replaySessionId === current.currentSessionId;
-    if (!current.open || isReplay) return;
-    if (current.autoGuideSessionId === null || current.currentSessionId !== current.autoGuideSessionId
-      || current.completed || typeof document === "undefined" || document.visibilityState !== "visible"
-      || firstPlayCoachSeenSessionInMemory.current === current.autoGuideSessionId) return;
-    firstPlayCoachSeenSessionInMemory.current = current.autoGuideSessionId;
-    writeGuideCoachSeen(storage);
-  }, [storage]);
-  const closeFirstPlayCoach = useCallback((_reason: FirstPlayCoachCloseReason): void => {
-    const current = firstPlayCoachRuntime.current;
-    const sessionId = current.currentSessionId;
-    if (!current.open || sessionId === null || current.completed) return;
-    firstPlayCoachClosedSessionInMemory.current = sessionId;
-    if (current.autoGuideSessionId === sessionId) setFirstPlayCoachClosedSessionId(sessionId);
-    if (current.replaySessionId === sessionId) setFirstPlayCoachReplaySessionId(null);
-  }, []);
-  const restoreFirstPlayCoachFocus = useCallback((): void => {
-    const current = firstPlayCoachRuntime.current;
-    const sessionId = current.currentSessionId;
-    if (sessionId === null || current.completed || firstPlayCoachClosedSessionInMemory.current !== sessionId) return;
-    const dice = document.querySelector<HTMLElement>(".game-panel__roll");
-    const heading = document.querySelector<HTMLElement>(".game-panel__title");
-    const target = [dice, heading].find((candidate) =>
-      isFocusRestorable(candidate, { allowAriaDisabled: true }));
-    target?.focus({ preventScroll: true });
-  }, []);
   const speed = speedById(speedId);
   const itemView = app.itemView;
   // Item mode only: the attempt snapshot of what is on screen when the roll is accepted.
@@ -351,7 +251,6 @@ export function GameApp({ data, network, edition, picker, turnMomentBoundary, in
   const resumeSaved = useCallback((saved: GameState) => {
     leaveTitle();
     setFirstPlayGuideSession(null);
-    setFirstPlayCoachReplaySessionId(null);
     app.resume(app.saveLookup?.kind === "valid" ? app.saveLookup.game : saved);
   }, [app.resume, app.saveLookup, leaveTitle]);
   // The attempt's movement runs at the speed captured with its roll and only once its pre-move moment released it.
@@ -432,10 +331,10 @@ export function GameApp({ data, network, edition, picker, turnMomentBoundary, in
   const { begin: beginTurnMoment, skip: skipTurnMoment } = moments;
   // One accepted handler begins the presentation attempt (capturing timing and movement speed) and commits the roll.
   const guardedRoll = useCallback(() => {
-    if (firstPlayCoachOpen || !turnDisplayRef.current?.canRoll) return;
+    if (!turnDisplayRef.current?.canRoll) return;
     beginTurnMoment("click");
     roll();
-  }, [roll, beginTurnMoment, firstPlayCoachOpen]);
+  }, [roll, beginTurnMoment]);
   const guardedEditItemDraft = useCallback((command: ItemTurnCommand) => {
     const presented = turnDisplayRef.current;
     if (presented && !presented.itemUseLocked) editItemDraft(command);
@@ -450,7 +349,6 @@ export function GameApp({ data, network, edition, picker, turnMomentBoundary, in
     leaveTitle();
     setConfirm(null);
     setNotice(null);
-    setFirstPlayCoachReplaySessionId(null);
     const saveLookups = picker.editions.map((knownEdition) =>
       readSave(storage, network, config, knownEdition.saveKey).kind,
     );
@@ -480,8 +378,8 @@ export function GameApp({ data, network, edition, picker, turnMomentBoundary, in
     const current = game ?? saved;
     if (current?.status === "playing" && hasGameProgress(current)) {
       const message = game
-        ? "現在のゲームを終了して新しく始めますか？今の進行は上書きされます。"
-        : `保存中のゲーム（${overwriteProgressText(current)}）は上書きされます。はじめから始めますか？`;
+        ? "今のゲームの進行は上書きされます。"
+        : `保存中のゲーム（${overwriteProgressText(current)}）は上書きされます。`;
       setConfirm({ kind: "new-game", message });
       return;
     }
@@ -497,11 +395,11 @@ export function GameApp({ data, network, edition, picker, turnMomentBoundary, in
   currentAnimationRef.current = animation;
   // The one shared Skip (panel, card tap, adjustment dialog): ends tumble, stamps, movement and reveal together.
   const skip = useCallback(() => {
-    if (firstPlayCoachOpen || !turnDisplayRef.current?.canSkip) return;
+    if (!turnDisplayRef.current?.canSkip) return;
     skipTurnMoment();
     const current = currentAnimationRef.current;
     if (current) finishAnimation(current);
-  }, [finishAnimation, skipTurnMoment, firstPlayCoachOpen]);
+  }, [finishAnimation, skipTurnMoment]);
 
   // A game resumed at its pending adjustment never tumbles: the restored attempt keeps the saved die as published.
   const restoredRollSession = useRef<number | null>(null);
@@ -545,7 +443,6 @@ export function GameApp({ data, network, edition, picker, turnMomentBoundary, in
   const showTitle = useCallback(() => {
     setNotice(null);
     setFirstTurnNoticeAnnouncement(null);
-    setFirstPlayCoachReplaySessionId(null);
     showTitleScreen();
   }, [showTitleScreen]);
 
@@ -601,28 +498,6 @@ export function GameApp({ data, network, edition, picker, turnMomentBoundary, in
     }
   }, [panelShown, sessionId]);
   const publicationState = milestoneAnnouncementPublication.current;
-  const replayAvailability: FirstPlayCoachReplayAvailability = {
-    sessionId: session?.sessionId ?? null,
-    panelShown,
-    gameStatus: game?.status ?? null,
-    turnCanRoll: turnDisplay?.canRoll === true,
-    pendingDecision: itemView?.decision != null || turnDisplay?.decision != null,
-    itemUseDialogOpen: itemDialogOpen,
-    confirmationOpen: confirm !== null,
-    showClear,
-  };
-  const replayAvailabilityRef = useRef(replayAvailability);
-  replayAvailabilityRef.current = replayAvailability;
-  const canReplayCoach = isFirstPlayCoachReplayAllowed(replayAvailability);
-  const replayFirstPlayCoach = useCallback((): void => {
-    const latest = replayAvailabilityRef.current;
-    const itemUseDialogIsOpen = typeof document !== "undefined"
-      && document.querySelector("dialog.item-dialog[open]:not(.item-adjustment):not(.item-discard)") !== null;
-    if (itemUseDialogIsOpen) return;
-    if (!isFirstPlayCoachReplayAllowed(latest)) return;
-    setFirstPlayCoachReplaySessionId(latest.sessionId);
-    setRulesRequest(null);
-  }, []);
   const firstTurnNotice = useFirstTurnNotice({
     saveAttempt: app.saveAttempt,
     currentSessionId: session?.sessionId ?? null,
@@ -631,7 +506,6 @@ export function GameApp({ data, network, edition, picker, turnMomentBoundary, in
     decisionOpen: turnDisplay?.decision !== null && turnDisplay?.decision !== undefined,
     confirmOpen: confirm !== null,
     rulesOpen,
-    coachOpen: firstPlayCoachOpen,
   });
   const firstTurnNoticeForPanel = turnMomentBoundary && "noticeAnnouncement" in turnMomentBoundary
     ? turnMomentBoundary.noticeAnnouncement ?? null : firstTurnNoticeAnnouncement;
@@ -655,7 +529,7 @@ export function GameApp({ data, network, edition, picker, turnMomentBoundary, in
   useEffect(() => {
     setItemDialogOpen(false);
   }, [sessionId]);
-  const toastObscured = firstPlayCoachOpen || rulesOpen || confirm !== null || itemDialogOpen || turnDisplay?.decision != null;
+  const toastObscured = rulesOpen || confirm !== null || itemDialogOpen || turnDisplay?.decision != null;
   const visibleToasts = useToastQueue({
     sessionId,
     inputs: acceptedToastInputs,
@@ -668,9 +542,10 @@ export function GameApp({ data, network, edition, picker, turnMomentBoundary, in
   const firstPlayGuide = useFirstPlayGuide({
     sessionId: activeFirstPlayGuideSession?.sessionId ?? null,
     candidates: turnDisplay?.guideCandidates ?? NO_GUIDE_CANDIDATES,
+    turn: game?.turn ?? 0,
     storage,
     // A sticky failure holds the slot until a successful save or a session change clears it.
-    obscured: toastObscured || visibleToasts.length > 0
+    obscured: toastObscured || ticketTearing || visibleToasts.length > 0
       || (turnDisplay !== null && turnDisplay.phase !== "published")
       || diceModel !== null || arrivalModel !== null || lottery !== null || pickup !== null,
     showClear,
@@ -728,8 +603,6 @@ export function GameApp({ data, network, edition, picker, turnMomentBoundary, in
           reducedMotion={reducedMotion}
           confirmationOpen={confirm !== null}
           rulesOpen={rulesOpen}
-          coachOpen={firstPlayCoachOpen}
-          coachTargets={coachTargets}
           firstTurnNoticeAnnouncement={firstTurnNoticeForPanel}
           hintCandidateKey={firstPlayGuide.currentCandidate?.key ?? null}
           hintCard={firstPlayGuide.card}
@@ -758,16 +631,6 @@ export function GameApp({ data, network, edition, picker, turnMomentBoundary, in
         <TurnMomentHost onTap={skip} lottery={lottery} pickup={pickup}>
           {diceModel ? <DiceTumble model={diceModel} /> : arrivalModel && <ArrivalBanner model={arrivalModel} />}
         </TurnMomentHost>
-      )}
-      {/* A modal dialog would cover the torn ticket; until it shows, the open guide already holds the dice. */}
-      {firstPlayCoachOpen && !ticketTearing && (
-        <FirstPlayCoach
-          steps={coachSteps}
-          targets={coachTargets}
-          onClose={closeFirstPlayCoach}
-          onRestoreFocus={restoreFirstPlayCoachFocus}
-          onShown={onFirstPlayCoachShown}
-        />
       )}
       <ToastHost toasts={visibleToasts} reducedMotion={reducedMotion} />
       {session && turnDisplay?.showClear && presentationGame && publishedClear && (
@@ -800,8 +663,6 @@ export function GameApp({ data, network, edition, picker, turnMomentBoundary, in
           returnFocus={rulesRequest.returnFocus}
           getFallbackFocus={rulesRequest.getFallbackFocus}
           onClose={closeRules}
-          onReplayCoach={replayFirstPlayCoach}
-          canReplayCoach={canReplayCoach}
         />
       )}
       {confirm?.kind === "new-game" && (
@@ -839,7 +700,6 @@ export function GameApp({ data, network, edition, picker, turnMomentBoundary, in
         follow={mapFollow}
         panelKey={session && shown && !showClear ? session.sessionId : undefined}
         overviewKey={session?.game.turn === 0 ? session.sessionId : undefined}
-        coachTargetRef={coachMapTarget}
         inert={app.state.screen === "title" || showClear}
         clearRoute={publishedClear?.result.route ?? null}
         clearRouteKey={publishedClear?.generation}

@@ -51,7 +51,7 @@ export function DiscardChoice({ decision, onDiscard, announcement }: DiscardChoi
       <div className="dialog__body">
         {announcement !== undefined && <p className="visually-hidden" role="status" aria-live="polite" aria-atomic="true">{announcement}</p>}
         <h2 id={titleId} ref={headingRef} className="dialog__title" tabIndex={-1}>捨てるアイテムを選ぶ</h2>
-        <p className="item-dialog__hint">持ち物がいっぱいです。捨てるアイテムを選び、確定してください。</p>
+        <p className="item-dialog__hint">持ち物がいっぱいです。1つ選んで捨てます。</p>
         <ul className="item-discard__list" role="radiogroup" aria-labelledby={titleId}>
           {candidateItems.map((item, index) => {
             const headingId = `${baseId}-card-${index}`;
@@ -65,7 +65,7 @@ export function DiscardChoice({ decision, onDiscard, announcement }: DiscardChoi
           })}
         </ul>
         <div className="item-discard__footer">
-          <p className="item-dialog__hint">選ぶだけではターンは確定しません。</p>
+          <p className="item-dialog__hint">「捨てる」を押すとターンが確定します。</p>
           <button type="button" className="button-primary item-discard__confirm" disabled={selectedCandidate === null}
             onClick={() => { if (selectedCandidate) onDiscard(selectedCandidate.id); }}>
             {selectedCandidate ? `${ITEM_DESCRIPTIONS[selectedCandidate.kind].name}を捨てる` : "捨てる"}

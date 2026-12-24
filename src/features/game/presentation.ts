@@ -226,7 +226,7 @@ export function turnMomentAnnouncement(input: TurnMomentAnnouncementInput): stri
   const { session, view, decision, stage, completedCount, requiredCount, network, presentation } = input;
   if (stage === "goal") return "";
   if (stage === "waiting-roll") return input.canRoll ? "サイコロを振れます" : "";
-  if (stage === "tumble") return "サイコロを振っています。移動の準備中です。";
+  if (stage === "tumble") return "サイコロを振っています。";
   if (stage === "awaiting-adjust" && decision?.kind === "adjust" && view) {
     return itemTurnAnnouncement({ ...session, phase: "awaiting-adjust" }, { ...view, decision }, completedCount, requiredCount, network, presentation);
   }
@@ -234,7 +234,7 @@ export function turnMomentAnnouncement(input: TurnMomentAnnouncementInput): stri
   if (stage === "stamps") return "移動の準備中です。";
   if (stage === "movement") {
     const roll = compactRollText(compactRollFor(session.lastMove));
-    if (roll === "—" || roll === "回送（サイコロなし）") return "回送列車で移動します。移動中です。演出をスキップできます。";
+    if (roll === "—" || roll === "回送（サイコロなし）") return "回送列車で移動中です。演出をスキップできます。";
     return `出目は${roll}です。移動中です。演出をスキップできます。`;
   }
   if (stage === "arrival" || stage === "lottery-flip" || stage === "lottery-settle") {
