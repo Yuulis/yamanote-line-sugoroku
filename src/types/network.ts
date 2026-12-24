@@ -1,4 +1,4 @@
-// Types copied from railway_sugoroku_mvp_spec.md section 5.
+// Network types. They follow the data contract described in data/README.md.
 
 /**
  * Records stored in a built RailwayNetwork are immutable by contract, including
