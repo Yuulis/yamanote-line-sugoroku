@@ -9,6 +9,7 @@ import { ConfirmDialog } from "../features/game/components/ConfirmDialog";
 import { GamePanel, type PanelOpenRules } from "../features/game/components/GamePanel";
 import { isFocusRestorable, RulesDialog } from "../features/game/components/RulesDialog";
 import { FirstPlayCoach, type FirstPlayCoachCloseReason } from "../features/game/components/FirstPlayCoach";
+import { tearTicket } from "../features/game/components/ticketTear";
 import { TitleScreen } from "../features/game/components/TitleScreen";
 import { type RailwayNetwork, isItemSave, targetSegmentIds } from "../features/game/engine";
 import {
@@ -207,6 +208,8 @@ export function GameApp({ data, network, edition, picker, turnMomentBoundary, in
   const turnMomentTargets = useMemo(() => ({ ride: rideTarget, direction: directionTarget,
     slots: [inventorySlot0Target, inventorySlot1Target, inventorySlot2Target], inventoryHeader: inventoryHeaderTarget }), []);
   const [confirm, setConfirm] = useState<PendingConfirm>(null);
+  const [titleTicket, setTitleTicket] = useState<HTMLElement | null>(null);
+  const [ticketTearing, setTicketTearing] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [firstTurnNoticeAnnouncement, setFirstTurnNoticeAnnouncement] = useState<NoticeAnnouncementCopy | null>(null);
   const [itemDialogOpen, setItemDialogOpen] = useState(false);
@@ -341,11 +344,16 @@ export function GameApp({ data, network, edition, picker, turnMomentBoundary, in
     ? { kind: "valid", game: isItemSave(app.saveLookup.game)
       ? { ...app.saveLookup.game, movementHistory: [] } : app.saveLookup.game }
     : app.saveLookup;
+  /** Leaving the title for a game; the game itself starts at once, under the torn halves. */
+  const leaveTitle = useCallback(() => {
+    if (titleTicket && !reducedMotion) setTicketTearing(tearTicket(titleTicket, () => setTicketTearing(false)));
+  }, [titleTicket, reducedMotion]);
   const resumeSaved = useCallback((saved: GameState) => {
+    leaveTitle();
     setFirstPlayGuideSession(null);
     setFirstPlayCoachReplaySessionId(null);
     app.resume(app.saveLookup?.kind === "valid" ? app.saveLookup.game : saved);
-  }, [app.resume, app.saveLookup]);
+  }, [app.resume, app.saveLookup, leaveTitle]);
   // The attempt's movement runs at the speed captured with its roll and only once its pre-move moment released it.
   const ownsAnimation = attemptOwnsAnimation(liveAttempt, animation);
   // Reduced motion seen at any point of the attempt finishes its movement instantly, even if turned off again since.
@@ -439,6 +447,7 @@ export function GameApp({ data, network, edition, picker, turnMomentBoundary, in
     if (turnDisplayRef.current?.decision?.kind === "discard") discardItem(instanceId);
   }, [discardItem]);
   const startNewGame = useCallback(() => {
+    leaveTitle();
     setConfirm(null);
     setNotice(null);
     setFirstPlayCoachReplaySessionId(null);
@@ -464,7 +473,7 @@ export function GameApp({ data, network, edition, picker, turnMomentBoundary, in
     }
     newGame();
     setFirstPlayGuideSession(binding);
-  }, [app.state, config, newGame, network, picker.editions, storage]);
+  }, [app.state, config, leaveTitle, newGame, network, picker.editions, storage]);
 
   const requestNewGame = useCallback(() => {
     const saved = saveLookup?.kind === "valid" ? saveLookup.game : null;
@@ -557,7 +566,6 @@ export function GameApp({ data, network, edition, picker, turnMomentBoundary, in
     network, geometry, presentation, display: edition.display, railwayCredit, reducedMotion,
   });
   const clearCardRef = useRef<HTMLElement | null>(null);
-  const [titleTicket, setTitleTicket] = useState<HTMLElement | null>(null);
   const mapMode: RailwayMapMode = app.state.screen === "title" ? "title" : showClear ? "clear" : "game";
   const panelShown = Boolean(session && shown && turnDisplay && !showClear);
   // The one source for every rules suspension; the rules live only beside a mounted panel.
@@ -751,7 +759,8 @@ export function GameApp({ data, network, edition, picker, turnMomentBoundary, in
           {diceModel ? <DiceTumble model={diceModel} /> : arrivalModel && <ArrivalBanner model={arrivalModel} />}
         </TurnMomentHost>
       )}
-      {firstPlayCoachOpen && (
+      {/* A modal dialog would cover the torn ticket; until it shows, the open guide already holds the dice. */}
+      {firstPlayCoachOpen && !ticketTearing && (
         <FirstPlayCoach
           steps={coachSteps}
           targets={coachTargets}

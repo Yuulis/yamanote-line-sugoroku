@@ -419,3 +419,46 @@
     left: auto;
   }
 }
+
+/* Starting a game tears the ticket: it splits open from one notch, hinged on the other, then the halves fly apart. */
+.ticket-tear {
+  position: fixed;
+  z-index: calc(var(--layer-screen) + 1);
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.ticket-tear .ticket-tear__piece {
+  position: absolute;
+  margin: 0;
+  animation: ticket-tear-horizontal 1ms linear both;
+  will-change: transform;
+}
+
+.ticket-tear__piece[data-half="route"] { --tear-tilt: -1; }
+.ticket-tear__piece[data-half="gate"] { --tear-tilt: 1; }
+.ticket-tear__piece[data-half="route"] > .title-ticket__gate,
+.ticket-tear__piece[data-half="gate"] > .title-ticket__route { visibility: hidden; }
+
+.ticket-tear[data-direction="horizontal"] > .ticket-tear__piece { transform-origin: var(--tear-line) 100%; }
+.ticket-tear[data-direction="vertical"] > .ticket-tear__piece {
+  transform-origin: 100% var(--tear-line);
+  animation-name: ticket-tear-vertical;
+}
+
+/* In the vertical layout the upper half turns clockwise to open on the left. */
+.ticket-tear[data-direction="vertical"] > [data-half="route"] { --tear-tilt: 1; }
+.ticket-tear[data-direction="vertical"] > [data-half="gate"] { --tear-tilt: -1; }
+
+@keyframes ticket-tear-horizontal {
+  0% { transform: none; animation-timing-function: cubic-bezier(0.3, 0, 0.5, 1); }
+  27% { transform: rotate(calc(var(--tear-tilt) * 3deg)); animation-timing-function: cubic-bezier(0.6, 0, 0.9, 0.6); }
+  100% { transform: translateX(var(--tear-exit)) rotate(calc(var(--tear-tilt) * 9deg)); }
+}
+
+@keyframes ticket-tear-vertical {
+  0% { transform: none; animation-timing-function: cubic-bezier(0.3, 0, 0.5, 1); }
+  27% { transform: rotate(calc(var(--tear-tilt) * 3deg)); animation-timing-function: cubic-bezier(0.6, 0, 0.9, 0.6); }
+  100% { transform: translateY(var(--tear-exit)) rotate(calc(var(--tear-tilt) * 7deg)); }
+}
