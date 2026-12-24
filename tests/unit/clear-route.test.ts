@@ -7,6 +7,7 @@ import { ITEM_GAME_CONFIG } from "../../src/features/game/gameConfig";
 import type { GeometryIndex, GeometryPath } from "../../src/features/game/animation/movePath";
 import type { GameState, ItemGameState, ItemTurnRecord, MoveRecord, Segment } from "../../src/types/network";
 import { M_LINE, M_LOOP, M_SPUR, multiConfig, multiServiceInput } from "./fixtures/multiService";
+import { EMPTY_TICKET } from "./fixtures/editionTicket";
 
 const inputData = multiServiceInput();
 const segmentId = `${M_LINE}:x:b`;
@@ -19,7 +20,7 @@ const splitSegment = withFeatureIds(targetSegment, ["x-joint", "joint-b"]);
 const network = buildRailwayNetwork({ ...inputData, segments: inputData.segments.map((segment) => segment.id === segmentId ? splitSegment : segment) });
 const presentation = createPresentationResolver(network);
 const base = createGame(multiConfig(), "clear-route", network);
-const display = { title: "Test", subtitle: "Edition", documentTitle: "Test", ruleParagraphs: [] };
+const display = { title: "Test", subtitle: "Edition", documentTitle: "Test", ticket: EMPTY_TICKET };
 
 function record(ids: string[] = [segmentId], from = "x", to = "b"): MoveRecord {
   return { turn: 1, roll: ids.length, serviceId: M_LINE, direction: 1, fromStationId: from, toStationId: to,

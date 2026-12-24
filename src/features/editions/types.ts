@@ -6,7 +6,16 @@ export type DeepReadonly<T> = {
   readonly [Key in keyof T]: DeepReadonly<T[Key]>;
 };
 
-export type EditionTextPart = string | Readonly<{ strong: string }>;
+/** What the title ticket prints; the rules themselves live in 遊び方. */
+export interface EditionTicket {
+  readonly start: string;
+  readonly goal: string;
+  readonly line: string;
+  readonly direction: string;
+  readonly distance: string;
+  /** One or two short lines; phones show the first only. */
+  readonly invitation: readonly string[];
+}
 
 export interface EditionDisplay {
   readonly title: string;
@@ -14,7 +23,7 @@ export interface EditionDisplay {
   readonly documentTitle: string;
   /** Title-screen wordmark showing both title and subtitle; text is shown when absent. */
   readonly logoUrl?: string;
-  readonly ruleParagraphs: readonly (readonly EditionTextPart[])[];
+  readonly ticket: EditionTicket;
 }
 
 export interface Edition {

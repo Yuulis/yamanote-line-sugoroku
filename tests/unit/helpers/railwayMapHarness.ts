@@ -187,6 +187,13 @@ vi.mock("maplibre-gl", () => ({
       this.element = null;
     }
   },
+  Marker: class {
+    private readonly element: HTMLElement;
+    constructor(options: { element: HTMLElement }) { this.element = options.element; }
+    setLngLat(position: unknown): this { this.element.dataset.position = JSON.stringify(position); return this; }
+    addTo(map: { getContainer(): HTMLElement }): this { map.getContainer().append(this.element); return this; }
+    remove(): this { this.element.remove(); return this; }
+  },
   Popup: class {
     setLngLat(): this { return this; }
     setDOMContent(): this { return this; }

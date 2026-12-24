@@ -45,6 +45,43 @@ export function titleFitPadding(viewport: CameraViewport, phone: boolean): Camer
   return { top: padding, right: padding, bottom: padding, left: padding };
 }
 
+/** Space kept between the framed title loop and the edges of its free area, half the drawn line included. */
+export const TITLE_LOOP_MARGIN_PX = {
+  regular: { x: 36, y: 56 },
+  compact: { x: 16, y: 20 },
+} as const;
+/** A loop drawn lower than this says nothing, so it is framed behind the ticket instead. */
+const MIN_TITLE_LOOP_HEIGHT_PX = 96;
+
+/**
+ * Frame the loop in the strip beside or above the ticket that draws it largest; null when every strip is too small.
+ * `aspect` is the loop's width divided by its height on screen.
+ */
+export function titleTicketPadding(
+  viewport: CameraViewport,
+  ticket: CameraRect,
+  margin: { readonly x: number; readonly y: number },
+  aspect: number,
+): CameraPadding | null {
+  const base: CameraPadding = { top: margin.y, right: margin.x, bottom: margin.y, left: margin.x };
+  const strips: readonly CameraPadding[] = [
+    { ...base, left: ticket.right + margin.x },
+    { ...base, right: viewport.width - ticket.left + margin.x },
+    { ...base, bottom: viewport.height - ticket.top + margin.y },
+    { ...base, top: ticket.bottom + margin.y },
+  ];
+  let best: CameraPadding | null = null;
+  let bestHeight = MIN_TITLE_LOOP_HEIGHT_PX;
+  for (const padding of strips) {
+    const width = viewport.width - padding.left - padding.right;
+    const height = Math.min(viewport.height - padding.top - padding.bottom, width / aspect);
+    if (height < bestHeight) continue;
+    best = padding;
+    bestHeight = height;
+  }
+  return best;
+}
+
 /** Stable fit identity: identical geometry still needs fitting after a new session or landing set. */
 export function adjustmentPreviewFitSignature(
   sessionKey: number | undefined,

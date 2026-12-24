@@ -125,7 +125,7 @@ test("the product game's actual clearing turn saves the exact result and restart
   await expect(dialog).toBeHidden();
   await expect(result.getByRole("button", { name: "移動履歴を見る" })).toBeFocused();
   await page.reload();
-  await page.getByRole("button", { name: `クリア結果を見る（${PRODUCT_HISTORY_SCENARIO_TURNS.completed}ターンでクリア）` }).click();
+  await page.getByRole("button", { name: `クリア結果を見る ${PRODUCT_HISTORY_SCENARIO_TURNS.completed}ターンでクリア` }).click();
   await expect(page.getByRole("region", { name: "クリア！" })).toBeVisible();
   await page.getByRole("region", { name: "クリア！" }).getByRole("button", { name: "もう一度遊ぶ" }).click();
   await expect(panelStat(page, "ターン数")).toHaveText("0");

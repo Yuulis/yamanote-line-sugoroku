@@ -1,0 +1,421 @@
+/* The title as a ticket over the live map: the printed half (__route) and the half with the buttons (__gate).
+   Lengths follow the ticket's own width (cqw), so one set of rules covers the sizes between the drawn ones. */
+.title-screen--ticket {
+  --ticket-bottom-gap: 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: calc(12px + env(safe-area-inset-top, 0px))
+    calc(12px + env(safe-area-inset-right, 0px))
+    calc(var(--ticket-bottom-gap) + env(safe-area-inset-bottom, 0px))
+    calc(12px + env(safe-area-inset-left, 0px));
+  background: transparent;
+}
+
+.title-ticket {
+  --ticket-paper: #fbf6e6;
+  --ticket-dot: #e9dfc2;
+  --ticket-tear: #b9ab84;
+  --ticket-soft: #efe6cc;
+  --ticket-label: #4d585e;
+  --ticket-notch: 11px;
+  --ticket-pad: 22px;
+  container-type: inline-size;
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  width: min(560px, 100%);
+  margin-top: auto;
+  color: var(--color-ink);
+  line-height: 1.5;
+  filter: drop-shadow(0 6px 12px rgb(20 25 30 / 42%));
+}
+
+.title-ticket__route,
+.title-ticket__gate {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  background-color: var(--ticket-paper);
+  background-image: radial-gradient(var(--ticket-dot) 1.6px, transparent 1.8px);
+  background-size: 14px 14px;
+}
+
+/* Each half cuts its two notches out of the corners on the tear line. */
+.title-ticket__route {
+  gap: 12px;
+  padding: 16px var(--ticket-pad) 14px;
+  border-radius: 14px 14px 0 0;
+  mask:
+    radial-gradient(circle var(--ticket-notch) at 0 100%, transparent 98%, #000) left / 51% 100% no-repeat,
+    radial-gradient(circle var(--ticket-notch) at 100% 100%, transparent 98%, #000) right / 51% 100% no-repeat;
+}
+
+.title-ticket__gate {
+  gap: 9px;
+  padding: 16px var(--ticket-pad) 12px;
+  border-top: 3px dashed var(--ticket-tear);
+  border-radius: 0 0 14px 14px;
+  mask:
+    radial-gradient(circle var(--ticket-notch) at 0 0, transparent 98%, #000) left / 51% 100% no-repeat,
+    radial-gradient(circle var(--ticket-notch) at 100% 0, transparent 98%, #000) right / 51% 100% no-repeat;
+}
+
+.title-ticket p { margin: 0; }
+
+.title-ticket__title {
+  margin: 0;
+  font-size: 26px;
+  line-height: 1.2;
+}
+
+.title-ticket__logo {
+  display: block;
+  width: min(100%, calc(272px + (100cqw - 366px) * 0.247));
+  height: auto;
+}
+
+.title-ticket__subtitle {
+  font-weight: 700;
+  color: var(--ticket-label);
+}
+
+.title-ticket__journey {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.title-ticket__trip {
+  --ticket-station: calc(42px + (100cqw - 366px) * 0.062);
+  display: flex;
+  align-items: flex-end;
+  gap: calc(var(--ticket-station) * 0.25);
+}
+
+.title-ticket__stop > span {
+  display: block;
+  color: var(--ticket-label);
+  font-size: calc(var(--ticket-station) * 0.26);
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.title-ticket__stop > strong {
+  display: block;
+  font-size: var(--ticket-station);
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+
+.title-ticket__to {
+  flex: 0 0 auto;
+  width: calc(var(--ticket-station) * 0.57);
+  height: calc(var(--ticket-station) * 0.57);
+  margin-bottom: calc(var(--ticket-station) * 0.08);
+  color: var(--color-brand);
+}
+
+.title-ticket__course {
+  flex: 0 0 auto;
+  padding: 3px 9px;
+  border: 2px solid var(--color-ink);
+  border-radius: var(--radius-md);
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 1.35;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.title-ticket__course > span { display: block; }
+.title-ticket__course > .title-ticket__course-line { display: none; }
+
+.title-ticket__invitation {
+  font-size: 15px;
+  font-weight: 700;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+@supports (word-break: auto-phrase) {
+  .title-ticket__invitation { word-break: auto-phrase; }
+}
+
+.title-ticket__invitation > span { display: block; }
+.title-ticket__invitation > span + span { display: none; }
+
+.title-ticket__gate button {
+  flex: 0 0 auto;
+  border-radius: var(--radius-md);
+  font-weight: 800;
+}
+
+.title-ticket__gate .title-ticket__resume,
+.title-ticket__gate .title-ticket__new-game.button-primary {
+  min-height: 60px;
+  font-size: 20px;
+}
+
+.title-ticket__resume {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 16px;
+  text-align: left;
+}
+
+.title-ticket__resume-text { min-width: 0; }
+
+.title-ticket__resume-title {
+  display: block;
+  line-height: 1.2;
+}
+
+/* Break only at PhraseText hints (・, spaces) so 「3ターン目」 or a station name never splits. */
+.title-ticket__resume-detail {
+  display: block;
+  margin-top: 3px;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+  word-break: keep-all;
+}
+
+.title-ticket__resume-arrow {
+  flex: 0 0 auto;
+  width: 24px;
+  height: 24px;
+}
+
+.title-ticket__gate .title-ticket__new-game {
+  min-height: 48px;
+  font-size: 16px;
+}
+
+.title-ticket__new-game:not(.button-primary, :disabled) { border: 2px solid var(--color-ink); }
+
+.title-ticket__guides {
+  display: flex;
+  gap: 8px;
+}
+
+.title-ticket__guides button {
+  flex: 1 1 0;
+  border-color: transparent;
+  background: var(--ticket-soft);
+  font-size: 15px;
+}
+
+.title-ticket__delete {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin-top: 13px;
+  padding: 0 14px;
+  border: 2px dashed var(--color-bad-border);
+  background: var(--ticket-paper);
+  color: var(--color-bad-border);
+}
+
+.title-ticket__delete-icon {
+  flex: 0 0 auto;
+  width: 18px;
+  height: 18px;
+}
+
+.title-ticket__version {
+  color: var(--ticket-label);
+  font-size: 12px;
+  line-height: 1;
+  text-align: center;
+}
+
+.title-ticket__gate .title-screen__notice,
+.title-ticket__gate .title-screen__loading { margin: 0; }
+.title-ticket__gate .title-screen__notice button { margin-top: 8px; }
+
+@container (max-width: 340px) {
+  .title-ticket__route,
+  .title-ticket__gate { padding-inline: 16px; }
+  .title-ticket__trip { --ticket-station: 32px; }
+  .title-ticket__stop > span { font-size: 11px; }
+  .title-ticket__course { padding-inline: 6px; font-size: 12px; }
+}
+
+/* Tablet portrait: the course fits on one line beside the stations. */
+@container (min-width: 480px) {
+  .title-ticket__course { align-self: flex-start; font-size: 15px; }
+  .title-ticket__course > span,
+  .title-ticket__course > .title-ticket__course-line { display: inline; }
+  .title-ticket__invitation { font-size: 17px; }
+}
+
+@media (min-width: 601px) and (min-height: 700px) {
+  .title-screen--ticket { --ticket-bottom-gap: 40px; }
+  .title-ticket { --ticket-pad: 36px; --ticket-notch: 14px; }
+}
+
+/* Side by side: every landscape window wide enough for both halves. */
+@media (min-width: 540px) and (orientation: landscape) {
+  .title-screen--ticket {
+    --ticket-bottom-gap: 12px;
+    align-items: flex-start;
+    padding-left: calc(48px + max(0px, (100vw - 1440px) / 3) + env(safe-area-inset-left, 0px));
+  }
+
+  .title-ticket {
+    --ticket-notch: 11px;
+    /* Straight lines between the 580px and the 850px drawings. */
+    --ticket-grow: calc(100cqw - 580px);
+    flex-direction: row;
+    width: clamp(520px, 59vw, 850px);
+    margin-block: auto;
+  }
+
+  .title-ticket__route {
+    flex: 0 0 calc(306px + var(--ticket-grow) * 0.704);
+    justify-content: space-between;
+    min-height: calc(362px + var(--ticket-grow) * 0.63);
+    padding: calc(22px + var(--ticket-grow) * 0.067) calc(22px + var(--ticket-grow) * 0.044);
+    border-radius: 14px 0 0 14px;
+    mask:
+      radial-gradient(circle var(--ticket-notch) at 100% 0, transparent 98%, #000) top / 100% 51% no-repeat,
+      radial-gradient(circle var(--ticket-notch) at 100% 100%, transparent 98%, #000) bottom / 100% 51% no-repeat;
+  }
+
+  .title-ticket__gate {
+    flex: 1 1 0;
+    min-width: 0;
+    justify-content: center;
+    padding: 14px 20px;
+    border-top: 0;
+    border-left: 3px dashed var(--ticket-tear);
+    border-radius: 0 14px 14px 0;
+    mask:
+      radial-gradient(circle var(--ticket-notch) at 0 0, transparent 98%, #000) top / 100% 51% no-repeat,
+      radial-gradient(circle var(--ticket-notch) at 0 100%, transparent 98%, #000) bottom / 100% 51% no-repeat;
+  }
+
+  .title-ticket__logo { width: min(100%, calc(256px + var(--ticket-grow) * 0.593)); }
+
+  .title-ticket__journey {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 9px;
+  }
+
+  .title-ticket__trip { --ticket-station: calc(46px + var(--ticket-grow) * 0.126); }
+
+  .title-ticket__course {
+    align-self: flex-start;
+    padding-inline: 12px;
+    font-size: calc(14px + var(--ticket-grow) * 0.015);
+  }
+
+  .title-ticket__course > span,
+  .title-ticket__course > .title-ticket__course-line { display: inline; }
+
+  .title-ticket__invitation { font-size: calc(15px + var(--ticket-grow) * 0.015); }
+  .title-ticket__invitation > span + span { display: block; }
+
+  .title-ticket__resume { padding-inline: 12px; }
+  .title-ticket__gate .title-ticket__resume,
+  .title-ticket__gate .title-ticket__new-game.button-primary { font-size: 18px; }
+  .title-ticket__resume-detail { font-size: 13px; }
+  .title-ticket__resume-arrow { display: none; }
+
+  @container (min-width: 700px) {
+    .title-ticket__gate { gap: 12px; padding: 32px 26px; }
+    .title-ticket__gate .title-ticket__resume,
+    .title-ticket__gate .title-ticket__new-game.button-primary { min-height: 72px; font-size: 23px; }
+    .title-ticket__gate .title-ticket__new-game { min-height: 54px; font-size: 18px; }
+    .title-ticket__guides button,
+    .title-ticket__delete { min-height: 48px; }
+    .title-ticket__resume { padding-inline: 16px; }
+    .title-ticket__resume-detail { font-size: 14px; }
+    .title-ticket__resume-arrow { display: block; }
+    .title-ticket__delete { margin-top: 24px; }
+  }
+}
+
+@media (min-width: 540px) and (max-height: 500px) and (orientation: landscape) {
+  .title-screen--ticket { padding-left: calc(12px + env(safe-area-inset-left, 0px)); }
+  .title-ticket { width: clamp(440px, 68.7vw, 580px); }
+  .title-ticket__route { min-height: min(362px, 100vh - 28px); }
+  .title-ticket__version { display: none; }
+
+  /* Keep the data failure on the printed half, off the message and buttons it belongs to. */
+  #root:has(.title-ticket) .data-error-banner {
+    left: calc(20px + env(safe-area-inset-left, 0px));
+    box-sizing: border-box;
+    max-width: min(34vw, 290px);
+    transform: none;
+  }
+
+  /* The ticket covers the usual corner. The loop narrows toward the bottom, so the credit fits below it. */
+  #root:has(.title-ticket) .maplibregl-ctrl-top-left {
+    top: auto;
+    right: 0;
+    bottom: 0;
+    left: auto;
+    margin-bottom: env(safe-area-inset-bottom, 0px);
+    margin-left: 0;
+  }
+
+  #root:has(.title-ticket) .maplibregl-ctrl-top-left > .maplibregl-ctrl-attrib { margin: 0 10px 10px 0; }
+}
+
+/* The start station's pin on the title loop: the ring sits on the track, the name beside it. */
+.map-title-pin {
+  --title-pin-size: 26px;
+  --title-pin-gap: 9px;
+  width: var(--title-pin-size);
+  height: var(--title-pin-size);
+  pointer-events: none;
+}
+
+.map-title-pin__ring {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  border: calc(var(--title-pin-size) * 0.27) solid var(--color-brand);
+  border-radius: 50%;
+  background: #ffffff;
+}
+
+.map-title-pin__name {
+  position: absolute;
+  top: 50%;
+  left: calc(100% + var(--title-pin-gap));
+  padding: 6px 13px;
+  border-radius: 7px;
+  background: var(--color-ink);
+  color: #ffffff;
+  font-size: 17px;
+  font-weight: 800;
+  line-height: 1.3;
+  white-space: nowrap;
+  transform: translateY(-50%);
+}
+
+@media (max-width: 600px), (max-height: 500px) {
+  .map-title-pin { --title-pin-size: 18px; --title-pin-gap: 5px; }
+  .map-title-pin__name { padding: 3px 9px; font-size: 13px; }
+}
+
+/* The strip beside the ticket is too narrow for a name on the outer side of the loop. */
+@media (min-width: 540px) and (max-width: 700px) and (orientation: landscape) {
+  .map-title-pin__name {
+    right: calc(100% + var(--title-pin-gap));
+    left: auto;
+  }
+}

@@ -22,7 +22,8 @@ import {
 } from "../../src/features/map/lineVisibility";
 import { labelSortKey, isStationLabelEligible } from "../../src/features/map/stationMarkers";
 import { updateLineGroupSelection } from "../../src/features/map/lineVisibilityStore";
-import { LAYER_IDS, SOURCE_IDS, isBasemapError } from "../../src/features/map/mapConfig";
+import { CLEAR_ROUTE_SOURCE_ID } from "../../src/features/map/clearRouteLayers";
+import { LAYER_IDS, SOURCE_IDS, isBasemapError, isLoadedBasemapTile } from "../../src/features/map/mapConfig";
 import { createPresentationResolver } from "../../src/features/game/presentationResolver";
 import { RailwayMap } from "../../src/features/map/RailwayMap";
 import { cameraLayoutTargets } from "../../src/features/map/railwayMapCamera";
@@ -461,6 +462,17 @@ describe("buildDataAttribution", () => {
     expect(escapeHtml('<a href="x">&</a>')).toBe(
       "&lt;a href=&quot;x&quot;&gt;&amp;&lt;/a&gt;",
     );
+  });
+});
+
+describe("isLoadedBasemapTile", () => {
+  it("counts only loaded tiles of sources the app did not add", () => {
+    const tile = { state: "loaded" };
+    expect(isLoadedBasemapTile({ sourceId: "openmaptiles", tile })).toBe(true);
+    expect(isLoadedBasemapTile({ sourceId: "openmaptiles", tile: { state: "errored" } })).toBe(false);
+    for (const sourceId of [...Object.values(SOURCE_IDS), CLEAR_ROUTE_SOURCE_ID]) {
+      expect(isLoadedBasemapTile({ sourceId, tile })).toBe(false);
+    }
   });
 });
 

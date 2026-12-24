@@ -7,11 +7,12 @@ import type { EditionDisplay } from "../../src/features/editions/types";
 import type { GameState, ItemEvent, ItemGameState, ItemTurnRecord, LandingChoice, MoveRecord } from "../../src/types/network";
 import { ITEM_GAME_CONFIG } from "../../src/features/game/gameConfig";
 import { M_LINE, M_LOOP, M_SPUR, M_START, multiConfig, multiServiceInput } from "./fixtures/multiService";
+import { EMPTY_TICKET } from "./fixtures/editionTicket";
 
 const baseInput = multiServiceInput();
 const network = buildRailwayNetwork(baseInput);
 const display: EditionDisplay = {
-  title: "山手線すごろく", subtitle: "東京近郊版", documentTitle: "結果", ruleParagraphs: [],
+  title: "山手線すごろく", subtitle: "東京近郊版", documentTitle: "結果", ticket: EMPTY_TICKET,
 };
 
 function resolver(groups: readonly { id: string; serviceIds: string[]; color: string }[] = [

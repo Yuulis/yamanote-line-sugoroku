@@ -557,6 +557,7 @@ export function GameApp({ data, network, edition, picker, turnMomentBoundary, in
     network, geometry, presentation, display: edition.display, railwayCredit, reducedMotion,
   });
   const clearCardRef = useRef<HTMLElement | null>(null);
+  const [titleTicket, setTitleTicket] = useState<HTMLElement | null>(null);
   const mapMode: RailwayMapMode = app.state.screen === "title" ? "title" : showClear ? "clear" : "game";
   const panelShown = Boolean(session && shown && turnDisplay && !showClear);
   // The one source for every rules suspension; the rules live only beside a mounted panel.
@@ -697,6 +698,7 @@ export function GameApp({ data, network, edition, picker, turnMomentBoundary, in
           onNewGame={requestNewGame}
           onResume={resumeSaved}
           onDeleteSave={() => setConfirm({ kind: "delete-save" })}
+          onTicketChange={setTitleTicket}
         />
       )}
       {session && shown && turnDisplay && !showClear && (
@@ -815,6 +817,8 @@ export function GameApp({ data, network, edition, picker, turnMomentBoundary, in
         data={data}
         mode={mapMode}
         targetServiceId={edition.config.targetServiceId}
+        startStationId={edition.config.startStationId}
+        titleTicket={titleTicket}
         presentation={presentation}
         progress={progress}
         markerBearing={turnDisplay?.markerBearing ?? null}

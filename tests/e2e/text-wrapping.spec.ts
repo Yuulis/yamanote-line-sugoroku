@@ -3,6 +3,7 @@ import { join } from "node:path";
 import type { Locator, Page } from "@playwright/test";
 import { nextStationId, restoreGame as restoreSavedGame, serializeGame } from "../../src/features/game/engine";
 import { ITEM_GAME_CONFIG } from "../../src/features/game/gameConfig";
+import { COMPACT_HUD_MEDIA_QUERY } from "../../src/features/map/mapConfig";
 import type { ItemGameState } from "../../src/types/network";
 import { expect, test } from "./fixtures";
 import type { RailwayBundle } from "./fixtures/bundle";
@@ -93,6 +94,13 @@ async function restoreGame(page: Page, game: ItemGameState): Promise<void> {
   await page.reload();
   await page.getByRole("button", { name: /つづきから/ }).click();
   await expect(gamePanel(page)).toBeVisible();
+}
+
+/** After a resize the CSS changes at once, the panel's own markup one render later. */
+async function panelLayoutSettled(page: Page): Promise<void> {
+  await expect.poll(() => page.evaluate((compactQuery) =>
+    document.querySelector(".game-panel")?.classList.contains("game-panel--compact") === matchMedia(compactQuery).matches,
+  COMPACT_HUD_MEDIA_QUERY)).toBe(true);
 }
 
 interface CompletedHistoryScenario {
@@ -195,6 +203,10 @@ async function expectPhoneHudState(
   expectedInventory?: PhoneInventoryState,
   diceLabel: string = PHONE_HUD_IDLE_DICE_LABEL,
 ) {
+  await panelLayoutSettled(page);
+  // The pointer rests where the title's button was; on an effect chip it would open the tooltip.
+  await page.mouse.move(0, 0);
+  await expect(page.locator(".effect-chip__tooltip")).toHaveCount(0);
   const measurement = await measureCompactHud(page);
   const { panel, dice, slots, floats } = measurement;
   const details = `${viewport.width}x${viewport.height} ${state}: ${JSON.stringify(measurement)}`;
@@ -506,6 +518,7 @@ interface DiceLayoutPosition {
 
 async function measureDiceLayoutPosition(page: Page): Promise<DiceLayoutPosition> {
   await expect(diceButton(page)).toHaveText("サイコロを振る");
+  await panelLayoutSettled(page);
   return page.evaluate(() => {
     const panel = document.querySelector<HTMLElement>(".game-panel");
     const button = document.querySelector<HTMLElement>(".game-panel__roll");

@@ -7,7 +7,10 @@ import {
 import { act, createElement, StrictMode } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { RailwayMap } from "../../src/features/map/RailwayMap";
-import { TITLE_FIT_PADDING_PHONE_PX, TITLE_FIT_PADDING_PX, titleFitPadding } from "../../src/features/map/camera";
+import {
+  TITLE_FIT_PADDING_PHONE_PX, TITLE_FIT_PADDING_PX, TITLE_LOOP_MARGIN_PX, titleFitPadding, titleTicketPadding,
+} from "../../src/features/map/camera";
+import { TITLE_LOOP_LAYER_IDS } from "../../src/features/map/titleLoop";
 import { addRailwayLayers, setBackgroundFocus } from "../../src/features/map/railwayLayers";
 import { corridorOffsetMemo } from "../../src/features/map/corridorOffsetMemo";
 import { LAYER_IDS, SOURCE_IDS } from "../../src/features/map/mapConfig";
@@ -22,6 +25,16 @@ const FOLLOW_PROGRESS = { completedFeatureIds: [], currentPosition: FOLLOW_POSIT
 const SINGLE_FORCED_RECENTER_COUNT = 1;
 const TWO_RECENTER_CALLS = 2;
 
+/** The title loop adds and removes its own source on every title visit; the network sources must not. */
+function networkSourceRegistrations(map: MapDouble): number {
+  return map.order.filter((entry) => entry.startsWith("addSource:") && entry !== `addSource:${SOURCE_IDS.titleLoopStations}`).length;
+}
+
+function ticketAt(rect: DOMRect): HTMLElement {
+  const ticket = document.createElement("div");
+  ticket.getBoundingClientRect = () => rect;
+  return ticket;
+}
 
 describe("title map camera", () => {
   it("re-registers the canonical source after style reload when Worker support is unavailable", async () => {
@@ -65,12 +78,12 @@ describe("title map camera", () => {
       expect((map.getLayer(layerId) as unknown as { source: string }).source).toBe(SOURCE_IDS.corridorSegments);
     }
 
-    const addCountAfterReload = map.order.filter((entry) => entry.startsWith("addSource:")).length;
+    const addCountAfterReload = networkSourceRegistrations(map);
     render("game", { data: testData });
     render("clear", { data: testData });
     render("title", { data: testData });
     expect(addRailwayLayers).toHaveBeenCalledTimes(2);
-    expect(map.order.filter((entry) => entry.startsWith("addSource:")).length).toBe(addCountAfterReload);
+    expect(networkSourceRegistrations(map)).toBe(addCountAfterReload);
   });
 
   it("keeps canonical data in the derived source and warns once when Worker is unavailable", async () => {
@@ -173,12 +186,12 @@ describe("title map camera", () => {
     emitSuccessfulOffsetUpdate(map);
     await flushOffsetPromises();
 
-    const registrationsAfterReload = map.order.filter((entry) => entry.startsWith("addSource:")).length;
+    const registrationsAfterReload = networkSourceRegistrations(map);
     render("game", { data: testData });
     render("clear", { data: testData });
     render("title", { data: testData });
     expect(mapState.instances).toHaveLength(1);
-    expect(map.order.filter((entry) => entry.startsWith("addSource:")).length).toBe(registrationsAfterReload);
+    expect(networkSourceRegistrations(map)).toBe(registrationsAfterReload);
 
     render("title", { data: { ...testData } });
     const replacement = mapFromState(1);
@@ -692,6 +705,19 @@ describe("title map camera", () => {
     expect(titleFitPadding({ width: 32, height: 32 }, true)).toEqual(ZERO_PADDING);
   });
 
+  it("ticket padding picks the strip that draws the loop largest", () => {
+    const margin = { x: 16, y: 20 };
+    const loopAspect = 0.6;
+    const rect = (left: number, top: number, right: number, bottom: number) => ({ left, top, right, bottom });
+    // Beside a ticket on the left, above one at the bottom.
+    expect(titleTicketPadding({ width: 844, height: 390 }, rect(12, 14, 592, 376), margin, loopAspect))
+      .toEqual({ top: 20, right: 16, bottom: 20, left: 608 });
+    expect(titleTicketPadding({ width: 390, height: 844 }, rect(12, 335, 378, 832), margin, loopAspect))
+      .toEqual({ top: 20, right: 16, bottom: 529, left: 16 });
+    // No strip leaves a readable loop: the caller frames the whole map instead.
+    expect(titleTicketPadding({ width: 320, height: 568 }, rect(12, 74, 308, 556), margin, loopAspect)).toBeNull();
+  });
+
   it("title fits the explicit target service without panel padding", () => {
     const panel = document.createElement("main");
     panel.className = "game-panel";
@@ -703,7 +729,12 @@ describe("title map camera", () => {
       : undefined;
     if (!target) throw new Error("Capital-region fixture needs the target service");
 
-    const points = Object.values(target.platformCoordinates);
+    if (!data.geometry.ok) throw new Error("Railway fixture needs canonical geometry");
+    const drawnTrack = data.geometry.value.features
+      .filter((feature) => feature.properties.serviceId === TARGET_SERVICE_ID)
+      .flatMap((feature) => feature.geometry.coordinates);
+    expect(drawnTrack.length).toBeGreaterThan(0);
+    const points = [...drawnTrack, ...Object.values(target.platformCoordinates)];
     const expectedBounds = [
       [Math.min(...points.map(([lng]) => lng)), Math.min(...points.map(([, lat]) => lat))],
       [Math.max(...points.map(([lng]) => lng)), Math.max(...points.map(([, lat]) => lat))],
@@ -713,6 +744,53 @@ describe("title map camera", () => {
     const fitsBeforeLayerReload = map.calls.fit.length;
     act(() => map.emit("style.load"));
     expect(map.calls.fit.length).toBeGreaterThan(fitsBeforeLayerReload);
+  });
+
+  it("frames the loop beside the ticket and keeps that framing while rules or credits replace it", () => {
+    const beside = ticketAt(new DOMRect(48, 164, 755, 472));
+    const map = ready("title", { titleTicket: beside });
+    const { x, y } = TITLE_LOOP_MARGIN_PX.regular;
+    expect(fitOptions(map).padding).toEqual({ top: y, right: x, bottom: y, left: 803 + x });
+
+    const framed = map.calls.fit.length;
+    render("title", { titleTicket: null });
+    expect(map.calls.fit).toHaveLength(framed);
+
+    render("title", { titleTicket: ticketAt(new DOMRect(130, 611, 560, 529)) });
+    expect(map.calls.fit).toHaveLength(framed + 1);
+  });
+
+  it("draws the loop and the start pin only on the title, again after a style reload", async () => {
+    const actualRailwayLayers = await vi.importActual<typeof import("../../src/features/map/railwayLayers")>(
+      "../../src/features/map/railwayLayers",
+    );
+    vi.mocked(addRailwayLayers).mockImplementation((map, input) => actualRailwayLayers.addRailwayLayers(map, input));
+    vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    const loopLayers = Object.values(TITLE_LOOP_LAYER_IDS);
+    const drawn = (map: MapDouble): string[] => map.layers.map(({ id }) => id).filter((id) => (loopLayers as string[]).includes(id));
+    const pins = (map: MapDouble) => [...map.container.querySelectorAll<HTMLElement>(".map-title-pin")];
+
+    const map = ready("title");
+    expect(drawn(map)).toEqual(loopLayers);
+    expect(map.layers.slice(-loopLayers.length).map(({ id }) => id)).toEqual(loopLayers);
+    expect(pins(map).map((pin) => pin.textContent)).toEqual(["新橋"]);
+    expect(pins(map)[0]?.getAttribute("aria-hidden")).toBe("true");
+
+    map.sources.clear();
+    map.layers = [{ id: "water-name", type: "symbol" }];
+    act(() => map.emit("style.load"));
+    expect(drawn(map)).toEqual(loopLayers);
+    expect(pins(map)).toHaveLength(1);
+
+    for (const mode of ["game", "clear"] as const) {
+      render(mode);
+      expect(drawn(map)).toEqual([]);
+      expect(map.sources.has(SOURCE_IDS.titleLoopStations)).toBe(false);
+      expect(pins(map)).toHaveLength(0);
+      render("title");
+      expect(drawn(map)).toEqual(loopLayers);
+      expect(pins(map)).toHaveLength(1);
+    }
   });
 
   it("entry into title and resize refit the existing map", () => {

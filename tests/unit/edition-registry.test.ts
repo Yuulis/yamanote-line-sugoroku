@@ -51,11 +51,14 @@ describe("edition registry", () => {
       subtitle: "東京近郊版",
       documentTitle: "山手線すごろく — 東京近郊版",
       logoUrl: `${import.meta.env.BASE_URL}logo.svg`,
-      ruleParagraphs: [
-        ["新橋から出発し、山手線", { strong: "外回り" }, "の全30区間を1周するのが目標です。"],
-        ["乗換駅で止まると、次に乗る路線を抽選で決めます。"],
-        ["アイテムを使って、より少ないターンでの1周を目指しましょう。"],
-      ],
+      ticket: {
+        start: "新橋",
+        goal: "新橋",
+        line: "山手線",
+        direction: "外回り",
+        distance: "全30区間",
+        invitation: ["乗る路線はサイコロと抽選まかせ。", "より道だらけの一周きっぷ。"],
+      },
     });
   });
 });

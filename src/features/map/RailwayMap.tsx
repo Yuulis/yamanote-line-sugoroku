@@ -33,6 +33,7 @@ import {
   PHONE_PORTRAIT_MEDIA_QUERY,
   SHORT_SIDE_PANEL_MEDIA_QUERY,
   SOURCE_IDS,
+  FALLBACK_LINE_COLOR,
   isBasemapError,
   isLoadedBasemapTile,
 } from "./mapConfig";
@@ -58,7 +59,6 @@ import {
   cameraLayoutKey,
   fitAdjustmentPreview,
   fitNetworkOverview,
-  fitTitleService,
   recentre,
   useCameraLayoutObserver,
   ZERO_MAP_PADDING,
@@ -79,6 +79,7 @@ import { useClearReplayCamera } from "./useClearReplayCamera";
 import { useClearMapInteraction } from "./useClearMapInteraction";
 import { shouldShowGameplayPosition } from "./clearReplayMarker";
 import { useSegmentFlash } from "./useSegmentFlash";
+import { useTitleMap } from "./useTitleMap";
 import { useLotteryCandidateOverlay } from "./useLotteryCandidateOverlay";
 import { mountGoalCallout, type GoalCalloutController } from "./goalCallout";
 import { CorridorOffsetLoader, createCorridorOffsetWorkerDeriver } from "./corridorOffsetDeriver";
@@ -138,6 +139,10 @@ interface RailwayMapProps {
   clearReplayStore?: ClearReplayStore;
   clearHistoryRows?: readonly HistoryRow[];
   targetServiceId?: string;
+  /** The station the title pins on the loop. */
+  startStationId?: string;
+  /** The title ticket, so the loop is framed in the map area it leaves open; null while rules or credits show. */
+  titleTicket?: HTMLElement | null;
   minZoom?: number;
 }
 
@@ -211,7 +216,7 @@ function navigationControlsContainFocus(mapContainer: HTMLElement | null): boole
 
 const NO_ADJUSTMENT_CANDIDATES: readonly AdjustmentCandidate[] = [];
 
-export function RailwayMap({ data, mode = "game", presentation, progress, markerBearing: displayedBearing, goalStationId = null, adjustmentCandidates = NO_ADJUSTMENT_CANDIDATES, lotteryCandidateServiceIds, segmentFlash = null, livePosition = NO_LIVE_POSITION, follow, panelKey, coachTargetRef, overviewKey, inert = false, clearRoute = null, clearRouteKey, clearCardRef, clearReplayStore, clearHistoryRows = [], targetServiceId = DEFAULT_GAME_CONFIG.targetServiceId, minZoom = MAP_MIN_ZOOM }: RailwayMapProps) {
+export function RailwayMap({ data, mode = "game", presentation, progress, markerBearing: displayedBearing, goalStationId = null, adjustmentCandidates = NO_ADJUSTMENT_CANDIDATES, lotteryCandidateServiceIds, segmentFlash = null, livePosition = NO_LIVE_POSITION, follow, panelKey, coachTargetRef, overviewKey, inert = false, clearRoute = null, clearRouteKey, clearCardRef, clearReplayStore, clearHistoryRows = [], targetServiceId = DEFAULT_GAME_CONFIG.targetServiceId, startStationId = DEFAULT_GAME_CONFIG.startStationId, titleTicket = null, minZoom = MAP_MIN_ZOOM }: RailwayMapProps) {
   const services = data.services.ok ? data.services.value.services : [];
   const lines = data.services.ok ? data.services.value.lines : [];
   const segments = data.segments.ok ? data.segments.value : [];
@@ -572,11 +577,15 @@ export function RailwayMap({ data, mode = "game", presentation, progress, marker
   useClearRouteMap(clearRouteMapInput);
   useClearReplayCamera(clearRouteMapInput);
 
-  useEffect(() => {
-    if (mode !== "title" || !loadedMap || !data.services.ok) return;
-    const targetService = services.find((service) => service.id === targetServiceId);
-    fitTitleService(loadedMap, targetService);
-  }, [loadedMap, layersRevision, mode, targetServiceId, services, cameraLayoutRevision, data.services]);
+  const targetService = services.find((service) => service.id === targetServiceId);
+  useTitleMap({
+    map: loadedMap, active: mode === "title", layersRevision, layoutRevision: cameraLayoutRevision,
+    service: targetService,
+    color: presentation?.lineGroupColor(targetServiceId) ?? targetService?.color ?? FALLBACK_LINE_COLOR,
+    geometry: canonicalGeometry,
+    startStation: data.stations.ok ? data.stations.value.find((station) => station.id === startStationId) : undefined,
+    ticket: titleTicket,
+  });
 
   useEffect(() => {
     if (!loadedMap) return;
@@ -652,6 +661,7 @@ export function RailwayMap({ data, mode = "game", presentation, progress, marker
     },
     mode === "game" && previewOpen,
     mode === "game" ? candidatesKey : "",
+    mode === "title" ? titleTicket : null,
   );
   useEffect(() => {
     if (!loadedMap || mode === "clear") return;
