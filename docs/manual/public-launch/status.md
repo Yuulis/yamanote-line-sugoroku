@@ -10,7 +10,9 @@ v1.0.0 までの作業の一覧は [Issue #180](https://github.com/Yuulis/yamano
 - 実機確認（iPhone Safari・Android での読込、長い旅、共有、ホーム画面アイコンなど）：作者が完了（2026-12-23 に報告、[Issue #174](https://github.com/Yuulis/yamanote-line-sugoroku/issues/174)）。
 - 商標の確認：作者が既存の権利との被りはなさそうと判断し、名称とマークは現在のまま使う（2026-12-23、[Issue #175](https://github.com/Yuulis/yamanote-line-sugoroku/issues/175)）。個人の趣味の範囲なので、商標登録はしない。調査の記録は `.claude/docs/research/launch-name-mark-check.md`。
 - GA4 のカスタムディメンションの登録：作者が完了（2026-12-23 に報告、[Issue #177](https://github.com/Yuulis/yamanote-line-sugoroku/issues/177)）。
-- 残りの作業：README とリポジトリの説明（[Issue #178](https://github.com/Yuulis/yamanote-line-sugoroku/issues/178)）と、告知の素材（[Issue #179](https://github.com/Yuulis/yamanote-line-sugoroku/issues/179)）。
+- README とリポジトリの説明：完了（2026-12-24、[Issue #178](https://github.com/Yuulis/yamanote-line-sugoroku/issues/178)）。
+- 残りの作業：告知の素材（[Issue #179](https://github.com/Yuulis/yamanote-line-sugoroku/issues/179)）。動画、投稿文、順番の案は[告知の素材と順番](announcement.md)にまとめた。v1.0.0 の公開後に撮り直してから使う。
+- 配信・実況の可否：クレジットには載せない（2026-12-25 決定）。
 - 問い合わせ窓口：GitHub アカウントがない人向けに X アカウントを載せる（2026-12-23 決定、[Issue #173](https://github.com/Yuulis/yamanote-line-sugoroku/issues/173)）。クレジット画面とプライバシーポリシーに @Yuulis04 を追加済み。
 
 ## v0.29.0（路線・向き・出目を選ぶ画面）として本番公開済み（2026-12-25、PR #211）
