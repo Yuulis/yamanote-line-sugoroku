@@ -26,7 +26,7 @@ test("arrival lottery, both endpoint kinds and a direction-only draw are visible
   await expect(lottery).toContainText("終点のため折り返し");
   for (let turn = FIXTURE_SCENARIO_TURNS.terminus; turn < FIXTURE_SCENARIO_TURNS.direction; turn += 1) await rollOnce(page);
   await openGameLog(page);
-  await expect(lottery).toHaveText("抽選: テスト南線のみ ／ 方向抽選 → 品川方面");
+  await expect(lottery).toHaveText("テスト南線のみ ／ 方向抽選 → 品川方面");
   await expect(panelStat(page, "進行方向")).toHaveText("品川方面");
   await closeGameLog(page);
   const viewport = page.viewportSize()!;
@@ -61,7 +61,7 @@ test.describe("lottery reveal after animation", () => {
     await primeMovementFrame(page);
     await expect(page.locator(".lottery-reveal")).toHaveCount(0);
     await openGameLog(page);
-    await expect(gamePanel(page).locator(".game-panel__lottery")).toHaveText("抽選: 移動中…");
+    await expect(gamePanel(page).locator(".game-panel__lottery")).toHaveText("移動中…");
     await gamePanel(page).getByRole("button", { name: "スキップ" }).click();
     await expect(page.locator(".turn-moment-host")).toHaveCount(0);
     await expect(panelStat(page, "乗車中")).toHaveText("テスト南線");

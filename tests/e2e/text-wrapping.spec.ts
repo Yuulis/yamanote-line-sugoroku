@@ -204,9 +204,6 @@ async function expectPhoneHudState(
   diceLabel: string = PHONE_HUD_IDLE_DICE_LABEL,
 ) {
   await panelLayoutSettled(page);
-  // The pointer rests where the title's button was; on an effect chip it would open the tooltip.
-  await page.mouse.move(0, 0);
-  await expect(page.locator(".effect-chip__tooltip")).toHaveCount(0);
   const measurement = await measureCompactHud(page);
   const { panel, dice, slots, floats } = measurement;
   const details = `${viewport.width}x${viewport.height} ${state}: ${JSON.stringify(measurement)}`;
@@ -916,11 +913,10 @@ test("panel wrapping", { tag: "@layout" }, async ({ page, railwayBundle }) => {
 
   await restoreGame(page, panelCandidateGame(railwayBundle));
   await openGameLog(page);
-  const lotteryText: Locator = panel.locator(".game-panel__lottery");
-  await expect(lotteryText).toBeVisible();
-  const lotteryLayout = await measureTextLayout(lotteryText);
-  expect(lotteryLayout.hintOffsets.length).toBeGreaterThan(0);
-  expect(lotteryLayout.widthFits).toBe(true);
+  const logSummary: Locator = panel.locator(".turn-log");
+  await expect(logSummary.locator(".turn-log__ride .line-badge")).toBeVisible();
+  await expectNoHorizontalOverflow(logSummary.locator(".turn-log__ride"));
+  await expectNoHorizontalOverflow(logSummary);
 
   const routeSummary: Locator = panel.locator(".game-panel__route-summary");
   await routeSummary.locator("summary").click();

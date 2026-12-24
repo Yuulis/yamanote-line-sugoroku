@@ -361,8 +361,8 @@ test("title, lottery and item rule entry points reach visible sections", async (
   await test.step("lottery details focus and reveal the lottery section", async () => {
     await resumeScenario(page, "route", railwayBundle);
     await openGameLog(page);
-    const opener = gamePanel(page).getByRole("button", { name: "抽選のルールを詳しく見る", exact: true });
-    await expect(opener).toHaveText("詳しく");
+    const opener = gamePanel(page).getByRole("button", { name: "抽選の確率を見る", exact: true });
+    await gamePanel(page).locator(".game-panel__candidates > summary").click();
     await opener.click();
     const heading = rulesDialog(page).getByRole("heading", { level: 2, name: lottery.heading });
     await expect(heading).toBeFocused();
@@ -373,7 +373,7 @@ test("title, lottery and item rule entry points reach visible sections", async (
     await expect(opener).toBeFocused();
   });
 
-  await test.step("item details reveal the section after closing the card and tooltip", async () => {
+  await test.step("item details reveal the section after closing the card", async () => {
     await resumeScenario(page, "double", railwayBundle);
     const trigger = inventoryItem(page, "倍速券").getByRole("button");
     const card = gamePanel(page).getByRole("dialog", { name: "倍速券", exact: true });
@@ -392,7 +392,6 @@ test("title, lottery and item rule entry points reach visible sections", async (
       await expect(rulesDialog(page)).toHaveCount(0);
       await expect(trigger).toBeFocused();
       await expect(card).toBeHidden();
-      await expect(inventoryItem(page, "倍速券").getByRole("tooltip", { includeHidden: true })).toHaveCount(0);
     }
   });
 });

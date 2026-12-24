@@ -235,7 +235,6 @@ test("phone tap opens, closes, and uses the item card", { tag: "@layout" }, asyn
   await expect(slot).toHaveClass(/item-slot--selected/);
   await expect(gamePanel(page).locator(".item-staged-summary")).toContainText("倍速券");
   await expect(gamePanel(page).getByRole("status")).toContainText("倍速券を選択中");
-  await expect(gamePanel(page).locator("[role=tooltip]")).toHaveCount(0);
   await expect(diceButton(page)).toBeVisible();
 });
 
@@ -298,8 +297,8 @@ test("unusable and passive items remain inspectable with the right card actions"
   }
 });
 
-test("keyboard opening, Escape focus return, and light dismiss keep the slot tooltip out of the card", { tag: "@layout" }, async ({ page, railwayBundle }) => {
-  test.skip(Boolean(test.info().project.use.hasTouch), "hover and light dismiss run on desktop projects");
+test("the slot card opens by keyboard, returns focus on Escape, and light-dismisses", { tag: "@layout" }, async ({ page, railwayBundle }) => {
+  test.skip(Boolean(test.info().project.use.hasTouch), "keyboard and light dismiss run on desktop projects");
   await scenario(page, "double", railwayBundle);
   const slot = inventoryItem(page, "倍速券");
   const opener = slot.getByRole("button");
@@ -307,11 +306,9 @@ test("keyboard opening, Escape focus return, and light dismiss keep the slot too
   await page.keyboard.press("Enter");
   const card = gamePanel(page).getByRole("dialog", { name: "倍速券", exact: true });
   await expect(card).toBeVisible();
-  await expect(slot.locator(".item-slot__tooltip")).toHaveCount(0);
   await page.keyboard.press("Escape");
   await expect(card).toBeHidden();
   await expect(opener).toBeFocused();
-  await expect(slot.locator(".item-slot__tooltip")).toHaveCount(0);
   await opener.click();
   // A non-interactive panel area that the card does not cover.
   await gamePanel(page).locator(".hud-strip__code").click();
@@ -352,18 +349,12 @@ test("direction ticket card opens its use dialog and cancellation restores its o
   await expect(opener).toBeFocused();
 });
 
-test("desktop card hides its own hover tooltip, keeps other slot hover, and closes on Tab out", { tag: "@layout" }, async ({ page, railwayBundle }) => {
-  test.skip(Boolean(test.info().project.use.hasTouch), "requires desktop hover and keyboard focus");
+test("desktop card closes on Tab out", { tag: "@layout" }, async ({ page, railwayBundle }) => {
+  test.skip(Boolean(test.info().project.use.hasTouch), "requires keyboard focus");
   await scenario(page, "double-adjust", railwayBundle);
   const first = inventoryItem(page, "倍速券");
   const firstOpener = first.getByRole("button");
   await firstOpener.click();
-  await first.hover();
-  await expect(first.locator(".item-slot__tooltip")).toHaveCount(0);
-  const second = inventoryItem(page, "出目調整券±1");
-  await second.hover();
-  await expect(second.locator(".item-slot__tooltip")).toBeVisible();
-
   const card = gamePanel(page).getByRole("dialog", { name: "倍速券" });
   await card.getByRole("button", { name: "閉じる" }).focus();
   await page.keyboard.press("Tab");
@@ -371,7 +362,7 @@ test("desktop card hides its own hover tooltip, keeps other slot hover, and clos
   await expect(firstOpener).not.toBeFocused();
 });
 
-test("effect chip explains on hover and tap", { tag: "@layout" }, async ({ page, railwayBundle }) => {
+test("effect chip explains on click and tap, not on hover", { tag: "@layout" }, async ({ page, railwayBundle }) => {
   const game: ItemGameState = playItemTurn(itemScenario("delay", railwayBundle.network), {}, railwayBundle.network).state;
   await page.goto("/");
   await writeSaveText(page, serializeGame(game));
@@ -389,7 +380,6 @@ test("effect chip explains on hover and tap", { tag: "@layout" }, async ({ page,
     await expect(chip).toHaveAttribute("aria-expanded", "true");
     await expect(card).toContainText("拾うと自動で発動");
     await expect(card).toContainText("遅延：8ターン目に発動（あと3ターン）");
-    await expect(gamePanel(page).locator("[role=tooltip]")).toHaveCount(0);
     await card.getByRole("button", { name: "閉じる", exact: true }).tap();
     await expect(card).toBeHidden();
     await expect(chip).toBeFocused();
@@ -407,20 +397,12 @@ test("effect chip explains on hover and tap", { tag: "@layout" }, async ({ page,
     return;
   }
   await chip.hover();
-  const tooltip = page.getByRole("tooltip");
-  await expect(tooltip).toBeVisible();
-  await expect(tooltip).toContainText("3ターン後の出目が1");
-  await expect(tooltip).toContainText("拾うと自動で発動");
-  const inside: boolean = await tooltip.evaluate((element) => {
-    const rect = element.getBoundingClientRect();
-    return rect.left >= 0 && rect.top >= 0 && rect.right <= innerWidth && rect.bottom <= innerHeight;
-  });
-  expect(inside, "the tooltip is not clipped by the scrolling chip row or the viewport").toBe(true);
-  await page.keyboard.press("Escape");
-  await expect(tooltip).toHaveCount(0);
+  await expect(page.getByRole("tooltip")).toHaveCount(0);
+  await expect(card).toBeHidden();
   await chip.click();
   await expect(card).toBeVisible();
-  await expect(tooltip).toHaveCount(0);
+  await expect(card).toContainText("3ターン後の出目が1");
+  await expect(card).toContainText("拾うと自動で発動");
   await page.keyboard.press("Escape");
   await expect(card).toBeHidden();
   await expect(chip).toBeFocused();

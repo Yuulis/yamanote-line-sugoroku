@@ -129,7 +129,7 @@ export function GameApp({ data, network, edition, picker, turnMomentBoundary, in
     [network, uiPresentation],
   );
   const config = edition.config;
-  const { settings: { speedId, follow, presentationLevel }, cycleSpeed, cyclePresentation, toggleFollow, stopFollowing, resumeFollowing, beginAdjustmentPreview, endAdjustmentPreview } = useGameSettings(storage);
+  const { settings: { speedId, follow, presentationLevel }, selectSpeed, selectPresentation, toggleFollow, stopFollowing, resumeFollowing, beginAdjustmentPreview, endAdjustmentPreview } = useGameSettings(storage);
   const requiredIds = useMemo(
     () => new Set(targetSegmentIds(edition.config, network)),
     [edition.config, network],
@@ -598,7 +598,7 @@ export function GameApp({ data, network, edition, picker, turnMomentBoundary, in
           requiredCount={requiredIds.size}
           saveStatus={app.saveStatus}
           follow={follow}
-          speedLabel={speed?.label ?? ""}
+          speedId={speedId}
           presentationLevel={presentationLevel}
           reducedMotion={reducedMotion}
           confirmationOpen={confirm !== null}
@@ -620,8 +620,8 @@ export function GameApp({ data, network, edition, picker, turnMomentBoundary, in
           onDiscardItem={guardedDiscardItem}
           onSkip={skip}
           onToggleFollow={toggleFollow}
-          onCycleSpeed={cycleSpeed}
-          onCyclePresentation={cyclePresentation}
+          onSelectSpeed={selectSpeed}
+          onSelectPresentation={selectPresentation}
           onNewGame={requestNewGame}
           onShowTitle={showTitle}
           onItemDialogOpenChange={setItemDialogOpen}

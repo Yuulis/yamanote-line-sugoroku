@@ -1,4 +1,5 @@
-import { type CSSProperties, memo, useState } from "react";
+import { type CSSProperties, memo, useRef, useState } from "react";
+import { ChevronIcon } from "./ChevronIcon";
 import { defaultLegendExpanded } from "./legendCollapse";
 
 export interface LegendLine {
@@ -13,6 +14,8 @@ interface GameLegendProps {
   lines: readonly LegendLine[];
   /** Colour of the completed target-line segments. */
   targetColor: string | undefined;
+  /** The target line's group: always on the map, so it has no checkbox. */
+  lockedGroupId?: string;
   selectedGroupIds?: ReadonlySet<string> | null;
   onToggleGroup?: (groupId: string, checked: boolean) => void;
   onSetOperator?: (operatorId: string, checked: boolean) => void;
@@ -21,76 +24,73 @@ interface GameLegendProps {
 
 const LEGEND_LIST_ID = "game-legend";
 const GROUP_LIST_ID = "game-legend-groups";
-const ALWAYS_VISIBLE_NOTE = "現在地・乗車中の路線・山手線の進捗は常に表示します。";
 
 function noop(): void {}
 
-/**
- * Grouped UI legend; progress and current-position entries stay visible while
- * groups collapse. Memoised: its 100+ rows re-render only when its props change.
- */
+function LockIcon(): React.JSX.Element {
+  return (
+    <svg className="game-panel__legend-lock" width="18" height="18" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+      <path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2M3.5 7h9v6.5h-9z" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+/** Which lines the map draws, and what its marks mean. Memoised: its 100+ rows re-render only when its props change. */
 export const GameLegend = memo(function GameLegend({
   lines,
   targetColor,
+  lockedGroupId,
   selectedGroupIds = null,
   onToggleGroup = noop,
   onSetOperator = noop,
   onShowAll = noop,
 }: GameLegendProps) {
   const [expanded, setExpanded] = useState(() => defaultLegendExpanded(lines.length));
+  const toggleRef = useRef<HTMLButtonElement>(null);
   const style = { "--completed-line-color": targetColor } as CSSProperties;
+  const isShown = (line: LegendLine): boolean =>
+    line.id === lockedGroupId || selectedGroupIds === null || selectedGroupIds.has(line.id);
   const groupsByOperator = new Map<string, LegendLine[]>();
   for (const line of lines) {
     const groups = groupsByOperator.get(line.operatorId) ?? [];
     groups.push(line);
     groupsByOperator.set(line.operatorId, groups);
   }
+  const shownCount = lines.filter(isShown).length;
 
   return (
     <section className="game-panel__legend-section" aria-label="路線の表示設定">
-      <ul id={LEGEND_LIST_ID} className="game-panel__legend" style={style} aria-label="凡例">
-        <li>
-          <span className="legend-swatch legend-swatch--completed" aria-hidden="true" />
-          山手線 踏破済み（実線）
-        </li>
-        <li>
-          <span className="legend-swatch legend-swatch--pending" aria-hidden="true" />
-          山手線 未踏破（点線）
-        </li>
-        <li>
-          <span className="legend-swatch legend-swatch--current" aria-hidden="true" />
-          現在地
-        </li>
-        <li className="game-panel__legend-note">{ALWAYS_VISIBLE_NOTE}</li>
-      </ul>
       {lines.length > 0 && (
         <>
           <button
+            ref={toggleRef}
             type="button"
-            className="game-panel__legend-toggle"
+            className="game-panel__legend-toggle menu-row"
             aria-expanded={expanded}
             aria-controls={GROUP_LIST_ID}
             onClick={() => setExpanded((value) => !value)}
           >
-            <span aria-hidden="true">{expanded ? "▼" : "▶"} </span>路線の凡例（{lines.length}路線）
-          </button>
-          <button type="button" className="game-panel__legend-reset" onClick={onShowAll}>
-            すべて表示
+            <span className="menu-row__label">地図に出す路線</span>
+            <span className="menu-row__value">{shownCount} / {lines.length}</span>
+            <ChevronIcon />
           </button>
           <div id={GROUP_LIST_ID} className="game-panel__legend-groups" hidden={!expanded}>
+            {shownCount < lines.length && <button type="button" className="game-panel__legend-reset" onClick={() => {
+              onShowAll();
+              // The button goes away with the last hidden line.
+              toggleRef.current?.focus({ preventScroll: true });
+            }}>すべて表示</button>}
             {[...groupsByOperator].map(([operatorId, operatorLines]) => {
-              const selectedCount = operatorLines.filter((line) =>
-                selectedGroupIds === null || selectedGroupIds.has(line.id),
-              ).length;
+              const selectedCount = operatorLines.filter(isShown).length;
               const allSelected = selectedCount === operatorLines.length;
               const mixed = selectedCount > 0 && !allSelected;
               return (
-                <details className="game-panel__legend-operator" key={operatorId}>
-                  <summary>{operatorId}（{operatorLines.length}路線）</summary>
+                <div className="game-panel__legend-operator" key={operatorId}>
                   <label className="game-panel__legend-select-all">
                     <input
                       type="checkbox"
                       checked={allSelected}
+                      disabled={operatorLines.every((line) => line.id === lockedGroupId)}
                       aria-checked={mixed ? "mixed" : allSelected}
                       aria-label={`${operatorId}の路線をすべて表示`}
                       ref={(input) => {
@@ -98,30 +98,50 @@ export const GameLegend = memo(function GameLegend({
                       }}
                       onChange={(event) => onSetOperator(operatorId, event.currentTarget.checked)}
                     />
-                    すべて選択
                   </label>
-                  <ul>
-                    {operatorLines.map((line) => (
-                      <li key={line.id}>
-                        <label>
-                          <input
-                            type="checkbox"
-                            checked={selectedGroupIds === null || selectedGroupIds.has(line.id)}
-                            aria-label={`${line.name}を表示`}
-                            onChange={(event) => onToggleGroup(line.id, event.currentTarget.checked)}
-                          />
-                          <span className="legend-swatch legend-swatch--service" style={{ borderTopColor: line.color }} aria-hidden="true" />
-                          {line.name}
-                        </label>
-                      </li>
-                    ))}
-                  </ul>
-                </details>
+                  <details>
+                    <summary>
+                      <span className="menu-row__label">{operatorId}</span>
+                      <span className="menu-row__value">{operatorLines.length}路線</span>
+                      <ChevronIcon />
+                    </summary>
+                    <ul>
+                      {operatorLines.map((line) => {
+                        const swatch = <span className="legend-swatch legend-swatch--service" style={{ background: line.color }} aria-hidden="true" />;
+                        return (
+                          <li key={line.id}>
+                            {line.id === lockedGroupId ? (
+                              <span className="game-panel__legend-locked">
+                                <LockIcon />{swatch}<span className="menu-row__label">{line.name}</span>
+                                <span className="menu-row__value">常に表示</span>
+                              </span>
+                            ) : (
+                              <label>
+                                <input
+                                  type="checkbox"
+                                  checked={isShown(line)}
+                                  aria-label={`${line.name}を表示`}
+                                  onChange={(event) => onToggleGroup(line.id, event.currentTarget.checked)}
+                                />
+                                {swatch}{line.name}
+                              </label>
+                            )}
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  </details>
+                </div>
               );
             })}
           </div>
         </>
       )}
+      <ul id={LEGEND_LIST_ID} className="game-panel__legend" style={style} aria-label="凡例">
+        <li><span className="legend-swatch legend-swatch--completed" aria-hidden="true" />踏破済み</li>
+        <li><span className="legend-swatch legend-swatch--pending" aria-hidden="true" />未踏破</li>
+        <li><span className="legend-swatch legend-swatch--current" aria-hidden="true" />現在地</li>
+      </ul>
     </section>
   );
 });

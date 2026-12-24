@@ -321,7 +321,7 @@ describe("GameApp first-play eligibility", () => {
 
     localStorage.removeItem(edition.saveKey);
     click("メニュー");
-    click("タイトル");
+    click("タイトルに戻る");
     expect(localStorage.getItem(edition.saveKey)).toBeNull();
     click("はじめから");
 
@@ -372,7 +372,7 @@ describe("GameApp first-play eligibility", () => {
     click("はじめから");
     expect(lastGuideSnapshot()).toEqual({ sessionId: 1 });
     click("メニュー");
-    click("タイトル");
+    click("タイトルに戻る");
     click("はじめから");
 
     expect(attemptedWrites.filter((key) => key === GUIDE_STARTED_KEY)).toHaveLength(1);

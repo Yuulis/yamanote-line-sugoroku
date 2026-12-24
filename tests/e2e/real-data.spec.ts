@@ -10,7 +10,22 @@ import { expect, test } from "./fixtures";
 import type { RailwayBundle } from "./fixtures/bundle";
 import { PRODUCT_OEDO_GAME_SEED, PRODUCT_OEDO_LOTTERY_TURN, PRODUCT_UENO_TRANSFER_SEED } from "./fixtures/seeds";
 import { LAYER_IDS } from "../../src/features/map/mapConfig";
-import { closeGameMenu, diceButton, gamePanel, markerPosition, openGameLog, openGameMenu, openTitle, panelStat, readMap, readSave, rollOnce, startNewGame, writeSaveText } from "./support/app";
+import {
+  closeGameMenu,
+  diceButton,
+  gamePanel,
+  markerPosition,
+  openGameLog,
+  openGameMenu,
+  openTitle,
+  panelStat,
+  readMap,
+  readSave,
+  requestNewGame,
+  rollOnce,
+  startNewGame,
+  writeSaveText,
+} from "./support/app";
 
 test.use({ dataset: "real" });
 const SCREENSHOT_DIR = resolve(".claude/logs/s6/screenshots");
@@ -106,7 +121,7 @@ test("the Oedo legend checkbox groups both services and works by keyboard and ph
   await expect.poll(async () => (await readMap(page))?.styleLoaded).toBe(true);
   const panel = gamePanel(page);
   await openGameMenu(page);
-  const legendToggle = panel.getByRole("button", { name: /路線の凡例/ });
+  const legendToggle = panel.getByRole("button", { name: /地図に出す路線/ });
   await legendToggle.focus();
   await page.keyboard.press("Enter");
   await expect(legendToggle).toHaveAttribute("aria-expanded", "true");
@@ -115,7 +130,7 @@ test("the Oedo legend checkbox groups both services and works by keyboard and ph
   const toeiSummary = toei.locator("summary");
   await toeiSummary.focus();
   await page.keyboard.press("Enter");
-  await expect(toei).toHaveAttribute("open");
+  await expect(toei.locator("details")).toHaveAttribute("open");
   const oedoToggle = toei.getByRole("checkbox", { name: "大江戸線を表示" });
   await expect(oedoToggle).toHaveCount(1);
   await oedoToggle.focus();
@@ -188,7 +203,7 @@ test("operator and line filters hide, restore, and resolve a Fukutoshin shared p
   await expect.poll(async () => (await readMap(page))?.styleLoaded).toBe(true);
   const panel = gamePanel(page);
   await openGameMenu(page);
-  await panel.getByRole("button", { name: /路線の凡例/ }).click();
+  await panel.getByRole("button", { name: /地図に出す路線/ }).click();
   const metro = panel.locator(".game-panel__legend-operator").filter({ hasText: "東京地下鉄" });
   await metro.locator("summary").click();
   const selectMetro = metro.getByRole("checkbox", { name: "東京地下鉄の路線をすべて表示" });
@@ -268,13 +283,15 @@ test("the shipped Tokyo suburban product network starts, moves and restores with
   }
   const panel = gamePanel(page);
   await openGameMenu(page);
-  const lineToggle = panel.getByRole("button", { name: /路線の凡例/ });
+  const lineToggle = panel.getByRole("button", { name: /地図に出す路線/ });
   await expect(lineToggle).toHaveAttribute("aria-expanded", "false");
   await lineToggle.click();
   const jrOperator = panel.locator(".game-panel__legend-operator").filter({ hasText: "東日本旅客鉄道" });
   await expect(jrOperator).toHaveCount(1);
   await jrOperator.locator("summary").click();
   await expect(panel.getByRole("checkbox", { name: "京浜東北線を表示" })).toBeVisible();
+  await expect(panel.getByRole("checkbox", { name: "山手線を表示" })).toHaveCount(0);
+  await expect(jrOperator.locator(".game-panel__legend-locked")).toHaveText("山手線常に表示");
   await expect(panel.getByRole("checkbox", { name: "中央・総武線各駅停車を表示" })).toBeVisible();
   await expect(panel.getByRole("checkbox", { name: "埼京線を表示" })).toBeVisible();
   await expect(panel.getByRole("checkbox", { name: "京葉線を表示" })).toBeVisible();
@@ -368,8 +385,8 @@ test("the shipped Tokyo suburban product network starts, moves and restores with
     hook.map.jumpTo({ center: [139.61, 35.72], zoom: 16 });
   });
   await openGameMenu(page);
-  await gamePanel(page).getByRole("button", { name: "新規", exact: true }).click();
-  await page.getByRole("button", { name: "新しく始める", exact: true }).click();
+  await requestNewGame(page);
+  await page.getByRole("alertdialog").getByRole("button", { name: "新しく始める", exact: true }).click();
   await expect(panelStat(page, "ターン数")).toHaveText("0");
   await expectPlatformsInView(page, yamanotePoints);
   await expect.poll(async () => (await readMap(page))?.markerRendered).toBe(true);

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ANIMATION_SPEEDS, DEFAULT_ANIMATION_SPEED } from "./gameConfig";
-import { nextPresentationLevel, type GameSettings } from "./gameSettings";
+import type { AnimationSpeedId } from "./gameConfig";
+import type { GameSettings, PresentationLevel } from "./gameSettings";
 import type { SaveWriteResult, StorageLike } from "./store/persistence";
 import { readSettings, writeSettings } from "./store/settings";
 
@@ -13,13 +13,13 @@ interface SettingsState {
 
 interface GameSettingsControls {
   readonly settings: GameSettings;
-  readonly cycleSpeed: () => void;
+  readonly selectSpeed: (speedId: AnimationSpeedId) => void;
   readonly toggleFollow: () => void;
   readonly stopFollowing: () => void;
   readonly resumeFollowing: () => void;
   readonly beginAdjustmentPreview: () => void;
   readonly endAdjustmentPreview: () => void;
-  readonly cyclePresentation: () => void;
+  readonly selectPresentation: (level: PresentationLevel) => void;
   readonly writeStatus: "unchanged" | SaveWriteResult;
 }
 
@@ -41,12 +41,9 @@ export function useGameSettings(storage: StorageLike | null): GameSettingsContro
     setWriteStatus(writeSettings(storage, state.preferences));
   }, [state.preferences, state.revision, storage]);
 
-  const cycleSpeed = useCallback((): void => {
-    setState((previous) => {
-      const index = ANIMATION_SPEEDS.findIndex(({ id }) => id === previous.preferences.speedId);
-      const speedId = ANIMATION_SPEEDS[(index + 1) % ANIMATION_SPEEDS.length]?.id ?? DEFAULT_ANIMATION_SPEED;
-      return { ...previous, revision: previous.revision + 1, preferences: { ...previous.preferences, speedId } };
-    });
+  const selectSpeed = useCallback((speedId: AnimationSpeedId): void => {
+    setState((previous) => previous.preferences.speedId === speedId ? previous
+      : { ...previous, revision: previous.revision + 1, preferences: { ...previous.preferences, speedId } });
   }, []);
 
   const toggleFollow = useCallback((): void => {
@@ -106,23 +103,20 @@ export function useGameSettings(storage: StorageLike | null): GameSettingsContro
     });
   }, []);
 
-  const cyclePresentation = useCallback((): void => {
-    setState((previous) => ({
-      ...previous,
-      revision: previous.revision + 1,
-      preferences: { ...previous.preferences, presentationLevel: nextPresentationLevel(previous.preferences.presentationLevel) },
-    }));
+  const selectPresentation = useCallback((presentationLevel: PresentationLevel): void => {
+    setState((previous) => previous.preferences.presentationLevel === presentationLevel ? previous
+      : { ...previous, revision: previous.revision + 1, preferences: { ...previous.preferences, presentationLevel } });
   }, []);
 
   return {
     settings: state.followStopped ? { ...state.preferences, follow: false } : state.preferences,
-    cycleSpeed,
+    selectSpeed,
     toggleFollow,
     stopFollowing,
     resumeFollowing,
     beginAdjustmentPreview,
     endAdjustmentPreview,
-    cyclePresentation,
+    selectPresentation,
     writeStatus,
   };
 }

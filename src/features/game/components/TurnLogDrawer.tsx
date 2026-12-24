@@ -7,16 +7,14 @@ export interface TurnLogDrawerProps {
   onExpandedChange: (expanded: boolean) => void;
   logRegionId: string;
   logOpenerRef: React.RefObject<HTMLElement | null>;
-  arrival: string | null;
-  roll: string;
-  lottery: React.ReactNode;
+  /** 出目, 到着 and 抽選 of the shown turn. */
+  summary: React.ReactNode;
   notice: React.ReactNode;
   routeSummary: React.ReactNode;
   candidates: React.ReactNode;
   effectTexts: readonly string[];
 }
 
-const LOG_ICON_SIZE = 16;
 export const LOG_REVEAL_PADDING_PX = 8;
 
 /** True when the element is connected, laid out and not CSS-hidden, so focusing it lands somewhere visible. */
@@ -48,9 +46,7 @@ export function TurnLogDrawer({
   onExpandedChange,
   logRegionId,
   logOpenerRef,
-  arrival,
-  roll,
-  lottery,
+  summary,
   notice,
   routeSummary,
   candidates,
@@ -98,32 +94,16 @@ export function TurnLogDrawer({
         aria-expanded={expanded}
         aria-controls={logRegionId}
         onClick={() => expanded ? close() : open()}
-      >
-        <svg className="game-panel__log-icon" aria-hidden="true" focusable="false" width={LOG_ICON_SIZE} height={LOG_ICON_SIZE} viewBox="0 0 16 16">
-          <path d="M2.5 3.5h1M6 3.5h7.5M2.5 8h1M6 8h7.5M2.5 12.5h1M6 12.5h7.5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
-        </svg>
-        <span>ログ</span>
-        <svg className="game-panel__log-chevron" aria-hidden="true" focusable="false" width={LOG_ICON_SIZE} height={LOG_ICON_SIZE} viewBox="0 0 16 16">
-          <path d={expanded ? "M3 10.5 8 5.5l5 5" : "M3 5.5 8 10.5l5-5"} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-        </svg>
-      </button>}
+      >ログ</button>}
       <section id={logRegionId} className="game-panel__log" aria-label="ターンのログ" tabIndex={-1} hidden={!expanded}>
-        <div className="game-panel__turn-facts">
-          <h2>このターン</h2>
-          <dl>
-            <dt>出目</dt>
-            <dd><span className="game-panel__log-value" data-stat="roll">{roll}</span></dd>
-          </dl>
-        </div>
-        {arrival && <p className="item-arrival">{arrival}</p>}
-        {lottery}
+        {summary}
+        {candidates}
         {notice}
         {effectTexts.length > 0 && <section className="game-panel__effect-texts" aria-label="効果の説明">
           <h2>効果の説明</h2>
           <ul>{effectTexts.map((text, index) => <li key={`${index}:${text}`}>{text}</li>)}</ul>
         </section>}
         {routeSummary}
-        {candidates}
       </section>
     </>
   );

@@ -119,6 +119,13 @@ test("save explanations work by keyboard and tap", async ({ page }) => {
   await capture(page, "failed-line-desktop");
 });
 
+/** The explanation opens over the middle of the menu rows above it; their right end stays free. */
+async function clickRowEnd(row: Locator): Promise<void> {
+  const box = await row.boundingBox();
+  if (!box) throw new Error("Expected a visible menu row");
+  await row.click({ position: { x: box.width - 12, y: box.height / 2 } });
+}
+
 test("save popover and rules restore their own openers across resize", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await openTitle(page);
@@ -147,7 +154,7 @@ test("save popover and rules restore their own openers across resize", async ({ 
   await test.step("a real rules click closes the popover and Escape restores its opener", async () => {
     await trigger.click();
     await expect(explanation).toBeVisible();
-    await opener.click();
+    await clickRowEnd(opener);
     await expect(heading).toBeFocused();
     await expect(explanation).toBeHidden();
     await page.keyboard.press("Escape");
@@ -201,7 +208,7 @@ test("a real click on 遊び方 closes the explanation and rules close back to t
   await expect(saveExplanation(page)).toBeVisible();
 
   const opener = gamePanel(page).getByRole("button", { name: "遊び方", exact: true });
-  await opener.click();
+  await clickRowEnd(opener);
   const rules = page.getByRole("dialog", { name: "遊び方" });
   await expect(rules.getByRole("heading", { level: 1, name: "遊び方" })).toBeFocused();
   await expect(saveExplanation(page)).toBeHidden();
@@ -269,16 +276,22 @@ test("save hit target preserves the phone HUD budget", { tag: "@layout" }, async
   const trigger = saveTrigger(page);
   await capture(page, "hud-320x568");
   await openGameMenu(page);
+  // The save state closes the menu, which scrolls on the smallest phones.
+  await trigger.scrollIntoViewIfNeeded();
   const markBefore = await trigger.boundingBox();
   expect(markBefore).not.toBeNull();
 
   const hit = await measureHitBox(trigger);
   const station = await panelStat(page, "現在駅").boundingBox();
   const controls = await panel.locator("button:not(.save-status__trigger)").evaluateAll((buttons) =>
-    buttons.filter((button) => button.getClientRects().length > 0).map((button) => {
+    buttons.flatMap((button) => {
       const rect = button.getBoundingClientRect();
-      return { left: rect.left, top: rect.top, right: rect.right, bottom: rect.bottom };
+      const centre = document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2);
+      // A control behind the open menu cannot be pressed. The hit box is probed at whole pixels, so round the edges.
+      if (centre === null || !button.contains(centre)) return [];
+      return [{ left: Math.ceil(rect.left), top: Math.ceil(rect.top), right: Math.floor(rect.right), bottom: Math.floor(rect.bottom) }];
     }));
+  expect(controls.length).toBeGreaterThan(0);
   expect(hit.right - hit.left, "hit box width").toBeGreaterThanOrEqual(HIT_TARGET_MINIMUM_PX);
   expect(hit.bottom - hit.top, "hit box height").toBeGreaterThanOrEqual(HIT_TARGET_MINIMUM_PX);
   expect(overlaps(hit, { left: station!.x, top: station!.y, right: station!.x + station!.width, bottom: station!.y + station!.height }), "hit box overlaps 現在駅").toBe(false);
