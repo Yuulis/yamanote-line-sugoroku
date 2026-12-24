@@ -3,11 +3,10 @@ import { DEFAULT_GAME_CONFIG } from "../../src/features/game/gameConfig";
 import { createItemGame, serializeGame } from "../../src/features/game/engine";
 import {
   GUIDE_HINTS_DISABLED_KEY,
-  GUIDE_STARTED_KEY,
   guideHintStorageKey,
 } from "../../src/features/game/store/guide";
 import { FIRST_TURN_NOTICE_KEY } from "../../src/features/game/store/notices";
-import { expect, test } from "./fixtures";
+import { APP_VERSION, expect, test } from "./fixtures";
 import type { RailwayBundle } from "./fixtures/bundle";
 import { ITEM_SCENARIOS } from "./fixtures/itemScenarios";
 import { endpointKindAt } from "../../src/features/game/gameSummary";
@@ -319,7 +318,7 @@ async function writeExistingSave(page: Page, railwayBundle: RailwayBundle): Prom
 test("a first game explains itself in one hint and can be rolled at once", async ({ page }) => {
   await startWithOpeningHint(page);
   await expect(page.locator("dialog[open]")).toHaveCount(0);
-  await expect.poll(() => page.evaluate((key) => localStorage.getItem(key), guideHintStorageKey("start"))).toBe("1");
+  await expect.poll(() => page.evaluate((key) => localStorage.getItem(key), guideHintStorageKey("start"))).toBe(APP_VERSION);
   await expect(page.locator(".toast-host__text", { hasText: FIRST_TURN_NOTICE_TEXT })).toHaveCount(0);
 
   // Rolling without closing the hint is the usual path: the hint leaves by itself.
@@ -350,15 +349,12 @@ test("the opening hint opens the summary of the rules", async ({ page }) => {
   await expect(rules.getByText("終点や収録範囲の端に着くと")).toBeVisible();
 });
 
-test("resuming a save at turn zero shows no opening hint", async ({ page, railwayBundle }) => {
+test("a game resumed before its first roll still opens with the hint", async ({ page, railwayBundle }) => {
   await openTitle(page);
   await writeExistingSave(page, railwayBundle);
   await page.reload();
   await page.getByRole("button", { name: /^つづきから/ }).click();
-  await expect(gamePanel(page)).toBeVisible();
-  await expect(diceReady(page)).toBeVisible();
-  await expect(hintCard(page)).toHaveCount(0);
-  await expect.poll(() => page.evaluate((key) => localStorage.getItem(key), GUIDE_STARTED_KEY)).toBeNull();
+  await expect(hintCard(page)).toContainText(EXPECTED_COPY.start!);
 });
 
 test("@layout first eligible published hint opens its rules section and restores 詳しく focus", async ({ page }) => {
@@ -370,7 +366,7 @@ test("@layout first eligible published hint opens its rules section and restores
   const card = hintCard(page);
   await expect(card).toContainText(EXPECTED_COPY[first.id] ?? /.+/);
   await expect.poll(() => page.evaluate((key) => localStorage.getItem(key), guideHintStorageKey(first.id as typeof HINT_ORDER[number])))
-    .toBe("1");
+    .toBe(APP_VERSION);
 
   const details = card.getByRole("button", { name: "詳しく", exact: true });
   expect(await isInsideHintScrollport(details)).toBe(false);
@@ -387,7 +383,7 @@ test("@layout first eligible published hint opens its rules section and restores
   await expect(restoredDetails).toBeFocused();
   expect(await isInsideHintScrollport(restoredDetails)).toBe(true);
   await expect.poll(() => page.evaluate((key) => localStorage.getItem(key), guideHintStorageKey(first.id as typeof HINT_ORDER[number])))
-    .toBe("1");
+    .toBe(APP_VERSION);
 });
 
 test("closing advances one card, and disabling hints persists across reload and resume", async ({ page }) => {
@@ -415,7 +411,7 @@ test("closing advances one card, and disabling hints persists across reload and 
   await rollOnce(page);
   await expect(hintCard(page)).toHaveCount(0);
   await expect.poll(() => page.evaluate((key) => localStorage.getItem(key), guideHintStorageKey(secondId as typeof HINT_ORDER[number])))
-    .toBe("1");
+    .toBe(APP_VERSION);
 });
 
 for (const level of [
@@ -454,7 +450,7 @@ test("OS reduced motion still publishes hints", async ({ page }) => {
   expect(path.skips).toBe(0);
 });
 
-test("resuming a save from an eligible guide session does not restore its hints", async ({ page }) => {
+test("a hint that was seen does not come back when the save is resumed", async ({ page }) => {
   await startEligibleGame(page);
   const first = await firstHint(page);
   await page.reload();
@@ -463,7 +459,7 @@ test("resuming a save from an eligible guide session does not restore its hints"
   await expect(gamePanel(page)).toBeVisible();
   await expect(hintCard(page)).toHaveCount(0);
   await expect.poll(() => page.evaluate((key) => localStorage.getItem(key), guideHintStorageKey(first.id as typeof HINT_ORDER[number])))
-    .toBe("1");
+    .toBe(APP_VERSION);
 });
 
 for (const action of [
@@ -497,18 +493,22 @@ for (const action of [
   }
 }
 
-test("existing players receive no first-play hints", async ({ page, railwayBundle }) => {
+test("a new version shows an existing player each hint once more", async ({ page, railwayBundle }) => {
   await openTitle(page);
   await writeExistingSave(page, railwayBundle);
+  await page.evaluate((keys) => { for (const key of keys) localStorage.setItem(key, "0.0.1"); }, ["start", ...HINT_ORDER].map((id) => guideHintStorageKey(id as "start" | typeof HINT_ORDER[number])));
   await page.reload();
   await expect(titleScreen(page)).toBeVisible();
   await startNewGame(page);
+  await expect(hintCard(page)).toContainText(EXPECTED_COPY.start!);
+  await expect.poll(() => page.evaluate((key) => localStorage.getItem(key), guideHintStorageKey("start"))).toBe(APP_VERSION);
+
+  await page.reload();
+  await page.getByRole("button", { name: /^つづきから/ }).click();
+  await expect(diceReady(page)).toBeVisible();
   await expect(hintCard(page)).toHaveCount(0);
-  for (let turn = 0; turn < 8; turn += 1) {
-    await rollOnce(page);
-    await expect(hintCard(page)).toHaveCount(0);
-  }
-  expect((await readSave(page))?.turn).toBe(8);
+  const next = await firstHint(page);
+  expect(next.id).not.toBe("start");
 });
 
 test("first-play candidates display in fixed order and only after their publication boundary", async ({ page }) => {
@@ -613,7 +613,7 @@ test("an item pickup toast delays the overlapping item hint and its seen write",
       const key = await card.getAttribute("data-guide-candidate-key");
       if (key?.endsWith(":item")) {
         await expect(card).toContainText(EXPECTED_COPY.item!);
-        await expect.poll(() => page.evaluate((storageKey) => localStorage.getItem(storageKey), itemHintKey)).toBe("1");
+        await expect.poll(() => page.evaluate((storageKey) => localStorage.getItem(storageKey), itemHintKey)).toBe(APP_VERSION);
         expect(await hintSeenWriteCount(page)).toBe(1);
         const statusChanges = await itemHintStatusChanges(page);
         expect(statusChanges.filter((change) => change.pickupToastVisible)).toEqual([]);
@@ -657,7 +657,7 @@ test("a sticky save failure holds the first hint until a successful save", async
   await expect(stickyToast).toHaveCount(0);
   await expect(hintCard(page)).toHaveAttribute("data-guide-candidate-key", /^\d+:2:lottery$/);
   await expect(hintCard(page)).toContainText(EXPECTED_COPY.lottery!);
-  await expect.poll(() => page.evaluate((key) => localStorage.getItem(key), lotteryKey)).toBe("1");
+  await expect.poll(() => page.evaluate((key) => localStorage.getItem(key), lotteryKey)).toBe(APP_VERSION);
 });
 
 test("ClearScreen discards queued hints without marking them seen", async ({ page, railwayBundle }) => {
@@ -693,7 +693,7 @@ test("ClearScreen discards queued hints without marking them seen", async ({ pag
 
   await expect(page.getByRole("heading", { name: "クリア！" })).toBeVisible();
   await expect(card).toHaveCount(0);
-  await expect.poll(() => page.evaluate((key) => localStorage.getItem(key), guideHintStorageKey("lottery"))).toBe("1");
+  await expect.poll(() => page.evaluate((key) => localStorage.getItem(key), guideHintStorageKey("lottery"))).toBe(APP_VERSION);
   await expect.poll(() => page.evaluate((key) => localStorage.getItem(key), guideHintStorageKey("terminus"))).toBeNull();
   await expect.poll(() => page.evaluate((key) => localStorage.getItem(key), guideHintStorageKey("harmful-item"))).toBeNull();
   const clearedGame = await readSave(page);
@@ -767,7 +767,7 @@ test.describe("adjustment decision overlays a visible hint", () => {
     await expect(card).toHaveCount(0);
     await expectHintNotAnnounced(page, snapshot.copy);
     await expect.poll(() => page.evaluate((key) => localStorage.getItem(key), guideHintStorageKey(first.id as typeof HINT_ORDER[number])))
-      .toBe("1");
+      .toBe(APP_VERSION);
 
     await watchSavedTurnAdvances(page, turnBefore);
     await page.keyboard.press("Escape");
@@ -777,7 +777,7 @@ test.describe("adjustment decision overlays a visible hint", () => {
     expect(await savedTurnAdvances(page)).toEqual([turnBefore + 1]);
     await expectHintRestored(page, snapshot);
     await expect.poll(() => page.evaluate((key) => localStorage.getItem(key), guideHintStorageKey(first.id as typeof HINT_ORDER[number])))
-      .toBe("1");
+      .toBe(APP_VERSION);
     expect((await readSave(page))?.turn).toBe(turnBefore + 1);
   });
 });

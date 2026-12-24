@@ -1,16 +1,12 @@
 import { describe, expect, it } from "vitest";
 import {
   GUIDE_HINTS_DISABLED_KEY,
-  GUIDE_STARTED_KEY,
   FIRST_PLAY_HINT_IDS,
   guideHintStorageKey,
-  readFirstTurnNoticeForGuide,
   readGuideHintSeen,
   readGuideHintsDisabled,
-  readGuideStarted,
   writeGuideHintSeen,
   writeGuideHintsDisabled,
-  writeGuideStarted,
 } from "../../src/features/game/store/guide";
 import type { StorageLike } from "../../src/features/game/store/persistence";
 
@@ -25,8 +21,7 @@ function memoryStorage(initial: Record<string, string> = {}): StorageLike & { va
 }
 
 describe("first-play guide storage adapter", () => {
-  it("uses the exact versioned keys and no key contains save", () => {
-    expect(GUIDE_STARTED_KEY).toBe("yamanote-line-sugoroku:guide:started:v1");
+  it("uses the exact keys and no key contains save", () => {
     expect(GUIDE_HINTS_DISABLED_KEY).toBe("yamanote-line-sugoroku:guide:hints-disabled:v1");
     expect(FIRST_PLAY_HINT_IDS.map(guideHintStorageKey)).toEqual([
       "yamanote-line-sugoroku:guide:hint:start:v1",
@@ -36,60 +31,44 @@ describe("first-play guide storage adapter", () => {
       "yamanote-line-sugoroku:guide:hint:harmful-item:v1",
       "yamanote-line-sugoroku:guide:hint:terminus:v1",
     ]);
-    expect([
-      GUIDE_STARTED_KEY,
-      GUIDE_HINTS_DISABLED_KEY,
-      ...FIRST_PLAY_HINT_IDS.map(guideHintStorageKey),
-    ].every((key) => !key.includes("save"))).toBe(true);
+    expect([GUIDE_HINTS_DISABLED_KEY, ...FIRST_PLAY_HINT_IDS.map(guideHintStorageKey)]
+      .every((key) => !key.includes("save"))).toBe(true);
   });
 
-  it("reads only the exact one value as set and reports read success separately", () => {
-    const storage = memoryStorage({
-      [GUIDE_STARTED_KEY]: "1",
-      [GUIDE_HINTS_DISABLED_KEY]: "0",
-      [guideHintStorageKey("item")]: "1",
+  it("stores the app version with a seen hint", () => {
+    const storage = memoryStorage();
+    expect(__APP_VERSION__).toMatch(/^\d+\.\d+\.\d+/);
+    expect(writeGuideHintSeen(storage, "harmful-item")).toBe(true);
+    expect([...storage.values.entries()]).toEqual([[guideHintStorageKey("harmful-item"), __APP_VERSION__]]);
+    expect(readGuideHintSeen(storage, "harmful-item")).toBe(true);
+    expect(readGuideHintSeen(storage, "item")).toBe(false);
+  });
+
+  it.each([["an earlier version", "0.0.1"], ["the flag of the versions before 0.28.0", "1"]])(
+    "counts a hint seen in %s as unseen", (_name, value) => {
+      expect(readGuideHintSeen(memoryStorage({ [guideHintStorageKey("item")]: value }), "item")).toBe(false);
     });
 
-    expect(readGuideStarted(storage)).toEqual({ readable: true, value: "1" });
-    expect(readGuideHintsDisabled(storage)).toEqual({ readable: true, value: "0" });
-    expect(readGuideHintSeen(storage, "item")).toEqual({ readable: true, value: "1" });
-    expect(readGuideHintSeen(storage, "lottery")).toEqual({ readable: true, value: null });
-    expect(readGuideStarted(null)).toEqual({ readable: false, value: null });
-  });
-
-  it("reads the existing first-turn notice without collapsing a storage error", () => {
-    const seen = memoryStorage({ "yamanote-line-sugoroku:notice:auto-resume:v1": "1" });
-    expect(readFirstTurnNoticeForGuide(seen)).toEqual({ readable: true, value: "1" });
-    expect(readFirstTurnNoticeForGuide(null)).toEqual({ readable: false, value: null });
-  });
-
-  it("writes the exact one value to each guide key", () => {
+  it("keeps the choice to hide hints whatever the version", () => {
     const storage = memoryStorage();
-
-    expect(writeGuideStarted(storage)).toBe(true);
+    expect(readGuideHintsDisabled(storage)).toBe(false);
     expect(writeGuideHintsDisabled(storage)).toBe(true);
-    expect(writeGuideHintSeen(storage, "harmful-item")).toBe(true);
-    expect([...storage.values.entries()]).toEqual([
-      [GUIDE_STARTED_KEY, "1"],
-      [GUIDE_HINTS_DISABLED_KEY, "1"],
-      [guideHintStorageKey("harmful-item"), "1"],
-    ]);
-    expect(writeGuideStarted(null)).toBe(false);
+    expect(storage.values.get(GUIDE_HINTS_DISABLED_KEY)).toBe("1");
+    expect(readGuideHintsDisabled(storage)).toBe(true);
+    expect(readGuideHintsDisabled(memoryStorage({ [GUIDE_HINTS_DISABLED_KEY]: "0" }))).toBe(false);
   });
 
-  it("contains every storage read and write failure", () => {
+  it("contains a missing storage and every read and write failure", () => {
     const throwingStorage: StorageLike = {
       getItem: () => { throw new Error("SecurityError"); },
       setItem: () => { throw new Error("QuotaExceededError"); },
       removeItem: () => { throw new Error("SecurityError"); },
     };
-
-    expect(readGuideStarted(throwingStorage)).toEqual({ readable: false, value: null });
-    expect(readGuideHintsDisabled(throwingStorage)).toEqual({ readable: false, value: null });
-    expect(readGuideHintSeen(throwingStorage, "terminus")).toEqual({ readable: false, value: null });
-    expect(readFirstTurnNoticeForGuide(throwingStorage)).toEqual({ readable: false, value: null });
-    expect(writeGuideStarted(throwingStorage)).toBe(false);
-    expect(writeGuideHintsDisabled(throwingStorage)).toBe(false);
-    expect(writeGuideHintSeen(throwingStorage, "terminus")).toBe(false);
+    for (const storage of [throwingStorage, null]) {
+      expect(readGuideHintsDisabled(storage)).toBe(false);
+      expect(readGuideHintSeen(storage, "terminus")).toBe(false);
+      expect(writeGuideHintsDisabled(storage)).toBe(false);
+      expect(writeGuideHintSeen(storage, "terminus")).toBe(false);
+    }
   });
 });

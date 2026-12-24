@@ -21,12 +21,8 @@ import {
 import type { StorageLike } from "./store/persistence";
 
 function loadGuideQueueState(sessionId: number | null, storage: StorageLike | null): GuideQueueState {
-  const seenIds = FIRST_PLAY_HINT_IDS.filter((hintId) => {
-    const read = readGuideHintSeen(storage, hintId);
-    return read.readable && read.value === "1";
-  });
-  const disabledRead = readGuideHintsDisabled(storage);
-  return createGuideQueueState(sessionId, seenIds, disabledRead.readable && disabledRead.value === "1");
+  const seenIds = FIRST_PLAY_HINT_IDS.filter((hintId) => readGuideHintSeen(storage, hintId));
+  return createGuideQueueState(sessionId, seenIds, readGuideHintsDisabled(storage));
 }
 
 export interface UseFirstPlayGuideOptions {
