@@ -737,34 +737,26 @@ test("dialog wrapping", { tag: "@layout" }, async ({ page, railwayBundle }) => {
     await expect(routeDialog).toBeVisible();
     await expect(routeDialog.getByRole("heading")).toHaveAccessibleName("乗る路線を選ぶ");
     await expect(routeDialog.getByRole("radio").first()).toHaveAccessibleName(
-      "山手線（山手線） 外回り：目黒、次の駅から山手線まで0駅。向きは固定です",
+      "山手線 外回り：目黒、次の駅から山手線まで0駅。向きは固定です",
     );
     await expectButtonsSingleLine(routeDialog.locator(".dialog__actions button"));
     await expectNoHorizontalOverflow(routeDialog);
     await expectPageNoHorizontalOverflow(page);
 
-    const guidanceOptions: Locator = routeDialog.locator(".item-route-option__guidance");
-    const guidanceTexts: string[] = await guidanceOptions.allTextContents();
-    expect(guidanceTexts.length).toBeGreaterThan(0);
-    let longestGuidanceIndex: number = 0;
-    for (let index: number = 1; index < guidanceTexts.length; index += 1) {
-      if (guidanceTexts[index]!.length > guidanceTexts[longestGuidanceIndex]!.length) {
-        longestGuidanceIndex = index;
-      }
+    const directionLabels: Locator = routeDialog.locator(".item-direction__label");
+    expect(await directionLabels.count()).toBeGreaterThan(0);
+    for (const label of await directionLabels.all()) {
+      expect((await measureTextLayout(label)).widthFits).toBe(true);
     }
-    const longGuidance: ReturnType<typeof routeDialog.locator> = guidanceOptions.nth(longestGuidanceIndex);
-    const guidanceLayout = await measureTextLayout(longGuidance);
-    expect(guidanceLayout.text.length).toBeGreaterThan(0);
-    if (viewport.width === NARROW_DIALOG_VIEWPORT_WIDTH_PX) {
-      expect(guidanceLayout.rawLineCount).toBeGreaterThan(1);
-    } else {
-      // The PC choice dialog is 560px wide, so the longest guidance may fit on one line.
+    // The buttons stay in view while the choices scroll between them and the title.
+    const confirm: Locator = routeDialog.getByRole("button", { name: "この路線に決める", exact: true });
+    await routeDialog.getByRole("radio").last().focus();
+    await expect(confirm).toBeInViewport({ ratio: 1 });
+    await expect(routeDialog.getByRole("heading", { name: "乗る路線を選ぶ", exact: true })).toBeInViewport({ ratio: 1 });
+    if (viewport.width !== NARROW_DIALOG_VIEWPORT_WIDTH_PX) {
       const dialogWidth: number = (await routeDialog.boundingBox())?.width ?? 0;
       expect(Math.abs(dialogWidth - PC_CHOICE_DIALOG_WIDTH_PX)).toBeLessThanOrEqual(PC_CHOICE_DIALOG_WIDTH_TOLERANCE_PX);
-      expect(guidanceLayout.rawLineCount).toBeGreaterThanOrEqual(1);
     }
-    expect(guidanceLayout.widthFits).toBe(true);
-    expect(guidanceLayout.hintOffsets.length).toBeGreaterThan(0);
 
     await routeDialog.getByRole("button", { name: "キャンセル", exact: true }).click();
     await restoreGame(page, adjustmentGame);

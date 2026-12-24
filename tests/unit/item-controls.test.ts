@@ -98,6 +98,11 @@ function routeDialogFixture(kind: "route-ticket" | "direction-ticket") {
   };
 }
 
+/** Accessible names of the roll-adjustment radios, in display order. */
+function choiceNames(mount: MountedReact): (string | null)[] {
+  return [...mount.container.querySelectorAll(".item-adjustment__choice input")].map((radio) => radio.getAttribute("aria-label"));
+}
+
 interface InventoryHarnessProps {
   view: ItemSessionView;
   onSelect: (instanceId: string, kind: ItemKind) => void;
@@ -390,11 +395,14 @@ describe("item controls", () => {
     }));
     mounted.push(mount);
 
-    expect(mount.container.textContent).toContain("路線指定券で山手線に乗れます");
-    expect(mount.container.textContent).toContain("山手線までの駅数の目安です");
+    expect(mount.container.textContent).toContain("進む向きは抽選です");
+    expect(mount.container.textContent).toContain("次の駅から山手線までの駅数です");
     expect(mount.container.querySelector(".item-route-option--target")).not.toBeNull();
     expect(mount.container.textContent).toContain("正方向");
-    expect(mount.container.textContent).toContain("短い方向はありません");
+    const spokenNames = [...mount.container.querySelectorAll("input[type=radio]")].map((radio) => radio.getAttribute("aria-label"));
+    expect(spokenNames.some((name) => name?.includes("短い方向はありません"))).toBe(true);
+    // Directions that do not differ carry a plain distance, without the nearer / farther fill.
+    expect(mount.container.querySelector(".item-route-option--target .hud-pill")).toBeNull();
     expect(onChoose).not.toHaveBeenCalled();
     const yamanote = mount.container.querySelector<HTMLInputElement>("input[value='m-loop']")!;
     dispatchReactEvent(yamanote, new MouseEvent("click", { bubbles: true }));
@@ -438,11 +446,9 @@ describe("item controls", () => {
     mounted.push(mount);
 
     expect(mount.container.textContent).toContain("出目：2");
-    expect(mount.container.textContent).toContain("出目 3、3マス進む");
-    expect(mount.container.textContent).toContain("そのまま：出目 2、2マス進む");
-    expect(mount.container.querySelectorAll(".item-dialog__hint")[1]?.textContent)
-      .toBe("±1を選ぶと、同じ数字の出目調整券を1枚使います。");
-    expect(mount.container.textContent).not.toContain("−1：");
+    expect(choiceNames(mount)).toEqual(["そのまま：出目 2、2マス進む", "+1：出目 3、3マス進む"]);
+    expect(mount.container.querySelector(".item-adjustment__ticket-hint")?.textContent)
+      .toBe("選んだ数字の出目調整券を1枚使います。");
     const plus = mount.container.querySelector<HTMLInputElement>("input[value='1']")!;
     dispatchReactEvent(plus, new MouseEvent("click", { bubbles: true }));
     const continueButton = [...mount.container.querySelectorAll<HTMLButtonElement>("button")]
@@ -471,9 +477,7 @@ describe("item controls", () => {
     const mount = mountReact(createElement(RollAdjustment, { decision, onContinue }));
     mounted.push(mount);
 
-    const labels = [...mount.container.querySelectorAll<HTMLLabelElement>(".item-adjustment__choice")]
-      .map((label) => label.textContent);
-    expect(labels).toEqual([
+    expect(choiceNames(mount)).toEqual([
       "−3：出目 1、1マス進む",
       "−2：出目 2、2マス進む",
       "−1：出目 3、3マス進む",
@@ -482,7 +486,7 @@ describe("item controls", () => {
       "+2：出目 6、6マス進む",
       "+3：出目 7、7マス進む",
     ]);
-    expect(mount.container.textContent).toContain("±1・±2・±3を選ぶと、同じ数字の出目調整券を1枚使います。");
+    expect(mount.container.querySelector(".item-adjustment__choices--two-rows")).not.toBeNull();
 
     const plusThree = mount.container.querySelector<HTMLInputElement>('input[value="3"]')!;
     dispatchReactEvent(plusThree, new MouseEvent("click", { bubbles: true }));
@@ -574,15 +578,14 @@ describe("item controls", () => {
     const mount = mountReact(createElement(RollAdjustment, { decision, landings, onContinue }));
     mounted.push(mount);
 
-    const names = [...mount.container.querySelectorAll<HTMLLabelElement>(".item-adjustment__choice")]
-      .map((label) => label.textContent);
-    expect(names).toEqual([
+    expect(choiceNames(mount)).toEqual([
       "−1：出目 3、3マス進む → 渋谷",
       "そのまま：出目 4、4マス進む → 原宿",
       "+1：出目 5、2マス進む → 大宮",
     ]);
-    const separators = [...mount.container.querySelectorAll(".item-adjustment__separator")];
-    expect(separators.map((separator) => separator.textContent)).toEqual(["：", "：", "："]);
+    const visible = [...mount.container.querySelectorAll(".item-adjustment__choice")].map((choice) => choice.textContent);
+    expect(visible).toEqual(["−1渋谷3マス", "そのまま原宿4マス", "+1大宮2マス"]);
+    expect(mount.container.querySelector(".item-adjustment__choices--two-rows")).toBeNull();
     const plus = mount.container.querySelector<HTMLInputElement>("input[value='1']")!;
     dispatchReactEvent(plus, new MouseEvent("click", { bubbles: true }));
     expect(onContinue).not.toHaveBeenCalled();
@@ -607,9 +610,7 @@ describe("item controls", () => {
     const mount = mountReact(createElement(RollAdjustment, { decision, landings, onContinue: vi.fn() }));
     mounted.push(mount);
 
-    const names = [...mount.container.querySelectorAll<HTMLLabelElement>(".item-adjustment__choice")]
-      .map((label) => label.textContent);
-    expect(names).toEqual(["そのまま：出目 3、3マス進む → 原宿", "+1：出目 4、4マス進む"]);
+    expect(choiceNames(mount)).toEqual(["そのまま：出目 3、3マス進む → 原宿", "+1：出目 4、4マス進む"]);
   });
 
   it("requires selecting a discard candidate before confirming its exact instance", () => {
