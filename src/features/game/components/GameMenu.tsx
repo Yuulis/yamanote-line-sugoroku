@@ -62,7 +62,7 @@ function MenuLink({ icon, label, onClick }: {
         <path d={MENU_LINK_ICONS[icon]} fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
       </svg>
       <span className="menu-row__label">{label}</span>
-      <ChevronIcon />
+      <ChevronIcon kind="link" />
     </button>
   );
 }

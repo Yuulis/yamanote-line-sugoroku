@@ -32,21 +32,24 @@ describe("turnLogRoll", () => {
 
   it("shows the rolled die, and words only the pips a classic move did not use", () => {
     expect(turnLogRoll(lastMove())).toEqual({ faces: [4], modifier: null, note: "" });
-    expect(turnLogRoll(lastMove({ unusedPips: 2 })).note).toBe("（残り2は使わず）");
+    expect(turnLogRoll(lastMove({ unusedPips: 2 })).note).toBe("残り2は使わず");
+  });
+
+  it("shows an ordinary item-mode roll as the die alone, even when it passed more stations than pips", () => {
+    expect(turnLogRoll(itemMove())).toEqual({ faces: [4], modifier: null, note: "" });
   });
 
   it("shows the rolled die and the die it became when a ticket or a delay changed it", () => {
-    expect(turnLogRoll(itemMove())).toEqual({ faces: [4], modifier: null, note: "5駅進む" });
-    expect(turnLogRoll(itemMove({ effectiveFace: 5, adjustment: { instanceId: "x", delta: 1 } as ItemRideRecord["adjustment"], physicalHops: 6 })))
-      .toEqual({ faces: [4, 5], modifier: "調整+1", note: "6駅進む" });
-    expect(turnLogRoll(itemMove({ effectiveFace: 1, physicalHops: 1 }))).toEqual({ faces: [4, 1], modifier: "遅延", note: "1駅進む" });
+    expect(turnLogRoll(itemMove({ effectiveFace: 5, pips: 5, adjustment: { instanceId: "x", delta: 1 } as ItemRideRecord["adjustment"], physicalHops: 6 })))
+      .toEqual({ faces: [4, 5], modifier: "調整+1", note: "" });
+    expect(turnLogRoll(itemMove({ effectiveFace: 1, pips: 1, physicalHops: 1 }))).toEqual({ faces: [4, 1], modifier: "遅延", note: "" });
   });
 
-  it("words rapid, double, oversleep and leftover pips", () => {
-    expect(turnLogRoll(itemMove({ movementMode: "rapid" })).modifier).toBe("快速");
-    expect(turnLogRoll(itemMove({ command: { items: [{ kind: "double", instanceId: "d" }] } as unknown as ItemRideRecord["command"], unusedPips: 3 })))
-      .toMatchObject({ faces: [4], modifier: "×2", note: "5駅進む（残り3は使わず）" });
-    expect(turnLogRoll(itemMove({ movementMode: "oversleep", physicalHops: 6 }))).toMatchObject({ modifier: null, note: "寝過ごして6駅進む" });
+  it("adds the distance when an item set it without a die, and leftover pips", () => {
+    expect(turnLogRoll(itemMove({ movementMode: "rapid" }))).toEqual({ faces: [4], modifier: "快速", note: "4駅" });
+    expect(turnLogRoll(itemMove({ command: { items: [{ kind: "double", instanceId: "d" }] } as unknown as ItemRideRecord["command"], pips: 8, unusedPips: 3 })))
+      .toMatchObject({ faces: [4], modifier: "×2", note: "8マス・残り3は使わず" });
+    expect(turnLogRoll(itemMove({ movementMode: "oversleep", physicalHops: 6 }))).toMatchObject({ modifier: "寝過ごし", note: "6駅" });
   });
 });
 
@@ -72,7 +75,7 @@ describe("TurnLogSummary", () => {
     return renderToStaticMarkup(createElement(TurnLogSummary, { display: {
       turn: 6, phase: "published", rollText: "出目4（4マス、5駅移動）", arrivalText: "上野に到着。踏破 5/30",
       lotteryDisplayText: "上野：常磐線・山手線から抽選 → 常磐線",
-      logRoll: { faces: [4], modifier: null, note: "5駅進む" },
+      logRoll: { faces: [4], modifier: null, note: "" },
       logArrival: { stationName: "上野", completed: 5, required: 30, goal: false }, logRide: ride, ...overrides,
     } as TurnMomentDisplay }));
   }

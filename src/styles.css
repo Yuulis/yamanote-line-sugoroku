@@ -1540,7 +1540,7 @@ button[aria-disabled="true"] {
 
 .chevron-icon { flex: 0 0 auto; transition: transform var(--motion-fast); }
 [aria-expanded="true"] > .chevron-icon,
-details[open] > summary > .chevron-icon { transform: rotate(90deg); }
+details[open] > summary > .chevron-icon { transform: rotate(180deg); }
 
 @media (hover: hover) {
   .menu-row:hover:not(:disabled),

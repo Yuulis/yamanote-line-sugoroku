@@ -1082,7 +1082,8 @@ for (const speed of SPEED_CASES) {
     expect(record.landingSnapshot!.services.length).toBeGreaterThan(1);
     // Change the setting while this turn is active; the entire chain keeps its captured speed.
     await openGameMenu(page);
-    await settingOption(page, "駒の速さ", speed.id === "slow" ? "ふつう" : "ゆっくり").check();
+    const nextSpeed: MomentSpeedId = speed.id === "slow" ? "normal" : "slow";
+    await settingOption(page, "駒の速さ", nextSpeed === "slow" ? "ゆっくり" : "ふつう").check();
     await closeGameMenu(page);
     await diceButton(page).focus();
     const boundaries = new Map<PresentedStage, string>();
@@ -1144,8 +1145,6 @@ for (const speed of SPEED_CASES) {
     // The next turn captures the newly selected speed.
     await diceButton(page).click();
     await awaitStage(page, "tumble");
-    const nextSpeed: MomentSpeedId = speed.id === "slow" ? "normal" : speed.id === "normal" ? "fast"
-      : speed.id === "fast" ? "very-fast" : "slow";
     await page.clock.runFor(stageMsForSpeed("tumble", nextSpeed)! - 1);
     await expect(diceMoment(page)).toHaveAttribute("data-stage", "tumble");
     await page.clock.runFor(1);

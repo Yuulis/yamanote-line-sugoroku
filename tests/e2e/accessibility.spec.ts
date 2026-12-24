@@ -510,7 +510,9 @@ test.describe("game menu disclosure", () => {
     const panel = gamePanel(page);
     const trigger = panel.getByRole("button", { name: "メニュー", exact: true });
     const legendToggle = panel.locator(".game-panel__legend-toggle").first();
-    const operator = panel.locator(".game-panel__legend-operator").first();
+    // An operator whose only line is the locked target line has nothing to hide.
+    const operator = panel.locator(".game-panel__legend-operator")
+      .filter({ has: page.locator("li input[type=checkbox]") }).first();
     await operator.locator("summary").click();
     const groupFilter = operator.getByRole("checkbox").last();
     await groupFilter.uncheck();
