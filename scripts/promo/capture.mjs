@@ -14,7 +14,7 @@
 // The map tiles come from OpenFreeMap (internet access needed). Output:
 // .claude/logs/promo/raw/<format>/<scene>/00000.jpg ...
 
-import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { parseArgs } from "node:util";
@@ -309,7 +309,10 @@ function fontConfig() {
 }
 
 async function main() {
-  if (!args.fonts) throw new Error("--fonts <dir> with NotoSansJP.ttf is required (see scripts/promo/README.md)");
+  // Without the font the app is recorded with no text at all, and nothing else fails.
+  if (!args.fonts || !existsSync(join(args.fonts, "NotoSansJP.ttf"))) {
+    throw new Error("--fonts <dir> with NotoSansJP.ttf is required (see scripts/promo/README.md)");
+  }
   const scenes = pick(args.scenes, SCENES);
   const tasks = pick(args.formats, FORMATS).flatMap((format) => scenes.map((scene) => ({ format, scene })));
   if (!args["no-build"]) {

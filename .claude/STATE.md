@@ -22,8 +22,8 @@ Rolling progress summary (latest 5 checkpoints): [PROGRESS.md](../PROGRESS.md)
 
 ---
 
-## Current Work: preparing v1.0.0
+## Current Work: announcing v1.0.0
 
-- v0.29.0 is in production (2026-12-25). The checklist for the public launch is GitHub issue #180; open items are #178 (README and repository description) and #179 (announcement material).
+- v1.0.0 is in production (2026-12-25). The checklist for the public launch is GitHub issue #180; the open item is #179: the material is ready (`docs/manual/public-launch/announcement.md`), and the trial play and the posts are the user's.
 - Unchecked real-device items are listed in `docs/manual/public-launch/status.md`.
 - Work blocks of finished features, plans, prompts and handoffs are in the git tag `archive/dev-docs-2026-12-24`; `docs/manual/dev-story/sources.md` indexes them for a later article.

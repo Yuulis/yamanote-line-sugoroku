@@ -16,7 +16,7 @@
 
 現実の鉄道駅をマスとし、サイコロの出目だけ駅を進むブラウザ向けの1人用すごろく「山手線すごろく — 東京近郊版」。実地図（MapLibre GL JS）の上で移動し、次に乗る路線と向きは到着駅の抽選で決まる。既存作品から着想を得た独立作品であり、原作の題名・キャラクター・イラスト・セリフ等は使用しない。非公式のファンメイド作品である。
 
-Current product (v0.29.0, 2026-12-25): ruleset `tokyo-suburban-items-3`, save format v5, `dataVersion` `n02-2025-7974da15af8e`. The bundle has 1,586 stations, 135 engine services and 3,988 directed segments, shown as 15 operators and 134 line groups. The player starts at Shimbashi, must traverse all 30 Yamanote outer segments, and clears by arriving at Shimbashi. Rules and odds: `docs/manual/tokyo-suburban/rules.md`.
+Current product (v1.0.0, 2026-12-25): ruleset `tokyo-suburban-items-3`, save format v5, `dataVersion` `n02-2025-7974da15af8e`. The bundle has 1,586 stations, 135 engine services and 3,988 directed segments, shown as 15 operators and 134 line groups. The player starts at Shimbashi, must traverse all 30 Yamanote outer segments, and clears by arriving at Shimbashi. Rules and odds: `docs/manual/tokyo-suburban/rules.md`.
 
 Game length: the last 5,000-game baseline (2026-11-26, ruleset `tokyo-suburban-items-2`) is median 65 / p90 144 / p99 245 turns for the greedy policy and 109 / 234 / 374 for the random policy (`.claude/docs/research/item-system-simulation.md`). It has not been re-run at that size for `tokyo-suburban-items-3`.
 
