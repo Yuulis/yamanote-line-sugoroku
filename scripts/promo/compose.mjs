@@ -17,7 +17,7 @@ const ROOT = resolve(import.meta.dirname, "../..");
 const OUT_DIR = join(ROOT, ".claude/logs/promo");
 const VIDEO_FPS = 30;
 const ROUTE_CARD_SECONDS = 2.4;
-const END_CARD_SECONDS = 2.7;
+const END_CARD_SECONDS = 3;
 
 const FORMATS = {
   desktop: { width: 1920, height: 1080, band: 150, captionPx: 68, stacked: false },
@@ -26,23 +26,25 @@ const FORMATS = {
 
 /** `from` is a cue saved by capture.mjs (default: the start of the scene); a caption lasts until the next one. */
 const CAPTIONS = [
-  { scene: "title", text: ["山手線を1周するだけ、", "のはずが……"] },
-  { scene: "start", text: ["サイコロを振って、", "電車で進む"] },
-  { scene: "start", from: "lottery", text: ["次に乗る路線は、", "抽選しだい"] },
+  { scene: "title", text: ["山手線を1周するだけ", "のはずが……"] },
+  { scene: "start", text: ["サイコロを振って", "電車で進む"] },
+  { scene: "start", from: "lottery", text: ["次に乗る路線は", "抽選しだい"] },
   { scene: "oversleep", text: ["次は……"] },
   { scene: "oversleep", from: "ride", text: ["寝過ごした！"], alarm: true },
-  { scene: "oversleep", from: "arrival", text: ["新橋を出て3ターン、", "宇都宮"], alarm: true },
-  { scene: "branch", text: ["さらに遠ざかる"] },
-  { scene: "return", text: ["帰りも寝過ごして、", "東京へ"], alarm: true },
+  { scene: "oversleep", from: "arrival", text: ["3ターン目で宇都宮"], alarm: true },
+  { scene: "branch", text: ["気づけば日光"] },
+  { scene: "item", text: ["でもアイテムを", "拾えば……"] },
+  { scene: "item", from: "pickup", text: ["回送列車を", "使うと……"] },
+  { scene: "item", from: "use", text: ["山手線まで", "ひとっ飛び！"] },
   { scene: "clear", text: ["あとは新橋に", "着けば……"] },
-  { scene: "clear", from: "clear", text: ["41ターンで、", "山手線を1周！"] },
-  { scene: "route", text: ["寄り道した軌跡は、", "画像で残せます"] },
+  { scene: "clear", from: "clear", text: ["47ターンで", "山手線を1周！"] },
+  { scene: "route", text: ["寄り道した軌跡は", "画像で残せます"] },
 ];
-const SCENES = ["title", "start", "oversleep", "branch", "return", "clear"];
+const SCENES = ["title", "start", "oversleep", "branch", "item", "clear"];
 
 /** Frames kept as screenshots: seconds after a cue. */
 const STILLS = {
-  desktop: [["title", null, 0.5], ["start", "lottery", 1.6], ["oversleep", "arrival", 1.2], ["clear", "clear", 1.8]],
+  desktop: [["title", null, 0.5], ["start", "lottery", 1.6], ["oversleep", "arrival", 1.2], ["item", "pickup", 2.2], ["clear", "clear", 1.8]],
   phone: [["oversleep", "ride", 1], ["clear", "clear", 1.8]],
 };
 
@@ -79,7 +81,7 @@ function endHtml(format) {
   const small = format.width < format.height;
   return pageHtml(format.width, format.height, `
     <img src="${dataUrl(join(ROOT, "public/logo.png"), "image/png")}" style="width:${small ? 960 : 1100}px">
-    <p style="margin-top:${small ? 90 : 40}px;font-size:${small ? 62 : 58}px">無料・登録なし。${small ? "<br>" : ""}ブラウザですぐ遊べます</p>
+    <p style="margin-top:${small ? 90 : 40}px;font-size:${small ? 62 : 58}px">スマホでもPCでも${small ? "<br>" : ""}無料で遊べます</p>
     <p style="margin-top:${small ? 70 : 44}px;padding:.35em .9em;border-radius:99px;background:#d9502f;color:#fff;font-size:${small ? 44 : 52}px">yamanote-line-sugoroku.vercel.app</p>
     <p style="margin-top:${small ? 150 : 70}px;font-size:${small ? 25 : 24}px;line-height:1.7;color:#5b666b">地図：OpenFreeMap © OpenMapTiles © OpenStreetMap contributors<br>
       鉄道データ：「国土数値情報（鉄道データ）」（国土交通省）を加工して作成<br>個人が作った非公式のゲームです</p>`);
