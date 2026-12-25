@@ -7,7 +7,7 @@
 // Needs ffmpeg. Output: .claude/logs/promo/<format>.mp4
 
 import { execFile } from "node:child_process";
-import { copyFileSync, mkdirSync, readFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { parseArgs, promisify } from "node:util";
 import { chromium } from "@playwright/test";
@@ -147,7 +147,7 @@ async function compose(browser, name) {
   console.log(`${output}: ${(total + END_CARD_SECONDS).toFixed(1)} s`);
 }
 
-if (!args.fonts) throw new Error("--fonts <dir> with ZenMaruGothic-Bold.ttf is required (see scripts/promo/README.md)");
+if (!args.fonts || !existsSync(join(args.fonts, "ZenMaruGothic-Bold.ttf"))) throw new Error("--fonts <dir> with ZenMaruGothic-Bold.ttf is required (see scripts/promo/README.md)");
 const browser = await chromium.launch();
 await Promise.all(args.formats.split(",").map((name) => compose(browser, name)));
 await browser.close();
