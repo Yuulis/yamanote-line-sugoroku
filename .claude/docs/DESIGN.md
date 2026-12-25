@@ -31,9 +31,13 @@ Game length: the last 5,000-game baseline (2026-11-26, ruleset `tokyo-suburban-i
 - Rules guide, first-play hints, credits, privacy page, desktop and phone layouts, keyboard and screen-reader support.
 - Deterministic Python pipeline from MLIT N02 2025 plus reviewed overrides to `public/data/`.
 
+### Planned (not implemented)
+
+- Optional multiplayer for 2-4 players in a private room, played through a room server (issue #218). Rules: `docs/manual/multiplayer/rules.md`. Single player stays playable without that server.
+
 ### Out of Scope
 
-- Accounts, servers, databases and remote saves; multiplayer and CPU opponents.
+- Accounts and remote saves; CPU opponents, public matchmaking, spectating and free-text chat.
 - Timetables, fares, train positions or any live railway data; paid map APIs.
 - Save migration across rulesets, data versions or save formats.
 - Upper train types as separate services, Shinkansen, and lines outside the reviewed catalogue.
@@ -58,7 +62,7 @@ Game length: the last 5,000-game baseline (2026-11-26, ruleset `tokyo-suburban-i
 |----------|-------------|-----------------|
 | Performance | Keep the data bundle inside the pipeline budget | `capital-region` profile, checked by `validate` |
 | Availability | A map, data or rendering failure never loses the game | Retry or reload is offered; covered by E2E |
-| Security | No secrets, no user input sent to a server | Static site; analytics only in production and can be disabled |
+| Security | No secrets; single player sends no user input to a server | Static site; analytics only in production and can be disabled |
 | Maintainability | Map data, engine and presentation stay separate layers | Presentation never changes engine results |
 | Usability | Playable on desktop and phone in both orientations | `@layout` E2E tests |
 | Accessibility | Never rely on colour alone; respect reduced motion; one live region | E2E and unit tests |
@@ -99,7 +103,8 @@ An edition (`src/features/editions`) binds a data directory, a `GameConfig`, dis
 ## 制約 (Constraints)
 
 - 非商用の個人利用（Vercel Hobby プランの利用条件内）。
-- サーバー・DBを持たない静的サイト構成。状態はブラウザの localStorage のみ。
+- 1人プレイはサーバー・DBを持たない静的サイト構成のまま。状態はブラウザの localStorage のみ。
+- マルチプレイ（計画中）だけが部屋のサーバーを使う。Cloudflare Durable Objects の無料枠に収まることを #220 で確かめてから採用を確定する。1人プレイはサーバーが止まっても遊べること。
 - 鉄道データは国土数値情報 N02 2025年度版（基準日 2025-12-31, CC BY 4.0）に固定し、出典を画面に表示する。
 - 背景タイル（OpenFreeMap）の利用規約・アクセス負荷・帰属表示に従い、代替可能な設定にする。
 - 駅順はGIS線形から無検証で推測せず、公式の路線図・駅情報と突合して固定する。
@@ -306,6 +311,8 @@ An edition (`src/features/editions`) binds a data directory, a `GameConfig`, dis
 | Issue #199: on wide windows the map credit opens in full, then folds to its 「i」 toggle after 5 s (or when the map is dragged, MapLibre's own behaviour); the toggle opens it again and it then stays open. FR-10 still holds through the toggle and the credits page. Phones keep starting folded. | User request (2026-12-24); the OSM Attribution Guidelines allow folding after five seconds or on map interaction | Start folded on wide windows too | 2026-12-24 |
 | Issue #199: the share PNG (still 1200x675 over the real map) carries a result card like the game panel left of the map: head in the target line's colour with the badge and the 「全30区間 踏破」 head mark, wordmark, turn count, 移動/乗換, 訪れた駅/乗った路線, the badges of the ridden lines in ride order (36 cells, then +n) and the site address. The map marks each station where a turn ended and the goal. The credits stay burned in, in full, on a plate bottom right. Highlights stay out of the picture. Supersedes the white bands of the 2026-11-22 row. | User request (2026-12-24): make the saved picture richer and match it to the game | Two white bands with text; a schematic route; highlights in the picture | 2026-12-24 |
 | Every first-play hint shows once per app version, to every player and in any game, resumed ones included. The seen flag `guide:hint:<id>:v1` stores the version that showed the hint. 「もう表示しない」 holds across versions. The eligibility check of the 2026-11-20 row (no existing save, no earlier notice) and `guide:started:v1` are gone. | User request (2026-12-24): show the how-to-play hints again whenever the version changes. A flag per hint also lets a player who closes the browser early see the rest later | Only for new games; once per ruleset or minor version; keep them for first-time players | 2026-12-24 |
+| Multiplayer (planned, issue #218): 2-4 players in a private room race one full loop. Everyone rolls at the same time and the turn is shown together. The game ends with the turn in which someone clears; the others rank by completed target segments, and equal results share a rank. All positions, rides, segment counts and items are visible. Limits: 20 s before the roll, 10 s for the adjustment and for the discard, tuned in playtests; on timeout roll without a ticket, do not adjust, discard the new item. No late joining or spectating. Rules: docs/manual/multiplayer/rules.md | User decision (2026-12-25, #219). In 6,000 simulated games per policy the first of four players clears at median turn 28 (greedy) to 47 (random); taking turns would multiply the wait by the number of players | Taking turns; everyone at their own pace; a 20-turn mode; up to 6 players; sabotage items from the start (moved to #232) | 2026-12-25 |
+| Multiplayer rooms run on Cloudflare Durable Objects with the existing engine as the authority, provided the spike in #220 confirms that it fits the free tier. Vercel keeps serving the app, and single player stays server-free | User condition (2026-12-25): only within the free tier. One object per room puts every player of a room in the same place. Estimate: about 490 rows written per four-player game, so about 200 games a day | Vercel Functions WebSockets (players of one room can reach different instances, so an external store such as Redis is needed) | 2026-12-25 |
 
 ## TODO / Open Questions
 
