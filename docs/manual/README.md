@@ -17,6 +17,7 @@
 
 - [公開準備の状況](public-launch/status.md)
 - [告知に向けた提案](public-launch/proposal.md)
+- [告知の素材と順番](public-launch/announcement.md)
 - [配信とデータ更新の方針](public-launch/data-update-policy.md)
 - [クレジットとアクセス解析](public-launch/analytics-and-credits.md)
 - [ブランド素材とメタ情報](public-launch/brand-assets.md)
