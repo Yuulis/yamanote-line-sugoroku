@@ -14,7 +14,7 @@
 // The map tiles come from OpenFreeMap (internet access needed). Output:
 // .claude/logs/promo/raw/<format>/<scene>/00000.jpg ...
 
-import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { parseArgs } from "node:util";
@@ -30,8 +30,10 @@ const TILE_DOWNLOAD_TIMEOUT_MS = 3_000;
 /** The map may need its next frame to finish a tile, so this wait has to stay short. */
 const TILE_PARSE_TIMEOUT_MS = 150;
 
-/** Turn 3 oversleeps from Nishi-Oi to Utsunomiya; the game clears on turn 41. */
-const GAME_SEED = "00000000000000000000000000700401";
+/** Turn 3 oversleeps from Shinjuku to Utsunomiya; the game clears on turn 47. */
+const GAME_SEED = "00000000000000000000000000263228";
+/** The only item played: picked up on turn 9 near Nikko, it goes straight back to the Yamanote Line. */
+const DEADHEAD_TURN = 10;
 
 /** The rest of the 1920x1080 and 1080x1920 pictures is the caption band (compose.mjs). */
 const FORMATS = {
@@ -45,13 +47,15 @@ const SCENES = {
   start: { turn: 0, run: startScene },
   oversleep: { turn: 2, run: oversleepScene },
   branch: { turn: 5, run: branchScene },
-  return: { turn: 12, run: returnScene },
-  clear: { turn: 40, run: clearScene },
+  item: { turn: 8, run: itemScene },
+  clear: { turn: 46, run: clearScene },
 };
 
 const DICE = ".turn-moment-host .dice-tumble";
 const ARRIVAL = ".turn-moment-host .arrival-banner";
 const LOTTERY = ".lottery-reveal";
+const PICKUP = ".item-pickup-moment";
+const ADJUST = "button:has-text('そのまま続ける')";
 
 const { values: args } = parseArgs({
   options: {
@@ -79,13 +83,19 @@ async function buildSaves(turns) {
   const { loadBundle } = await load("tests/e2e/fixtures/bundle.ts");
   const { createGame, playTurn } = await load("tests/e2e/fixtures/productGame.ts");
   const { ITEM_GAME_CONFIG } = await load("src/features/game/gameConfig.ts");
+  const { playItemTurn } = await load("src/features/game/engine/index.ts");
   const { network } = await loadBundle("real");
   const saves = new Map();
   let game = createGame(ITEM_GAME_CONFIG, GAME_SEED, network);
   while (true) {
     if (turns.includes(game.turn)) saves.set(game.turn, JSON.stringify(game));
     if (game.turn >= Math.max(...turns)) return saves;
-    game = playTurn(game, network).state;
+    if (game.turn + 1 === DEADHEAD_TURN) {
+      const { id, kind } = game.inventory.find((item) => item.kind === "deadhead");
+      game = playItemTurn(game, { command: { items: [{ kind, instanceId: id }] } }, network).state;
+    } else {
+      game = playTurn(game, network).state;
+    }
   }
 }
 
@@ -192,6 +202,15 @@ class Stage {
     throw new Error(`${this.directory}: ${selector} did not ${present ? "appear" : "disappear"}`);
   }
 
+  /** Lets the game go on without recording until `selector` is on screen (or gone, with `present: false`). */
+  async skipUntil(selector, { present = true, limit = 12 } = {}) {
+    for (let elapsed = 0; elapsed < limit; elapsed += 1 / FPS) {
+      if ((await this.page.locator(selector).count() > 0) === present) return;
+      await this.advance(1000 / FPS);
+    }
+    throw new Error(`${this.directory}: ${selector} did not ${present ? "appear" : "disappear"}`);
+  }
+
   /** Names the current time, so that captions can follow the scene (seconds from its start). */
   cue(name) {
     this.cues[name] = this.frame / FPS;
@@ -224,6 +243,16 @@ async function resumeAndRoll(stage, lead) {
   stage.cue("dice");
 }
 
+/** Resumes the save and records from the ride on: a held roll ticket stops the game to ask about the dice first. */
+async function resumeRide(stage) {
+  await stage.press("つづきから");
+  await stage.settle(5);
+  await stage.press(/サイコロを振る/);
+  await stage.skipUntil(ADJUST);
+  await stage.press("そのまま続ける");
+  await stage.skipUntil(ADJUST, { present: false });
+}
+
 async function startScene(stage) {
   await resumeAndRoll(stage, 0.4);
   await stage.recordUntil(ARRIVAL, { speed: 1.5 });
@@ -243,21 +272,32 @@ async function oversleepScene(stage) {
 }
 
 async function branchScene(stage) {
-  await resumeAndRoll(stage, 0.1);
+  await resumeRide(stage);
   await stage.recordUntil(ARRIVAL, { speed: 2 });
   await stage.record(0.7, 0.9);
 }
 
-async function returnScene(stage) {
-  await resumeAndRoll(stage, 0.1);
-  await stage.recordUntil(DICE, { present: false });
-  await stage.recordUntil(ARRIVAL, { speed: 3.2 });
-  stage.cue("arrival");
-  await stage.record(0.9, 0.8);
+/** Picks up the deadhead train and uses it on the next turn. */
+async function itemScene(stage) {
+  await resumeRide(stage);
+  await stage.recordUntil(ARRIVAL, { speed: 1.8 });
+  await stage.record(0.5);
+  await stage.skipUntil(PICKUP);
+  stage.cue("pickup");
+  await stage.record(0.8, 0.6);
+  await stage.recordUntil("text=回送列車を手に入れた！", { speed: 1.5 });
+  await stage.record(0.5);
+  await stage.press(/回送/);
+  await stage.record(1.3);
+  await stage.press("使う");
+  await stage.record(0.5);
+  await stage.press(/この内容で/);
+  stage.cue("use");
+  await stage.record(2.1);
 }
 
 async function clearScene(stage) {
-  await resumeAndRoll(stage, 0.1);
+  await resumeRide(stage);
   await stage.recordUntil(ARRIVAL, { speed: 2.4 });
   await stage.record(0.4, 1);
   await stage.recordUntil(".clear-screen", { speed: 1.5 });
@@ -309,7 +349,10 @@ function fontConfig() {
 }
 
 async function main() {
-  if (!args.fonts) throw new Error("--fonts <dir> with NotoSansJP.ttf is required (see scripts/promo/README.md)");
+  // Without the font the app is recorded with no text at all, and nothing else fails.
+  if (!args.fonts || !existsSync(join(args.fonts, "NotoSansJP.ttf"))) {
+    throw new Error("--fonts <dir> with NotoSansJP.ttf is required (see scripts/promo/README.md)");
+  }
   const scenes = pick(args.scenes, SCENES);
   const tasks = pick(args.formats, FORMATS).flatMap((format) => scenes.map((scene) => ({ format, scene })));
   if (!args["no-build"]) {

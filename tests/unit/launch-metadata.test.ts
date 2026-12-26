@@ -45,9 +45,9 @@ function linkHrefs(rel: string): string[] {
   return links.filter((link) => link.rel === rel).map((link) => link.href ?? "");
 }
 
-/** Maps a root-relative or canonical-origin URL to its file under public/. */
+/** Maps a root-relative or canonical-origin URL to its file under public/; a `?v=` cache key is not part of the name. */
 function publicPathOf(url: string): string {
-  const path = url.startsWith(SITE_ORIGIN) ? url.slice(SITE_ORIGIN.length) : url;
+  const path = (url.startsWith(SITE_ORIGIN) ? url.slice(SITE_ORIGIN.length) : url).replace(/\?.*$/, "");
   expect(path.startsWith("/")).toBe(true);
   return `${PUBLIC_DIR}${path}`;
 }
@@ -110,6 +110,8 @@ describe("launch metadata in index.html", () => {
     for (const image of [metaContent("property", "og:image"), metaContent("name", "twitter:image")]) {
       expect(image?.startsWith(`${SITE_ORIGIN}/`)).toBe(true);
     }
+    // The `?v=` cache key has to be raised in both tags.
+    expect(metaContent("name", "twitter:image")).toBe(metaContent("property", "og:image"));
   });
 
   it("serves an OGP image whose declared size matches the file and stays under 1 MB", () => {
