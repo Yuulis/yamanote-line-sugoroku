@@ -83,5 +83,6 @@ uv run --no-project \
 
 Output is deterministic for the pinned font and tool versions. Pass
 `--out-dir <dir>` to render somewhere other than `public/` for a preview.
-After changing `ogp.png`, re-check the X and LINE previews: both cache images
-by URL, so a replaced image may need a new file name or a cache refresh.
+After changing `ogp.png`, raise the `?v=` number of both image URLs in
+`index.html`: X, LINE and others cache images by URL and would keep showing the
+old one. Re-check their previews after the release.
