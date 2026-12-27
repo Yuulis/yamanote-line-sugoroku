@@ -826,25 +826,45 @@ test.describe("S23 populated responsive HUD", { tag: "@layout" }, () => {
     }
   });
 
-  test("short landscape discard choices stay reachable inside the dialog scrollport", async ({ page, railwayBundle }) => {
+  test("short landscape shows all four discard choices at once beside the confirm button", async ({ page, railwayBundle }) => {
     await scenario(page, "discard", railwayBundle);
     await page.setViewportSize({ width: 667, height: 375 });
     await revealUnadjustedRoll(page);
     const dialog = page.getByRole("dialog", { name: "捨てるアイテムを選ぶ" });
     await expect(dialog).toBeVisible();
-    const choice = dialog.getByRole("radio").first();
-    await choice.scrollIntoViewIfNeeded();
-    await expect(choice).toBeVisible();
-    await choice.check();
-    const confirm = dialog.getByRole("button", { name: /を捨てる$/ });
-    await expect(confirm).toBeVisible();
-    const hit = await confirm.evaluate((element) => {
-      const box = element.getBoundingClientRect();
-      const dialogBox = element.closest("dialog")!.getBoundingClientRect();
-      return box.top >= dialogBox.top && box.bottom <= dialogBox.bottom
-        && document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2) === element;
-    });
-    expect(hit).toBe(true);
+    const confirm = dialog.locator(".item-discard__confirm");
+    for (const viewport of [{ width: 568, height: 320 }, { width: 640, height: 360 }, { width: 667, height: 375 }]) {
+      const label = `${viewport.width}x${viewport.height}`;
+      await page.setViewportSize(viewport);
+      await dialog.getByRole("radio").last().check();
+      await expect(confirm, label).toBeEnabled();
+      const layout = await dialog.evaluate((element) => {
+        const list = element.querySelector(".item-discard__list")!;
+        const port = list.getBoundingClientRect();
+        const dialogBox = element.getBoundingClientRect();
+        const button = element.querySelector(".item-discard__confirm")!;
+        const buttonBox = button.getBoundingClientRect();
+        const inside = (box: DOMRect, outer: DOMRect): boolean => box.top >= outer.top - 1 && box.bottom <= outer.bottom + 1
+          && box.left >= outer.left - 1 && box.right <= outer.right + 1;
+        const cards = [...element.querySelectorAll<HTMLElement>(".item-card")].map((card) => {
+          const box = card.getBoundingClientRect();
+          const parts = [".item-card__icon", ".item-card__name", ".item-card__effect"].map((selector) => card.querySelector(selector)!.getBoundingClientRect());
+          return { left: Math.round(box.left), top: Math.round(box.top), visible: inside(box, port), complete: parts.every((part) => part.height > 0 && inside(part, box)) };
+        });
+        return {
+          scrolls: list.scrollHeight > list.clientHeight || list.scrollWidth > list.clientWidth,
+          cards: cards.map(({ visible, complete }) => ({ visible, complete })),
+          columns: new Set(cards.map((card) => card.left)).size,
+          rows: new Set(cards.map((card) => card.top)).size,
+          dialogOnScreen: inside(dialogBox, new DOMRect(0, 0, innerWidth, innerHeight)),
+          confirmHit: inside(buttonBox, dialogBox)
+            && document.elementFromPoint(buttonBox.x + buttonBox.width / 2, buttonBox.y + buttonBox.height / 2) === button,
+        };
+      });
+      expect(layout, label).toEqual({
+        scrolls: false, cards: Array(4).fill({ visible: true, complete: true }), columns: 2, rows: 2, dialogOnScreen: true, confirmHit: true,
+      });
+    }
     await confirm.click();
     await expect(dialog).toBeHidden();
   });
