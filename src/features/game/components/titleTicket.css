@@ -234,12 +234,21 @@
   height: 18px;
 }
 
-.title-ticket__version {
+/* Drawn as a line of small print; the tap area reaches into the gap above and the padding below. */
+.title-ticket__gate .title-ticket__version {
+  align-self: center;
+  min-height: 44px;
+  margin-block: -9px -12px;
+  padding: 0 14px;
+  border: 0;
+  background: transparent;
   color: var(--ticket-label);
-  font-size: 12px;
+  font-size: 13px;
+  font-weight: 700;
   line-height: 1;
-  text-align: center;
 }
+
+.title-ticket__version > span { text-decoration: underline; text-underline-offset: 3px; }
 
 .title-ticket__gate .title-screen__notice,
 .title-ticket__gate .title-screen__loading { margin: 0; }
@@ -355,7 +364,8 @@
   .title-ticket__route { min-height: min(362px, 100vh - 28px); }
   .title-ticket__guides { gap: 4px; }
   .title-ticket__guides button { padding-inline: 2px; font-size: 13px; }
-  .title-ticket__version { display: none; }
+  /* No height to spare: クレジット leads to 更新情報 here. */
+  .title-ticket__gate .title-ticket__version { display: none; }
 
   /* Keep the data failure on the printed half, off the message and buttons it belongs to. */
   #root:has(.title-ticket) .data-error-banner {

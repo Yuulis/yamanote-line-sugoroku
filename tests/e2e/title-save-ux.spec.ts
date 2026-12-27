@@ -89,9 +89,9 @@ test("delete is a marked button set apart from resume and preserves confirmation
   if (firstTurn.pending?.kind !== "discard") throw new Error("Expected a pending discard fixture");
   await loadSave(page, firstTurn);
   const buttons = page.locator(".title-ticket__gate").getByRole("button");
-  await expect(buttons).toHaveCount(6);
+  await expect(buttons).toHaveCount(7);
   const resume = buttons.first();
-  const remove = buttons.last();
+  const remove = buttons.nth(5);
   await expect(resume).toHaveAccessibleName(resumeLabel(firstTurn, railwayBundle.network));
   await expect(remove).toHaveText("セーブを削除");
   // A button by shape, not by colour alone: an outline of its own and an icon next to the words.
