@@ -1,7 +1,7 @@
 // Saveable item-mode turns. Only completed decisions advance top-level state.
 import type {
-  ItemGameState, ItemLandingSnapshot, ItemPosition, ItemRollAdjustment,
-  ItemTurnCommand, ItemTurnRecord, LandingChoice,
+  ItemGameState, ItemLandingSnapshot, ItemPosition, ItemReroll, ItemRollAdjustment, ItemRollDecision,
+  ItemRideRecord, ItemTurnCommand, ItemTurnRecord, LandingChoice,
 } from "../../../types/network";
 import { GameEngineError } from "./errors";
 import { clearDetour, consumeInventoryInstance } from "./itemEffects";
@@ -9,27 +9,39 @@ import { isAdjustedFaceInRange, isRollAdjustDeltaForKind, isRollAdjustKind } fro
 import { advanceWithMode, type ItemMovementResult } from "./itemMovement";
 import { itemLandingOptions } from "./itemOptions";
 import { drawItemDrop, resolvePendingItemDiscard, suspendableServices } from "./items";
-import { assertItemPlaying, deepFreeze, invalidItemTurn, prepareItemTurn, revealItemRoll, type PreparedItemTurn } from "./itemTurnPreparation";
+import { assertItemPlaying, deepFreeze, invalidItemTurn, ownedItem, prepareItemTurn, revealItemRoll, type PreparedItemTurn } from "./itemTurnPreparation";
 import { drawLanding, resolveLandingEvent } from "./landing";
 import type { RailwayNetwork } from "./network";
+import { rollDie } from "./rng";
 import type { ItemTurnEvent, ItemTurnResult } from "./types";
 
 const NO_ITEMS: ItemTurnCommand = { items: [] };
 
-/** Freeze the pre-roll command and reveal a die, or resolve exclusive deadhead. */
+/** Items that move the player without a die, so the turn has no revealed roll. */
+export function skipsDie(command: ItemTurnCommand): "deadhead" | "local" | null {
+  const kind = command.items[0]?.kind;
+  return kind === "deadhead" || kind === "local" ? kind : null;
+}
+
+export function isReroll(decision: ItemRollDecision): decision is ItemReroll {
+  return Object.hasOwn(decision, "reroll");
+}
+
+/** Freeze the pre-roll command and reveal a die, or resolve a turn that has none. */
 export function beginItemTurn(state: ItemGameState, command: ItemTurnCommand, network: RailwayNetwork): ItemTurnResult {
   assertItemPlaying(state);
   if (state.pending !== null) invalidItemTurn("Resolve the pending decision before starting another turn");
   const prepared = prepareItemTurn(state, command, network);
-  if (prepared.command.items[0]?.kind === "deadhead") {
-    const moved = advanceWithMode(state, { mode: "deadhead" }, network);
-    return resolveArrival(state, prepared, moved, null, null, prepared.rngState, network);
+  const mode = skipsDie(prepared.command);
+  if (mode !== null) {
+    const moved = mode === "deadhead" ? advanceWithMode(state, { mode }, network) : advanceWithMode(state, { mode }, network);
+    return resolveArrival(state, prepared, moved, null, prepared.rngState, network);
   }
   return { state: { ...state, pending: revealItemRoll(prepared) }, events: [], record: null };
 }
 
-/** Resolve the revealed roll with zero or one adjustment; pre-actions stay frozen. */
-export function finishItemTurn(state: ItemGameState, adjustment: ItemRollAdjustment | null, network: RailwayNetwork): ItemTurnResult {
+/** Resolve the revealed roll as it is, adjusted, or replaced by a second die; pre-actions stay frozen. */
+export function finishItemTurn(state: ItemGameState, decision: ItemRollDecision | null, network: RailwayNetwork): ItemTurnResult {
   assertItemPlaying(state);
   const pending = state.pending;
   if (pending?.kind !== "roll") invalidItemTurn("A revealed roll is required");
@@ -42,19 +54,34 @@ export function finishItemTurn(state: ItemGameState, adjustment: ItemRollAdjustm
     invalidItemTurn("Pending roll does not match the committed turn");
   }
   let face = prepared.delayed ? 1 : pending.rawRoll;
-  if (adjustment !== null) {
-    if (!adjustment || typeof adjustment.instanceId !== "string") invalidItemTurn("An adjustment item instance is required");
+  let rngState = pending.rngStateAfterRoll;
+  let adjustment: ItemRollAdjustment | null = null;
+  let reroll: { instanceId: string; roll: number } | null = null;
+  if (decision !== null) {
+    if (!decision || typeof decision.instanceId !== "string") invalidItemTurn("A roll decision requires an item instance");
     if (prepared.command.items.length > 0 || prepared.delayed || prepared.oversleep) {
-      invalidItemTurn("Adjustment requires an unforced turn with no pre-roll item");
+      invalidItemTurn("A roll item requires an unforced turn with no pre-roll item");
     }
-    const ownedAdjustment = state.inventory.find((item) => item.id === adjustment.instanceId);
+  }
+  if (decision !== null && isReroll(decision)) {
+    if (decision.reroll !== true || Object.hasOwn(decision, "delta")) invalidItemTurn("A reroll cannot be combined with an adjustment");
+    ownedItem(state, decision.instanceId, "reroll");
+    const second = rollDie(rngState);
+    face = second.value;
+    rngState = second.nextRngState;
+    reroll = { instanceId: decision.instanceId, roll: second.value };
+  } else if (decision !== null) {
+    adjustment = decision;
+    const ownedAdjustment = state.inventory.find((item) => item.id === decision.instanceId);
     if (!ownedAdjustment || !isRollAdjustKind(ownedAdjustment.kind)) invalidItemTurn("An owned roll-adjust item is required");
-    if (!isRollAdjustDeltaForKind(ownedAdjustment.kind, adjustment.delta)) {
+    if (!isRollAdjustDeltaForKind(ownedAdjustment.kind, decision.delta)) {
       invalidItemTurn("Adjustment magnitude does not match the owned item");
     }
-    face += adjustment.delta;
+    face += decision.delta;
     if (!isAdjustedFaceInRange(face)) throw new GameEngineError("INVALID_ROLL", "Adjusted face must be an integer >= 1");
-    const consumed = consumeInventoryInstance(prepared.inventory, adjustment.instanceId);
+  }
+  if (decision !== null) {
+    const consumed = consumeInventoryInstance(prepared.inventory, decision.instanceId);
     prepared.inventory = consumed.inventory;
     prepared.events.push(...consumed.events);
   }
@@ -66,12 +93,14 @@ export function finishItemTurn(state: ItemGameState, adjustment: ItemRollAdjustm
       mode: action?.kind === "rapid" ? "rapid" : "normal",
       pips: face * (action?.kind === "double" ? 2 : 1),
     }, network);
-  return resolveArrival(state, prepared, moved, face, adjustment, pending.rngStateAfterRoll, network);
+  return resolveArrival(state, prepared, moved, { rawRoll: pending.rawRoll, effectiveFace: face, adjustment, reroll }, rngState, network);
 }
+
+type ResolvedDie = Pick<ItemRideRecord, "rawRoll" | "effectiveFace" | "adjustment" | "reroll">;
 
 function resolveArrival(
   state: ItemGameState, prepared: PreparedItemTurn, moved: ItemMovementResult,
-  face: number | null, adjustment: ItemRollAdjustment | null, rngState: string, network: RailwayNetwork,
+  die: ResolvedDie | null, rngState: string, network: RailwayNetwork,
 ): ItemTurnResult {
   const events: ItemTurnEvent[] = [...prepared.events, ...moved.events];
   let landing: LandingChoice | null = null;
@@ -82,6 +111,7 @@ function resolveArrival(
       currentServiceId: prepared.ride.serviceId, direction: prepared.ride.direction }, {
       turn: prepared.turn, suspensions: effects.suspensions,
       ...(effects.detourPending ? { detourServiceId: prepared.ride.serviceId } : {}),
+      boardTarget: prepared.command.items[0]?.kind === "transfer-guide",
     }, network);
     const { options } = filtered;
     landingSnapshot = {
@@ -107,16 +137,20 @@ function resolveArrival(
   events.push(...(drop?.events ?? []));
   const common = {
     turn: prepared.turn, fromStationId: state.currentStationId, toStationId: moved.stationId,
-    command: prepared.command, resolvedRide: { ...prepared.ride }, traversedSegmentIds: [...moved.traversedSegmentIds],
+    command: prepared.command, traversedSegmentIds: [...moved.traversedSegmentIds],
     landing, landingSnapshot, itemEvents: [...prepared.events, ...(drop?.events ?? [])], discardedInstanceId: null,
   };
+  const resolvedRide = { ...prepared.ride };
   const record: ItemTurnRecord = moved.mode === "deadhead" ? {
     ...common, kind: "deadhead", resolvedRide: null, rawRoll: null, effectiveFace: null, adjustment: null,
     movementMode: "deadhead", pips: null, hopBudget: null, physicalHops: 0, unusedPips: null,
     stopReason: "relocation", relocation: moved.relocation,
+  } : moved.mode === "local" ? {
+    ...common, kind: "local", resolvedRide, rawRoll: null, effectiveFace: null, adjustment: null,
+    movementMode: "local", pips: 1, hopBudget: 1, physicalHops: 1, unusedPips: 0, stopReason: moved.cleared ? "goal" : "roll",
   } : {
-    ...common, kind: "item-ride", rawRoll: state.pending?.kind === "roll" ? state.pending.rawRoll : invalidItemTurn("Missing roll"),
-    effectiveFace: face!, adjustment: adjustment ? { ...adjustment } : null, movementMode: moved.mode,
+    ...common, kind: "item-ride", resolvedRide, ...(die ?? invalidItemTurn("Missing roll")),
+    adjustment: die?.adjustment ? { instanceId: die.adjustment.instanceId, delta: die.adjustment.delta } : null, movementMode: moved.mode,
     pips: moved.pips, hopBudget: moved.hopBudget, physicalHops: moved.physicalHops,
     unusedPips: moved.unusedPips, stopReason: moved.stopReason,
   };
@@ -156,7 +190,8 @@ export function resolveItemDiscard(state: ItemGameState, instanceId: string): It
 
 export interface ItemTurnDecisions {
   command?: ItemTurnCommand;
-  adjustment?: ItemRollAdjustment | null;
+  /** Adjust or reroll the revealed die. */
+  adjustment?: ItemRollDecision | null;
   discardedInstanceId?: string;
 }
 
@@ -166,7 +201,7 @@ export function playItemTurn(state: ItemGameState, decisions: ItemTurnDecisions,
   if (result.state.pending?.kind === "roll") {
     result = finishItemTurn(result.state, decisions.adjustment ?? null, network);
   } else if (decisions.adjustment != null) {
-    invalidItemTurn("Deadhead cannot be combined with adjustment");
+    invalidItemTurn("A turn without a die cannot change the roll");
   }
   if (result.state.pending?.kind === "discard" && decisions.discardedInstanceId !== undefined) {
     const resolved = resolveItemDiscard(result.state, decisions.discardedInstanceId);

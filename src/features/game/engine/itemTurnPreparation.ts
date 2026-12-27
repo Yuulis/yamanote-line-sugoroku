@@ -103,6 +103,8 @@ export function prepareItemTurn(state: ItemGameState, command: ItemTurnCommand, 
       }
       case "double":
       case "deadhead":
+      case "transfer-guide":
+      case "local":
         break;
       default:
         invalidItemTurn("Unknown pre-roll item");

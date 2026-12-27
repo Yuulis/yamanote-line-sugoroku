@@ -64,7 +64,7 @@ function itemRideRecord(
     resolvedRide: { serviceId: M_SPUR, direction: -1 },
     rawRoll: 3,
     effectiveFace: 3,
-    adjustment: null,
+    adjustment: null, reroll: null,
     movementMode: "normal",
     pips: 3,
     hopBudget: 3,

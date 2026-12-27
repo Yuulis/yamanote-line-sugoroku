@@ -115,4 +115,4 @@ export type {
   SegmentTraversedEvent,
 } from "./types";
 
-export { beginItemTurn, finishItemTurn, resolveItemDiscard, playItemTurn, type ItemTurnDecisions } from "./itemTurn";
+export { beginItemTurn, finishItemTurn, isReroll, resolveItemDiscard, playItemTurn, type ItemTurnDecisions } from "./itemTurn";

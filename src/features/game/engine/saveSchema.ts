@@ -1,4 +1,4 @@
-// Exact JSON shapes for untrusted v4 item transcripts. Semantic legality is replayed.
+// Exact JSON shapes for untrusted item transcripts. Semantic legality is replayed.
 import { BENEFICIAL_ITEM_KINDS, HARMFUL_ITEM_KINDS } from "../../../types/network";
 import { GameEngineError } from "./errors";
 import { isValidRngState } from "./rng";
@@ -58,7 +58,7 @@ const id: Shape = (value, path) => {
 };
 const item = object({ id, kind: oneOf(...BENEFICIAL_ITEM_KINDS) });
 const ride = object({ serviceId: string, direction });
-const action = tagged("kind", Object.fromEntries(["route-ticket", "direction-ticket", "double", "rapid", "deadhead"].map((kind) => [kind,
+const action = tagged("kind", Object.fromEntries(["route-ticket", "direction-ticket", "double", "rapid", "deadhead", "transfer-guide", "local"].map((kind) => [kind,
   object({ kind: oneOf(kind), instanceId: id, ...(kind === "route-ticket" ? { serviceId: string } : {}),
     ...(kind === "direction-ticket" ? { direction } : {}) }),
 ])));
@@ -90,8 +90,12 @@ const commonRecord = {
 export const itemRecordShape: Shape = tagged("kind", {
   "item-ride": object({ ...commonRecord, kind: oneOf("item-ride"), resolvedRide: ride,
     rawRoll: integer(1, 6), effectiveFace: integer(1), adjustment: nullable(adjustment),
+    reroll: nullable(object({ instanceId: id, roll: integer(1, 6) })),
     movementMode: oneOf("normal", "rapid", "oversleep"), pips: integer(), hopBudget: integer(), physicalHops: integer(), unusedPips: integer(),
     stopReason: oneOf("roll", "goal", "endpoint") }),
+  local: object({ ...commonRecord, kind: oneOf("local"), resolvedRide: ride, rawRoll: oneOf(null), effectiveFace: oneOf(null),
+    adjustment: oneOf(null), movementMode: oneOf("local"), pips: oneOf(1), hopBudget: oneOf(1), physicalHops: oneOf(1), unusedPips: oneOf(0),
+    stopReason: oneOf("roll", "goal") }),
   deadhead: object({ ...commonRecord, kind: oneOf("deadhead"), resolvedRide: oneOf(null), rawRoll: oneOf(null), effectiveFace: oneOf(null),
     adjustment: oneOf(null), movementMode: oneOf("deadhead"), pips: oneOf(null), hopBudget: oneOf(null), physicalHops: oneOf(0), unusedPips: oneOf(null),
     stopReason: oneOf("relocation"), relocation: object({ fromStationId: string, toStationId: string, serviceId: string, direction, distance: integer() }) }),

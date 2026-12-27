@@ -170,7 +170,7 @@ describe("item result accounting", () => {
     kind: "item-ride", turn, fromStationId: "a", toStationId: "b",
     command: { items: [{ kind: "route-ticket", instanceId: `ticket-${turn}`, serviceId }] },
     resolvedRide: { serviceId, direction: 1 }, rawRoll: 2, effectiveFace: 2,
-    adjustment: null, movementMode: "normal", pips: 2, hopBudget: 2, physicalHops: 2,
+    adjustment: null, reroll: null, movementMode: "normal", pips: 2, hopBudget: 2, physicalHops: 2,
     traversedSegmentIds: [`${turn}-1`, `${turn}-2`], unusedPips: 0, stopReason: "roll",
     landing: landingId ? { serviceId: landingId, direction: 1 } : null,
     landingSnapshot: null, itemEvents: [], discardedInstanceId: null,

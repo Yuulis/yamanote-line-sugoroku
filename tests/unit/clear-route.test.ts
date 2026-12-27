@@ -54,7 +54,7 @@ function itemRide(fromStationId: string, toStationId: string, segmentIds: string
   return {
     kind: "item-ride", turn: 1, fromStationId, toStationId, command: { items: [] }, traversedSegmentIds: segmentIds,
     landing: { serviceId: M_LINE, direction: 1 }, landingSnapshot: null, itemEvents: [], discardedInstanceId: null,
-    resolvedRide: { serviceId: M_LINE, direction: 1 }, rawRoll: 1, effectiveFace: 1, adjustment: null,
+    resolvedRide: { serviceId: M_LINE, direction: 1 }, rawRoll: 1, effectiveFace: 1, adjustment: null, reroll: null,
     movementMode: "normal", pips: segmentIds.length, hopBudget: segmentIds.length, physicalHops: segmentIds.length,
     unusedPips: 0, stopReason: "roll",
   };

@@ -29,7 +29,7 @@ const ORIGIN: TurnOrigin = {
 const RECORD: ItemRideRecord = {
   kind: "item-ride", turn: 1, fromStationId: "shimbashi", toStationId: "yoyogi", command: { items: [] },
   traversedSegmentIds: [], landing: null, landingSnapshot: null, itemEvents: [], discardedInstanceId: null,
-  resolvedRide: { serviceId: "jr-yamanote", direction: 1 }, rawRoll: 4, effectiveFace: 4, adjustment: null,
+  resolvedRide: { serviceId: "jr-yamanote", direction: 1 }, rawRoll: 4, effectiveFace: 4, adjustment: null, reroll: null,
   movementMode: "normal", pips: 4, hopBudget: 4, physicalHops: 4, unusedPips: 0, stopReason: "roll",
 };
 const INITIAL_OBSERVATION: TurnMomentObservation = {

@@ -77,9 +77,9 @@ describe("restoreGame rejects invalid saves", () => {
   });
 
   it("rejects an unknown save version", () => {
-    // Version 5 is current; 6 stands for any future, unknown format.
+    // Version 6 is current; 7 stands for any future, unknown format.
     const json = tampered(playTurns(1), (raw) => {
-      raw.saveVersion = 6;
+      raw.saveVersion = 7;
     });
     expect(() => restoreGame(json, network)).toThrowError(
       expect.objectContaining({ code: "UNSUPPORTED_SAVE_VERSION" }),

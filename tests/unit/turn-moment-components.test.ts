@@ -983,7 +983,7 @@ function rideRecord(overrides: Partial<ItemRideRecord> = {}): ItemRideRecord {
   return {
     kind: "item-ride", turn: 1, fromStationId: "a", toStationId: "b", command: { items: [] },
     traversedSegmentIds: [], landing: null, landingSnapshot: null, itemEvents: [], discardedInstanceId: null,
-    resolvedRide: { serviceId: "line-a", direction: 1 }, rawRoll: 3, effectiveFace: 3, adjustment: null,
+    resolvedRide: { serviceId: "line-a", direction: 1 }, rawRoll: 3, effectiveFace: 3, adjustment: null, reroll: null,
     movementMode: "normal", pips: 3, hopBudget: 3, physicalHops: 3, unusedPips: 0, stopReason: "roll", ...overrides,
   };
 }

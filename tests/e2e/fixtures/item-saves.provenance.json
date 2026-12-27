@@ -14,19 +14,19 @@
       "filename": "tokyo-suburban-before-clear-save.json",
       "seed": "00000000000000000000000000000000",
       "turn": 82,
-      "sha256": "98a907b68ff2dcda030cb8d8a6325cf4b77bba5e3f875f28b1893259ab4d4ec6"
+      "sha256": "f624d04cb50cc113c0b20985b382f6ce756703e69403efb5ffd3201ff61b9c4f"
     },
     {
       "filename": "tokyo-suburban-korakuen-before-transfer-save.json",
       "seed": "00000000000000000000000000000003",
       "turn": 154,
-      "sha256": "471f789a791f907a99560722cadf9d1bfad7d3753d9e699d94ae71be70af74d2"
+      "sha256": "72a328ea00a99eed5c7126280d7a1aadc56c8507ff3322c145f8fefbb953302a"
     },
     {
       "filename": "tokyo-suburban-oedo-before-lottery-save.json",
       "seed": "00000000000000000000000000000004",
       "turn": 262,
-      "sha256": "a9702bd693745f4d01c7e6b40f24a597c82d0114ef5f60f00c5ee7572e0e9e6d"
+      "sha256": "e0e5401ee4dbdd3e0a6f2d54547ad7df05d69b5d2c0ba9a9f0859cf1432d3fa0"
     }
   ]
 }

@@ -88,6 +88,29 @@ const ITEM_ICON_DRAWINGS: Readonly<Record<ItemKind, IconDrawing>> = {
     <path d="m34 20 11.5 4v8c0 7-5 11.5-11.5 14.5C27.5 43.5 22.5 39 22.5 32v-8z" fill={GOOD} stroke={PAPER} strokeWidth="2.5" />
     <path d="m28.5 32.5 4 4 7.5-8" stroke={PAPER} strokeWidth="3.5" />
   </>,
+  // A die inside a turning arrow.
+  reroll: () => <>
+    <path d="M40.5 17A18.5 18.5 0 1 0 42.5 25" stroke={GOOD} strokeWidth="5.5" />
+    <path d="M43 5v13H30" stroke={GOOD} strokeWidth="5.5" />
+    <rect x="14.5" y="15.5" width="19" height="19" rx="5" fill={PAPER} stroke={INK} strokeWidth="3.5" />
+    <circle cx="20" cy="21" r="2" fill={INK} />
+    <circle cx="28" cy="29" r="2" fill={INK} />
+  </>,
+  // The line at the next stop leads onto the Yamanote loop.
+  "transfer-guide": () => <>
+    <path d="M3 24h13" stroke={INK} strokeWidth="5" />
+    <path d="m11 16 8 8-8 8" stroke={GOOD} strokeWidth="5" />
+    <circle cx="32" cy="24" r="11" fill={PAPER} stroke={LOOP_GREEN} strokeWidth="6.5" />
+    <path d="m27.5 24.5 3.3 3.3 6-6.8" stroke={INK} strokeWidth="3.5" />
+  </>,
+  // One short hop to the very next stop.
+  local: () => <>
+    <path d="M6 37h36" stroke={INK} strokeWidth="4" />
+    <circle cx="11" cy="37" r="5.5" fill={PAPER} stroke={INK} strokeWidth="4" />
+    <circle cx="37" cy="37" r="5.5" fill={GOOD} stroke={INK} strokeWidth="4" />
+    <path d="M11 24C14 12 32 12 36 22" stroke={GOOD} strokeWidth="5.5" />
+    <path d="m27.5 20.5 9 4.5 4-9.5" stroke={GOOD} strokeWidth="5" />
+  </>,
   delay: () => <>
     <circle cx="21" cy="22" r="17" fill={PAPER} stroke={INK} strokeWidth="4" />
     <path d="M21 12v11l7 4" stroke={INK} strokeWidth="4" />
