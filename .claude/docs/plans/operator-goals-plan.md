@@ -1,7 +1,7 @@
 # Operator-Coverage Goals (#239): Implementation Plan
 
 Brief: `.claude/docs/research/feature-one-line-edition-brief.md`. Measurements:
-`.claude/docs/research/feature-one-line-edition-codebase.md`. Status: awaiting user approval (2026-12-27).
+`.claude/docs/research/feature-one-line-edition-codebase.md`. Status: approved 2026-12-27; PR 1 implemented the same day.
 
 Each PR is based on the previous one. None merges into `develop` before v2.0.0 is released; the feature ships as v2.1.0.
 
@@ -16,6 +16,24 @@ Each PR is based on the previous one. None merges into `develop` before v2.0.0 i
 5. Simulation runner for coverage goals; measure nine goals, skilled and casual; choose one lottery share for all of them.
 
 Checks: unit tests for each rule, save round trips and replays; the loop goal's golden seeds and fixture saves unchanged.
+
+Result: every operator goal uses a 3/4 share (the Yamanote loop keeps 1/2). Turns on the whole network, median / p90,
+skilled then casual (`tests/simulation/coverage-lengths.test.ts`, 24 to 400 games per cell, so Metro is rough):
+
+| Goal | Share 1/2 skilled | Share 1/2 casual | Share 3/4 skilled | Share 3/4 casual |
+|---|---|---|---|---|
+| Tokyo Metro | 262 / 347 | 407 / 568 | 204 / 270 | 297 / 403 |
+| Toei | 189 / 268 | 281 / 378 | 135 / 206 | 197 / 296 |
+| Tokyu | 187 / 239 | 283 / 394 | 156 / 232 | 217 / 291 |
+| Keisei | 121 / 190 | 194 / 290 | 103 / 157 | 154 / 257 |
+| Keikyu | 102 / 176 | 152 / 266 | 99 / 152 | 134 / 211 |
+| Keio | 97 / 166 | 166 / 260 | 95 / 151 | 143 / 227 |
+| Odakyu | 79 / 133 | 135 / 228 | 67 / 121 | 103 / 168 |
+| Yokohama Subway | 56 / 116 | 84 / 153 | 45 / 89 | 62 / 126 |
+| Sotetsu | 45 / 91 | 66 / 134 | 37 / 82 | 54 / 119 |
+
+A save grows by about 1.2 KB per turn: a 956-turn Metro game (no items used) was 1.1 MB and took 0.5 s to restore in
+Node. PR 3 keeps one save per goal, so it must check the total against the browser's storage limit.
 
 ## PR 2: progress and wording
 

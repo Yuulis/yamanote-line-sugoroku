@@ -80,7 +80,7 @@ function asStatus(value: unknown): SavedStatus {
 
 function parseConfig(value: unknown): GameConfig {
   const raw = asRecord(value, "config");
-  exactKeys(raw, ["rulesetVersion", "targetServiceId", "startStationId", "targetDirection", "goalArrivalPolicy", "serviceLottery", "directionLottery"], ["itemPolicy"]);
+  exactKeys(raw, ["rulesetVersion", "targetServiceId", "startStationId", "targetDirection", "goalArrivalPolicy", "serviceLottery", "directionLottery"], ["itemPolicy", "coverServiceIds"]);
   const policy = raw.goalArrivalPolicy;
   if (!GOAL_ARRIVAL_POLICIES.some((known) => known === policy)) {
     invalid("config.goalArrivalPolicy is unknown");
@@ -99,6 +99,8 @@ function parseConfig(value: unknown): GameConfig {
     targetDirection: asDirection(raw.targetDirection, "config.targetDirection"),
     goalArrivalPolicy: policy as GameConfig["goalArrivalPolicy"],
     ...lotteries,
+    ...(Object.hasOwn(raw, "coverServiceIds")
+      ? { coverServiceIds: asStringList(raw.coverServiceIds, "config.coverServiceIds") } : {}),
     ...(Object.hasOwn(raw, "itemPolicy") ? { itemPolicy: (() => {
       try { return parseItemPolicy(raw.itemPolicy); }
       catch (error) {
@@ -368,6 +370,9 @@ function sameConfig(left: GameConfig, right: GameConfig): boolean {
       sameList(leftItems.beneficialKinds, rightItems.beneficialKinds) &&
       sameList(leftItems.beneficialWeights, rightItems.beneficialWeights) &&
       sameList(leftItems.harmfulKinds, rightItems.harmfulKinds);
+  const sameCoverage = left.coverServiceIds === undefined || right.coverServiceIds === undefined
+    ? left.coverServiceIds === right.coverServiceIds
+    : sameList(left.coverServiceIds, right.coverServiceIds);
   return (
     left.rulesetVersion === right.rulesetVersion &&
     left.targetServiceId === right.targetServiceId &&
@@ -378,7 +383,8 @@ function sameConfig(left: GameConfig, right: GameConfig): boolean {
     sameTarget &&
     left.directionLottery.towardTargetWeight === right.directionLottery.towardTargetWeight &&
     left.directionLottery.awayFromTargetWeight === right.directionLottery.awayFromTargetWeight &&
-    sameItems
+    sameItems &&
+    sameCoverage
   );
 }
 

@@ -100,7 +100,7 @@ export function runProductionGame(network: engine.RailwayNetwork, seed: string, 
   let state = engine.createItemGame(runConfig.gameConfig, seed, network);
   let rng = engine.seedRng(`${seed}|policy`);
   const result: GameMeasurement = { seed, turns: 0, completed: false, counters: {}, saveChecks: {}, trace: [], error: null };
-  const targets = new Set(engine.targetSegmentIds(state.config, network));
+  const targets = new Set(engine.isCoverageGoal(state.config) ? [] : engine.targetSegmentIds(state.config, network));
   const count = (key: string): void => { result.counters[key] = (result.counters[key] ?? 0) + 1; };
   const roundTrip = (kind: string): void => {
     if (!sample || result.saveChecks[kind]) return;

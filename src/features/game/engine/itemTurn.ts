@@ -107,7 +107,7 @@ function resolveArrival(
   let landingSnapshot: ItemLandingSnapshot | null = null;
   let effects = prepared.effects;
   if (!moved.cleared && moved.mode !== "deadhead") {
-    const filtered = itemLandingOptions({ ...state, currentStationId: moved.stationId,
+    const filtered = itemLandingOptions({ ...state, currentStationId: moved.stationId, completedSegmentIds: moved.completedSegmentIds,
       currentServiceId: prepared.ride.serviceId, direction: prepared.ride.direction }, {
       turn: prepared.turn, suspensions: effects.suspensions,
       ...(effects.detourPending ? { detourServiceId: prepared.ride.serviceId } : {}),

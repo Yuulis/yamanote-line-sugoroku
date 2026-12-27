@@ -27,6 +27,12 @@ export interface RailwayNetworkOptions {
    * cannot silently disable the check.
    */
   expectedStationCounts?: Readonly<Partial<Record<ServiceId, number>>>;
+  /**
+   * Add the missing opposite of every segment, on the same geometry. The data
+   * holds only the direction the loop goal rides on the Yamanote line; under a
+   * coverage goal it is an ordinary service that runs both ways.
+   */
+  bothDirections?: boolean;
 }
 
 /**
@@ -191,6 +197,21 @@ function copyService(service: ServicePattern): ServicePattern {
     : { ...base, circular: false, endpoints: { ...service.endpoints } };
 }
 
+/** Ids follow the data's `<service>:<from>:<to>` rule (data/README.md). */
+function withOppositeSegments(segments: readonly Segment[]): readonly Segment[] {
+  const present = new Set(segments.map(({ serviceId, from, to }) => segmentKey(serviceId, from, to)));
+  const opposites = segments
+    .filter(({ serviceId, from, to }) => !present.has(segmentKey(serviceId, to, from)))
+    .map((segment): Segment => ({
+      ...segment,
+      id: `${segment.serviceId}:${segment.to}:${segment.from}`,
+      from: segment.to,
+      to: segment.from,
+      geometryFeatureIds: [...segment.geometryFeatureIds].reverse() as Segment["geometryFeatureIds"],
+    }));
+  return [...segments, ...opposites];
+}
+
 /**
  * Build and validate the network structurally: unique ids, known references,
  * segments joining adjacent stops of their service, every station served.
@@ -218,8 +239,9 @@ export function buildRailwayNetwork(
     input.services.map(copyService),
     "service",
   );
+  const segments = options.bothDirections ? withOppositeSegments(input.segments) : input.segments;
   const segmentsById = indexUnique(
-    input.segments.map((segment) => {
+    segments.map((segment) => {
       if (!Array.isArray(segment.geometryFeatureIds) || segment.geometryFeatureIds.length === 0 || !segment.geometryFeatureIds.every((id) => typeof id === "string" && id.length > 0)) invalid(`Segment ${segment.id} needs a non-empty geometryFeatureIds chain`);
       return { ...segment, geometryFeatureIds: [...segment.geometryFeatureIds] as Segment["geometryFeatureIds"] };
     }),

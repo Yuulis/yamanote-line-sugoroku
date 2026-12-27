@@ -5,9 +5,10 @@ import type {
   ItemTurnRecord,
 } from "../../types/network";
 import {
-  beginItemTurn, createItemGame, deadheadDestination, directionHint, finishItemTurn, isItemSave, nextStationId,
+  beginItemTurn, coverageOutlook, createItemGame, deadheadDestination, directionHint, finishItemTurn,
+  hasFixedDirection, isCoverageGoal, isItemSave, nextStationId,
   rapidHeadsTowardTarget, resolveItemDiscard, routeTicketOptions,
-  type ItemTurnEvent, type ItemTurnResult, type MoveEvent, type RailwayNetwork,
+  type ItemOptionPosition, type ItemTurnEvent, type ItemTurnResult, type MoveEvent, type RailwayNetwork,
 } from "./engine";
 import type { GameAction, GameSession, LastMove, MoveAnimation } from "./gameSession";
 import { MAX_MOVE_DURATION_MS } from "./animation/timeline";
@@ -74,10 +75,13 @@ const MAX_DIE_FACE = 6;
 export type TransferGuideOutlook = "reachable" | "out-of-reach" | "suspended";
 
 function transferGuideOutlook(
-  position: ItemSessionView["position"], targetServiceId: string, targetSuspended: boolean, network: RailwayNetwork,
+  position: ItemOptionPosition, suspendedServiceIds: readonly string[], network: RailwayNetwork,
 ): TransferGuideOutlook {
-  if (targetSuspended) return "suspended";
-  const targetStops = new Set(network.servicesById.get(targetServiceId)!.stationIds);
+  const goalServiceIds = isCoverageGoal(position.config)
+    ? [...coverageOutlook(position, network).openServiceIds] : [position.config.targetServiceId];
+  const running = goalServiceIds.filter((serviceId) => !suspendedServiceIds.includes(serviceId));
+  if (running.length === 0) return "suspended";
+  const targetStops = new Set(running.flatMap((serviceId) => network.servicesById.get(serviceId)!.stationIds));
   let stationId: string | undefined = position.currentStationId;
   for (let stop = 0; stop < MAX_DIE_FACE; stop += 1) {
     stationId = nextStationId(network, position.currentServiceId, stationId, position.direction);
@@ -257,13 +261,14 @@ export function itemSessionView(session: GameSession, network: RailwayNetwork): 
   const arrived = pending?.kind === "discard" && (session.phase === "animating" || session.phase === "awaiting-discard")
     ? pending.position : game;
   const position = { config: game.config, currentStationId: arrived.currentStationId,
-    currentServiceId: arrived.currentServiceId, direction: arrived.direction };
+    currentServiceId: arrived.currentServiceId, direction: arrived.direction,
+    completedSegmentIds: arrived.completedSegmentIds };
   const routes = routeTicketOptions(position, { turn: arrived.turn + 1, suspensions: arrived.effects.suspensions }, network);
   const direction = directionHint(position, network);
   const forced = arrived.effects.oversleepPending || arrived.effects.delayDueTurns.includes(arrived.turn + 1);
   const selected = item.draft.items[0];
   const destination = deadheadDestination(position, network);
-  const deadheadRecommended = !network.servicesById.get(game.config.targetServiceId)!.stationIds.includes(position.currentStationId);
+  const deadheadRecommended = destination.distance > 0;
   const service = network.servicesById.get(position.currentServiceId)!;
   const rapidAvailable = !service.circular || service.stationIds.some((id) => (network.servicesByStation.get(id)?.length ?? 0) >= 2);
   const rollOptions = rollDecisionOptions(game);
@@ -277,8 +282,7 @@ export function itemSessionView(session: GameSession, network: RailwayNetwork): 
   const suspendedServiceIds = [...new Set(arrived.effects.suspensions
     .filter((suspension) => suspension.expiresTurn >= arrived.turn + 1)
     .map((suspension) => suspension.serviceId))];
-  const transferGuide = transferGuideOutlook(position, game.config.targetServiceId,
-    suspendedServiceIds.includes(game.config.targetServiceId), network);
+  const transferGuide = transferGuideOutlook(position, suspendedServiceIds, network);
   const hasRouteChoice = routes.candidates.some((candidate) =>
     routes.candidates.length > 1 || candidate.serviceId !== position.currentServiceId);
   const hasSuspendedAlternative = !routes.suspensionIgnored && suspendedServiceIds.some((serviceId) =>
@@ -307,7 +311,7 @@ export function itemSessionView(session: GameSession, network: RailwayNetwork): 
       else if (forced) reason = "forced-turn";
       else if (isAfterRollKind(owned.kind)) reason = "after-roll";
       else if (owned.kind === "route-ticket" && !hasRouteChoice) reason = hasSuspendedAlternative ? "suspended-route" : "no-route-choice";
-      else if (owned.kind === "direction-ticket" && position.currentServiceId === game.config.targetServiceId) reason = "fixed-direction";
+      else if (owned.kind === "direction-ticket" && hasFixedDirection(game.config, position.currentServiceId)) reason = "fixed-direction";
       else if (owned.kind === "direction-ticket" && direction.directions.length !== 2) reason = "single-direction";
       else if (owned.kind === "rapid" && !rapidAvailable) reason = "no-rapid-stop";
       return { instanceId: owned.id, kind: owned.kind, usable: reason === null, reason,

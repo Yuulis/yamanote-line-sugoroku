@@ -124,7 +124,7 @@ function structuralTurn(state: ItemGameState, record: ItemTurnRecord, network: R
   let landing = null;
   let landingSnapshot: ItemLandingSnapshot | null = null;
   if (!moved.cleared && moved.mode !== "deadhead") {
-    const filtered = itemLandingOptions({ ...state, currentStationId: moved.stationId,
+    const filtered = itemLandingOptions({ ...state, currentStationId: moved.stationId, completedSegmentIds: moved.completedSegmentIds,
       currentServiceId: prepared.ride.serviceId, direction: prepared.ride.direction }, {
       turn: prepared.turn, suspensions: prepared.effects.suspensions,
       ...(prepared.effects.detourPending ? { detourServiceId: prepared.ride.serviceId } : {}),

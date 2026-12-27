@@ -45,7 +45,10 @@ export {
 export { drawItemDrop, resolvePendingItemDiscard, seedItemRng, type ItemDropResult, type PendingItemDiscard } from "./items";
 export { GameEngineError, type GameEngineErrorCode, isGameEngineError } from "./errors";
 export { createGame, createItemGame, moveByRoll, playTurn, SAVE_VERSION } from "./game";
-export { checkGoal, stopsAtGoal, targetSegmentIds } from "./goal";
+export {
+  type CoverageOutlook, coverageOutlook, type CoverageSection, coverageSections, isCoverageGoal, openCoverageSections,
+} from "./coverage";
+export { checkGoal, hasFixedDirection, stopsAtGoal, targetSegmentIds } from "./goal";
 export { nearestTargetStation, type NearestTargetStation, targetHopDistances } from "./proximity";
 export {
   advanceWithMode,
@@ -72,6 +75,7 @@ export {
   type FilteredLandingOptions,
   type LandingFilters,
   type LandingDraw,
+  type LandingPosition,
   type LandingOptions,
   landingOptions,
   resolveLandingEvent,

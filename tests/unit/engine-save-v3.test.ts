@@ -58,7 +58,7 @@ describe("save v3 lottery policies", () => {
       if (!record.landing) continue;
       const options = landingOptions({
         config, currentStationId: record.toStationId,
-        currentServiceId: record.serviceId, direction: record.direction,
+        currentServiceId: record.serviceId, direction: record.direction, completedSegmentIds: states.at(-1)!.completedSegmentIds,
       }, network);
       if (options.serviceDrawRequired && new Set(options.serviceWeights).size > 1) nonEqualServiceDraws += 1;
       const directionWeights = options.directionWeightsByService.get(record.landing.serviceId)!;

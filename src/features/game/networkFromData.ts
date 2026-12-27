@@ -31,7 +31,7 @@ export function networkFromData(
         services: services.value.services,
         segments: segments.value,
       },
-      { expectedStationCounts },
+      { expectedStationCounts, bothDirections: config.coverServiceIds !== undefined },
     );
     validateConfig(config, network);
     if (data.geometry.ok) {

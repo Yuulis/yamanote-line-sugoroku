@@ -414,6 +414,7 @@ function observeGame(
               currentStationId: landing.stationId,
               currentServiceId: lastHop.serviceId,
               direction: lastHop.direction,
+              completedSegmentIds: state.completedSegmentIds,
             },
             network,
           );

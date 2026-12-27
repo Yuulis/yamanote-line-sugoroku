@@ -18,19 +18,36 @@ const DIE_FACES = [1, 2, 3, 4, 5, 6] as const;
 /** Above every ordinary score, yet small enough that a clearing face does not swamp a six-face mean. */
 const CLEAR_SCORE = 1_000;
 
+/** Hops before a ride on `serviceId` can cover an open section, in its better direction. */
+function rideHops(state: engine.ItemOptionPosition, network: engine.RailwayNetwork, serviceId: string): number {
+  return Math.min(...engine.directionHint({ ...state, currentServiceId: serviceId }, network).directions.map((d) => d.targetHops));
+}
+
+/** The coverage-goal version of {@link landingScore}, with the same scale. */
+function coverageScore(before: ItemGameState, after: engine.ItemOptionPosition, landing: engine.LandingOptions, network: engine.RailwayNetwork): number {
+  const outlook = engine.coverageOutlook(after, network);
+  const covered = engine.openCoverageSections(before, network).length - outlook.openSections.length;
+  const total = landing.serviceWeights.reduce((a, b) => a + b, 0);
+  const useful = landing.services.reduce((sum, id, index) => rideHops(after, network, id) === 0 ? sum + landing.serviceWeights[index]! : sum, 0);
+  return covered + 10 * useful / total - (outlook.distances.get(after.currentStationId) ?? 12000);
+}
+
 type FaceScore = (face: number) => number;
 
 /** Value of ending a plain ride of `face` stops: new segments, chance of boarding the target, distance to it. */
 function landingScore(state: ItemGameState, network: engine.RailwayNetwork, turn: number, targetCertain: boolean = false): FaceScore {
   const targetSegments = new Set(engine.targetSegmentIds(state.config, network));
   const distances = engine.targetHopDistances(network, state.config.targetServiceId);
+  const coverage = engine.isCoverageGoal(state.config);
   return (face) => {
     const moved = engine.advanceWithMode(state, { mode: "normal", pips: face }, network);
     if (moved.cleared) return CLEAR_SCORE;
-    const landing = engine.itemLandingOptions({ ...state, currentStationId: moved.stationId }, {
-      turn, suspensions: state.effects.suspensions,
+    const arrival = { ...state, currentStationId: moved.stationId, completedSegmentIds: moved.completedSegmentIds };
+    const landing = engine.itemLandingOptions(arrival, {
+      turn, suspensions: state.effects.suspensions, boardTarget: coverage && targetCertain,
       ...(state.effects.detourPending ? { detourServiceId: state.currentServiceId } : {}),
     }, network).options;
+    if (coverage) return coverageScore(state, arrival, landing, network);
     const index = landing.services.indexOf(state.config.targetServiceId);
     const probability = index < 0 ? 0 : targetCertain ? 1 : landing.serviceWeights[index]! / landing.serviceWeights.reduce((a, b) => a + b, 0);
     const added = moved.completedSegmentIds.filter((id) => targetSegments.has(id) && !state.completedSegmentIds.includes(id)).length;
@@ -63,38 +80,43 @@ export function choosePreRoll(state: ItemGameState, network: engine.RailwayNetwo
   const none = { command: { items: [] }, adjust: false, reroll: false, rng, decision: false };
   if (state.effects.oversleepPending || engine.isDelayDue(state.effects, state.turn + 1)) return none;
   const hint = engine.directionHint(state, network);
+  const coverage = engine.isCoverageGoal(state.config);
+  const currentHops = hint.directions.find((d) => d.direction === state.direction)!.targetHops;
+  const onTarget = coverage ? currentHops === 0 : state.currentServiceId === state.config.targetServiceId;
   const routes = engine.routeTicketOptions(state, { turn: state.turn + 1, suspensions: state.effects.suspensions }, network).options.services;
   const usable = [...new Set(state.inventory.map((item) => item.kind))].filter((kind) => {
     if (kind === "delay-certificate") return false;
-    if (kind === "direction-ticket") return state.currentServiceId !== state.config.targetServiceId && hint.directions.length === 2;
+    if (kind === "direction-ticket") return !engine.hasFixedDirection(state.config, state.currentServiceId) && hint.directions.length === 2;
     if (kind === "route-ticket") return routes.length >= 2;
     return true;
   });
   // Reference greedy boards Yamanote even when suspension leaves it the only eligible route.
-  const boardsTarget = policy === "greedy" && state.currentServiceId !== state.config.targetServiceId
-    && state.inventory.some((item) => item.kind === "route-ticket") && routes.includes(state.config.targetServiceId);
+  // A coverage goal boards the first other line that covers an open section at once.
+  const targetRoute = coverage
+    ? routes.find((serviceId) => serviceId !== state.currentServiceId && rideHops(state, network, serviceId) === 0)
+    : state.config.targetServiceId;
+  const boardsTarget = policy === "greedy" && !onTarget && targetRoute !== undefined
+    && state.inventory.some((item) => item.kind === "route-ticket") && routes.includes(targetRoute);
   if (usable.length === 0 && !boardsTarget) return none;
   let kind: ItemInstance["kind"] | null = null;
-  let route = state.config.targetServiceId;
+  let route = targetRoute ?? state.currentServiceId;
   if (policy === "random") {
     const chosen = pick(usable, rng);
     kind = chosen.value;
     rng = chosen.rng;
   } else {
     const has = (value: BeneficialItemKind): boolean => usable.includes(value);
-    const onTarget = state.currentServiceId === state.config.targetServiceId;
-    const targets = engine.targetSegmentIds(state.config, network);
-    const remains = targets.some((id) => !state.completedSegmentIds.includes(id));
+    const targets = coverage ? [] : engine.targetSegmentIds(state.config, network);
+    const remains = coverage || targets.some((id) => !state.completedSegmentIds.includes(id));
     if (has("deadhead") && remains && engine.deadheadDestination(state, network).distance >= 3) kind = "deadhead";
     else if (boardsTarget) kind = "route-ticket";
     else if (has("direction-ticket") && hint.closerDirection !== null && hint.closerDirection !== state.direction) kind = "direction-ticket";
     else if (has("double") && onTarget) kind = "double";
     else if (has("rapid") && engine.rapidHeadsTowardTarget(state, network)) kind = "rapid";
     else if (has("route-ticket") && !onTarget && routes.length >= 2) {
-      const ranked = routes.map((serviceId) => ({ serviceId, distance: Math.min(...engine.directionHint({ ...state, currentServiceId: serviceId }, network).directions.map((d) => d.targetHops)) }));
+      const ranked = routes.map((serviceId) => ({ serviceId, distance: rideHops(state, network, serviceId) }));
       const best = ranked.reduce((a, b) => b.distance < a.distance ? b : a);
-      const current = hint.directions.find((d) => d.direction === state.direction)!.targetHops;
-      if (best.serviceId !== state.currentServiceId && best.distance < current) {
+      if (best.serviceId !== state.currentServiceId && best.distance < currentHops) {
         kind = "route-ticket";
         route = best.serviceId;
       }
