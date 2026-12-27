@@ -1,7 +1,7 @@
 import { expect, test } from "./fixtures";
 import { playItemTurn } from "../../src/features/game/engine";
 import { ITEM_DESCRIPTIONS } from "../../src/features/game/itemPresentation";
-import { isRollAdjustKind } from "../../src/features/game/itemRollAdjust";
+import { isAfterRollKind } from "../../src/features/game/itemRollAdjust";
 import { itemScenario, type ItemScenario } from "./fixtures/itemScenarios";
 import type { ItemRideRecord } from "../../src/types/network";
 import {
@@ -19,6 +19,7 @@ import {
   REQUIRED_SEGMENTS,
   readMap,
   readSave,
+  rollDecisionDialog,
   rollOnce,
   startNewGame,
   stampsExpected,
@@ -180,8 +181,8 @@ test.describe("S15 full-inventory pickup reload", () => {
     await freezeClock(page);
     await clickDice(page);
     await advanceTumble(page);
-    const adjust = page.getByRole("dialog", { name: "出目を調整しますか？" });
-    if (base.inventory.some((item) => isRollAdjustKind(item.kind))) {
+    const adjust = rollDecisionDialog(page);
+    if (base.inventory.some((item) => isAfterRollKind(item.kind))) {
       await expect(adjust).toBeVisible();
       await adjust.getByRole("button", { name: "そのまま続ける" }).click();
     }

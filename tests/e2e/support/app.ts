@@ -298,7 +298,9 @@ export async function rollOnce(page: Page): Promise<void> {
 export function stampsExpected(record: SavedMove): boolean {
   if (record.kind !== "item-ride") return false;
   return record.movementMode !== "normal" || record.adjustment !== null
-    || record.command.items.some((item) => item.kind === "double") || record.effectiveFace !== record.rawRoll
+    || record.command.items.some((item) => item.kind === "double")
+    // A reroll shows no stamp: the move starts at once with the second die.
+    || (record.reroll === null && record.effectiveFace !== record.rawRoll)
     || record.itemEvents.some((event) => event.type === "effect-activated" && event.effect === "delay");
 }
 
@@ -319,6 +321,11 @@ export async function clickDice(page: Page): Promise<number> {
   return turnBefore;
 }
 
+/** The dialog that asks what to do with the rolled die; its title depends on the tickets held. */
+export function rollDecisionDialog(page: Page): Locator {
+  return page.getByRole("dialog", { name: /^(?:出目を調整しますか？|出目を変えますか？|振り直しますか？)$/ });
+}
+
 /**
  * Wait for the outcome of a dice click made at `turnBefore` and explicitly
  * decline adjustment; leave movement/discard visible.
@@ -329,7 +336,7 @@ export async function clickDice(page: Page): Promise<number> {
  * tumble is advanced (S11), which is why this wait is separate from the click.
  */
 export async function waitForRollOutcome(page: Page, turnBefore: number): Promise<void> {
-  const adjustment = page.getByRole("dialog", { name: "出目を調整しますか？" });
+  const adjustment = rollDecisionDialog(page);
   await expect.poll(async () => {
     const save = await readSave(page);
     if (save?.pending?.kind === "roll") return await adjustment.isVisible();
@@ -568,7 +575,7 @@ export function markerPosition(bundle: RailwayBundle, save: SavedGame): [number,
 
 /** Pinned engine replay: forced oversleep stamps, lottery and full-inventory pickup on turn 11. */
 export function combinedMomentGame(bundle: RailwayBundle): ItemGameState {
-  let game: ItemGameState = createItemGame(ITEM_GAME_CONFIG, "00000000000000000000000000001bdc", bundle.network);
+  let game: ItemGameState = createItemGame(ITEM_GAME_CONFIG, "000000000000000000000000000079a2", bundle.network);
   while (game.turn < 10) {
     game = playItemTurn(game, {}, bundle.network).state;
     if (game.pending?.kind === "discard") game = resolveItemDiscard(game, game.pending.item.id).state;

@@ -26,6 +26,7 @@ import {
   stampsExpected,
   useInventoryItem,
   writeSaveText,
+  rollDecisionDialog,
 } from "./support/app";
 import { advanceArrival, advanceMovement, advanceStamps, advanceTumble } from "./support/turnMoments";
 import { expectSavedHistoryRowFields } from "./support/clearHistory";
@@ -204,7 +205,7 @@ async function actAndWaitForPreviewMapSettled(page: Page, action: () => Promise<
 }
 
 async function finishReducedTurn(page: Page, turnBefore: number): Promise<void> {
-  const adjustment = page.getByRole("dialog", { name: "出目を調整しますか？" });
+  const adjustment = rollDecisionDialog(page);
   await expect.poll(async () => {
     const save = await itemSave(page);
     return await adjustment.isVisible() || save.turn === turnBefore + 1 || save.pending?.kind === "discard";
@@ -223,7 +224,7 @@ function notices(page: Page) {
 test("the default edition starts an item game without a rules picker", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "はじめから" }).click();
-  expect((await itemSave(page)).config.rulesetVersion).toBe("tokyo-suburban-items-3");
+  expect((await itemSave(page)).config.rulesetVersion).toBe("tokyo-suburban-items-4");
   await expect(page.getByRole("heading", { name: "アイテム（3枠）" })).toBeVisible();
   await expect(gamePanel(page).locator("[role=status]")).toHaveCount(1);
   await expect(gamePanel(page).getByRole("status")).toContainText("サイコロを振れます");
@@ -719,6 +720,99 @@ test("deadhead repositions directly, with no die or invented route", async ({ pa
     railwayBundle.network.servicesById.get(arrived.currentServiceId)!.platformCoordinates[arrived.currentStationId],
   );
   expect(arrived.completedSegmentIds).toEqual(base.completedSegmentIds);
+});
+
+test("the reroll ticket asks once, then the second die decides the move", async ({ page, railwayBundle }) => {
+  const base = await scenario(page, railwayBundle, "reroll");
+  const ticket = base.inventory.find((item) => item.kind === "reroll")!;
+  const pending = beginItemTurn(base, { items: [] }, railwayBundle.network).state;
+  const expected = finishItemTurn(pending, { instanceId: ticket.id, reroll: true }, railwayBundle.network);
+  if (expected.record?.kind !== "item-ride" || !expected.record.reroll) throw new Error("Expected a rerolled ride");
+
+  await diceButton(page).click();
+  const dialog = page.getByRole("dialog", { name: "振り直しますか？", exact: true });
+  await expect(dialog).toBeVisible();
+  await expect(dialog.getByRole("radio")).toHaveCount(2);
+  await dialog.getByRole("radio", { name: /^振り直す/ }).check();
+  await dialog.getByRole("button", { name: "振り直す", exact: true }).click();
+  await expect.poll(async () => (await itemSave(page)).turn).toBe(base.turn + 1);
+
+  const saved = await itemSave(page);
+  expect(saved).toEqual(expected.state);
+  expect(saved.inventory).toHaveLength(0);
+  await expect(dialog).toHaveCount(0);
+  await openGameLog(page);
+  await expect(panelStat(page, "出目")).toContainText(`${expected.record.reroll.roll}`);
+  await expect(notices(page)).toContainText("アイテム振り直し券を使いました");
+  // The reroll replays from the save: reopening it lands on the same turn.
+  await page.reload();
+  await page.getByRole("button", { name: /つづきから/ }).click();
+  await expect(panelStat(page, "ターン数")).toHaveText(String(base.turn + 1));
+  expect(await itemSave(page)).toEqual(saved);
+});
+
+test("keeping the first die keeps the reroll ticket", async ({ page, railwayBundle }) => {
+  const base = await scenario(page, railwayBundle, "reroll");
+  await diceButton(page).click();
+  await finishReducedTurn(page, base.turn);
+  const saved = await itemSave(page);
+  expect(saved).toEqual(playItemTurn(base, {}, railwayBundle.network).state);
+  expect(saved.inventory.map((item) => item.kind)).toContain("reroll");
+});
+
+test("the transfer guide boards 山手線 where a plain ride does not", async ({ page, railwayBundle }) => {
+  const base = await scenario(page, railwayBundle, "transfer-guide");
+  const ticket = base.inventory.find((item) => item.kind === "transfer-guide")!;
+  const plain = playItemTurn(base, {}, railwayBundle.network).state;
+  const expected = playItemTurn(base, { command: { items: [{ kind: "transfer-guide", instanceId: ticket.id }] } }, railwayBundle.network).state;
+  expect(plain.currentServiceId).not.toBe("jr-yamanote");
+  expect(expected.currentServiceId).toBe("jr-yamanote");
+
+  await useInventoryItem(page, "乗換案内");
+  await diceButton(page).click();
+  await finishReducedTurn(page, base.turn);
+  expect(await itemSave(page)).toEqual(expected);
+  await openGameLog(page);
+  await expect(panelStat(page, "乗車中")).toContainText("山手線");
+});
+
+test("the local ticket rides one stop without a die", async ({ page, railwayBundle }) => {
+  const base = await scenario(page, railwayBundle, "local");
+  const ticket = base.inventory.find((item) => item.kind === "local")!;
+  const expected = playItemTurn(base, { command: { items: [{ kind: "local", instanceId: ticket.id }] } }, railwayBundle.network).state;
+  await useInventoryItem(page, "各停券");
+  await expect(diceButton(page)).toContainText("この内容で移動する");
+  await diceButton(page).click();
+  await finishReducedTurn(page, base.turn);
+  const saved = await itemSave(page);
+  expect(saved).toEqual(expected);
+  expect(saved.movementHistory.at(-1)).toMatchObject({ kind: "local", rawRoll: null, physicalHops: 1 });
+  expect(saved.rngState).not.toBe(base.rngState);
+  await openGameLog(page);
+  await expect(panelStat(page, "現在駅")).toHaveText("新宿");
+});
+
+test("decision sheet with a reroll fits the phone screen", { tag: "@layout" }, async ({ page, railwayBundle }) => {
+  for (const viewport of [{ width: 320, height: 568 }, { width: 390, height: 844 }]) {
+    await page.setViewportSize(viewport);
+    await scenario(page, railwayBundle, "reroll-wide");
+    await diceButton(page).click();
+    const dialog = page.getByRole("dialog", { name: "出目を変えますか？", exact: true });
+    await expect(dialog).toBeVisible();
+    await expect(dialog.getByRole("radio")).toHaveCount(6);
+    const sheet = (await dialog.boundingBox())!;
+    expect(sheet.height, `${viewport.width}×${viewport.height}: sheet height`)
+      .toBeLessThanOrEqual(viewport.height * 0.5 + SHEET_CAP_ROUNDING_TOLERANCE_PX);
+    for (const choice of await dialog.locator(".item-adjustment__choice").all()) {
+      await expect(choice).toBeInViewport({ ratio: 1 });
+      const box = (await choice.boundingBox())!;
+      expect(box.width).toBeGreaterThanOrEqual(44);
+      expect(box.height).toBeGreaterThanOrEqual(44);
+    }
+    const keep = dialog.getByRole("button", { name: "そのまま続ける" });
+    await expect(keep).toBeInViewport({ ratio: 1 });
+    await keep.click();
+  }
 });
 
 test.describe("animated item turns", () => {

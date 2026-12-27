@@ -351,7 +351,7 @@ test.describe("current product scenarios", () => {
       const record = result.state.movementHistory.at(-1)!;
       expect(record).toMatchObject({
         resolvedRide: { serviceId: "jr-shonan-shinjuku-rapid-takasaki", direction: -1 },
-        landing: { serviceId: "metro-fukutoshin", direction: 1 },
+        landing: { serviceId: "metro-fukutoshin", direction: -1 },
       });
       expect(record.traversedSegmentIds).toContain(PRODUCT_COMPOSED_REVERSE);
       const timing = composedTiming(railwayBundle, result, PRODUCT_COMPOSED_REVERSE);
@@ -444,9 +444,9 @@ test.describe("current product scenarios", () => {
     await expect(items).toHaveCount(20);
     await expectSavedHistoryRowFields(items.first(), game.movementHistory[60]!, 60, railwayBundle.network, presentation);
     await dialog.getByRole("button", { name: "次のページ" }).click();
-    await expect(items).toHaveCount(3);
+    await expect(items).toHaveCount(PRODUCT_HISTORY_SCENARIO_TURNS.completed - 80);
     await expectSavedHistoryRowFields(items.first(), game.movementHistory[80]!, 80, railwayBundle.network, presentation);
-    await expectSavedHistoryRowFields(items.last(), game.movementHistory[82]!, 82, railwayBundle.network, presentation);
+    await expectSavedHistoryRowFields(items.last(), game.movementHistory.at(-1)!, game.movementHistory.length - 1, railwayBundle.network, presentation);
     await expect(dialog.getByRole("button", { name: "次のページ" })).toBeDisabled();
     await dialog.getByRole("button", { name: "前のページ" }).click();
     await dialog.getByRole("button", { name: "前のページ" }).click();

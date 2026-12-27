@@ -45,12 +45,14 @@ const EXPECTED_COPY: Readonly<Record<string, RegExp>> = {
   terminus: /終点に着くと、出目が余っていても止まります。/,
 };
 const FIRST_TURN_NOTICE_TEXT = "自動で保存しています。閉じても続きから遊べます";
+/** The hint waits for the toasts: a turn with three notices keeps it away for two 4 s rounds. */
+const TOASTS_GONE_TIMEOUT_MS = 20_000;
 const HINT_ORDER = ["lottery", "off-target", "item", "harmful-item", "terminus"] as const;
 const EXPECTED_FIRST_HINTS = ["lottery", "terminus", "harmful-item", "off-target", "item"] as const;
 
 test.use({
   dataset: "fixture",
-  gameSeed: "00000000000000000000000000000005",
+  gameSeed: "00000000000000000000000000020a08",
   firstPlayGuideSeen: false,
   firstTurnNoticeSeen: false,
   reducedMotion: "reduce",
@@ -175,7 +177,7 @@ async function expectTerminusHintOnSameSeed(page: Page): Promise<void> {
     }
 
     if (await page.getByRole("heading", { name: "クリア！" }).count()) break;
-    await expect(page.locator(".toast-host__toast:not(.toast-host__toast--sticky)")).toHaveCount(0, { timeout: 20_000 });
+    await expect(page.locator(".toast-host__toast:not(.toast-host__toast--sticky)")).toHaveCount(0, { timeout: TOASTS_GONE_TIMEOUT_MS });
     await rollOnce(page);
   }
 
@@ -197,7 +199,7 @@ async function visibleHintSnapshot(page: Page): Promise<HintSnapshot> {
 }
 
 async function expectHintRestored(page: Page, snapshot: HintSnapshot): Promise<void> {
-  await expect(page.locator(".toast-host__toast:not(.toast-host__toast--sticky)")).toHaveCount(0, { timeout: 20_000 });
+  await expect(page.locator(".toast-host__toast:not(.toast-host__toast--sticky)")).toHaveCount(0, { timeout: TOASTS_GONE_TIMEOUT_MS });
   await expect(hintCard(page)).toBeVisible();
   await expect(hintCard(page)).toHaveAttribute("data-guide-candidate-key", snapshot.key);
   await expectHintNotAnnounced(page, snapshot.copy);
@@ -268,7 +270,7 @@ async function firstHint(page: Page, maxTurns = 60): Promise<{ key: string; id: 
       return { key, id: key.split(":").at(-1) ?? "" };
     }
     if (await page.getByRole("heading", { name: "クリア！" }).count()) break;
-    await expect(page.locator(".toast-host__toast:not(.toast-host__toast--sticky)")).toHaveCount(0, { timeout: 20_000 });
+    await expect(page.locator(".toast-host__toast:not(.toast-host__toast--sticky)")).toHaveCount(0, { timeout: TOASTS_GONE_TIMEOUT_MS });
     if (await hintCard(page).count()) continue;
     await rollOnce(page);
   }
@@ -280,7 +282,7 @@ async function rollUntilFirstHint(page: Page, maxTurns = 20): Promise<{ moments:
   let skips = 0;
   for (let turn = 0; turn < maxTurns; turn += 1) {
     if (await hintCard(page).count()) return { moments, skips };
-    await expect(page.locator(".toast-host__toast:not(.toast-host__toast--sticky)")).toHaveCount(0, { timeout: 20_000 });
+    await expect(page.locator(".toast-host__toast:not(.toast-host__toast--sticky)")).toHaveCount(0, { timeout: TOASTS_GONE_TIMEOUT_MS });
     if (await hintCard(page).count()) return { moments, skips };
     const before = (await readSave(page))?.turn ?? 0;
     await diceReady(page).click();
@@ -528,7 +530,7 @@ test("first-play candidates display in fixed order and only after their publicat
       continue;
     }
     if (await page.getByRole("heading", { name: "クリア！" }).count()) break;
-    await expect(page.locator(".toast-host__toast:not(.toast-host__toast--sticky)")).toHaveCount(0, { timeout: 20_000 });
+    await expect(page.locator(".toast-host__toast:not(.toast-host__toast--sticky)")).toHaveCount(0, { timeout: TOASTS_GONE_TIMEOUT_MS });
     if (await hintCard(page).count()) continue;
     await rollOnce(page);
   }
@@ -537,7 +539,7 @@ test("first-play candidates display in fixed order and only after their publicat
 });
 
 test("an item hint stays unpublished throughout the pickup moment", async ({ page }) => {
-  test.setTimeout(60_000);
+  test.setTimeout(120_000);
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await startEligibleGame(page);
 
@@ -558,7 +560,7 @@ test("an item hint stays unpublished throughout the pickup moment", async ({ pag
       await expect(pickup).toHaveCount(0);
       for (let candidateIndex = 0; candidateIndex < 5; candidateIndex += 1) {
         const current = hintCard(page);
-        await expect(current).toBeVisible();
+        await expect(current).toBeVisible({ timeout: TOASTS_GONE_TIMEOUT_MS });
         const key = await current.getAttribute("data-guide-candidate-key");
         if (key?.endsWith(":item")) {
           await expect(current).toContainText(EXPECTED_COPY.item!);
@@ -680,13 +682,13 @@ test("ClearScreen discards queued hints without marking them seen", async ({ pag
   for (let turn = (await readSave(page))?.turn ?? 0; turn < 8; turn += 1) {
     await rollOnce(page);
     if (await page.getByRole("heading", { name: "クリア！" }).count()) break;
-    await expect(card).toBeVisible();
+    await expect(card).toBeVisible({ timeout: TOASTS_GONE_TIMEOUT_MS });
     await expect(card).toHaveAttribute("data-guide-candidate-key", currentKey);
   }
 
   for (let turn = (await readSave(page))?.turn ?? 0; turn < 100; turn += 1) {
     if (await page.getByRole("heading", { name: "クリア！" }).count()) break;
-    await expect(card).toBeVisible();
+    await expect(card).toBeVisible({ timeout: TOASTS_GONE_TIMEOUT_MS });
     await expect(card).toHaveAttribute("data-guide-candidate-key", currentKey);
     await rollOnce(page);
   }
@@ -719,7 +721,7 @@ test.describe("adjustment decision overlays a visible hint", () => {
 
     // Drain queued toasts before freezing the clock: a toast that takes a slot after the freeze never
     // finishes its reading time, so the hint it withholds would never return.
-    await expect(page.locator(".toast-host__toast:not(.toast-host__toast--sticky)")).toHaveCount(0, { timeout: 20_000 });
+    await expect(page.locator(".toast-host__toast:not(.toast-host__toast--sticky)")).toHaveCount(0, { timeout: TOASTS_GONE_TIMEOUT_MS });
     await freezeClock(page);
     const card = hintCard(page);
     await expect(card).toBeVisible();
@@ -755,7 +757,7 @@ test.describe("adjustment decision overlays a visible hint", () => {
     for (let turn = (await readSave(page))?.turn ?? 0; turn < 8; turn += 1) await rollOnce(page);
     // Back-to-back rolls leave milestone and delay toasts queued two at a time; the hint stays withheld
     // until the last of them has been read (here up to 8 s), which can outlast the default expect timeout.
-    await expect(page.locator(".toast-host__toast:not(.toast-host__toast--sticky)")).toHaveCount(0, { timeout: 20_000 });
+    await expect(page.locator(".toast-host__toast:not(.toast-host__toast--sticky)")).toHaveCount(0, { timeout: TOASTS_GONE_TIMEOUT_MS });
     await expect(card).toBeVisible();
     const saved = await readSave(page);
     expect(saved?.inventory.some((item) => isRollAdjustKind(item.kind))).toBe(true);

@@ -721,8 +721,7 @@ describe("S13 flash in GameApp", () => {
     const origin = storedGame();
     playToArrival();
     const next = newlyCompletedFeatures(origin, storedGame());
-    expect(next).toEqual(["jr-yamanote:sugamo~komagome", "jr-yamanote:komagome~tabata", "jr-yamanote:tabata~nishi-nippori",
-      "jr-yamanote:nishi-nippori~nippori", "jr-yamanote:nippori~uguisudani"]);
+    expect(next).toEqual(["jr-yamanote:sugamo~komagome", "jr-yamanote:komagome~tabata"]);
     expect(next.some((id) => first!.featureIds.includes(id))).toBe(false);
     expect(flash()).toEqual({ key: expect.stringMatching(/^\d+:6$/), featureIds: next, durationMs: ARRIVAL_MS });
     expect(flash()!.key).not.toBe(first!.key);

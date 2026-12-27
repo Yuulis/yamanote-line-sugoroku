@@ -1,6 +1,6 @@
-// Round-3 policy decisions only. Every preview/transition uses production queries.
+// Round-3 policy decisions, plus rules for the three items-4 tickets that never fire without them. Every preview/transition uses production queries.
 import * as engine from "../../../src/features/game/engine";
-import type { BeneficialItemKind, ItemGameState, ItemInstance, ItemRollAdjustment, ItemTurnCommand, PreRollItemCommand } from "../../../src/types/network";
+import type { BeneficialItemKind, ItemGameState, ItemInstance, ItemReroll, ItemRollAdjustment, ItemTurnCommand, PreRollItemCommand } from "../../../src/types/network";
 import { isRollAdjustKind, legalAdjustments } from "../../../src/features/game/itemRollAdjust";
 
 export type Policy = "greedy" | "random";
@@ -9,6 +9,38 @@ export const KEEP_PRIORITY: Readonly<Record<BeneficialItemKind, number>> = {
   "roll-adjust": 3, rapid: 2, "delay-certificate": 1,
   "roll-adjust-2": 3, "roll-adjust-3": 3, reroll: 4, "transfer-guide": 3.5, local: 3,
 };
+
+/** Greedy thresholds, in landing-score points (10 points = certain Yamanote, 1 = one new segment or one hop). */
+const GUIDE_MIN_GAIN = { onTarget: 1, offTarget: 0.6 } as const;
+const LOCAL_MIN_GAIN = 3;
+const REROLL_MIN_GAIN = 2;
+const DIE_FACES = [1, 2, 3, 4, 5, 6] as const;
+/** Above every ordinary score, yet small enough that a clearing face does not swamp a six-face mean. */
+const CLEAR_SCORE = 1_000;
+
+type FaceScore = (face: number) => number;
+
+/** Value of ending a plain ride of `face` stops: new segments, chance of boarding the target, distance to it. */
+function landingScore(state: ItemGameState, network: engine.RailwayNetwork, turn: number, targetCertain: boolean = false): FaceScore {
+  const targetSegments = new Set(engine.targetSegmentIds(state.config, network));
+  const distances = engine.targetHopDistances(network, state.config.targetServiceId);
+  return (face) => {
+    const moved = engine.advanceWithMode(state, { mode: "normal", pips: face }, network);
+    if (moved.cleared) return CLEAR_SCORE;
+    const landing = engine.itemLandingOptions({ ...state, currentStationId: moved.stationId }, {
+      turn, suspensions: state.effects.suspensions,
+      ...(state.effects.detourPending ? { detourServiceId: state.currentServiceId } : {}),
+    }, network).options;
+    const index = landing.services.indexOf(state.config.targetServiceId);
+    const probability = index < 0 ? 0 : targetCertain ? 1 : landing.serviceWeights[index]! / landing.serviceWeights.reduce((a, b) => a + b, 0);
+    const added = moved.completedSegmentIds.filter((id) => targetSegments.has(id) && !state.completedSegmentIds.includes(id)).length;
+    return added + 10 * probability - (distances.get(moved.stationId) ?? 12000);
+  };
+}
+
+function meanScore(score: FaceScore): number {
+  return DIE_FACES.reduce((sum, face) => sum + score(face), 0) / DIE_FACES.length;
+}
 
 /** Forced choices consume no policy draw, matching round 3's uniformPick. */
 export function pick<T>(values: readonly T[], rng: string): { value: T; rng: string } {
@@ -21,12 +53,14 @@ export function pick<T>(values: readonly T[], rng: string): { value: T; rng: str
 export interface PolicyChoice {
   command: ItemTurnCommand;
   adjust: boolean;
+  /** Whether a held reroll may be used once the die is known. */
+  reroll: boolean;
   rng: string;
   decision: boolean;
 }
 
 export function choosePreRoll(state: ItemGameState, network: engine.RailwayNetwork, policy: Policy, rng: string): PolicyChoice {
-  const none = { command: { items: [] }, adjust: false, rng, decision: false };
+  const none = { command: { items: [] }, adjust: false, reroll: false, rng, decision: false };
   if (state.effects.oversleepPending || engine.isDelayDue(state.effects, state.turn + 1)) return none;
   const hint = engine.directionHint(state, network);
   const routes = engine.routeTicketOptions(state, { turn: state.turn + 1, suspensions: state.effects.suspensions }, network).options.services;
@@ -65,10 +99,19 @@ export function choosePreRoll(state: ItemGameState, network: engine.RailwayNetwo
         route = best.serviceId;
       }
     }
+    if ((kind === null || kind === "rapid") && (has("transfer-guide") || has("local"))) {
+      const score = landingScore(state, network, state.turn + 1);
+      const expected = meanScore(score);
+      const guideGain = has("transfer-guide") ? meanScore(landingScore(state, network, state.turn + 1, true)) - expected : 0;
+      if (has("transfer-guide") && guideGain >= (onTarget ? GUIDE_MIN_GAIN.onTarget : GUIDE_MIN_GAIN.offTarget)) kind = "transfer-guide";
+      else if (has("local") && score(1) - expected >= LOCAL_MIN_GAIN) kind = "local";
+    }
   }
   const base = { ...none, rng, decision: true };
   const adjustmentKind = kind !== null && isRollAdjustKind(kind);
-  if (kind === null || adjustmentKind) return { ...base, adjust: policy === "greedy" || adjustmentKind };
+  if (kind === null) return { ...base, adjust: true, reroll: true };
+  if (adjustmentKind) return { ...base, adjust: true };
+  if (kind === "reroll") return { ...base, reroll: true };
   const instanceId = state.inventory.find((item) => item.kind === kind)!.id;
   let action: PreRollItemCommand;
   if (kind === "route-ticket") {
@@ -86,9 +129,9 @@ export function choosePreRoll(state: ItemGameState, network: engine.RailwayNetwo
       rng = chosen.rng;
     }
     action = { kind, instanceId, direction };
-  } else if (kind === "double" || kind === "rapid" || kind === "deadhead") action = { kind, instanceId };
+  } else if (kind === "double" || kind === "rapid" || kind === "deadhead" || kind === "transfer-guide" || kind === "local") action = { kind, instanceId };
   else throw new Error(`Unexpected usable kind ${kind}`);
-  return { command: { items: [action] }, adjust: false, rng, decision: true };
+  return { ...base, command: { items: [action] }, rng };
 }
 
 export interface AdjustmentOptions {
@@ -107,20 +150,7 @@ export function chooseAdjustment(state: ItemGameState, network: engine.RailwayNe
     const chosen = pick(choices, rng);
     return { adjustment: chosen.value ?? null, rng: chosen.rng };
   }
-  const targetSegments = new Set(engine.targetSegmentIds(state.config, network));
-  const distances = engine.targetHopDistances(network, state.config.targetServiceId);
-  const score = (face: number): number => {
-    const moved = engine.advanceWithMode(state, { mode: "normal", pips: face }, network);
-    if (moved.cleared) return 1_000_000;
-    const landing = engine.itemLandingOptions({ ...state, currentStationId: moved.stationId }, {
-      turn: pending.turn, suspensions: state.effects.suspensions,
-      ...(state.effects.detourPending ? { detourServiceId: state.currentServiceId } : {}),
-    }, network).options;
-    const index = landing.services.indexOf(state.config.targetServiceId);
-    const probability = index < 0 ? 0 : landing.serviceWeights[index]! / landing.serviceWeights.reduce((a, b) => a + b, 0);
-    const added = moved.completedSegmentIds.filter((id) => targetSegments.has(id) && !state.completedSegmentIds.includes(id)).length;
-    return added + 10 * probability - (distances.get(moved.stationId) ?? 12000);
-  };
+  const score = landingScore(state, network, pending.turn);
   let bestScore = score(pending.rawRoll);
   let adjustment: ItemRollAdjustment | null = null;
   for (const choice of choices) {
@@ -131,6 +161,17 @@ export function chooseAdjustment(state: ItemGameState, network: engine.RailwayNe
     }
   }
   return { adjustment, rng };
+}
+
+/** Replaces `adjustment` with a reroll when one is held and, for greedy, the average face is clearly better. */
+export function chooseReroll(state: ItemGameState, network: engine.RailwayNetwork, policy: Policy, allowed: boolean, adjustment: ItemRollAdjustment | null): ItemRollAdjustment | ItemReroll | null {
+  const pending = state.pending;
+  const ticket = state.inventory.find((item) => item.kind === "reroll");
+  if (!allowed || !ticket || pending?.kind !== "roll" || pending.command.items.length > 0) return adjustment;
+  const reroll: ItemReroll = { instanceId: ticket.id, reroll: true };
+  if (policy === "random") return reroll;
+  const score = landingScore(state, network, pending.turn);
+  return meanScore(score) - score(pending.rawRoll + (adjustment?.delta ?? 0)) >= REROLL_MIN_GAIN ? reroll : adjustment;
 }
 
 export function chooseDiscard(candidates: readonly ItemInstance[], policy: Policy, rng: string): { instanceId: string; rng: string } {

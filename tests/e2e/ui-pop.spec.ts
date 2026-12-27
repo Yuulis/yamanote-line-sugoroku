@@ -3,7 +3,7 @@ import { itemScenario } from "./fixtures/itemScenarios";
 import { createItemGame, playItemTurn, resolveItemDiscard, serializeGame } from "../../src/features/game/engine";
 import { ITEM_GAME_CONFIG } from "../../src/features/game/gameConfig";
 import type { ItemGameState } from "../../src/types/network";
-import { diceButton, freezeClock, gamePanel, inventoryItem, openGameLog, openGameMenu, readSaveText, revealUnadjustedRoll, setAttributionExpanded, writeSaveText } from "./support/app";
+import { diceButton, freezeClock, gamePanel, inventoryItem, openGameLog, openGameMenu, readSaveText, revealUnadjustedRoll, rollDecisionDialog, setAttributionExpanded, writeSaveText } from "./support/app";
 import type { RailwayBundle } from "./fixtures/bundle";
 import { COMPACT_PANEL_HEIGHT_PX, COMPACT_PANEL_HEIGHT_TOLERANCE_PX } from "./support/layout";
 
@@ -36,7 +36,9 @@ function populatedState(bundle: RailwayBundle): PopulatedState {
       if (state.inventory.length === 3 && state.pending === null) {
         // The measured HUD is the one after the failed-save roll, so judge that state, not the restored one.
         const next: ItemGameState = playItemTurn(state, {}, bundle.network).state;
-        const eligibleItem = next.inventory.find((item) => item.kind === "double" || item.kind === "rapid");
+        // A delay or oversleep that fires next turn blocks every ticket.
+        const blocked: boolean = next.effects.oversleepPending || next.effects.delayDueTurns.includes(next.turn + 1);
+        const eligibleItem = blocked ? undefined : next.inventory.find((item) => item.kind === "double" || item.kind === "rapid");
         const effects: number = next.effects.delayDueTurns.filter((dueTurn) => dueTurn > next.turn).length
           + next.effects.suspensions.filter((entry) => entry.expiresTurn > next.turn).length
           + (next.effects.detourPending ? 1 : 0) + (next.effects.oversleepPending ? 1 : 0);
@@ -77,7 +79,7 @@ async function buildPopulatedState(page: import("@playwright/test").Page, bundle
   });
   await diceButton(page).click();
   // A held 出目調整券±1 asks before the move finishes; keep the roll as it is.
-  const adjustment = page.getByRole("dialog", { name: "出目を調整しますか？" });
+  const adjustment = rollDecisionDialog(page);
   const save = gamePanel(page).locator(".game-panel__save");
   await expect.poll(async () => await adjustment.isVisible() || ((await save.textContent()) ?? "").includes("失敗")).toBe(true);
   if (await adjustment.isVisible()) await adjustment.getByRole("button", { name: "そのまま続ける" }).click();
@@ -181,22 +183,22 @@ test("reclicking the open slot closes it and switching slots opens the other car
   test.skip(Boolean(test.info().project.use.hasTouch), "pointer click contract runs on desktop projects");
   await scenario(page, "discard-adjust", railwayBundle);
   const slots = gamePanel(page).locator(".item-slot");
-  const first = inventoryItem(page, "方向指定券");
+  const first = inventoryItem(page, "回送列車");
   const firstOpener = first.getByRole("button");
   await firstOpener.click();
-  await expect(gamePanel(page).getByRole("dialog", { name: "方向指定券" })).toBeVisible();
+  await expect(gamePanel(page).getByRole("dialog", { name: "回送列車" })).toBeVisible();
   await firstOpener.click();
-  await expect(gamePanel(page).getByRole("dialog", { name: "方向指定券" })).toBeHidden();
+  await expect(gamePanel(page).getByRole("dialog", { name: "回送列車" })).toBeHidden();
   await expect(firstOpener).toHaveAttribute("aria-expanded", "false");
   await page.evaluate(() => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
-  await expect(gamePanel(page).getByRole("dialog", { name: "方向指定券" })).toBeHidden();
+  await expect(gamePanel(page).getByRole("dialog", { name: "回送列車" })).toBeHidden();
   const second = gamePanel(page).locator(".item-slot").filter({ has: page.getByRole("heading", { name: "出目調整券±1" }) });
   // Switching goes straight from an open card to the other slot's card.
   await firstOpener.click();
-  await expect(gamePanel(page).getByRole("dialog", { name: "方向指定券" })).toBeVisible();
+  await expect(gamePanel(page).getByRole("dialog", { name: "回送列車" })).toBeVisible();
   await second.getByRole("button").click();
   await expect(gamePanel(page).getByRole("dialog", { name: "出目調整券±1" })).toBeVisible();
-  await expect(gamePanel(page).getByRole("dialog", { name: "方向指定券" })).toBeHidden();
+  await expect(gamePanel(page).getByRole("dialog", { name: "回送列車" })).toBeHidden();
   await expect(firstOpener).toHaveAttribute("aria-expanded", "false");
   await expect(second.getByRole("button")).toHaveAttribute("aria-expanded", "true");
   await expect(slots).toHaveCount(3);
