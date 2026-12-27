@@ -26,8 +26,9 @@ v1.0.0 までの作業の一覧は [Issue #180](https://github.com/Yuulis/yamano
 - 宣伝は2026-12-27に始める。方針の「1週間」を守り、公開は2027-01-03以降にする。日付は作者が決める。
 - 公開の手順：
   1. 公開の数日前に、GitHub Releases と X で予告する（文面は[リリースノート](release-notes-2.0.0.md)）。X の投稿は作者が行う。
-  2. `develop` を `master` にマージして公開し、GitHub Releases に本文を載せる。
-  3. 本番を確認する。
+  2. `src/features/releases/releaseNotes.ts` の v2.0.0 の `date` に公開日を入れる（今は `null` で、画面に日付が出ない）。
+  3. `develop` を `master` にマージして公開し、すぐに GitHub Releases に本文を載せる。載せるまで、「更新情報」の v2.0.0 のリンクは開けない。
+  4. 本番を確認する。
 - 公開するまで、1.x の不具合は `master` から分岐して直す。`develop` には、もう新しいルールが入っている。
 
 ## v1.1.1（クリア画面の表示の修正）として本番公開済み（2026-12-27、PR #250）

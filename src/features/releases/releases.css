@@ -1,0 +1,97 @@
+/* 「更新情報」: the title sub-screen that lists what changed in each version. */
+.releases-screen {
+  /* The rules sub-screen's arithmetic: screen padding plus card padding. */
+  --releases-card-chrome: 72px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-height: calc(100dvh - var(--releases-card-chrome) - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+  color: var(--color-text);
+}
+
+.releases-screen h1 {
+  margin: 0;
+  font-size: 24px;
+  text-align: center;
+}
+
+.releases-screen__body {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  font-size: 14px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.releases-screen__release {
+  padding-block: 14px 6px;
+  border-top: 1.5px solid var(--color-rule);
+}
+
+.releases-screen__release:first-child { padding-top: 0; border-top: 0; }
+
+.releases-screen__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: 13px;
+}
+
+.releases-screen__version {
+  padding: 1px 9px;
+  border-radius: var(--radius-pill);
+  background: var(--color-ink);
+  color: #ffffff;
+  font-weight: 800;
+}
+
+.releases-screen__release h2 {
+  margin: 6px 0;
+  font-size: 17px;
+  font-weight: 800;
+  line-height: 1.4;
+  word-break: keep-all;
+}
+
+.releases-screen__release ul { margin: 0; padding-left: 20px; }
+.releases-screen__release li + li { margin-top: 4px; }
+
+.releases-screen__saves { margin: 8px 0 0; color: var(--color-text-muted); }
+.releases-screen__saves--lost { color: var(--color-warning); font-weight: 700; }
+
+.releases-screen__body a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--color-brand-strong);
+}
+
+.releases-screen__all {
+  margin: 0;
+  border-top: 1.5px solid var(--color-rule);
+}
+
+/* In the credits, under the version: kept apart from the way back, which small screens draw right below it. */
+.title-screen__credits-releases { min-height: 44px; margin: 8px 0 14px; padding-inline: 16px; }
+
+@supports (word-break: auto-phrase) {
+  .releases-screen__release li,
+  .releases-screen__saves { word-break: auto-phrase; }
+}
+
+@media (max-width: 600px) {
+  .releases-screen { --releases-card-chrome: 44px; gap: 8px; }
+}
+
+/* The wide panel of guideScreens.css. */
+@media (min-width: 601px) and (min-height: 501px) {
+  .releases-screen { gap: 0; min-height: 0; max-height: none; }
+  .releases-screen__body { padding: 24px var(--guide-pad) 24px; font-size: 15px; }
+  .releases-screen__body:focus-visible { outline-offset: -3px; }
+  .releases-screen__release h2 { font-size: 21px; }
+  .title-screen__credits-releases { align-self: flex-start; margin-block: 0; }
+}
