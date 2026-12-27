@@ -3,10 +3,12 @@ import { DEFAULT_GAME_CONFIG } from "../../src/features/game/gameConfig";
 import { createItemGame, serializeGame } from "../../src/features/game/engine";
 import type { ItemGameState, RailwayNetwork } from "../../src/features/game/engine";
 import { coverageId } from "../../src/features/records/coverage";
+import { personalBestKey } from "../../src/features/records/playerRecords";
 import { RECORDS_STORAGE_KEY } from "../../src/features/records/recordsStore";
 import { playTurn } from "./fixtures/productGame";
 import { FIXTURE_GAME_SEED, FIXTURE_SCENARIO_TURNS } from "./fixtures/seeds";
 import { expect, test } from "./fixtures";
+import { expectWithinFirstScreen } from "./clear-replay-share-support";
 import { openTitle, rollOnce, titleScreen, writeSaveText } from "./support/app";
 
 const TURNS = FIXTURE_SCENARIO_TURNS.completed;
@@ -43,13 +45,37 @@ test("a resumed game is recorded when it is cleared, once", async ({ page, railw
   await page.getByRole("button", { name: /^つづきから/ }).click();
   await rollOnce(page);
   const clear = page.getByRole("region", { name: "クリア！" });
-  await expect(clear.locator(".clear-screen__record")).toHaveText("はじめての記録です！");
-  await expect(clear.getByRole("region", { name: "記録" })).toContainText(/はじめて乗った区間は\d+、制覇率は\d+\.\d%です。$/);
+  await expect(clear.locator(".clear-screen__record")).toHaveText(/^はじめての記録です！実績を\d+個達成！$/);
+  const achieved = clear.getByRole("list", { name: "新しい実績" }).getByRole("listitem");
+  await expect(achieved.first()).toHaveText("はじめての一周");
+  const achievedCount = await achieved.count();
+  await expect(clear.getByRole("region", { name: "記録" })).toContainText(/はじめて乗った区間は\d+、制覇率は\d+\.\d%です。/);
   await page.screenshot({ path: `${SCREENSHOT_DIRECTORY}/records-clear.png` });
 
   await page.reload();
   await page.getByRole("button", { name: "記録", exact: true }).click();
   await expect(bests(page)).toHaveText([`${TURNS}ターン`, "1回"]);
+  await expect(page.locator("#records-achievements")).toHaveText(`実績${achievedCount}/23`);
+  await expect(page.locator(".achievement--achieved")).toHaveCount(achievedCount);
+});
+
+test("the longest record line leaves the clear screen's buttons on the first phone screen", { tag: "@layout" }, async ({ page, railwayBundle }) => {
+  await loadSave(page, gameAfter(TURNS - 1, railwayBundle.network));
+  const best = { clears: 9, bestTurns: 1_234, lastClear: null };
+  await page.evaluate(([key, value]) => localStorage.setItem(key!, value!),
+    [RECORDS_STORAGE_KEY, JSON.stringify({ version: 1, bests: { [personalBestKey("tokyo-suburban", DEFAULT_GAME_CONFIG.rulesetVersion)]: best } })]);
+  await page.setViewportSize(VIEWPORTS[0]);
+  await page.reload();
+  await page.getByRole("button", { name: /^つづきから/ }).click();
+  await rollOnce(page);
+  const clear = page.getByRole("region", { name: "クリア！" });
+  await expect(clear.locator(".clear-screen__record")).toHaveText(/^最短記録を更新！（これまで 1,234ターン）実績を\d+個達成！$/);
+  for (const name of ["もう一度遊ぶ", "タイトルへ"]) {
+    await expectWithinFirstScreen(clear, clear.getByRole("button", { name, exact: true }), name);
+  }
+  await page.screenshot({ path: `${SCREENSHOT_DIRECTORY}/records-clear-320x568.png` });
+  await clear.getByRole("list", { name: "新しい実績" }).scrollIntoViewIfNeeded();
+  await page.screenshot({ path: `${SCREENSHOT_DIRECTORY}/records-clear-achievements-320x568.png` });
 });
 
 test("records can be read and erased at every size", { tag: "@layout" }, async ({ page, railwayBundle }) => {
@@ -67,7 +93,7 @@ test("records can be read and erased at every size", { tag: "@layout" }, async (
   for (const viewport of VIEWPORTS) {
     await page.setViewportSize(viewport);
     await expect(card.getByRole("button", { name: "タイトルへ戻る" })).toBeInViewport({ ratio: 1 });
-    const overflow = await card.evaluate((element) => Math.max(...[element, ...element.querySelectorAll(".records-screen__body, dd")]
+    const overflow = await card.evaluate((element) => Math.max(...[element, ...element.querySelectorAll(".records-screen__body, dd, .achievement, .achievement > *")]
       .map((node) => node.scrollWidth - node.clientWidth)));
     expect(overflow).toBeLessThanOrEqual(0);
     await card.getByRole("button", { name: "記録をすべて消す" }).scrollIntoViewIfNeeded();
