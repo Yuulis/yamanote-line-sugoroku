@@ -211,8 +211,9 @@ details[open] > .coverage__row .coverage__name::before { transform: translateY(-
 
 @media (max-width: 600px) {
   .records-screen { --records-card-chrome: 44px; gap: 8px; }
-  /* The first phone screen has no room to spare: the record takes the summary's place, which the head mark repeats. */
-  .clear-screen__summary:has(+ .clear-screen__record) { display: none; }
+  /* The first phone screen has no room to spare: the record takes the summary's place, which the head mark repeats.
+     A class, not :has(+ …): WebKit kept showing the summary when the record appeared after it. */
+  .clear-screen__summary--with-record { display: none; }
   .clear-screen__record { min-height: 36px; margin: 6px 74px 6px 0; font-size: 13px; line-height: 1.4; }
 }
 

@@ -198,7 +198,8 @@ export function itemTurnAnnouncement(
   const draft = view.draft.items[0];
   if (draft) return `${ITEM_DESCRIPTIONS[draft.kind].name}を選択中。この内容で${draft.kind === "deadhead" ? "回送列車で移動できます" : "サイコロを振れます"}。`;
   const outcomes = itemEventTexts(record?.itemEvents ?? [], record?.turn ?? game.turn, network, presentation);
-  const effects = activeItemEffectTexts(view.effects, record?.turn ?? game.turn, network, presentation)
+  // Nothing runs on once the game is over, so a clear names no remaining effect.
+  const effects = game.status === "completed" ? [] : activeItemEffectTexts(view.effects, record?.turn ?? game.turn, network, presentation)
     .filter((effect) => !outcomes.some((outcome) => outcome.startsWith(effect)));
   const arrival = lastMove ? arrivalSummary(record?.turn ?? game.turn, lastMove, completedCount, requiredCount, network, presentation) : "";
   const fallback = record?.landingSnapshot?.suspensionIgnored ? "この駅では候補がすべて運休のため、運休を無視して抽選しました" : "";

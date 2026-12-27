@@ -621,7 +621,7 @@ export function GameApp({ data, network, edition, picker, turnMomentBoundary, in
           onImageDownloadStarted={publishedClear.markRouteImageDownloadStarted}
           reducedMotion={reducedMotion}
           itemNotice={turnDisplay.itemView && turnDisplay.itemNoticePublished ? <ItemEventNotice
-            view={turnDisplay.itemView} lastMove={turnDisplay.itemNoticeMove} turn={turnDisplay.turn} network={network} presentation={presentation}
+            lastMove={turnDisplay.itemNoticeMove} turn={turnDisplay.turn} network={network} presentation={presentation}
           /> : undefined}
           record={clearRecord}
           completionAnnouncement={turnDisplay.clearAnnouncement}

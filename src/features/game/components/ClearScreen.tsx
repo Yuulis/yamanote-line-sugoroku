@@ -345,7 +345,7 @@ export function ClearScreen({ game, network, presentation, result, historyRows, 
           </h1>
           <ClearHeadMark />
         </div>
-        <p className="clear-screen__summary"><PhraseText text={`山手線の外回り全30区間を踏破し、${goalName}に戻りました。`} /></p>
+        <p className={`clear-screen__summary${recordText === null ? "" : " clear-screen__summary--with-record"}`}><PhraseText text={`山手線の外回り全30区間を踏破し、${goalName}に戻りました。`} /></p>
         {recordText !== null && <p className="clear-screen__record"><PhraseText text={recordText} /></p>}
         {saveStatus !== "saved" && (
           <p className="clear-screen__save-warning" role="alert">

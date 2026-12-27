@@ -686,7 +686,7 @@ export const GamePanel = memo(function GamePanel(props: GamePanelProps) {
       logOpenerRef={logOpenerRef}
       summary={<TurnLogSummary display={turnDisplay} />}
       notice={itemView && turnDisplay.itemNoticePublished ? <ItemEventNotice
-        view={itemView} lastMove={turnDisplay.itemNoticeMove} turn={turnDisplay.turn} network={network} presentation={presentation} showEffects={false}
+        lastMove={turnDisplay.itemNoticeMove} turn={turnDisplay.turn} network={network} presentation={presentation}
       /> : null}
       effectTexts={effectModels.map((model) => model.text)}
       routeSummary={<details className="game-panel__route-summary">
