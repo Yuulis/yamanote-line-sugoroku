@@ -70,8 +70,9 @@
 .records-screen__erase p { margin: 0; font-size: 14px; }
 .records-screen__erase button { min-height: 44px; border: 2px dashed var(--color-bad-border); color: var(--color-bad-border); }
 
+/* Beside the head mark hung on the band, like the summary above it. */
 .clear-screen__record {
-  margin: 0 0 12px;
+  margin: 0 104px 12px 0;
   font-size: 14px;
   font-weight: 700;
   line-height: 1.5;
@@ -79,7 +80,9 @@
 
 @media (max-width: 600px) {
   .records-screen { --records-card-chrome: 44px; gap: 8px; }
-  .clear-screen__record { margin-bottom: 8px; font-size: 13px; }
+  /* The first phone screen has no room to spare: the record takes the summary's place, which the head mark repeats. */
+  .clear-screen__summary:has(+ .clear-screen__record) { display: none; }
+  .clear-screen__record { min-height: 36px; margin: 6px 74px 6px 0; font-size: 13px; line-height: 1.4; }
 }
 
 /* The wide panel of guideScreens.css. */
