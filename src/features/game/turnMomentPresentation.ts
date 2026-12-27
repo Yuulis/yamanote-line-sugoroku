@@ -445,7 +445,7 @@ export function deriveTurnMomentDisplay(input: TurnMomentDisplayInput): TurnMome
   const originView = attempt?.origin.itemView ?? liveView;
   const observedRecord = input.session.lastMove?.itemRecord;
   const record = observedRecord && (!attempt || observedRecord.turn === attempt.recordTurn) ? observedRecord : null;
-  const consumedIds = attempt?.stage === "released" && record?.kind === "item-ride"
+  const consumedIds = attempt?.stage === "released" && record && record.kind !== "deadhead"
     ? record.itemEvents.filter((event) => event.type === "consumed").map((event) => event.item.id) : [];
   const maskedView = resultPublished ? liveView : maskTurnMomentItemView(originView, liveView, consumedIds);
   // Once this attempt's record exists its staged draft is spent: the origin draft must not reappear (as
@@ -589,7 +589,9 @@ const MOVING_ANNOUNCEMENT = "移動中です。演出をスキップできます
 function movementAnnouncement(move: LastMove): string {
   const record = move.itemRecord;
   if (move.stopReason === "relocation" || record?.kind === "deadhead") return `回送列車で移動します。${MOVING_ANNOUNCEMENT}`;
+  if (record?.kind === "local") return `各停で1駅進みます。${MOVING_ANNOUNCEMENT}`;
   if (record?.kind !== "item-ride") return move.roll === null ? MOVING_ANNOUNCEMENT : `出目は${move.roll}です。${MOVING_ANNOUNCEMENT}`;
+  if (record.reroll !== null) return `振り直して、出目は${record.reroll.roll}です。${MOVING_ANNOUNCEMENT}`;
   const compact = compactRollText(compactRollFor(move));
   const roll = compact === `${record.rawRoll}マス` ? String(record.rawRoll) : `${record.rawRoll}、${compact}`;
   return `出目は${roll}です。${MOVING_ANNOUNCEMENT}`;
@@ -629,6 +631,6 @@ function getAnnouncementStage(
 }
 
 function hasPickup(move: LastMove | null): boolean {
-  return move?.itemRecord?.kind === "item-ride" && move.itemRecord.itemEvents.some((event) =>
+  return move?.itemRecord !== undefined && move.itemRecord.itemEvents.some((event) =>
     event.type === "pickup-retained" || event.type === "pickup-pending-discard");
 }

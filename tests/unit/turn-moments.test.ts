@@ -24,7 +24,7 @@ const VIEW = {
   hints: { routes: [], direction: { directions: [{ direction: 1, nextStationId: "yoyogi", targetHops: 1 }], closerDirection: 1 },
     rapidHeadsTowardYamanote: false,
     deadheadDestination: { fromStationId: "shimbashi", toStationId: "yoyogi", serviceId: "jr-yamanote", direction: 1, distance: 1 },
-    deadheadRecommended: false, suspensionIgnored: false, suspendedServiceIds: [] },
+    deadheadRecommended: false, localStopId: "yoyogi", transferGuide: "reachable", suspensionIgnored: false, suspendedServiceIds: [] },
   decision: null, effects: { delayDueTurns: [], suspensions: [], detourPending: false, oversleepPending: false }, events: [],
 } satisfies ItemSessionView;
 const ORIGIN: TurnOrigin = {

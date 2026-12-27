@@ -17,7 +17,7 @@ function lastMove(overrides: Partial<LastMove> = {}): LastMove {
 
 function itemMove(overrides: Partial<ItemRideRecord> = {}): LastMove {
   const itemRecord = {
-    kind: "item-ride", rawRoll: 4, effectiveFace: 4, adjustment: null, movementMode: "normal", pips: 4, hopBudget: 4,
+    kind: "item-ride", rawRoll: 4, effectiveFace: 4, adjustment: null, reroll: null, movementMode: "normal", pips: 4, hopBudget: 4,
     physicalHops: 5, unusedPips: 0, stopReason: "completed", command: { items: [] }, ...overrides,
   } as unknown as ItemRideRecord;
   return lastMove({ itemRecord });

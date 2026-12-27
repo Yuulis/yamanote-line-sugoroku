@@ -40,8 +40,19 @@ export interface ItemHint {
 
 export function itemHint(
   kind: ItemKind,
-  hints: Pick<ItemSessionView["hints"], "rapidHeadsTowardYamanote" | "deadheadRecommended">,
+  hints: Pick<ItemSessionView["hints"], "rapidHeadsTowardYamanote" | "deadheadRecommended">
+    & Partial<Pick<ItemSessionView["hints"], "localStopId" | "transferGuide">>,
+  stationName?: (stationId: string) => string,
 ): ItemHint | null {
+  if (kind === "local" && hints.localStopId && stationName) {
+    return { text: `次の駅は${stationName(hints.localStopId)}です`, caution: false };
+  }
+  if (kind === "transfer-guide" && hints.transferGuide === "out-of-reach") {
+    return { text: "注意：今の向きでは、6駅先までに山手線の駅がありません", caution: true };
+  }
+  if (kind === "transfer-guide" && hints.transferGuide === "suspended") {
+    return { text: "注意：山手線が運休中のため、使っても乗れません", caution: true };
+  }
   if (kind === "rapid") {
     return hints.rapidHeadsTowardYamanote
       ? { text: "おすすめ：現在の向きは山手線に近づきます", caution: false }

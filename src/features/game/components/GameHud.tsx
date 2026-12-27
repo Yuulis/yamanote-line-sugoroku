@@ -60,6 +60,8 @@ export interface GameHudProps {
   /** The next ride is being drawn. */
   drawing?: boolean;
   draftSelected: boolean;
+  /** The staged item moves the player without a die, so the button does not promise a roll. */
+  draftSkipsDie?: boolean;
   rollButtonRef: RefObject<HTMLButtonElement | null>;
   onRoll: () => void;
   onSkip: () => void;
@@ -85,11 +87,11 @@ function DiceIcon(): React.JSX.Element {
   );
 }
 
-function rollLabel(animating: boolean, drawing: boolean, draftSelected: boolean): ReactNode {
+function rollLabel(animating: boolean, drawing: boolean, draftSelected: boolean, draftSkipsDie: boolean): ReactNode {
   if (animating) return "移動中…";
   if (drawing) return "抽選中…";
   if (!draftSelected) return "サイコロを振る";
-  return <><span className="game-panel__roll-line">この内容で</span><span className="game-panel__roll-line">サイコロを振る</span></>;
+  return <><span className="game-panel__roll-line">この内容で</span><span className="game-panel__roll-line">{draftSkipsDie ? "移動する" : "サイコロを振る"}</span></>;
 }
 
 function StationName({ name }: { name: string }): React.JSX.Element {
@@ -131,7 +133,7 @@ export function GameHud({
   title, subtitle, headingRef,
   station, ride, lineBadge, direction, rail = null, turn, completed, required, proximity = null, collection, milestoneFlash = null, goalGuidance = null,
   saveStatus, saveStatusMessage,
-  canRoll, canSkip, animating, drawing = false, draftSelected, rollButtonRef, onRoll, onSkip, effects, decisionOpen = false, policy,
+  canRoll, canSkip, animating, drawing = false, draftSelected, draftSkipsDie = false, rollButtonRef, onRoll, onSkip, effects, decisionOpen = false, policy,
   rideTargetRef, directionTargetRef,
 }: GameHudProps): React.JSX.Element {
   const rideRef = useCallback((element: HTMLElement | null): void => setTargetRef(rideTargetRef, element), [rideTargetRef]);
@@ -166,7 +168,7 @@ export function GameHud({
             onClick={() => { if (canRoll) onRoll(); }}
             aria-disabled={!canRoll}
           >
-            <DiceIcon /><span className="game-panel__roll-label">{rollLabel(animating, drawing, draftSelected)}</span>
+            <DiceIcon /><span className="game-panel__roll-label">{rollLabel(animating, drawing, draftSelected, draftSkipsDie)}</span>
           </button>
           <button type="button" className="game-panel__skip" aria-label={SKIP_LABEL} onClick={onSkip} disabled={!canSkip}>
             <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">

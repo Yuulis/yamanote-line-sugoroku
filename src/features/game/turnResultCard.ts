@@ -1,7 +1,7 @@
 import type { DeepReadonly, ItemEvent, ItemKind, ItemTurnRecord, MoveRecord, PendingItemTurn } from "../../types/network";
 import type { LastMove } from "./gameSession";
 import { directionLabel, itemEventTexts, serviceName } from "./presentation";
-import { ITEM_DESCRIPTIONS } from "./itemPresentation";
+import { ITEM_DESCRIPTIONS, ITEM_SHORT_NAMES } from "./itemPresentation";
 import { isRollAdjustKind } from "./itemRollAdjust";
 import { lineBadgeFor, type LineBadgeModel } from "./lineBadge";
 import type { RailwayNetwork } from "./engine";
@@ -52,12 +52,16 @@ const HEADING_LABEL = "前のターン";
 const UNKNOWN_SERVICE = "路線不明";
 const UNKNOWN_DIRECTION = "方向不明";
 const UNKNOWN_STATION = "駅不明";
+function noDieText(move: LastMove): string {
+  return move.itemRecord?.kind === "local" ? ITEM_SHORT_NAMES.local : "回送";
+}
+
 export function turnResultRollText(move: LastMove): string {
-  return move.roll === null ? "回送" : `出目${move.roll}`;
+  return move.roll === null ? noDieText(move) : `出目${move.roll}`;
 }
 
 export function turnResultFaceText(move: LastMove): string {
-  return move.roll === null ? "回送" : String(move.roll);
+  return move.roll === null ? noDieText(move) : String(move.roll);
 }
 
 export function normalizeTurnResultRecords(
@@ -149,6 +153,14 @@ function rollAdjustWording(move: LastMove): { readonly label: string; readonly t
   };
 }
 
+/** First → second die of a reroll; null when the record has none. */
+function rerollWording(move: LastMove): { readonly label: string; readonly text: string } | null {
+  const record = move.itemRecord;
+  if (record?.kind !== "item-ride" || record.reroll === null) return null;
+  const faces = `${record.rawRoll} → ${record.reroll.roll}`;
+  return { label: `${ITEM_SHORT_NAMES.reroll} ${faces}`, text: `${ITEM_DESCRIPTIONS.reroll.name}を使いました（出目${faces}）` };
+}
+
 function itemEventChip(
   event: DeepReadonly<ItemEvent>, index: number, context: ItemChipContext, pickedIds: Set<string>,
 ): TurnResultChip | null {
@@ -175,7 +187,8 @@ function itemEventChip(
     }
     case "consumed": {
       const label = ITEM_DESCRIPTIONS[event.item.kind].name;
-      const adjusted = isRollAdjustKind(event.item.kind) ? rollAdjustWording(context.move) : null;
+      const adjusted = isRollAdjustKind(event.item.kind) ? rollAdjustWording(context.move)
+        : event.item.kind === "reroll" ? rerollWording(context.move) : null;
       return { kind: "effect", outcome: "consumed", itemKind: event.item.kind, key: `${key}:${event.item.id}`,
         label: adjusted?.label ?? label, text: adjusted?.text ?? verifiedEventText(event, label, context) };
     }

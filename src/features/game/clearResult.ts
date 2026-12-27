@@ -103,8 +103,8 @@ function isLandingChoice(value: LandingChoice | null, stationId: StationId, inpu
     nextStationId(input.network, value.serviceId, stationId, value.direction) !== undefined;
 }
 
-function isSavedRide(record: SavedMove): record is MoveRecord | Extract<ItemTurnRecord, { kind: "item-ride" }> {
-  if ("kind" in record) return record.kind === "item-ride";
+function isSavedRide(record: SavedMove): record is MoveRecord | Extract<ItemTurnRecord, { kind: "item-ride" | "local" }> {
+  if ("kind" in record) return record.kind === "item-ride" || record.kind === "local";
   return true;
 }
 

@@ -1,11 +1,11 @@
 // Item decisions are pure transitions. Only the save effect acknowledges a
 // committing/resolving state, so no outcome is presented before a write attempt.
 import type {
-  DeepReadonly, GameConfig, ItemGameState, ItemRollAdjustment, ItemTurnCommand, LandingChoice,
+  DeepReadonly, GameConfig, ItemGameState, ItemRollDecision, ItemTurnCommand, LandingChoice,
   ItemTurnRecord,
 } from "../../types/network";
 import {
-  beginItemTurn, createItemGame, deadheadDestination, directionHint, finishItemTurn, isItemSave,
+  beginItemTurn, createItemGame, deadheadDestination, directionHint, finishItemTurn, isItemSave, nextStationId,
   rapidHeadsTowardTarget, resolveItemDiscard, routeTicketOptions,
   type ItemTurnEvent, type ItemTurnResult, type MoveEvent, type RailwayNetwork,
 } from "./engine";
@@ -13,7 +13,7 @@ import type { GameAction, GameSession, LastMove, MoveAnimation } from "./gameSes
 import { MAX_MOVE_DURATION_MS } from "./animation/timeline";
 import type { ProgressState } from "./animation/displayedProgress";
 import { endpointKindAt } from "./gameSummary";
-import { isRollAdjustKind, legalAdjustments, type RollAdjustmentChoice } from "./itemRollAdjust";
+import { isAfterRollKind, legalAdjustments, type RollAdjustmentChoice } from "./itemRollAdjust";
 
 export interface ItemActionIdentity {
   sessionId: number;
@@ -26,7 +26,7 @@ export type ItemSessionAction = ItemActionIdentity & (
   | { type: "item-draft"; command: ItemTurnCommand }
   | { type: "item-commit" }
   | { type: "item-save-attempted" }
-  | { type: "item-adjust"; adjustment: ItemRollAdjustment | null }
+  | { type: "item-adjust"; decision: ItemRollDecision | null }
   | { type: "item-discard"; instanceId: string }
 );
 
@@ -44,11 +44,47 @@ export function itemActionIdentity(session: GameSession): ItemActionIdentity {
     decisionRevision: session.item?.decisionRevision ?? 0 };
 }
 
-export function adjustmentOptions(game: ItemGameState): readonly RollAdjustmentChoice[] {
+/** What the player may still do to a revealed die: spend an adjustment ticket or a reroll ticket. */
+export interface RollDecisionOptions {
+  readonly adjustments: readonly RollAdjustmentChoice[];
+  readonly rerollInstanceId: string | null;
+}
+
+const NO_ROLL_OPTIONS: RollDecisionOptions = { adjustments: [], rerollInstanceId: null };
+
+export function rollDecisionOptions(game: ItemGameState): RollDecisionOptions {
   const pending = game.pending;
   if (pending?.kind !== "roll" || pending.command.items.length > 0 ||
-      game.effects.oversleepPending || game.effects.delayDueTurns.includes(pending.turn)) return [];
-  return legalAdjustments(pending.rawRoll, game.inventory);
+      game.effects.oversleepPending || game.effects.delayDueTurns.includes(pending.turn)) return NO_ROLL_OPTIONS;
+  return {
+    adjustments: legalAdjustments(pending.rawRoll, game.inventory),
+    rerollInstanceId: game.inventory.find((item) => item.kind === "reroll")?.id ?? null,
+  };
+}
+
+function hasRollDecision(game: ItemGameState): boolean {
+  const { adjustments, rerollInstanceId } = rollDecisionOptions(game);
+  return adjustments.length > 0 || rerollInstanceId !== null;
+}
+
+/** The faces of a die: a roll without tickets never reaches further than this many stops. */
+const MAX_DIE_FACE = 6;
+
+/** Whether 乗換案内 can pay off this turn, looking only at the stops one die can reach on the current ride. */
+export type TransferGuideOutlook = "reachable" | "out-of-reach" | "suspended";
+
+function transferGuideOutlook(
+  position: ItemSessionView["position"], targetServiceId: string, targetSuspended: boolean, network: RailwayNetwork,
+): TransferGuideOutlook {
+  if (targetSuspended) return "suspended";
+  const targetStops = new Set(network.servicesById.get(targetServiceId)!.stationIds);
+  let stationId: string | undefined = position.currentStationId;
+  for (let stop = 0; stop < MAX_DIE_FACE; stop += 1) {
+    stationId = nextStationId(network, position.currentServiceId, stationId, position.direction);
+    if (stationId === undefined) return "out-of-reach";
+    if (targetStops.has(stationId)) return "reachable";
+  }
+  return "out-of-reach";
 }
 
 export function createItemSession(
@@ -62,8 +98,8 @@ export function createItemSession(
     lastMove: itemLastMove(game.pending?.kind === "discard" ? game.pending.record : game.movementHistory.at(-1), network), animation: null,
     item: { decisionRevision: 0, draft: { items: [] }, stagedAnimation: null, beforeMove: null, events: (game.pending?.kind === "discard" ? game.pending.record : game.movementHistory.at(-1))?.itemEvents ?? [] },
   };
-  // A persisted roll without any legal adjustment never needs a UI decision.
-  if (game.pending?.kind === "roll" && adjustmentOptions(game).length === 0) {
+  // A persisted roll that no ticket can change never needs a UI decision.
+  if (game.pending?.kind === "roll" && !hasRollDecision(game)) {
     return stageResolution(session, finishItemTurn(game, null, network));
   }
   return session;
@@ -142,7 +178,7 @@ export function reduceItemSession(session: GameSession, action: GameAction, netw
     }
     case "item-save-attempted": {
       if (session.phase === "committing") {
-        if (adjustmentOptions(game).length === 0) return stageResolution(session, finishItemTurn(game, null, network));
+        if (!hasRollDecision(game)) return stageResolution(session, finishItemTurn(game, null, network));
         return { ...session, phase: "awaiting-adjust", item: { ...item, decisionRevision: item.decisionRevision + 1 } };
       }
       if (session.phase !== "resolving") return session;
@@ -153,7 +189,7 @@ export function reduceItemSession(session: GameSession, action: GameAction, netw
     }
     case "item-adjust":
       if (session.phase !== "awaiting-adjust") return session;
-      return stageResolution(session, finishItemTurn(game, action.adjustment, network));
+      return stageResolution(session, finishItemTurn(game, action.decision, network));
     case "item-discard": {
       if (session.phase !== "awaiting-discard") return session;
       const result = resolveItemDiscard(game, action.instanceId);
@@ -192,6 +228,9 @@ export interface ItemSessionView {
     readonly rapidHeadsTowardYamanote: boolean;
     readonly deadheadDestination: DeepReadonly<ReturnType<typeof deadheadDestination>>;
     readonly deadheadRecommended: boolean;
+    /** Where 各停券 goes from here; null at a terminus. */
+    readonly localStopId: string | null;
+    readonly transferGuide: TransferGuideOutlook;
     readonly suspensionIgnored: boolean;
     readonly suspendedServiceIds: readonly string[];
   };
@@ -201,6 +240,8 @@ export interface ItemSessionView {
     readonly rawRoll: number;
     readonly resolvedRide: DeepReadonly<LandingChoice>;
     readonly choices: readonly RollAdjustmentChoice[];
+    /** The held reroll ticket; absent when there is none. */
+    readonly rerollInstanceId?: string;
     readonly canContinue: true;
   } | { readonly kind: "discard"; readonly turn: number; readonly candidates: DeepReadonly<ItemGameState["inventory"]>;
     readonly newItemInstanceId: string };
@@ -225,15 +266,19 @@ export function itemSessionView(session: GameSession, network: RailwayNetwork): 
   const deadheadRecommended = !network.servicesById.get(game.config.targetServiceId)!.stationIds.includes(position.currentStationId);
   const service = network.servicesById.get(position.currentServiceId)!;
   const rapidAvailable = !service.circular || service.stationIds.some((id) => (network.servicesByStation.get(id)?.length ?? 0) >= 2);
-  const deltas = adjustmentOptions(game);
+  const rollOptions = rollDecisionOptions(game);
   const decision: ItemSessionView["decision"] = session.phase === "awaiting-adjust" && pending?.kind === "roll" ? {
-    kind: "adjust", turn: pending.turn, rawRoll: pending.rawRoll, resolvedRide: pending.resolvedRide, choices: deltas, canContinue: true,
+    kind: "adjust", turn: pending.turn, rawRoll: pending.rawRoll, resolvedRide: pending.resolvedRide,
+    choices: rollOptions.adjustments, canContinue: true,
+    ...(rollOptions.rerollInstanceId === null ? {} : { rerollInstanceId: rollOptions.rerollInstanceId }),
   } : session.phase === "awaiting-discard" && pending?.kind === "discard" ? {
     kind: "discard", turn: pending.turn, candidates: pending.candidates, newItemInstanceId: pending.item.id,
   } : null;
   const suspendedServiceIds = [...new Set(arrived.effects.suspensions
     .filter((suspension) => suspension.expiresTurn >= arrived.turn + 1)
     .map((suspension) => suspension.serviceId))];
+  const transferGuide = transferGuideOutlook(position, game.config.targetServiceId,
+    suspendedServiceIds.includes(game.config.targetServiceId), network);
   const hasRouteChoice = routes.candidates.some((candidate) =>
     routes.candidates.length > 1 || candidate.serviceId !== position.currentServiceId);
   const hasSuspendedAlternative = !routes.suspensionIgnored && suspendedServiceIds.some((serviceId) =>
@@ -249,16 +294,18 @@ export function itemSessionView(session: GameSession, network: RailwayNetwork): 
         direction: directionHint({ ...position, currentServiceId: candidate.serviceId }, network) })),
       direction, rapidHeadsTowardYamanote: rapidHeadsTowardTarget(position, network),
       deadheadDestination: destination, deadheadRecommended, suspensionIgnored: routes.suspensionIgnored,
+      localStopId: nextStationId(network, position.currentServiceId, position.currentStationId, position.direction) ?? null,
+      transferGuide,
       suspendedServiceIds,
     },
     usableItems: arrived.inventory.map((owned) => {
       let reason: ItemUnavailableReason | null = null;
       if (game.status !== "playing") reason = "completed";
       else if (owned.kind === "delay-certificate") reason = "passive";
-      else if (isRollAdjustKind(owned.kind) && decision?.kind === "adjust") reason = deltas.length > 0 ? null : "forced-turn";
+      else if (isAfterRollKind(owned.kind) && decision?.kind === "adjust") reason = null;
       else if (session.phase !== "idle") reason = "decision-pending";
       else if (forced) reason = "forced-turn";
-      else if (isRollAdjustKind(owned.kind)) reason = "after-roll";
+      else if (isAfterRollKind(owned.kind)) reason = "after-roll";
       else if (owned.kind === "route-ticket" && !hasRouteChoice) reason = hasSuspendedAlternative ? "suspended-route" : "no-route-choice";
       else if (owned.kind === "direction-ticket" && position.currentServiceId === game.config.targetServiceId) reason = "fixed-direction";
       else if (owned.kind === "direction-ticket" && direction.directions.length !== 2) reason = "single-direction";
@@ -266,7 +313,8 @@ export function itemSessionView(session: GameSession, network: RailwayNetwork): 
       return { instanceId: owned.id, kind: owned.kind, usable: reason === null, reason,
         selected: selected?.instanceId === owned.id,
         recommended: owned.kind === "deadhead" ? deadheadRecommended
-          : owned.kind === "rapid" ? rapidHeadsTowardTarget(position, network) : true };
+          : owned.kind === "rapid" ? rapidHeadsTowardTarget(position, network)
+          : owned.kind === "transfer-guide" ? transferGuide === "reachable" : true };
     }),
   };
 }

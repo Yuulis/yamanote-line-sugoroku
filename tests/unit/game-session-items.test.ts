@@ -11,7 +11,7 @@ import {
   hasGameProgress, INITIAL_APP_STATE, reduceAppState, reduceGameSession, resumeSession, startSession,
   type GameAction, type GameSession,
 } from "../../src/features/game/gameSession";
-import { adjustmentOptions, itemActionIdentity, itemSessionView } from "../../src/features/game/itemSession";
+import { rollDecisionOptions, itemActionIdentity, itemSessionView } from "../../src/features/game/itemSession";
 import { displayedProgress, sessionProgress } from "../../src/features/game/animation/displayedProgress";
 import { readSave, type StorageLike } from "../../src/features/game/store/persistence";
 import { useGameApp, type GameAppControls } from "../../src/features/game/useGameApp";
@@ -109,11 +109,11 @@ describe("item session phases and identity", () => {
     const adjusting = saved(committing);
     expect(adjusting.phase).toBe("awaiting-adjust");
     const game = itemGame(adjusting);
-    const choice = adjustmentOptions(game)[0]!;
+    const choice = rollDecisionOptions(game).adjustments[0]!;
     const pending = game.pending;
     if (pending?.kind !== "roll") throw new Error("Expected roll");
     const resolving = reduce(adjusting, { type: "item-adjust", ...itemActionIdentity(adjusting),
-      adjustment: choice });
+      decision: choice });
     expect(resolving).toMatchObject({ phase: "resolving", animation: null, game: { turn: 1, pending: null } });
     expect(displayedProgress(sessionProgress(resolving), network, null)).toMatchObject({
       stationId: game.currentStationId, completedSegmentIds: game.completedSegmentIds,
@@ -158,7 +158,7 @@ describe("item session phases and identity", () => {
   it("continues without adjustment without cancelling or rerolling", () => {
     const adjusting = saved(commit(fresh("roll-adjust")));
     const expected = finishItemTurn(itemGame(adjusting), null, network).state;
-    const resolved = reduce(adjusting, { type: "item-adjust", ...itemActionIdentity(adjusting), adjustment: null });
+    const resolved = reduce(adjusting, { type: "item-adjust", ...itemActionIdentity(adjusting), decision: null });
     expect(resolved.game).toEqual(expected);
     expect(itemGame(resolved).inventory).toEqual(itemGame(adjusting).inventory);
   });
@@ -173,7 +173,7 @@ describe("item session phases and identity", () => {
     const ack = { type: "item-save-attempted", ...itemActionIdentity(committing) } as const;
     const adjusting = reduce(committing, ack);
     expect(reduce(adjusting, ack)).toBe(adjusting);
-    const adjust = { type: "item-adjust", ...itemActionIdentity(adjusting), adjustment: null } as const;
+    const adjust = { type: "item-adjust", ...itemActionIdentity(adjusting), decision: null } as const;
     const resolved = reduce(adjusting, adjust);
     expect(reduce(resolved, adjust)).toBe(resolved);
     expect(reduce(resolved, { ...adjust, sessionId: 99 })).toBe(resolved);

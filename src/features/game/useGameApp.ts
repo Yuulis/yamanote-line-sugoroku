@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
-import type { GameConfig, ItemRollAdjustment, ItemTurnCommand } from "../../types/network";
+import type { GameConfig, ItemRollDecision, ItemTurnCommand } from "../../types/network";
 import type { RailwayNetwork, SavedGameState } from "./engine";
 import {
   type AppAction,
@@ -36,7 +36,7 @@ export interface GameAppControls {
   roll: () => void;
   itemView: ItemSessionView | null;
   editItemDraft: (command: ItemTurnCommand) => void;
-  adjustItemRoll: (adjustment: ItemRollAdjustment | null) => void;
+  adjustItemRoll: (decision: ItemRollDecision | null) => void;
   discardItem: (instanceId: string) => void;
   finishAnimation: (animation: MoveAnimation) => void;
   showTitle: () => void;
@@ -148,8 +148,8 @@ export function useGameApp(
   const editItemDraft = useCallback((command: ItemTurnCommand) => {
     if (session) dispatch({ type: "item-draft", ...itemActionIdentity(session), command });
   }, [session]);
-  const adjustItemRoll = useCallback((adjustment: ItemRollAdjustment | null) => {
-    if (session) dispatch({ type: "item-adjust", ...itemActionIdentity(session), adjustment });
+  const adjustItemRoll = useCallback((decision: ItemRollDecision | null) => {
+    if (session) dispatch({ type: "item-adjust", ...itemActionIdentity(session), decision });
   }, [session]);
   const discardItem = useCallback((instanceId: string) => {
     if (session) dispatch({ type: "item-discard", ...itemActionIdentity(session), instanceId });
