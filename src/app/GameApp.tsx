@@ -19,6 +19,7 @@ import type { EditionId, EditionRegistry } from "../features/editions/types";
 import { deriveCoverage } from "../features/records/coverage";
 import { personalBest, personalBestKey } from "../features/records/playerRecords";
 import { usePlayerRecords } from "../features/records/usePlayerRecords";
+import { useTurnAchievements } from "../features/records/useTurnAchievements";
 import { getBrowserStorage } from "../features/game/store/browserStorage";
 import { useGameApp } from "../features/game/useGameApp";
 import { useGameAnalytics } from "../features/game/useGameAnalytics";
@@ -124,7 +125,7 @@ export function GameApp({ data, network, edition, picker, turnMomentBoundary, in
   const recordsKey = personalBestKey(edition.id, config.rulesetVersion);
   const committedGame = app.state.screen === "game" ? app.state.session.game
     : app.saveLookup?.kind === "valid" ? app.saveLookup.game : null;
-  const playerRecords = usePlayerRecords(storage, recordsKey, committedGame);
+  const playerRecords = usePlayerRecords(storage, recordsKey, committedGame, network, presentation);
   const reducedMotion = usePrefersReducedMotion();
   const rideTarget = useRef<HTMLElement>(null);
   const directionTarget = useRef<HTMLElement>(null);
@@ -256,7 +257,7 @@ export function GameApp({ data, network, edition, picker, turnMomentBoundary, in
   const restoredRecordShown = reveal.key !== null && Number(reveal.key.split(":").at(-1)) <= baselineTurn
     && !(liveAttempt !== null && liveAttempt.recordTurn > baselineTurn);
   const presentedRevealStage: TurnRevealState = turnMomentBoundary?.revealStage ?? moments.revealStage;
-  const turnDisplay = useMemo(() => session && shown ? deriveTurnMomentDisplay({
+  const turnResultDisplay = useMemo(() => session && shown ? deriveTurnMomentDisplay({
     session,
     network,
     presentation,
@@ -271,6 +272,18 @@ export function GameApp({ data, network, edition, picker, turnMomentBoundary, in
     revealKey: reveal.key,
     entryTurn,
   }) : null, [session, shown, network, presentation, turnMomentBoundary, presentedAttempt, presentedRevealStage, moments.restoredOrOmitted, restoredRecordShown, itemView, restoredHistory, reveal.key, entryTurn]);
+  const achievementToasts = useTurnAchievements({
+    sessionId: session?.sessionId ?? null, game, records: playerRecords.records,
+    published: turnResultDisplay?.phase === "published" && session?.phase === "idle",
+    entryTurn: baselineTurn, network, presentation,
+  });
+  // The achievements join the turn's result: one queue of toasts, one announcement.
+  const turnDisplay = useMemo(() => turnResultDisplay && achievementToasts.length > 0 ? {
+    ...turnResultDisplay,
+    toastInputs: [...turnResultDisplay.toastInputs, ...achievementToasts],
+    announcement: [turnResultDisplay.announcement.replace(/。$/, ""), ...achievementToasts.map(({ text }) => text)]
+      .filter(Boolean).join("。"),
+  } : turnResultDisplay, [turnResultDisplay, achievementToasts]);
   // Presented permissions, read at call time so a direct or stale invocation cannot bypass them.
   const turnDisplayRef = useRef<TurnMomentDisplay | null>(null);
   turnDisplayRef.current = turnDisplay;

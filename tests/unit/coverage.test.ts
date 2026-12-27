@@ -49,7 +49,7 @@ describe("coverage text", () => {
     "%i of %i reads %s", (covered, total, text) => expect(coveragePercentText({ covered, total })).toBe(text));
 
   it("says how many segments were new, or nothing", () => {
-    const receipt = { seed: "a", turns: 9, previousBest: null, newSegments: 34 };
+    const receipt = { seed: "a", turns: 9, previousBest: null, newSegments: 34, achievements: [] };
     expect(clearCoverageText(receipt, { covered: 34, total: 2_009 })).toBe("はじめて乗った区間は34、制覇率は1.6%です。");
     expect(clearCoverageText({ ...receipt, newSegments: 0 }, { covered: 34, total: 2_009 })).toBeNull();
   });

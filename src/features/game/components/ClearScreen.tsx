@@ -14,6 +14,7 @@ import type { CollectionProgress } from "../collectionProgress";
 import { trackEvent } from "../../analytics/analytics";
 import { lineBadgeFor } from "../lineBadge";
 import { linePlateTextColor } from "../hudText";
+import { achievementNames } from "../../records/achievements";
 import type { ClearReceipt } from "../../records/playerRecords";
 import type { CoverageCount } from "../../records/coverage";
 import { clearCoverageText, clearRecordText } from "../../records/recordsText";
@@ -320,6 +321,7 @@ export function ClearScreen({ game, network, presentation, result, historyRows, 
   };
   const recordText = record ? clearRecordText(record.receipt) : null;
   const coverageText = record ? clearCoverageText(record.receipt, record.coverage) : null;
+  const newAchievements = record ? achievementNames(record.receipt.achievements) : [];
   // A failed save already warns that this clear is lost.
   const recordNotKept = record?.kept === false && saveStatus === "saved";
   const goalName = stationName(network, game.config.startStationId, presentation);
@@ -451,10 +453,16 @@ export function ClearScreen({ game, network, presentation, result, historyRows, 
           <span className="menu-row__label">文面だけXに投稿</span>
           <ChevronIcon kind="link" />
         </a>
-        {coverageText !== null && (
+        {(coverageText !== null || newAchievements.length > 0) && (
           <section className="clear-screen__new-records" aria-labelledby="clear-new-records">
             <h2 id="clear-new-records" className="clear-screen__subtitle">記録</h2>
-            <p><PhraseText text={coverageText} /></p>
+            {coverageText !== null && <p><PhraseText text={coverageText} /></p>}
+            {newAchievements.length > 0 && (
+              <>
+                <p id="clear-new-achievements">新しい実績</p>
+                <ul aria-labelledby="clear-new-achievements">{newAchievements.map((name) => <li key={name}>{name}</li>)}</ul>
+              </>
+            )}
           </section>
         )}
         <ClearHighlights

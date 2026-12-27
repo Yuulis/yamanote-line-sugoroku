@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import { ConfirmDialog } from "../game/components/ConfirmDialog";
 import { PhraseText } from "../game/components/PhraseText";
+import { AchievementsSection } from "./AchievementsSection";
 import { CoverageSection, type CoverageSectionProps } from "./CoverageSection";
 import { type PersonalBest, personalBest } from "./playerRecords";
 import type { PlayerRecordsControls } from "./usePlayerRecords";
@@ -57,6 +58,7 @@ export function RecordsScreen({ controls, bestKey, network, presentation, onBack
           <p className="title-screen__notice" role="status">この環境では記録を保存できません。ページを閉じると消えます。</p>
         )}
         <Bests best={personalBest(records, bestKey)} />
+        <AchievementsSection records={records} network={network} presentation={presentation} />
         <CoverageSection segmentIds={records.segmentIds} network={network} presentation={presentation} />
         <div className="records-screen__erase">
           <p role="status">{message}</p>

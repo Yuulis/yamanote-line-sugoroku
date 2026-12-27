@@ -4,6 +4,7 @@ import { type ClearReceipt, EMPTY_RECORDS, type PersonalBest, type PlayerRecords
 /** Apart from the save, so neither a new game nor a deleted save touches the records. */
 export const RECORDS_STORAGE_KEY = "yamanote-line-sugoroku:records:v1";
 const RECORDS_VERSION = 1;
+const LOCAL_DATE = /^\d{4}-\d{2}-\d{2}$/;
 
 /** `newer`: written by a later app version; it is left alone instead of being overwritten. */
 export type RecordsReadStatus = "loaded" | "missing" | "invalid" | "newer" | "unavailable";
@@ -27,12 +28,17 @@ function isBestTurns(value: unknown): value is number | null {
   return value === null || (isCount(value) && value > 0);
 }
 
+function stringsIn(value: unknown): string[] {
+  return Array.isArray(value) ? value.filter((entry): entry is string => typeof entry === "string") : [];
+}
+
 function parseReceipt(value: unknown): ClearReceipt | null {
   if (!isRecord(value) || typeof value.seed !== "string" || !isCount(value.turns) || !isBestTurns(value.previousBest)
     || !isCount(value.newSegments)) {
     return null;
   }
-  return { seed: value.seed, turns: value.turns, previousBest: value.previousBest, newSegments: value.newSegments };
+  return { seed: value.seed, turns: value.turns, previousBest: value.previousBest, newSegments: value.newSegments,
+    achievements: stringsIn(value.achievements) };
 }
 
 function parseBest(value: unknown): PersonalBest | null {
@@ -55,9 +61,10 @@ export function parseRecords(json: string): RecordsReadResult {
     const best = parseBest(value);
     return best ? [[key, best] as const] : [];
   });
-  const segmentIds = Array.isArray(payload.segmentIds)
-    ? [...new Set(payload.segmentIds.filter((id): id is string => typeof id === "string"))].sort() : [];
-  return { records: { bests: Object.fromEntries(bests), segmentIds }, status: "loaded" };
+  const segmentIds = [...new Set(stringsIn(payload.segmentIds))].sort();
+  const achievements = Object.entries(isRecord(payload.achievements) ? payload.achievements : {})
+    .filter((entry): entry is [string, string] => typeof entry[1] === "string" && LOCAL_DATE.test(entry[1]));
+  return { records: { bests: Object.fromEntries(bests), segmentIds, achievements: Object.fromEntries(achievements) }, status: "loaded" };
 }
 
 export function readRecords(storage: StorageLike | null): RecordsReadResult {

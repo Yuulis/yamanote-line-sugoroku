@@ -121,6 +121,54 @@ details[open] > .coverage__row .coverage__name::before { transform: translateY(-
 .coverage__lines .line-badge { min-width: 0; }
 .coverage__lines .line-badge__name { font-size: 14px; }
 
+.achievements__count { margin-left: 10px; font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums; }
+
+.achievements__group h3 { margin: 0; color: var(--color-text-muted); font-size: 13px; font-weight: 700; }
+
+.achievements__group ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr));
+  gap: 0 20px;
+  margin: 0 0 14px;
+  padding: 0;
+  list-style: none;
+}
+
+.achievement {
+  display: grid;
+  grid-template: "mark name state" auto "mark condition state" auto / 26px minmax(0, 1fr) auto;
+  align-items: center;
+  align-content: center;
+  column-gap: 10px;
+  padding-block: 8px;
+  border-bottom: 1px solid var(--color-rule);
+}
+
+.achievement__mark {
+  display: grid;
+  grid-area: mark;
+  place-items: center;
+  box-sizing: border-box;
+  width: 26px;
+  height: 26px;
+  border: 2px dashed var(--color-text-muted);
+  border-radius: 50%;
+  font-size: 15px;
+  font-weight: 800;
+}
+
+.achievement--achieved .achievement__mark {
+  border: 0;
+  background: var(--color-good);
+  color: var(--color-surface);
+}
+
+.achievement__name,
+.achievement__condition { word-break: keep-all; overflow-wrap: anywhere; }
+.achievement__name { grid-area: name; font-size: 15px; font-weight: 700; line-height: 1.4; }
+.achievement__condition { grid-area: condition; color: var(--color-text-muted); font-size: 13px; line-height: 1.4; }
+.achievement__state { grid-area: state; font-size: 13px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
 .records-screen__erase {
   display: flex;
   flex-wrap: wrap;
@@ -141,6 +189,25 @@ details[open] > .coverage__row .coverage__name::before { transform: translateY(-
 }
 
 .clear-screen__new-records p { margin: 4px 0 0; font-size: 14px; line-height: 1.5; }
+
+.clear-screen__new-records ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.clear-screen__new-records li {
+  padding: 2px 10px;
+  border: 1.5px solid var(--color-good-border);
+  border-radius: var(--radius-pill);
+  background: var(--color-good-surface);
+  color: var(--color-on-good);
+  font-size: 13px;
+  font-weight: 700;
+}
 
 @media (max-width: 600px) {
   .records-screen { --records-card-chrome: 44px; gap: 8px; }

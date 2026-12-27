@@ -22,6 +22,8 @@ export interface ToastInput {
   itemKind?: ItemKind;
   /** A progress milestone shows a flag where an item toast shows its item. */
   milestone?: true;
+  /** An achievement shows a medal, and waits for its turn on screen even when later turns are played. */
+  achievement?: true;
   sticky: boolean;
   /** Absent means "turn": ordered by the `(turn, eventIndex)` cursor. */
   kind?: "turn" | "notice";
@@ -192,6 +194,26 @@ export function targetSegmentsMilestoneToast(
   };
 }
 
+/** After every item event of the turn: a turn never has this many. */
+const FIRST_ACHIEVEMENT_EVENT_INDEX = 1000;
+
+export function achievementToasts(
+  sessionId: number,
+  turn: number,
+  achievements: readonly { readonly id: string; readonly name: string }[],
+): ToastInput[] {
+  return achievements.map(({ id, name }, index) => ({
+    key: `${sessionId}:achievement:${id}`,
+    sessionId,
+    turn,
+    eventIndex: FIRST_ACHIEVEMENT_EVENT_INDEX + index,
+    text: `実績：${name}`,
+    tone: "good",
+    achievement: true,
+    sticky: false,
+  }));
+}
+
 export function saveFailureToast(sessionId: number | null): ToastInput {
   return {
     key: `${sessionId}:save-failed`,
@@ -249,10 +271,10 @@ function newerPosition(cursor: ToastQueueState["cursor"], input: ToastInput): To
   return newer ? position : null;
 }
 
-/** Keep visible toasts and waiting notices; drop waiting turn toasts from turns before `turn` (never shown). */
+/** Keep visible toasts, waiting notices and achievements; drop waiting turn toasts from turns before `turn` (never shown). */
 function dropWaitingBefore(items: readonly ToastInput[], turn: number): readonly ToastInput[] {
   const waiting = items.slice(ORDINARY_TOAST_SLOTS);
-  const kept = waiting.filter((item) => item.kind === "notice" || (item.turn !== null && item.turn >= turn));
+  const kept = waiting.filter((item) => item.kind === "notice" || item.achievement || (item.turn !== null && item.turn >= turn));
   return kept.length === waiting.length ? items : [...items.slice(0, ORDINARY_TOAST_SLOTS), ...kept];
 }
 

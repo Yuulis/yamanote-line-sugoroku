@@ -3,15 +3,25 @@ import { act, createElement, StrictMode } from "react";
 import { afterEach, describe, expect, it } from "vitest";
 import type { SavedGameState } from "../../src/features/game/engine";
 import type { StorageLike } from "../../src/features/game/store/persistence";
+import { buildRailwayNetwork } from "../../src/features/game/engine";
+import { createPresentationResolver } from "../../src/features/game/presentationResolver";
 import {
-  EMPTY_RECORDS, eraseRecords, personalBest, personalBestKey, recordClear,
+  EMPTY_RECORDS, eraseRecords, personalBest, personalBestKey, type PlayerRecords, recordClear as recordClearIn,
 } from "../../src/features/records/playerRecords";
 import { parseRecords, readRecords, RECORDS_STORAGE_KEY, writeRecords } from "../../src/features/records/recordsStore";
 import { clearRecordText } from "../../src/features/records/recordsText";
 import { type PlayerRecordsControls, usePlayerRecords } from "../../src/features/records/usePlayerRecords";
+import { multiServiceInput } from "./fixtures/multiService";
 import { mountReact, type MountedReact } from "./helpers/reactDom";
 
 const KEY = personalBestKey("tokyo", "rules-1");
+const DATE = "2026-12-27";
+const network = buildRailwayNetwork(multiServiceInput());
+const presentation = createPresentationResolver(network);
+
+function recordClear(records: PlayerRecords, key: string, cleared: SavedGameState, date = DATE): PlayerRecords {
+  return recordClearIn(records, key, cleared, { network, presentation, date });
+}
 
 function game(rngSeed: string, turn: number, status: "playing" | "completed" = "completed", moves: string[][] = []): SavedGameState {
   return { rngSeed, turn, status, movementHistory: moves.map((traversedSegmentIds) => ({ traversedSegmentIds })) } as unknown as SavedGameState;
@@ -36,7 +46,7 @@ describe("recordClear", () => {
     const records = [game("a", 60), game("b", 41), game("c", 90)]
       .reduce((all, cleared) => recordClear(all, KEY, cleared), EMPTY_RECORDS);
     expect(personalBest(records, KEY)).toEqual({
-      clears: 3, bestTurns: 41, lastClear: { seed: "c", turns: 90, previousBest: 41, newSegments: 0 },
+      clears: 3, bestTurns: 41, lastClear: { seed: "c", turns: 90, previousBest: 41, newSegments: 0, achievements: [] },
     });
   });
 
@@ -62,12 +72,28 @@ describe("recordClear", () => {
     expect(eraseRecords(second).segmentIds).toEqual([]);
   });
 
+  it("dates an achievement at the clear that confirmed it, and erases it with the rest", () => {
+    const first = recordClear(EMPTY_RECORDS, KEY, game("a", 60));
+    expect(first.achievements).toEqual({ "first-clear": DATE, "no-items-used": DATE });
+    const second = recordClear(first, KEY, game("b", 45), "2026-12-31");
+    expect(second.achievements).toEqual({ ...first.achievements, "within-50-turns": "2026-12-31" });
+    expect(personalBest(second, KEY).lastClear?.achievements).toEqual(["within-50-turns"]);
+    expect(eraseRecords(second).achievements).toEqual({});
+  });
+
+  it("counts the clears of every ruleset towards an achievement", () => {
+    const records = Array.from({ length: 10 }, (_, index) => index)
+      .reduce((all, index) => recordClear(all, index % 2 ? KEY : personalBestKey("tokyo", "rules-2"), game(`g${index}`, 60)), EMPTY_RECORDS);
+    expect(records.achievements).toHaveProperty("clears-10");
+  });
+
   it("does not count the clear on the title screen again after the records were erased", () => {
     const erased = eraseRecords(recordClear(EMPTY_RECORDS, KEY, game("a", 60)));
     expect(personalBest(erased, KEY)).toMatchObject({ clears: 0, bestTurns: null });
     expect(recordClear(erased, KEY, game("a", 60))).toBe(erased);
     expect(personalBest(recordClear(erased, KEY, game("b", 80)), KEY))
-      .toEqual({ clears: 1, bestTurns: 80, lastClear: { seed: "b", turns: 80, previousBest: null, newSegments: 0 } });
+      .toEqual({ clears: 1, bestTurns: 80, lastClear: { seed: "b", turns: 80, previousBest: null, newSegments: 0,
+        achievements: ["first-clear", "no-items-used"] } });
   });
 });
 
@@ -93,10 +119,15 @@ describe("records storage", () => {
     expect(parseRecords(json).records.segmentIds).toEqual(["a:1:2", "b:1:2"]);
   });
 
+  it("drops achievements without a date and keeps those this version does not know", () => {
+    const json = JSON.stringify({ version: 1, achievements: { "first-clear": DATE, later: DATE, bad: 3, worse: "soon" } });
+    expect(parseRecords(json).records.achievements).toEqual({ "first-clear": DATE, later: DATE });
+  });
+
   it("drops a damaged entry and keeps the others", () => {
     const good = { clears: 2, bestTurns: 30, lastClear: null };
     const json = JSON.stringify({ version: 1, bests: { good, bad: { clears: -1, bestTurns: 3 }, worse: null } });
-    expect(parseRecords(json)).toEqual({ records: { bests: { good }, segmentIds: [] }, status: "loaded" });
+    expect(parseRecords(json)).toEqual({ records: { bests: { good }, segmentIds: [], achievements: {} }, status: "loaded" });
   });
 
   it("reports storage that is absent, blocked or full", () => {
@@ -114,7 +145,10 @@ describe("clearRecordText", () => {
     [{ seed: "a", turns: 40, previousBest: 60 }, "最短記録を更新！（これまで 60ターン）"],
     [{ seed: "a", turns: 60, previousBest: 60 }, "最短記録とタイ！"],
     [{ seed: "a", turns: 80, previousBest: 60 }, "最短記録は 60ターンです。"],
-  ])("compares %o", (receipt, text) => expect(clearRecordText({ ...receipt, newSegments: 0 })).toBe(text));
+  ])("compares %o", (receipt, text) => {
+    expect(clearRecordText({ ...receipt, newSegments: 0, achievements: [] })).toBe(text);
+    expect(clearRecordText({ ...receipt, newSegments: 0, achievements: ["first-clear", "within-50-turns"] })).toBe(`${text}実績を2個達成！`);
+  });
 });
 
 describe("usePlayerRecords", () => {
@@ -124,7 +158,7 @@ describe("usePlayerRecords", () => {
   function mountHook(storage: StorageLike | null, initial: SavedGameState | null) {
     let controls: PlayerRecordsControls;
     const Harness = ({ current }: { current: SavedGameState | null }): null => {
-      controls = usePlayerRecords(storage, KEY, current);
+      controls = usePlayerRecords(storage, KEY, current, network, presentation);
       return null;
     };
     const node = (current: SavedGameState | null) => createElement(StrictMode, null, createElement(Harness, { current }));

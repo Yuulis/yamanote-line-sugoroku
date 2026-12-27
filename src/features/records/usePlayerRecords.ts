@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import type { SavedGameState } from "../game/engine";
+import type { RailwayNetwork, SavedGameState } from "../game/engine";
+import type { PresentationResolver } from "../game/presentationResolver";
 import type { StorageLike } from "../game/store/persistence";
 import { eraseRecords, type PlayerRecords, recordClear } from "./playerRecords";
 import { readRecords, writeRecords } from "./recordsStore";
@@ -25,6 +26,11 @@ function load(storage: StorageLike | null): Snapshot {
   return { records, kept: writable, writable };
 }
 
+function localDate(now: Date): string {
+  const [month, day] = [now.getMonth() + 1, now.getDate()].map((part) => String(part).padStart(2, "0"));
+  return `${now.getFullYear()}-${month}-${day}`;
+}
+
 /**
  * Owns the records and adds `game` once it is cleared. Pass the game on screen
  * or the save offered on the title, so a clear saved by an earlier version counts too.
@@ -33,6 +39,8 @@ export function usePlayerRecords(
   storage: StorageLike | null,
   bestKey: string,
   game: SavedGameState | null,
+  network: RailwayNetwork,
+  presentation: PresentationResolver,
 ): PlayerRecordsControls {
   const [snapshot, setSnapshot] = useState<Snapshot>(() => load(storage));
   const latest = useRef(snapshot);
@@ -51,11 +59,11 @@ export function usePlayerRecords(
   useEffect(() => {
     if (game?.status !== "completed") return;
     const before = base();
-    const records = recordClear(before.records, bestKey, game);
+    const records = recordClear(before.records, bestKey, game, { network, presentation, date: localDate(new Date()) });
     const kept = records === before.records ? before.kept
       : before.writable && writeRecords(storage, records) === "saved";
     publish({ ...before, records, kept });
-  }, [game, bestKey, storage, base, publish]);
+  }, [game, bestKey, storage, network, presentation, base, publish]);
 
   const erase = useCallback((): boolean => {
     const before = base();

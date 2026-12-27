@@ -772,17 +772,18 @@ describe("GameApp publication lifecycle", () => {
     expect(mounted!.container.querySelector(".game-panel__save")?.textContent).toContain("保存に失敗しました（この進行は未保存です）");
     expect(mounted!.container.querySelector(".toast-host")?.textContent).toContain("保存に失敗しました");
     render(propsFor({ attempt, revealStage: "done", restoredOrOmitted: false }));
-    expect(status()).toBe("5ターン目：出目3（3マス、3駅移動）、巣鴨に到着。山手線のみ ／ 外回りに固定。踏破 18/30。遅延：8ターン目に発動（あと3ターン）。出目が1になります。サイコロを振れます");
+    expect(status()).toBe("5ターン目：出目3（3マス、3駅移動）、巣鴨に到着。山手線のみ ／ 外回りに固定。踏破 18/30。遅延：8ターン目に発動（あと3ターン）。出目が1になります。サイコロを振れます。実績：制覇率50%");
     expect(mounted!.container.textContent).toContain("遅延 あと3");
     expect(mounted!.container.querySelector(".item-event-notice")?.textContent).toBe("5ターン目のアイテム遅延：8ターン目に発動（あと3ターン）。出目が1になります");
     expect(mounted!.container.querySelector(".game-panel__roll")?.getAttribute("aria-disabled")).toBe("false");
     expect(mounted!.container.querySelector(".toast-host")?.textContent).toContain("遅延を拾ってしまった！");
+    expect(mounted!.container.querySelector(".toast-host")?.textContent).toContain("実績：制覇率50%");
     expect(mounted!.container.querySelector(".toast-host")?.textContent).toContain("保存に失敗しました");
     click("サイコロを振る");
     expect(injection.app!.roll).toHaveBeenCalledTimes(1);
     expect(commits.slice(-2)).toEqual([
       "5ターン目：巣鴨に到着。踏破 18/30",
-      "5ターン目：出目3（3マス、3駅移動）、巣鴨に到着。山手線のみ ／ 外回りに固定。踏破 18/30。遅延：8ターン目に発動（あと3ターン）。出目が1になります。サイコロを振れます",
+      "5ターン目：出目3（3マス、3駅移動）、巣鴨に到着。山手線のみ ／ 外回りに固定。踏破 18/30。遅延：8ターン目に発動（あと3ターン）。出目が1になります。サイコロを振れます。実績：制覇率50%",
     ]);
   });
 });
@@ -907,7 +908,7 @@ describe("GameApp decision and empty-event publication", () => {
     expect(status()).toBe("10ターン目：新橋に到着。踏破 30/30");
     render(propsFor({ attempt, revealStage: "done", restoredOrOmitted: false }));
     expect(mounted!.container.querySelector(".clear-screen")).not.toBeNull();
-    expect(mounted!.container.querySelector(".clear-screen [role=status]")?.textContent).toBe("10ターン目：出目1（1マス、1駅移動）、新橋に到着。ゴールに到着しました。踏破 30/30 はじめての記録です！");
+    expect(mounted!.container.querySelector(".clear-screen [role=status]")?.textContent).toBe("10ターン目：出目1（1マス、1駅移動）、新橋に到着。ゴールに到着しました。踏破 30/30 はじめての記録です！実績を7個達成！");
     expect(mounted!.container.querySelectorAll(".clear-screen [role=status]")).toHaveLength(1);
     // Revision 4: the clearing turn's own log line is no longer shown on the card. The goal sentence exists once,
     // in the clear screen's single live region; the empty item notice is not rendered at all.
@@ -917,7 +918,7 @@ describe("GameApp decision and empty-event publication", () => {
     expect(mounted!.container.textContent!.split(goalSentence)).toHaveLength(2);
     expect(mounted!.container.querySelectorAll(".clear-screen [role=status], .clear-screen [aria-live]")).toHaveLength(1);
     // The only polite status on the whole page is the clear screen's own (the share feedback is plain text).
-    expect(status()).toBe("10ターン目：出目1（1マス、1駅移動）、新橋に到着。ゴールに到着しました。踏破 30/30 はじめての記録です！");
+    expect(status()).toBe("10ターン目：出目1（1マス、1駅移動）、新橋に到着。ゴールに到着しました。踏破 30/30 はじめての記録です！実績を7個達成！");
     expect(mounted!.container.querySelector(".game-panel")).toBeNull();
     injection.app = { ...injection.app!, itemView: { ...injection.app!.itemView!,
       effects: { ...injection.app!.itemView!.effects, delayDueTurns: [12] } } };
