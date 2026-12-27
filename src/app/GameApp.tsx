@@ -16,6 +16,7 @@ import {
 } from "../features/game/gameConfig";
 import type { Edition } from "../features/editions/types";
 import type { EditionId, EditionRegistry } from "../features/editions/types";
+import { deriveCoverage } from "../features/records/coverage";
 import { personalBest, personalBestKey } from "../features/records/playerRecords";
 import { usePlayerRecords } from "../features/records/usePlayerRecords";
 import { getBrowserStorage } from "../features/game/store/browserStorage";
@@ -417,9 +418,13 @@ export function GameApp({ data, network, edition, picker, turnMomentBoundary, in
     network, geometry, presentation, display: edition.display, railwayCredit, reducedMotion,
   });
   const receipt = personalBest(playerRecords.records, recordsKey).lastClear;
-  const clearRecord = publishedClear && receipt?.seed === publishedClear.game.rngSeed
-    ? { receipt, kept: playerRecords.kept } : undefined;
-  const titleRecords = useMemo(() => ({ controls: playerRecords, bestKey: recordsKey }), [playerRecords, recordsKey]);
+  const clearRecorded = publishedClear !== null && receipt?.seed === publishedClear.game.rngSeed;
+  const clearRecord = useMemo(() => clearRecorded && receipt ? {
+    receipt, kept: playerRecords.kept,
+    coverage: deriveCoverage(playerRecords.records.segmentIds, network, presentation),
+  } : undefined, [clearRecorded, receipt, playerRecords, network, presentation]);
+  const titleRecords = useMemo(() => ({ controls: playerRecords, bestKey: recordsKey, network, presentation }),
+    [playerRecords, recordsKey, network, presentation]);
   const clearCardRef = useRef<HTMLElement | null>(null);
   const mapMode: RailwayMapMode = app.state.screen === "title" ? "title" : showClear ? "clear" : "game";
   const panelShown = Boolean(session && shown && turnDisplay && !showClear);

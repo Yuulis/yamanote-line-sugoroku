@@ -2,6 +2,7 @@
 // so everything here derives from the finished game, once per game.
 
 import type { SavedGameState } from "../game/engine";
+import { coverageId } from "./coverage";
 
 /** What the latest clear changed; the clear screen shows it again after a reload. */
 export interface ClearReceipt {
@@ -10,6 +11,8 @@ export interface ClearReceipt {
   readonly turns: number;
   /** Best turns before this clear; null when it was the first one. */
   readonly previousBest: number | null;
+  /** Segments ridden for the first time in any cleared game. */
+  readonly newSegments: number;
 }
 
 /** Bests under one edition and ruleset; turns under other rules are not comparable. */
@@ -22,10 +25,12 @@ export interface PersonalBest {
 
 export interface PlayerRecords {
   readonly bests: Readonly<Record<string, PersonalBest>>;
+  /** Every segment ridden in a cleared game, as sorted `coverageId`s; shared by all editions. */
+  readonly segmentIds: readonly string[];
 }
 
 export const EMPTY_PERSONAL_BEST: PersonalBest = { clears: 0, bestTurns: null, lastClear: null };
-export const EMPTY_RECORDS: PlayerRecords = { bests: {} };
+export const EMPTY_RECORDS: PlayerRecords = { bests: {}, segmentIds: [] };
 
 export function personalBestKey(editionId: string, rulesetVersion: string): string {
   return `${editionId}/${rulesetVersion}`;
@@ -43,12 +48,15 @@ export function isRecorded(records: PlayerRecords, key: string, game: SavedGameS
 export function recordClear(records: PlayerRecords, key: string, game: SavedGameState): PlayerRecords {
   if (game.status !== "completed" || isRecorded(records, key, game)) return records;
   const before = personalBest(records, key);
+  const segmentIds = [...new Set([...records.segmentIds,
+    ...game.movementHistory.flatMap((move) => move.traversedSegmentIds.map(coverageId))])].sort();
   const next: PersonalBest = {
     clears: before.clears + 1,
     bestTurns: before.bestTurns === null ? game.turn : Math.min(before.bestTurns, game.turn),
-    lastClear: { seed: game.rngSeed, turns: game.turn, previousBest: before.bestTurns },
+    lastClear: { seed: game.rngSeed, turns: game.turn, previousBest: before.bestTurns,
+      newSegments: segmentIds.length - records.segmentIds.length },
   };
-  return { ...records, bests: { ...records.bests, [key]: next } };
+  return { bests: { ...records.bests, [key]: next }, segmentIds };
 }
 
 /**

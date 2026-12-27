@@ -1,12 +1,13 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import { ConfirmDialog } from "../game/components/ConfirmDialog";
 import { PhraseText } from "../game/components/PhraseText";
+import { CoverageSection, type CoverageSectionProps } from "./CoverageSection";
 import { type PersonalBest, personalBest } from "./playerRecords";
 import type { PlayerRecordsControls } from "./usePlayerRecords";
 
 export const RECORDS_TITLE_ID = "records-title";
 
-export interface RecordsScreenProps {
+export interface RecordsScreenProps extends Pick<CoverageSectionProps, "network" | "presentation"> {
   readonly controls: PlayerRecordsControls;
   /** Which edition and ruleset the bests are for. */
   readonly bestKey: string;
@@ -34,7 +35,7 @@ function Bests({ best }: { best: PersonalBest }): React.JSX.Element {
 }
 
 /** Title sub-screen: what the player has achieved over all cleared games. */
-export function RecordsScreen({ controls, bestKey, onBack }: RecordsScreenProps): React.JSX.Element {
+export function RecordsScreen({ controls, bestKey, network, presentation, onBack }: RecordsScreenProps): React.JSX.Element {
   const { records, kept, erase } = controls;
   const headingRef = useRef<HTMLHeadingElement>(null);
   const [confirming, setConfirming] = useState(false);
@@ -56,6 +57,7 @@ export function RecordsScreen({ controls, bestKey, onBack }: RecordsScreenProps)
           <p className="title-screen__notice" role="status">この環境では記録を保存できません。ページを閉じると消えます。</p>
         )}
         <Bests best={personalBest(records, bestKey)} />
+        <CoverageSection segmentIds={records.segmentIds} network={network} presentation={presentation} />
         <div className="records-screen__erase">
           <p role="status">{message}</p>
           <button type="button" onClick={() => setConfirming(true)}>記録をすべて消す</button>
