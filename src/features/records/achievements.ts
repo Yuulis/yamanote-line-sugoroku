@@ -1,5 +1,5 @@
 import { HARMFUL_ITEM_KINDS, type ItemEvent } from "../../types/network";
-import type { RailwayNetwork, SavedGameState } from "../game/engine";
+import { isCoverageGoal, type RailwayNetwork, type SavedGameState } from "../game/engine";
 import type { PresentationResolver } from "../game/presentationResolver";
 import { type Coverage, type CoverageCount, coverageId, deriveCoverage } from "./coverage";
 
@@ -12,6 +12,7 @@ export interface AchievementProgress {
 
 /** What an achievement is judged by: all cleared games, and one game when there is one to judge. */
 interface AchievementFacts {
+  /** Laps of the loop; clears of other goals are not laps. */
   readonly clears: number;
   readonly coverage: Coverage;
   readonly network: RailwayNetwork;
@@ -51,8 +52,8 @@ function once(met: (game: SavedGameState, network: RailwayNetwork) => boolean): 
   return ({ game, network }) => ({ value: game !== null && met(game, network) ? 1 : 0, goal: 1 });
 }
 
-function onClear(met: (game: SavedGameState) => boolean): Rule["progress"] {
-  return once((game) => game.status === "completed" && met(game));
+function onLap(met: (game: SavedGameState) => boolean): Rule["progress"] {
+  return once((game) => game.status === "completed" && !isCoverageGoal(game.config) && met(game));
 }
 
 function itemEvents(game: SavedGameState): ItemEvent[] {
@@ -110,14 +111,14 @@ function hitByEveryHarmfulItem(game: SavedGameState): boolean {
 /** In the order shown. How often each one comes up was measured with simulated games (Issue #236). */
 export const ACHIEVEMENTS: readonly Achievement[] = [
   ...group("loop", true, [
-    { id: "first-clear", name: "はじめての一周", condition: "ゲームをクリアする", progress: clearedGames(1) },
-    { id: "clears-10", name: "一周の常連", condition: "10回クリアする", progress: clearedGames(10) },
+    { id: "first-clear", name: "はじめての一周", condition: "山手線一周をクリアする", progress: clearedGames(1) },
+    { id: "clears-10", name: "一周の常連", condition: "山手線一周を10回クリアする", progress: clearedGames(10) },
   ]),
   ...group("loop", false, [
-    { id: "within-50-turns", name: "急ぎ足の一周", condition: "50ターン以内でクリアする", progress: onClear(({ turn }) => turn <= 50) },
-    { id: "within-20-turns", name: "電光石火の一周", condition: "20ターン以内でクリアする", progress: onClear(({ turn }) => turn <= 20) },
-    { id: "no-items-used", name: "運まかせの一周", condition: "券と回送列車を使わずクリアする",
-      progress: onClear((game) => itemEvents(game).every(({ type }) => type !== "consumed")) },
+    { id: "within-50-turns", name: "急ぎ足の一周", condition: "50ターン以内で山手線一周をクリアする", progress: onLap(({ turn }) => turn <= 50) },
+    { id: "within-20-turns", name: "電光石火の一周", condition: "20ターン以内で山手線一周をクリアする", progress: onLap(({ turn }) => turn <= 20) },
+    { id: "no-items-used", name: "運まかせの一周", condition: "券と回送列車を使わず山手線一周をクリアする",
+      progress: onLap((game) => itemEvents(game).every(({ type }) => type !== "consumed")) },
   ]),
   ...group("stop", false, [
     stop("stop-atami", "atami", "熱海"),
@@ -145,7 +146,7 @@ export const ACHIEVEMENTS: readonly Achievement[] = [
   ...group("hidden", false, [
     { id: "every-harmful-item", name: "踏んだり蹴ったり", condition: "1回のゲームで遅延・運休・寄り道・寝過ごしをすべて受ける",
       progress: once(hitByEveryHarmfulItem) },
-    { id: "over-200-turns", name: "果てしない一周", condition: "200ターン以上かけてクリアする", progress: onClear(({ turn }) => turn >= LONG_GAME_TURNS) },
+    { id: "over-200-turns", name: "果てしない一周", condition: "200ターン以上かけて山手線一周をクリアする", progress: onLap(({ turn }) => turn >= LONG_GAME_TURNS) },
   ]),
 ];
 
@@ -165,6 +166,7 @@ export function addRiddenSegments(segmentIds: readonly string[], game: Pick<Save
 }
 
 export interface CumulativeRecords {
+  /** Laps of the loop. */
   readonly clears: number;
   readonly segmentIds: readonly string[];
   /** Achievements already confirmed by a clear. */

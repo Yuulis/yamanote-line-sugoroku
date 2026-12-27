@@ -4,9 +4,11 @@ import { afterEach, describe, expect, it } from "vitest";
 import type { SavedGameState } from "../../src/features/game/engine";
 import type { StorageLike } from "../../src/features/game/store/persistence";
 import { buildRailwayNetwork } from "../../src/features/game/engine";
+import { ITEM_GAME_CONFIG } from "../../src/features/game/gameConfig";
+import { recordsIdForGoal } from "../../src/features/editions/goalIds";
 import { createPresentationResolver } from "../../src/features/game/presentationResolver";
 import {
-  EMPTY_RECORDS, eraseRecords, personalBest, personalBestKey, type PlayerRecords, recordClear as recordClearIn,
+  cumulativeRecords, EMPTY_RECORDS, eraseRecords, personalBest, personalBestKey, type PlayerRecords, recordClear as recordClearIn,
 } from "../../src/features/records/playerRecords";
 import { parseRecords, readRecords, RECORDS_STORAGE_KEY, writeRecords } from "../../src/features/records/recordsStore";
 import { clearRecordText } from "../../src/features/records/recordsText";
@@ -24,7 +26,7 @@ function recordClear(records: PlayerRecords, key: string, cleared: SavedGameStat
 }
 
 function game(rngSeed: string, turn: number, status: "playing" | "completed" = "completed", moves: string[][] = []): SavedGameState {
-  return { rngSeed, turn, status, movementHistory: moves.map((traversedSegmentIds) => ({ traversedSegmentIds })) } as unknown as SavedGameState;
+  return { config: ITEM_GAME_CONFIG, rngSeed, turn, status, movementHistory: moves.map((traversedSegmentIds) => ({ traversedSegmentIds })) } as unknown as SavedGameState;
 }
 
 function memoryStorage(initial?: string): StorageLike & { data: Map<string, string>; writes: number; fail: boolean } {
@@ -54,6 +56,20 @@ describe("recordClear", () => {
     expect(recordClear(EMPTY_RECORDS, KEY, game("a", 10, "playing"))).toBe(EMPTY_RECORDS);
     const once = recordClear(EMPTY_RECORDS, KEY, game("a", 60));
     expect(recordClear(once, KEY, game("a", 60))).toBe(once);
+  });
+
+  it("keeps the best of every goal but counts only laps as clears", () => {
+    const metroKey = personalBestKey(recordsIdForGoal("tokyo", "tokyo-metro"), "operators-1");
+    const metro = (seed: string): SavedGameState => (
+      { ...game(seed, 210), config: { ...ITEM_GAME_CONFIG, coverServiceIds: ["metro-ginza"] } } as SavedGameState);
+    const covered = recordClear(recordClear(EMPTY_RECORDS, metroKey, metro("a")), metroKey, metro("b"));
+    expect(personalBest(covered, metroKey)).toMatchObject({ clears: 2, bestTurns: 210 });
+    expect(cumulativeRecords(covered).clears).toBe(0);
+    expect(covered.achievements).toEqual({});
+
+    const lap = recordClear(covered, KEY, game("c", 210));
+    expect(cumulativeRecords(lap).clears).toBe(1);
+    expect(Object.keys(lap.achievements)).toEqual(expect.arrayContaining(["first-clear", "over-200-turns"]));
   });
 
   it("keeps the bests of other rulesets apart", () => {

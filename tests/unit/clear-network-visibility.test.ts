@@ -110,7 +110,7 @@ describe("useClearNetworkVisibility", () => {
   function input(map: FakeMap | null, overrides: Partial<ClearNetworkVisibilityInput> = {}): ClearNetworkVisibilityInput {
     return {
       map: map?.asMap() ?? null, layersRevision: 0, active: false, index: INDEX, selectedGroupIds: null,
-      targetServiceId: TARGET, ...overrides,
+      goalTrack: TARGET, ...overrides,
     };
   }
 

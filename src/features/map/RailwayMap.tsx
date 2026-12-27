@@ -15,11 +15,13 @@ import type { PresentationResolver } from "../game/presentationResolver";
 import { ATTRIBUTION_SELECTOR, buildDataAttribution, foldAttributionLater, watchCompactAttribution } from "./attribution";
 import { exposeMapForE2E } from "./e2eHook";
 import { MapOverviewControls } from "./MapOverviewControls";
-import { lineBadgeFor } from "../game/lineBadge";
+import { lineBadgeFor, type LineBadgeModel } from "../game/lineBadge";
 import { DEFAULT_GAME_CONFIG } from "../game/gameConfig";
 import { indexServiceGeometry } from "./serviceGeometry";
 import { buildMapPresentationIndex } from "./mapPresentation";
 import { useClearNetworkVisibility } from "./clearNetworkVisibility";
+import { goalTrackServiceIds, isLineSet, type GoalTrack } from "./goalTrack";
+import { buildLineColorExpression } from "./lineColor";
 import { useVisibleLineGroupIds } from "./lineVisibilityStore";
 import {
   initialOverviewServices,
@@ -41,6 +43,7 @@ import {
 } from "./mapConfig";
 import {
   addRailwayLayers,
+  changeGoalTrack,
   setBackgroundFocus,
   type MapProgress,
   type SegmentFlashRequest,
@@ -136,7 +139,12 @@ interface RailwayMapProps {
   clearCardRef?: RefObject<HTMLElement | null>;
   /** Store drives partial route frames imperatively while the map remains outside React state. */
   clearReplayStore?: ClearReplayStore;
+  /** The edition's loop: its middle slot on shared tracks and the first view depend on it, so a change rebuilds the map. */
   targetServiceId?: string;
+  /** The lines of the goal in play; the loop when omitted. Changing it restyles the map in place. */
+  goalTrack?: GoalTrack;
+  /** Mark and name of the goal on the button that shows its lines. */
+  goalBadge?: LineBadgeModel;
   /** The station the title pins on the loop. */
   startStationId?: string;
   /** The title ticket, so the loop is framed in the map area it leaves open; null while rules or credits show. */
@@ -214,7 +222,7 @@ function navigationControlsContainFocus(mapContainer: HTMLElement | null): boole
 
 const NO_ADJUSTMENT_CANDIDATES: readonly AdjustmentCandidate[] = [];
 
-export function RailwayMap({ data, mode = "game", presentation, progress, markerBearing: displayedBearing, goalStationId = null, adjustmentCandidates = NO_ADJUSTMENT_CANDIDATES, lotteryCandidateServiceIds, segmentFlash = null, livePosition = NO_LIVE_POSITION, follow, panelKey, overviewKey, inert = false, clearRoute = null, clearRouteKey, clearCardRef, clearReplayStore, targetServiceId = DEFAULT_GAME_CONFIG.targetServiceId, startStationId = DEFAULT_GAME_CONFIG.startStationId, titleTicket = null, minZoom = MAP_MIN_ZOOM }: RailwayMapProps) {
+export function RailwayMap({ data, mode = "game", presentation, progress, markerBearing: displayedBearing, goalStationId = null, adjustmentCandidates = NO_ADJUSTMENT_CANDIDATES, lotteryCandidateServiceIds, segmentFlash = null, livePosition = NO_LIVE_POSITION, follow, panelKey, overviewKey, inert = false, clearRoute = null, clearRouteKey, clearCardRef, clearReplayStore, targetServiceId = DEFAULT_GAME_CONFIG.targetServiceId, goalTrack = targetServiceId, goalBadge, startStationId = DEFAULT_GAME_CONFIG.startStationId, titleTicket = null, minZoom = MAP_MIN_ZOOM }: RailwayMapProps) {
   const services = data.services.ok ? data.services.value.services : [];
   const lines = data.services.ok ? data.services.value.lines : [];
   const segments = data.segments.ok ? data.segments.value : [];
@@ -232,6 +240,14 @@ export function RailwayMap({ data, mode = "game", presentation, progress, marker
     () => initialOverviewServices(services, targetServiceId),
     [services, targetServiceId],
   );
+  const goalServices = useMemo(() => {
+    const ids = new Set(goalTrackServiceIds(goalTrack));
+    return services.filter((service) => ids.has(service.id));
+  }, [services, goalTrack]);
+  const goalTrackRef = useRef(goalTrack);
+  goalTrackRef.current = goalTrack;
+  /** The goal the map's layers were last built for. */
+  const drawnGoalTrackRef = useRef(goalTrack);
   const goalPosition = useMemo(() => {
     if (!goalStationId || !data.stations.ok) return null;
     return data.stations.value.find((station) => station.id === goalStationId)?.coordinates ?? null;
@@ -415,11 +431,12 @@ export function RailwayMap({ data, mode = "game", presentation, progress, marker
         geometry: canonicalGeometry,
         corridorGeometry: initialCorridorData,
         lines: data.services.ok ? data.services.value.lines : undefined,
-        targetServiceId,
+        goalTrack: goalTrackRef.current,
         focusBackground: modeRef.current !== "title",
         presentation,
         presentationIndex: mapPresentationIndex,
       });
+      drawnGoalTrackRef.current = goalTrackRef.current;
       if (canonicalGeometry) {
         corridorOffsetLoader.request(canonicalGeometry, targetServiceId, (result, requestId) => {
           const request = { requestId, geometry: canonicalGeometry, targetServiceId };
@@ -471,6 +488,16 @@ export function RailwayMap({ data, mode = "game", presentation, progress, marker
       if (corridorBlobUrl) releaseBlobUrl(corridorBlobUrl.blob, corridorBlobUrl.url);
     };
   }, [data, attempt, targetServiceId, minZoom, initialServices, presentation, mapPresentationIndex]);
+
+  // Declared before every effect that styles the goal's layers, so those run again on the new ones.
+  useEffect(() => {
+    if (!loadedMap || drawnGoalTrackRef.current === goalTrack) return;
+    drawnGoalTrackRef.current = goalTrack;
+    changeGoalTrack(loadedMap, {
+      stations: data.stations.ok ? data.stations.value : undefined, services, presentation,
+      presentationIndex: mapPresentationIndex, goalTrack,
+    });
+  }, [loadedMap, goalTrack, data.stations, services, presentation, mapPresentationIndex]);
 
   const completedFeatureIds = progress?.completedFeatureIds;
   const backgroundFocused = mode !== "title";
@@ -537,8 +564,8 @@ export function RailwayMap({ data, mode = "game", presentation, progress, marker
     return mountAdjustmentCallouts(loadedMap, candidatesRef.current);
   }, [loadedMap, panelKey, candidatesKey]);
   useEffect(() => {
-    if (loadedMap && completedFeatureIds) updateCompletedSegments(loadedMap, completedFeatureIds, targetServiceId);
-  }, [loadedMap, layersRevision, completedKey, targetServiceId]);
+    if (loadedMap && completedFeatureIds) updateCompletedSegments(loadedMap, completedFeatureIds, goalTrack);
+  }, [loadedMap, layersRevision, completedKey, goalTrack]);
   useEffect(() => {
     if (!loadedMap || mode !== "game" || !goalPosition) return;
     const callout = mountGoalCallout(loadedMap, goalPosition);
@@ -552,7 +579,7 @@ export function RailwayMap({ data, mode = "game", presentation, progress, marker
     goalCalloutRef.current?.setAdjustmentCandidates(adjustmentCandidates);
   }, [loadedMap, mode, goalStationId, goalPosition, candidatesKey]);
   useClearNetworkVisibility({
-    map: loadedMap, layersRevision, active: mode === "clear", index: mapPresentationIndex, selectedGroupIds, targetServiceId,
+    map: loadedMap, layersRevision, active: mode === "clear", index: mapPresentationIndex, selectedGroupIds, goalTrack,
   });
   useEffect(() => {
     if (!loadedMap) return;
@@ -563,7 +590,7 @@ export function RailwayMap({ data, mode = "game", presentation, progress, marker
   useEffect(() => {
     if (loadedMap) updateGoalStation(loadedMap, goalStationId);
   }, [loadedMap, layersRevision, goalStationId]);
-  useSegmentFlash(loadedMap, layersRevision, segmentFlash, targetServiceId);
+  useSegmentFlash(loadedMap, layersRevision, segmentFlash, goalTrack);
   const clearRouteMapInput = {
     map: loadedMap, layersRevision, active: mode === "clear", route: clearRoute, generation: clearRouteKey,
     cardRef: clearCardRef, replayStore: clearReplayStore,
@@ -571,11 +598,12 @@ export function RailwayMap({ data, mode = "game", presentation, progress, marker
   useClearRouteMap(clearRouteMapInput);
   useClearReplayCamera(clearRouteMapInput);
 
-  const targetService = services.find((service) => service.id === targetServiceId);
+  const goalColor = useMemo(() => isLineSet(goalTrack)
+    ? buildLineColorExpression(goalServices, presentation)
+    : presentation?.lineGroupColor(goalTrack) ?? goalServices[0]?.color ?? FALLBACK_LINE_COLOR, [goalTrack, goalServices, presentation]);
   useTitleMap({
     map: loadedMap, active: mode === "title", layersRevision, layoutRevision: cameraLayoutRevision,
-    service: targetService,
-    color: presentation?.lineGroupColor(targetServiceId) ?? targetService?.color ?? FALLBACK_LINE_COLOR,
+    goalTrack, services: goalServices, color: goalColor,
     geometry: canonicalGeometry,
     startStation: data.stations.ok ? data.stations.value.find((station) => station.id === startStationId) : undefined,
     ticket: titleTicket,
@@ -594,8 +622,8 @@ export function RailwayMap({ data, mode = "game", presentation, progress, marker
     // Fit once when entering game, then only for an explicit overview request.
     // GameApp clears overviewKey after turn zero; that is not a new request.
     if (!enteringGame && overviewKey === undefined) return;
-    fitNetworkOverview(loadedMap, initialServices);
-  }, [loadedMap, mode, overviewKey, initialServices, data.services]);
+    fitNetworkOverview(loadedMap, isLineSet(goalTrack) ? goalServices : initialServices);
+  }, [loadedMap, mode, overviewKey, initialServices, goalTrack, goalServices, data.services]);
 
   const highlightedServiceId = progress?.highlightedServiceId;
   useLotteryCandidateOverlay(
@@ -738,10 +766,7 @@ export function RailwayMap({ data, mode = "game", presentation, progress, marker
     userMovedRef.current = true;
     if (previewActiveRef.current) previewCameraOverrideRef.current = true;
     onUserCameraMoveRef.current?.();
-    const servicesToFit = target === "all"
-      ? data.services.value.services
-      : data.services.value.services.filter((service) => service.id === targetServiceId);
-    fitNetworkOverview(loadedMap, servicesToFit);
+    fitNetworkOverview(loadedMap, target === "all" ? data.services.value.services : goalServices);
   };
 
   const retry = () => {
@@ -750,9 +775,9 @@ export function RailwayMap({ data, mode = "game", presentation, progress, marker
   };
 
   const showNavigationControls = mode === "game" && loadedMap !== null && !styleFailed && !unsupported;
-  const targetBadge = presentation
+  const targetBadge = goalBadge ?? (presentation
     ? lineBadgeFor(targetServiceId, presentation, services.find((service) => service.id === targetServiceId)?.color)
-    : null;
+    : null);
   useEffect(() => {
     if (!loadedMap || !showNavigationControls) return;
     const navigationControl = new NavigationControl({ showCompass: false });

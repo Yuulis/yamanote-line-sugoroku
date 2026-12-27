@@ -107,7 +107,7 @@ export {
   rollDie,
   seedRng,
 } from "./rng";
-export { type RestoreOptions, type SavedGameState, isItemSave, restoreGame, serializeGame, verifySeededHistory } from "./save";
+export { type RestoreOptions, type SavedGameState, isItemSave, restoreGame, sameConfig, serializeGame, verifySeededHistory } from "./save";
 export type {
   EndpointReachedEvent,
   GoalReachedEvent,

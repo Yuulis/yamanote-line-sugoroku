@@ -1,4 +1,6 @@
 import { ANIMATION_SPEEDS } from "../game/gameConfig";
+import { LOOP_GOAL_ID } from "../editions/goalIds";
+import { OPERATOR_GOALS } from "../editions/operatorGoals";
 import { PRESENTATION_LEVELS } from "../game/gameSettings";
 import { SEGMENT_PROGRESS_THRESHOLDS, TURN_PROGRESS_THRESHOLDS } from "./gameAnalytics";
 
@@ -28,13 +30,14 @@ interface Analytics {
 }
 
 const EVENT_KEYS: Record<EventName, readonly string[]> = {
-  game_start: ["mode", "speed", "follow", "presentation", "segments_bucket"],
-  game_progress: ["milestone"],
-  game_clear: ["turns", "moves", "transfers"],
+  game_start: ["mode", "goal", "speed", "follow", "presentation", "segments_bucket"],
+  game_progress: ["goal", "milestone"],
+  game_clear: ["goal", "turns", "moves", "transfers"],
   result_share: ["method", "outcome"],
 };
 const EVENT_VALUES: Record<string, readonly string[]> = {
   mode: ["new", "resume"],
+  goal: [LOOP_GOAL_ID, ...OPERATOR_GOALS.map(({ id }) => id)],
   speed: ANIMATION_SPEEDS.map((speed) => speed.id),
   follow: ["on", "off"],
   presentation: PRESENTATION_LEVELS.map((level) => level.id),

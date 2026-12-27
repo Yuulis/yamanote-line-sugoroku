@@ -215,7 +215,7 @@ vi.mock("../../../src/features/map/e2eHook", () => ({
   incrementClearFitCountForE2E: vi.fn(),
 }));
 vi.mock("../../../src/features/map/railwayLayers", () => ({
-  addRailwayLayers: vi.fn(), setBackgroundFocus: vi.fn(), clearSegmentFlash: vi.fn(), segmentFlashOpacity: vi.fn(),
+  addRailwayLayers: vi.fn(), changeGoalTrack: vi.fn(), setBackgroundFocus: vi.fn(), clearSegmentFlash: vi.fn(), segmentFlashOpacity: vi.fn(),
   setSegmentFlashFeatures: vi.fn(), setSegmentFlashOpacity: vi.fn(), updateCompletedSegments: vi.fn(),
   updateCurrentPosition: vi.fn(), updateGoalStation: vi.fn(), updateHighlightedService: vi.fn(), updateLotteryCandidates: vi.fn(),
 }));

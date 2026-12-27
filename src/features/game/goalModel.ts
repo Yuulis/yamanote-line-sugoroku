@@ -58,6 +58,9 @@ const OPERATOR_GOAL_NAMES: Readonly<Record<string, string>> = {
 
 const NAME_SEPARATOR = "・";
 
+/** The map's goal button is 56px wide: room for four letters. */
+const MAP_BUTTON_NAMES: Readonly<Record<string, string>> = { 東京メトロ: "メトロ", 都営地下鉄: "都営", 横浜市営地下鉄: "横浜市営" };
+
 function coverageGoalName(serviceIds: readonly string[], network: RailwayNetwork): string {
   const operators = new Set(serviceIds.map((id) => network.servicesById.get(id)?.operator ?? id));
   return [...operators].map((operator) => OPERATOR_GOAL_NAMES[operator] ?? operator).join(NAME_SEPARATOR);
@@ -98,6 +101,24 @@ export function createGoalModel(
     completedCount: (segmentIds) =>
       new Set(segmentIds.flatMap((segmentId) => sectionBySegment.get(segmentId) ?? [])).size,
   };
+}
+
+/** The badge of the map's goal button, with a name that fits it. */
+export function goalMapBadge({ badge }: Pick<GoalModel, "badge">): LineBadgeModel {
+  return { ...badge, name: MAP_BUTTON_NAMES[badge.name] ?? badge.name };
+}
+
+/** Map features drawn as ridden. Sections may share track: it counts once none of them is open. */
+export function completedGoalFeatureIds(
+  goal: GoalModel,
+  completedSegmentIds: readonly string[],
+  network: RailwayNetwork,
+): readonly string[] {
+  const covered = new Set(goal.toSectionIds(completedSegmentIds));
+  const featureIds = (sections: readonly GoalSection[]): string[] =>
+    sections.flatMap(({ id }) => network.segmentsById.get(id)!.geometryFeatureIds);
+  const open = new Set(featureIds(goal.sections.filter(({ id }) => !covered.has(id))));
+  return [...new Set(featureIds(goal.sections.filter(({ id }) => covered.has(id))))].filter((id) => !open.has(id));
 }
 
 /** Hops from every station to the goal: its line, or the nearest section still to be covered. */

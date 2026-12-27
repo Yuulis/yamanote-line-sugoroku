@@ -24,8 +24,10 @@ function TicketIcon({ path, className, filled = false }: IconProps): React.JSX.E
 }
 
 /** The printed half of the ticket: logo, the trip, and one or two lines of invitation. */
-export function TicketRoute({ display = EDITIONS[0]!.display, headingRef }: {
+export function TicketRoute({ display = EDITIONS[0]!.display, headingRef, children }: {
   display?: EditionDisplay;
+  /** The goal picker, above the trip it decides. */
+  children?: ReactNode;
   headingRef: RefObject<HTMLHeadingElement | null>;
 }): React.JSX.Element {
   const { ticket } = display;
@@ -38,6 +40,7 @@ export function TicketRoute({ display = EDITIONS[0]!.display, headingRef }: {
       </h1>
       {/* A logo already shows the subtitle, so its text is kept for screen readers only. */}
       <p className={display.logoUrl ? "visually-hidden" : "title-ticket__subtitle"}>{display.subtitle}</p>
+      {children}
       <div className="title-ticket__journey">
         <div className="title-ticket__trip">
           <p className="title-ticket__stop"><span>スタート</span> <strong>{ticket.start}</strong></p>
@@ -45,7 +48,7 @@ export function TicketRoute({ display = EDITIONS[0]!.display, headingRef }: {
           <p className="title-ticket__stop"><span>ゴール</span> <strong>{ticket.goal}</strong></p>
         </div>
         <p className="title-ticket__course">
-          <span className="title-ticket__course-line">{ticket.line} </span>
+          {ticket.line && <span className="title-ticket__course-line">{ticket.line} </span>}
           <span>{ticket.direction} </span>
           <span>{ticket.distance}</span>
         </p>

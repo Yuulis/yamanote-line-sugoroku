@@ -1703,7 +1703,7 @@ details[open] > summary > .chevron-icon { transform: rotate(180deg); }
 }
 
 .legend-swatch--completed {
-  border-top: 5px solid var(--completed-line-color, #80c241);
+  border-top: 5px solid var(--completed-line-color, var(--color-ink));
 }
 
 .legend-swatch--pending {

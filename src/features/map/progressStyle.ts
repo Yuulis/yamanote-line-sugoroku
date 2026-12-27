@@ -1,6 +1,7 @@
 import type { ExpressionSpecification, FilterSpecification } from "maplibre-gl";
 import { DEFAULT_GAME_CONFIG } from "../game/gameConfig";
 import type { Position } from "../../types/data";
+import { type GoalTrack, goalTrackFilter } from "./goalTrack";
 
 function isCompleted(featureIds: readonly string[]): ExpressionSpecification {
   return ["in", ["get", "featureId"], ["literal", [...featureIds]]];
@@ -9,17 +10,17 @@ function isCompleted(featureIds: readonly string[]): ExpressionSpecification {
 /** Filter matching segment features whose `segmentId` is in `segmentIds`. */
 export function completedSegmentFilter(
   featureIds: readonly string[],
-  targetServiceId = DEFAULT_GAME_CONFIG.targetServiceId,
+  track: GoalTrack = DEFAULT_GAME_CONFIG.targetServiceId,
 ): FilterSpecification {
-  return ["all", ["==", ["get", "serviceId"], targetServiceId], isCompleted(featureIds)];
+  return ["all", goalTrackFilter(track), isCompleted(featureIds)] as unknown as FilterSpecification;
 }
 
 /** Filter matching segment features not yet completed. */
 export function pendingSegmentFilter(
   featureIds: readonly string[],
-  targetServiceId = DEFAULT_GAME_CONFIG.targetServiceId,
+  track: GoalTrack = DEFAULT_GAME_CONFIG.targetServiceId,
 ): FilterSpecification {
-  return ["all", ["==", ["get", "serviceId"], targetServiceId], ["!", isCompleted(featureIds)]];
+  return ["all", goalTrackFilter(track), ["!", isCompleted(featureIds)]] as unknown as FilterSpecification;
 }
 
 export interface CurrentPositionCollection {

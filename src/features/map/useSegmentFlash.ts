@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import type { Map as MapLibreMap } from "maplibre-gl";
+import type { GoalTrack } from "./goalTrack";
 import type { SegmentFlashRequest } from "./railwayLayers";
 import {
   clearSegmentFlash,
@@ -25,7 +26,7 @@ export function useSegmentFlash(
   map: MapLibreMap | null,
   layersRevision: number,
   request: SegmentFlashRequest | null | undefined,
-  targetServiceId: string,
+  goalTrack: GoalTrack,
 ): void {
   const clockRef = useRef<SegmentFlashClock | null>(null);
   const active = request !== null && request !== undefined && request.featureIds.length > 0 && request.durationMs > 0;
@@ -37,23 +38,23 @@ export function useSegmentFlash(
     if (key !== null && clockRef.current?.key !== key) clockRef.current = { key, startedAt: performance.now() };
     if (!map) return;
     if (key === null || clockRef.current === null) {
-      clearSegmentFlash(map, targetServiceId);
+      clearSegmentFlash(map, goalTrack);
       return;
     }
     const { startedAt } = clockRef.current;
     const elapsed = performance.now() - startedAt;
     if (elapsed >= durationMs) {
-      clearSegmentFlash(map, targetServiceId);
+      clearSegmentFlash(map, goalTrack);
       return;
     }
-    setSegmentFlashFeatures(map, featureKey.split("\n"), targetServiceId);
+    setSegmentFlashFeatures(map, featureKey.split("\n"), goalTrack);
     setSegmentFlashOpacity(map, segmentFlashOpacity(elapsed, durationMs));
     let frame = 0;
     const tick = (): void => {
       const now = performance.now() - startedAt;
       if (now >= durationMs) {
         frame = 0;
-        clearSegmentFlash(map, targetServiceId);
+        clearSegmentFlash(map, goalTrack);
         return;
       }
       setSegmentFlashOpacity(map, segmentFlashOpacity(now, durationMs));
@@ -62,7 +63,7 @@ export function useSegmentFlash(
     frame = window.requestAnimationFrame(tick);
     return () => {
       if (frame) window.cancelAnimationFrame(frame);
-      clearSegmentFlash(map, targetServiceId);
+      clearSegmentFlash(map, goalTrack);
     };
-  }, [map, layersRevision, key, featureKey, durationMs, targetServiceId]);
+  }, [map, layersRevision, key, featureKey, durationMs, goalTrack]);
 }

@@ -10,13 +10,14 @@ import { RulesDialog } from "../features/game/components/RulesDialog";
 import { tearTicket } from "../features/game/components/ticketTear";
 import { TitleScreen } from "../features/game/components/TitleScreen";
 import { type RailwayNetwork, isItemSave } from "../features/game/engine";
-import { createGoalModel, newGoalSegmentEvents } from "../features/game/goalModel";
+import { completedGoalFeatureIds, createGoalModel, goalMapBadge, newGoalSegmentEvents } from "../features/game/goalModel";
 import {
   ANIMATION_SPEEDS,
   type AnimationSpeedId,
 } from "../features/game/gameConfig";
-import type { Edition } from "../features/editions/types";
-import type { EditionId, EditionRegistry } from "../features/editions/types";
+import { recordsIdForGoal } from "../features/editions/goalIds";
+import { loopServiceId } from "../features/editions/registry";
+import type { Edition, EditionGoal, EditionId, EditionRegistry, GoalId } from "../features/editions/types";
 import { deriveCoverage } from "../features/records/coverage";
 import { personalBest, personalBestKey } from "../features/records/playerRecords";
 import { usePlayerRecords } from "../features/records/usePlayerRecords";
@@ -66,6 +67,9 @@ interface GameAppProps {
     onEditionChange: (id: EditionId) => void;
     focusPicker: boolean;
     onPickerFocusRestored: () => void;
+    goals?: readonly EditionGoal[];
+    goalId?: GoalId;
+    onGoalChange?: (id: GoalId) => void;
   };
   /** One-shot title focus carried from rules opened during edition loading. */
   initialTitleFocus?: "rules-trigger";
@@ -87,6 +91,7 @@ interface RulesRequest {
 }
 
 const NO_PROGRESS: MapProgress = { completedFeatureIds: [], currentPosition: null };
+const NO_SAVE_KEYS: readonly string[] = [];
 const NO_LINES: readonly LineMetadata[] = [];
 const NO_MOVE_EVENTS: TurnMomentObservation["movementEvents"] = [];
 const NO_TOAST_INPUTS: readonly ToastInput[] = [];
@@ -114,7 +119,8 @@ export function GameApp({ data, network, edition, picker, turnMomentBoundary, in
   const uiPresentation = data.manifest.ok ? data.manifest.value.uiPresentation : undefined;
   const presentation = useMemo(
     () => createPresentationResolver(network, uiPresentation),
-    [network, uiPresentation],
+    // Names come from the data alone: a goal only adds segments to the network, and the map stays as it is.
+    [data, uiPresentation],
   );
   const config = edition.config;
   const { settings: { speedId, follow, presentationLevel }, selectSpeed, selectPresentation, toggleFollow, stopFollowing, resumeFollowing, beginAdjustmentPreview, endAdjustmentPreview } = useGameSettings(storage);
@@ -122,8 +128,15 @@ export function GameApp({ data, network, edition, picker, turnMomentBoundary, in
     () => createGoalModel(edition.config, network, presentation),
     [edition.config, network, presentation],
   );
-  const app = useGameApp(network, storage, config, edition.saveKey, { settings: { speedId, follow, presentationLevel }, completedCount: goal.completedCount });
-  const recordsKey = personalBestKey(edition.id, config.rulesetVersion);
+  const loopCompletedCount = goal.kind === "loop" ? goal.completedCount : undefined;
+  const otherSaveKeys = useMemo(
+    () => edition.goals?.map(({ saveKey }) => saveKey).filter((key) => key !== edition.saveKey) ?? NO_SAVE_KEYS,
+    [edition.goals, edition.saveKey],
+  );
+  const app = useGameApp(network, storage, config, edition.saveKey, {
+    settings: { speedId, follow, presentationLevel }, completedCount: loopCompletedCount, goalId: edition.goalId,
+  }, otherSaveKeys);
+  const recordsKey = personalBestKey(recordsIdForGoal(edition.id, edition.goalId), config.rulesetVersion);
   const committedGame = app.state.screen === "game" ? app.state.session.game
     : app.saveLookup?.kind === "valid" ? app.saveLookup.game : null;
   const playerRecords = usePlayerRecords(storage, recordsKey, committedGame, network, presentation);
@@ -295,10 +308,7 @@ export function GameApp({ data, network, edition, picker, turnMomentBoundary, in
     () =>
       turnDisplay
         ? {
-            // Both directions of a section draw the same features.
-            completedFeatureIds: [...new Set(turnDisplay.progress.completedSegmentIds.filter((id) => goal.segmentIds.has(id)).flatMap(
-              (id) => network.segmentsById.get(id)!.geometryFeatureIds,
-            ))],
+            completedFeatureIds: completedGoalFeatureIds(goal, turnDisplay.progress.completedSegmentIds, network),
             currentPosition: turnDisplay.progress.position,
             highlightedServiceId: turnDisplay?.ride.serviceId,
           }
@@ -420,7 +430,7 @@ export function GameApp({ data, network, edition, picker, turnMomentBoundary, in
   }, [showTitleScreen]);
 
   const showClear = turnDisplay?.showClear ?? false;
-  useGameAnalytics({ session, completedCount: goal.completedCount, clearVisible: showClear, presentation });
+  useGameAnalytics({ session, completedCount: loopCompletedCount, goalId: edition.goalId, clearVisible: showClear, presentation });
   const railwayCredit = useMemo(() => {
     if (!data.manifest.ok) return null;
     const { attribution, license } = data.manifest.value.source;
@@ -441,8 +451,18 @@ export function GameApp({ data, network, edition, picker, turnMomentBoundary, in
     receipt, kept: playerRecords.kept,
     coverage: deriveCoverage(playerRecords.records.segmentIds, network, presentation),
   } : undefined, [clearRecorded, receipt, playerRecords, network, presentation]);
-  const titleRecords = useMemo(() => ({ controls: playerRecords, bestKey: recordsKey, network, presentation }),
-    [playerRecords, recordsKey, network, presentation]);
+  const goalRecords = useMemo(() => edition.goals?.map(({ id, label, config: goalConfig }) => ({
+    label, bestKey: personalBestKey(recordsIdForGoal(edition.id, id), goalConfig.rulesetVersion),
+  })), [edition.goals, edition.id]);
+  const titleRecords = useMemo(() => ({ controls: playerRecords, bestKey: recordsKey, goals: goalRecords, network, presentation }),
+    [playerRecords, recordsKey, goalRecords, network, presentation]);
+  const { onGoalChange } = picker;
+  const changeGoal = useCallback((id: GoalId) => {
+    // The notice is about the save of the goal it was shown under.
+    setNotice(null);
+    onGoalChange?.(id);
+  }, [onGoalChange]);
+  const goalBadge = useMemo(() => goalMapBadge(goal), [goal]);
   const clearCardRef = useRef<HTMLElement | null>(null);
   const mapMode: RailwayMapMode = app.state.screen === "title" ? "title" : showClear ? "clear" : "game";
   const panelShown = Boolean(session && shown && turnDisplay && !showClear);
@@ -554,6 +574,7 @@ export function GameApp({ data, network, edition, picker, turnMomentBoundary, in
           rulesModel={rulesModel}
           records={titleRecords}
           {...picker}
+          onGoalChange={changeGoal}
           saveLookup={titleSave}
           unavailableReason={null}
           notice={notice}
@@ -669,7 +690,9 @@ export function GameApp({ data, network, edition, picker, turnMomentBoundary, in
       <RailwayMap
         data={data}
         mode={mapMode}
-        targetServiceId={edition.config.targetServiceId}
+        targetServiceId={loopServiceId(edition)}
+        goalTrack={config.coverServiceIds ?? config.targetServiceId}
+        goalBadge={goalBadge}
         startStationId={edition.config.startStationId}
         titleTicket={titleTicket}
         presentation={presentation}

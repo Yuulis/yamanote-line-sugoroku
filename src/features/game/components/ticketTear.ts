@@ -32,6 +32,9 @@ export function tearTicket(ticket: HTMLElement, onDone: () => void): boolean {
     // A whole copy with the other half hidden keeps every size, and each piece casts its own shadow.
     const piece = ticket.cloneNode(true) as HTMLElement;
     for (const element of piece.querySelectorAll("[id]")) element.removeAttribute("id");
+    // A copied list shows its first option, whatever was chosen.
+    const selects = ticket.querySelectorAll("select");
+    piece.querySelectorAll("select").forEach((copy, index) => { copy.value = selects[index]!.value; });
     piece.classList.add("ticket-tear__piece");
     piece.dataset.half = half.name;
     Object.assign(piece.style, {

@@ -107,7 +107,7 @@ describe("segmentFlashOpacity", () => {
 });
 
 describe("flash layer", () => {
-  function addedLayers(targetServiceId = TARGET): Record<string, Record<string, unknown>> {
+  function addedLayers(goalTrack = TARGET): Record<string, Record<string, unknown>> {
     const layers: Record<string, Record<string, unknown>> = {};
     const map = {
       addSource: () => {},
@@ -116,7 +116,7 @@ describe("flash layer", () => {
     addRailwayLayers(map, {
       geometry: railwayData.geometry.ok ? railwayData.geometry.value : undefined,
       services: [...network.servicesById.values()],
-      targetServiceId,
+      goalTrack,
     });
     return layers;
   }

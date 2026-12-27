@@ -20,6 +20,11 @@ export function settingsParams(settings: GameSettings): {
   };
 }
 
+/** The goal in play, once an edition has more than one. */
+export function goalParams(goalId: string | undefined): { goal?: string } {
+  return goalId === undefined ? {} : { goal: goalId };
+}
+
 type SegmentsBucket = "0" | `${(typeof SEGMENT_PROGRESS_THRESHOLDS)[number]}`;
 
 export function segmentsBucket(count: number): SegmentsBucket {

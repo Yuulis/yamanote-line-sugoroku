@@ -61,9 +61,20 @@ analytics event, which has to tell goals apart. Clearing an operator still award
 
 Checks: `@layout` tests at 320x568 and up, accessibility tests, `npm run perf:map` against `develop`.
 
+Result: the nine goals are registered (`editions/operatorGoals.ts`), because the picker needs them. What the code relies on:
+
+- `Edition.goals` lists the goals, the lap first with the save key and records it always had. `editionForGoal` swaps the
+  rules, ticket and save key. Changing the goal keeps the data and the map: `goalTrack` restyles four layers in place.
+- Goal ids are part of save and record keys. `editions/goalIds.ts` holds them apart from the registry, which the browser
+  tests cannot load (`import.meta.env`).
+- Only transfer stations are marked at every zoom under an operator goal; on phones the marks hid Tokyo Metro's lines.
+- A save can outgrow what the PR 1 figure suggests: a Tokyu game without items took 1,847 turns and 2.2 million characters.
+  When a write fails, finished games of the other goals are removed one at a time and the write is tried again.
+- Analytics events carry the goal; the 10/20/25/29 section steps are only sent for the lap.
+
 ## PR 4: release
 
-11. Register the nine goals with their start stations; one E2E clear per goal type, resume and goal switching.
+11. One E2E clear per goal type, resume and goal switching. Set the revision date in `public/privacy.html` on release day.
 12. Player rules under `docs/manual/`, in-app release notes, v2.1.0, close #239.
 
 Start stations: Shibuya (Metro, Tokyu), Shinjuku (Toei, Keio, Odakyu), Shinagawa (Keikyu), Ueno (Keisei), Yokohama

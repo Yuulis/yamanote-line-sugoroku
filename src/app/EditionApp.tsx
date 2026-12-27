@@ -1,6 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { listFailures, loadRailwayData, type RailwayData } from "../data/loaders";
-import { type EditionId, type EditionRegistry, type Edition } from "../features/editions/types";
+import { readGoalChoice, writeGoalChoice } from "../features/editions/goalChoice";
+import { editionForGoal, selectedGoal } from "../features/editions/registry";
+import type { Edition, EditionId, EditionRegistry, GoalId } from "../features/editions/types";
+import { getBrowserStorage } from "../features/game/store/browserStorage";
 import { TitleScreen } from "../features/game/components/TitleScreen";
 import { reloadPage } from "./reloadPage";
 import { networkFromData } from "../features/game/networkFromData";
@@ -25,12 +28,19 @@ const LOAD_TIMEOUT_MS = 20_000;
 const LOAD_TIMEOUT_REASON = "データの読み込みがタイムアウトしました";
 
 export function EditionApp({
-  edition,
+  edition: baseEdition,
   editions,
   onEditionChange,
   focusPicker,
   onPickerFocusRestored,
 }: EditionAppProps): React.JSX.Element {
+  const [goalId, setGoalId] = useState<GoalId | null>(() => readGoalChoice(getBrowserStorage(), baseEdition.id));
+  const goal = selectedGoal(baseEdition, goalId);
+  const edition = useMemo(() => editionForGoal(baseEdition, goal), [baseEdition, goal]);
+  const changeGoal = useCallback((id: GoalId): void => {
+    setGoalId(id);
+    writeGoalChoice(getBrowserStorage(), baseEdition.id, id);
+  }, [baseEdition.id]);
   const [data, setData] = useState<RailwayData | null>(null);
   const [slowLoading, setSlowLoading] = useState(false);
   const [timedOut, setTimedOut] = useState(false);
@@ -70,7 +80,8 @@ export function EditionApp({
       window.clearTimeout(timeoutTimer);
       controller.abort();
     };
-  }, [edition]);
+    // Every goal of an edition plays on the same data, so choosing one loads nothing.
+  }, [baseEdition]);
 
   useEffect(() => {
     if (!data) return;
@@ -102,6 +113,9 @@ export function EditionApp({
     onEditionChange,
     focusPicker,
     onPickerFocusRestored,
+    goals: baseEdition.goals,
+    goalId: edition.goalId,
+    onGoalChange: changeGoal,
   };
 
   if (timedOut && !(editions.length === 1 && loadingRulesOpen)) {

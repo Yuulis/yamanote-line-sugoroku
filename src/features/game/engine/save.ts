@@ -349,7 +349,8 @@ function assertReplayMatches(
   }
 }
 
-function sameConfig(left: GameConfig, right: GameConfig): boolean {
+/** Whether two configs play by the same rules toward the same goal. */
+export function sameConfig(left: GameConfig, right: GameConfig): boolean {
   const leftTarget = left.serviceLottery.target;
   const rightTarget = right.serviceLottery.target;
   const sameTarget = leftTarget.kind === "weight"

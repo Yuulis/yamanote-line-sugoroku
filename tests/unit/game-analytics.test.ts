@@ -299,6 +299,21 @@ describe("game progress analytics", () => {
   });
 });
 
+describe("goal analytics", () => {
+  it("names the goal and reports turns, but not the lap's section steps, for another goal", () => {
+    const input = { goalId: "tokyo-metro", clearVisible: false, presentation: undefined };
+    const recorder = mountGameAnalyticsHook({ ...input, session: progressSession(91, progressGame(0, 0)) });
+    recorder.setInput({ ...input, session: progressSession(91, progressGame(10, 30)) });
+    const cleared = { ...progressGame(10, 30), status: "completed" } as SavedGameState;
+    recorder.setInput({ ...input, session: progressSession(91, cleared), clearVisible: true });
+
+    expect(trackEventMock.mock.calls).toEqual([
+      ["game_progress", { goal: "tokyo-metro", milestone: "turn_10" }],
+      ["game_clear", { goal: "tokyo-metro", turns: 10, moves: 0, transfers: 0 }],
+    ]);
+  });
+});
+
 describe("game clear analytics", () => {
   it("sends the committed game summary once when clear becomes visible", () => {
     const game = { ...progressGame(23, 30), status: "completed" } as SavedGameState;

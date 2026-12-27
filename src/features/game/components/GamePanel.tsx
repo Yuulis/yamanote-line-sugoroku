@@ -266,8 +266,6 @@ export const GamePanel = memo(function GamePanel(props: GamePanelProps) {
   const lineBadge = lineBadgeFor(ride.serviceId, presentation, currentService?.color);
   const effectModels = turnDisplay.effectModels;
   const selectedGroupIds = useVisibleLineGroupIds();
-  const targetColor = presentation.lineGroupColor(game.config.targetServiceId)
-    ?? network.servicesById.get(game.config.targetServiceId)?.color;
   const candidates = turnDisplay.candidateRows;
   const legendGroups = useMemo(
     () => buildMapPresentationGroups(
@@ -283,9 +281,12 @@ export const GamePanel = memo(function GamePanel(props: GamePanelProps) {
     })),
     [network, lines, presentation],
   );
-  const lockedGroupId = presentation.lineGroupId(game.config.targetServiceId);
   const allGroupIds = useMemo(() => legendGroups.map((group) => group.id), [legendGroups]);
   const goal = useMemo(() => createGoalModel(game.config, network, presentation), [game.config, network, presentation]);
+  const lockedGroupIds = useMemo(
+    () => new Set(goal.sections.map(({ serviceId }) => presentation.lineGroupId(serviceId))),
+    [goal, presentation],
+  );
   const goalLines = useMemo(
     () => goalLineProgress(goal, turnDisplay.progress.completedSegmentIds, network, presentation),
     [goal, turnDisplay.progress.completedSegmentIds, network, presentation],
@@ -311,14 +312,14 @@ export const GamePanel = memo(function GamePanel(props: GamePanelProps) {
   const [logRevealRequest, setLogRevealRequest] = useState(0);
   const headingRef = useRef<HTMLHeadingElement>(null);
   const toggleGroup = useCallback((groupId: string, checked: boolean) => {
-    if (groupId === lockedGroupId) return;
+    if (lockedGroupIds.has(groupId)) return;
     setVisibleLineGroupIds(updateLineGroupSelection(selectedGroupIds, allGroupIds, [groupId], checked));
-  }, [selectedGroupIds, allGroupIds, lockedGroupId]);
+  }, [selectedGroupIds, allGroupIds, lockedGroupIds]);
   const setOperator = useCallback((operatorId: string, checked: boolean) => {
     const groupIds = legendGroups
-      .filter((group) => group.operatorId === operatorId && group.id !== lockedGroupId).map((group) => group.id);
+      .filter((group) => group.operatorId === operatorId && !lockedGroupIds.has(group.id)).map((group) => group.id);
     setVisibleLineGroupIds(updateLineGroupSelection(selectedGroupIds, allGroupIds, groupIds, checked));
-  }, [legendGroups, selectedGroupIds, allGroupIds, lockedGroupId]);
+  }, [legendGroups, selectedGroupIds, allGroupIds, lockedGroupIds]);
   const [itemDialog, setItemDialog] = useState<{
     kind: "route-ticket" | "direction-ticket";
     instanceId: string;
@@ -723,8 +724,8 @@ export const GamePanel = memo(function GamePanel(props: GamePanelProps) {
       speedId={props.speedId}
       presentationLevel={props.presentationLevel}
       lines={legendGroups}
-      targetColor={targetColor}
-      lockedGroupId={lockedGroupId}
+      targetColor={goal.badge.color ?? undefined}
+      lockedGroupIds={lockedGroupIds}
       selectedGroupIds={selectedGroupIds}
       onToggleFollow={props.onToggleFollow}
       onSelectSpeed={props.onSelectSpeed}

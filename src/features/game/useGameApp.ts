@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
 import type { GameConfig, ItemRollDecision, ItemTurnCommand } from "../../types/network";
-import type { RailwayNetwork, SavedGameState } from "./engine";
+import { type RailwayNetwork, sameConfig, type SavedGameState } from "./engine";
 import {
   type AppAction,
   type AppState,
@@ -13,7 +13,7 @@ import { itemActionIdentity, itemSessionView, type ItemSessionView } from "./ite
 import type { SaveAttempt } from "./saveNotice";
 import { generateSeed } from "./seed";
 import { trackEvent } from "../analytics/analytics";
-import { segmentsBucket, settingsParams } from "../analytics/gameAnalytics";
+import { goalParams, segmentsBucket, settingsParams } from "../analytics/gameAnalytics";
 import type { GameSettings } from "./gameSettings";
 import {
   deleteSave,
@@ -46,12 +46,15 @@ export interface GameAppControls {
 }
 
 const FIRST_SAVE_ATTEMPT_ID = 1;
+const NO_SAVE_KEYS: readonly string[] = [];
 
 interface SaveTarget {
   readonly game: SavedGameState;
   readonly storage: StorageLike | null;
   readonly key: string;
   readonly sessionId: number;
+  /** Saves of the other goals: a finished one gives way when storage is full. */
+  readonly otherKeys: readonly string[];
 }
 
 interface SaveLedger {
@@ -75,7 +78,7 @@ function recordSave(ledger: SaveLedger, target: SaveTarget): { ledger: SaveLedge
   const entry = ledger.entry?.sessionId === target.sessionId ? ledger.entry
     : { sessionId: target.sessionId, turn: target.game.turn };
   const attempt: SaveAttempt = { id: ledger.nextId, sessionId: target.sessionId, game: target.game,
-    result: writeSave(target.storage, target.game, target.key), entryTurn: entry.turn };
+    result: writeSave(target.storage, target.game, target.key, target.otherKeys), entryTurn: entry.turn };
   return { ledger: { last: { target, attempt }, entry, nextId: ledger.nextId + 1 }, attempt };
 }
 
@@ -89,7 +92,13 @@ export function useGameApp(
   storage: StorageLike | null,
   config: GameConfig,
   saveKey: string,
-  analytics?: { settings: GameSettings; completedCount: GoalProgress["completedCount"] },
+  analytics?: {
+    settings: GameSettings;
+    /** Only for the loop, whose sections are counted by thresholds. */
+    completedCount?: GoalProgress["completedCount"];
+    goalId?: string;
+  },
+  otherSaveKeys: readonly string[] = NO_SAVE_KEYS,
 ): GameAppControls {
   const reducer = useCallback(
     (state: AppState, action: AppAction) =>
@@ -117,22 +126,24 @@ export function useGameApp(
   }, []);
   useEffect(() => {
     if (committedGame && sessionId !== undefined && !("pending" in committedGame)) {
-      save({ game: committedGame, storage, key: saveKey, sessionId });
+      save({ game: committedGame, storage, key: saveKey, sessionId, otherKeys: otherSaveKeys });
     }
-  }, [committedGame, saveKey, storage, sessionId, save]);
+  }, [committedGame, saveKey, otherSaveKeys, storage, sessionId, save]);
   useEffect(() => {
     if (!committedGame || decisionRevision === undefined || sessionId === undefined) return;
     // Acknowledge on every run, reused write or not. Reducers never save, and
     // repeated acknowledgements lose.
-    save({ game: committedGame, storage, key: saveKey, sessionId });
+    save({ game: committedGame, storage, key: saveKey, sessionId, otherKeys: otherSaveKeys });
     if (phase === "committing" || phase === "resolving") {
       dispatch({ type: "item-save-attempted", sessionId, turn: committedGame.turn, decisionRevision });
     }
-  }, [committedGame, phase, decisionRevision, sessionId, saveKey, storage, save]);
+  }, [committedGame, phase, decisionRevision, sessionId, saveKey, otherSaveKeys, storage, save]);
 
   const onTitle = state.screen === "title";
   // saveRevision is a dependency only: it forces a re-read after deleting.
-  const pendingGame = state.screen === "title" ? state.pendingGame : undefined;
+  const heldGame = state.screen === "title" ? state.pendingGame : undefined;
+  // The game left with a decision open belongs to its own goal; another goal shows its own save.
+  const pendingGame = heldGame && sameConfig(heldGame.config, config) ? heldGame : undefined;
   const saveLookup = useMemo<SaveLookup<SavedGameState> | null>(
     () => onTitle ? pendingGame ? { kind: "valid", game: pendingGame }
       : readSave(storage, network, config, saveKey) : null,
@@ -157,19 +168,21 @@ export function useGameApp(
   }, [session]);
   const itemView = useMemo(() => session ? itemSessionView(session, network) : null, [session, network]);
   const newGame = useCallback(() => {
-    trackEvent("game_start", { mode: "new", ...(analytics ? settingsParams(analytics.settings) : {}) });
+    trackEvent("game_start", { mode: "new", ...goalParams(analytics?.goalId), ...(analytics ? settingsParams(analytics.settings) : {}) });
     dispatch({ type: "new-game", seed: generateSeed() });
-  }, [analytics?.settings.speedId, analytics?.settings.follow, analytics?.settings.presentationLevel]);
+  }, [analytics?.settings.speedId, analytics?.settings.follow, analytics?.settings.presentationLevel, analytics?.goalId]);
   const resume = useCallback((game: SavedGameState) => {
     trackEvent("game_start", {
       mode: "resume",
       ...(analytics ? {
+        ...goalParams(analytics.goalId),
         ...settingsParams(analytics.settings),
-        segments_bucket: segmentsBucket(analytics.completedCount(game.completedSegmentIds)),
+        ...(analytics.completedCount
+          ? { segments_bucket: segmentsBucket(analytics.completedCount(game.completedSegmentIds)) } : {}),
       } : {}),
     });
     dispatch({ type: "resume", game });
-  }, [analytics?.settings.speedId, analytics?.settings.follow, analytics?.settings.presentationLevel, analytics?.completedCount]);
+  }, [analytics?.settings.speedId, analytics?.settings.follow, analytics?.settings.presentationLevel, analytics?.completedCount, analytics?.goalId]);
   const finishAnimation = useCallback(
     ({ sessionId, turn, decisionRevision }: MoveAnimation) =>
       dispatch({ type: "animation-finished", sessionId, turn, decisionRevision }),
@@ -178,10 +191,10 @@ export function useGameApp(
   const showTitle = useCallback(() => dispatch({ type: "show-title" }), []);
   const removeSave = useCallback(() => {
     const removed = deleteSave(storage, saveKey);
-    if (removed) dispatch({ type: "forget-title-pending" });
+    if (removed && pendingGame) dispatch({ type: "forget-title-pending" });
     setSaveRevision((revision) => revision + 1);
     return removed;
-  }, [saveKey, storage]);
+  }, [saveKey, storage, pendingGame]);
 
   return {
     state,
