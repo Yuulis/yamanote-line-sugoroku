@@ -15,7 +15,8 @@ import { trackEvent } from "../../analytics/analytics";
 import { lineBadgeFor } from "../lineBadge";
 import { linePlateTextColor } from "../hudText";
 import type { ClearReceipt } from "../../records/playerRecords";
-import { clearRecordText } from "../../records/recordsText";
+import type { CoverageCount } from "../../records/coverage";
+import { clearCoverageText, clearRecordText } from "../../records/recordsText";
 import { ActionIcon } from "./ActionIcon";
 import { ChevronIcon } from "./ChevronIcon";
 import { PhraseText } from "./PhraseText";
@@ -75,7 +76,7 @@ interface ClearScreenProps {
   onImageDownloadStarted?: () => void;
   itemNotice?: ReactNode;
   /** How this clear changed the player's records; absent when it was not recorded. */
-  record?: { readonly receipt: ClearReceipt; readonly kept: boolean };
+  record?: { readonly receipt: ClearReceipt; readonly kept: boolean; readonly coverage: CoverageCount };
   /** The goal sentence announced once by the screen's single live region; empty when the turn has none. */
   completionAnnouncement?: string;
   /** Result of saving the clearing turn; a failure must stay visible here. */
@@ -318,6 +319,7 @@ export function ClearScreen({ game, network, presentation, result, historyRows, 
       : null, outcome === "failed");
   };
   const recordText = record ? clearRecordText(record.receipt) : null;
+  const coverageText = record ? clearCoverageText(record.receipt, record.coverage) : null;
   // A failed save already warns that this clear is lost.
   const recordNotKept = record?.kept === false && saveStatus === "saved";
   const goalName = stationName(network, game.config.startStationId, presentation);
@@ -348,7 +350,7 @@ export function ClearScreen({ game, network, presentation, result, historyRows, 
           </p>
         )}
         {recordNotKept && (
-          <p className="clear-screen__save-warning" role="alert">この環境では記録を保存できません。ページを閉じると、自己記録は残りません。</p>
+          <p className="clear-screen__save-warning" role="alert">この環境では記録を保存できません。ページを閉じると、今回の記録は残りません。</p>
         )}
         {itemNotice}
         <dl className="clear-screen__stats">
@@ -362,7 +364,12 @@ export function ClearScreen({ game, network, presentation, result, historyRows, 
             </>
           )}
         </dl>
-        {recordText !== null && <p className="clear-screen__record"><PhraseText text={recordText} /></p>}
+        {recordText !== null && (
+          <p className="clear-screen__record">
+            <PhraseText text={recordText} />
+            {coverageText !== null && <span><PhraseText text={coverageText} /></span>}
+          </p>
+        )}
       </div>
       <div className="clear-screen__review">
         {result.route !== null && (

@@ -2,6 +2,8 @@ import type { Page } from "@playwright/test";
 import { DEFAULT_GAME_CONFIG } from "../../src/features/game/gameConfig";
 import { createItemGame, serializeGame } from "../../src/features/game/engine";
 import type { ItemGameState, RailwayNetwork } from "../../src/features/game/engine";
+import { coverageId } from "../../src/features/records/coverage";
+import { RECORDS_STORAGE_KEY } from "../../src/features/records/recordsStore";
 import { playTurn } from "./fixtures/productGame";
 import { FIXTURE_GAME_SEED, FIXTURE_SCENARIO_TURNS } from "./fixtures/seeds";
 import { expect, test } from "./fixtures";
@@ -41,7 +43,7 @@ test("a resumed game is recorded when it is cleared, once", async ({ page, railw
   await page.getByRole("button", { name: /^つづきから/ }).click();
   await rollOnce(page);
   const clear = page.getByRole("region", { name: "クリア！" });
-  await expect(clear.locator(".clear-screen__record")).toHaveText("はじめての記録です！");
+  await expect(clear.locator(".clear-screen__record")).toHaveText(/^はじめての記録です！はじめて乗った区間は\d+、制覇率は\d+\.\d%です。$/);
   await page.screenshot({ path: `${SCREENSHOT_DIRECTORY}/records-clear.png` });
 
   await page.reload();
@@ -84,4 +86,36 @@ test("records can be read and erased at every size", { tag: "@layout" }, async (
   await page.reload();
   await page.getByRole("button", { name: "記録", exact: true }).click();
   await expect(bests(page)).toHaveText(["—", "0回"]);
+});
+
+test.describe("with the shipped lines", () => {
+  test.use({ dataset: "real" });
+
+  test("coverage opens by operator and fits every line name", { tag: "@layout" }, async ({ page, railwayBundle }) => {
+    const segmentIds = [...railwayBundle.network.segmentsById.values()]
+      .filter(({ serviceId, from, to }) => (serviceId === "metro-ginza" || serviceId === "jr-yamanote") || (serviceId.startsWith("jr-") && from < to && from < "k"))
+      .map(({ id }) => coverageId(id));
+    await openTitle(page);
+    await page.evaluate(([key, value]) => localStorage.setItem(key!, value!), [RECORDS_STORAGE_KEY, JSON.stringify({ version: 1, bests: {}, segmentIds })]);
+    await page.reload();
+    await page.getByRole("button", { name: "記録", exact: true }).click();
+    const operators = page.locator(".coverage__operators summary");
+    await expect(operators).toHaveCount(15);
+    await expect(page.locator(".coverage__lines").first()).toBeHidden();
+    for (const operator of await operators.all()) {
+      await operator.focus();
+      await page.keyboard.press("Enter");
+    }
+    await expect(page.locator(".coverage__lines > li")).toHaveCount(134);
+    await expect(page.locator(".coverage__lines > li").filter({ hasText: "山手線" })).toContainText("踏破30/30");
+    for (const viewport of VIEWPORTS) {
+      await page.setViewportSize(viewport);
+      const clipped = await page.locator(".records-screen__body, .coverage__row, .coverage__row .line-badge__name")
+        .evaluateAll((nodes) => nodes.filter((node) => node.scrollWidth > node.clientWidth && getComputedStyle(node).display !== "inline").length);
+      expect(clipped, `${viewport.width}x${viewport.height}`).toBe(0);
+      expect(await operators.evaluateAll((rows) => Math.min(...rows.map((row) => row.getBoundingClientRect().height)))).toBeGreaterThanOrEqual(44);
+      await page.locator("#records-coverage").evaluate((heading) => heading.scrollIntoView());
+      await page.screenshot({ path: `${SCREENSHOT_DIRECTORY}/coverage-${viewport.width}x${viewport.height}.png` });
+    }
+  });
 });

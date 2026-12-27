@@ -59,6 +59,68 @@
 
 .records-screen__bests dd span { margin-left: 3px; font-size: 14px; font-weight: 700; }
 
+.coverage__meter {
+  display: block;
+  grid-column: 1 / -1;
+  height: 6px;
+  overflow: hidden;
+  border-radius: var(--radius-pill);
+  background: var(--color-rule);
+}
+
+.coverage__meter > span { display: block; height: 100%; background: var(--color-good); }
+
+.coverage__total {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: baseline;
+  gap: 4px 12px;
+  margin-bottom: 10px;
+  font-variant-numeric: tabular-nums;
+}
+
+.coverage__total strong { font-size: 30px; font-weight: 800; line-height: 1.2; }
+.coverage__total .coverage__meter { height: 12px; }
+
+.coverage__operators,
+.coverage__lines { margin: 0; padding: 0; list-style: none; }
+
+.coverage__operators > li { border-top: 1px solid var(--color-rule); }
+
+.coverage__row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 4px 12px;
+  padding-block: 8px;
+}
+
+/* The whole row opens the operator's lines; the marker is drawn, as grid summaries lose the browser's. */
+summary.coverage__row { box-sizing: border-box; min-height: 48px; cursor: pointer; }
+.coverage__row::-webkit-details-marker { display: none; }
+
+.coverage__name { font-weight: 700; }
+
+.coverage__name::before {
+  display: inline-block;
+  width: 0.5em;
+  height: 0.5em;
+  margin-right: 10px;
+  border: solid var(--color-text-muted);
+  border-width: 0 2px 2px 0;
+  content: "";
+  transform: translateY(-15%) rotate(-45deg);
+}
+
+details[open] > .coverage__row .coverage__name::before { transform: translateY(-25%) rotate(45deg); }
+
+.coverage__count { font-size: 14px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.coverage__complete { margin-right: 8px; color: var(--color-good); font-weight: 800; }
+
+.coverage__lines { padding: 0 0 10px 18px; }
+.coverage__lines .line-badge { min-width: 0; }
+.coverage__lines .line-badge__name { font-size: 14px; }
+
 .records-screen__erase {
   display: flex;
   flex-wrap: wrap;
@@ -76,6 +138,8 @@
   font-weight: 700;
   line-height: 1.5;
 }
+
+.clear-screen__record > span { display: block; font-weight: 400; }
 
 @media (max-width: 600px) {
   .records-screen { --records-card-chrome: 44px; gap: 8px; }

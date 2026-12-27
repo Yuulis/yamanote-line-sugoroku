@@ -28,10 +28,11 @@ function isBestTurns(value: unknown): value is number | null {
 }
 
 function parseReceipt(value: unknown): ClearReceipt | null {
-  if (!isRecord(value) || typeof value.seed !== "string" || !isCount(value.turns) || !isBestTurns(value.previousBest)) {
+  if (!isRecord(value) || typeof value.seed !== "string" || !isCount(value.turns) || !isBestTurns(value.previousBest)
+    || !isCount(value.newSegments)) {
     return null;
   }
-  return { seed: value.seed, turns: value.turns, previousBest: value.previousBest };
+  return { seed: value.seed, turns: value.turns, previousBest: value.previousBest, newSegments: value.newSegments };
 }
 
 function parseBest(value: unknown): PersonalBest | null {
@@ -54,7 +55,9 @@ export function parseRecords(json: string): RecordsReadResult {
     const best = parseBest(value);
     return best ? [[key, best] as const] : [];
   });
-  return { records: { bests: Object.fromEntries(bests) }, status: "loaded" };
+  const segmentIds = Array.isArray(payload.segmentIds)
+    ? [...new Set(payload.segmentIds.filter((id): id is string => typeof id === "string"))].sort() : [];
+  return { records: { bests: Object.fromEntries(bests), segmentIds }, status: "loaded" };
 }
 
 export function readRecords(storage: StorageLike | null): RecordsReadResult {

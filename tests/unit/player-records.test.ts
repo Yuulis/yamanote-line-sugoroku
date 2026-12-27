@@ -13,8 +13,8 @@ import { mountReact, type MountedReact } from "./helpers/reactDom";
 
 const KEY = personalBestKey("tokyo", "rules-1");
 
-function game(rngSeed: string, turn: number, status: "playing" | "completed" = "completed"): SavedGameState {
-  return { rngSeed, turn, status, movementHistory: [] } as unknown as SavedGameState;
+function game(rngSeed: string, turn: number, status: "playing" | "completed" = "completed", moves: string[][] = []): SavedGameState {
+  return { rngSeed, turn, status, movementHistory: moves.map((traversedSegmentIds) => ({ traversedSegmentIds })) } as unknown as SavedGameState;
 }
 
 function memoryStorage(initial?: string): StorageLike & { data: Map<string, string>; writes: number; fail: boolean } {
@@ -36,7 +36,7 @@ describe("recordClear", () => {
     const records = [game("a", 60), game("b", 41), game("c", 90)]
       .reduce((all, cleared) => recordClear(all, KEY, cleared), EMPTY_RECORDS);
     expect(personalBest(records, KEY)).toEqual({
-      clears: 3, bestTurns: 41, lastClear: { seed: "c", turns: 90, previousBest: 41 },
+      clears: 3, bestTurns: 41, lastClear: { seed: "c", turns: 90, previousBest: 41, newSegments: 0 },
     });
   });
 
@@ -53,12 +53,21 @@ describe("recordClear", () => {
     expect(personalBest(records, other)).toMatchObject({ clears: 1, bestTurns: 70 });
   });
 
+  it("adds the ridden segments of every edition, either direction once", () => {
+    const first = recordClear(EMPTY_RECORDS, KEY, game("a", 9, "completed", [["loop:b:c", "loop:c:b"], [], ["line:x:y"]]));
+    expect(first.segmentIds).toEqual(["line:x:y", "loop:b:c"]);
+    const second = recordClear(first, personalBestKey("kansai", "rules-1"), game("b", 9, "completed", [["line:y:x", "line:y:z"]]));
+    expect(second.segmentIds).toEqual(["line:x:y", "line:y:z", "loop:b:c"]);
+    expect(personalBest(second, personalBestKey("kansai", "rules-1")).lastClear?.newSegments).toBe(1);
+    expect(eraseRecords(second).segmentIds).toEqual([]);
+  });
+
   it("does not count the clear on the title screen again after the records were erased", () => {
     const erased = eraseRecords(recordClear(EMPTY_RECORDS, KEY, game("a", 60)));
     expect(personalBest(erased, KEY)).toMatchObject({ clears: 0, bestTurns: null });
     expect(recordClear(erased, KEY, game("a", 60))).toBe(erased);
     expect(personalBest(recordClear(erased, KEY, game("b", 80)), KEY))
-      .toEqual({ clears: 1, bestTurns: 80, lastClear: { seed: "b", turns: 80, previousBest: null } });
+      .toEqual({ clears: 1, bestTurns: 80, lastClear: { seed: "b", turns: 80, previousBest: null, newSegments: 0 } });
   });
 });
 
@@ -79,10 +88,15 @@ describe("records storage", () => {
     expect(parseRecords(json)).toEqual({ records: EMPTY_RECORDS, status });
   });
 
+  it("sorts the segments and drops duplicates and values that are not ids", () => {
+    const json = JSON.stringify({ version: 1, bests: {}, segmentIds: ["b:1:2", 3, "a:1:2", "b:1:2", null] });
+    expect(parseRecords(json).records.segmentIds).toEqual(["a:1:2", "b:1:2"]);
+  });
+
   it("drops a damaged entry and keeps the others", () => {
     const good = { clears: 2, bestTurns: 30, lastClear: null };
     const json = JSON.stringify({ version: 1, bests: { good, bad: { clears: -1, bestTurns: 3 }, worse: null } });
-    expect(parseRecords(json)).toEqual({ records: { bests: { good } }, status: "loaded" });
+    expect(parseRecords(json)).toEqual({ records: { bests: { good }, segmentIds: [] }, status: "loaded" });
   });
 
   it("reports storage that is absent, blocked or full", () => {
@@ -100,7 +114,7 @@ describe("clearRecordText", () => {
     [{ seed: "a", turns: 40, previousBest: 60 }, "最短記録を更新！（これまで 60ターン）"],
     [{ seed: "a", turns: 60, previousBest: 60 }, "最短記録とタイ！"],
     [{ seed: "a", turns: 80, previousBest: 60 }, "最短記録は 60ターンです。"],
-  ])("compares %o", (receipt, text) => expect(clearRecordText(receipt)).toBe(text));
+  ])("compares %o", (receipt, text) => expect(clearRecordText({ ...receipt, newSegments: 0 })).toBe(text));
 });
 
 describe("usePlayerRecords", () => {
