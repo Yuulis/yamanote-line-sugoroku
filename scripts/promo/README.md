@@ -24,6 +24,8 @@ Output (not tracked) under `.claude/logs/promo/`: `desktop.mp4`, `phone.mp4`,
 - Quick draft: pass `--fps 4` to both scripts. One format or scene:
   `--formats desktop --scenes title,clear`.
 - Caption texts are in `compose.mjs`; changing them needs no new capture.
+- The seed below replays the filmed game only under `tokyo-suburban-items-3`
+  (v1.x). Record from the `v1.1.1` tag, or search a new seed for later rules.
 - The game is seed `...263228`; the only item played is the deadhead train on
   turn 10. A change to the rules or the railway data changes its course:
   `capture.mjs` then fails or shows other stations, and the captions need
