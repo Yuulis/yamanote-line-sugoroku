@@ -344,6 +344,7 @@ export function ClearScreen({ game, network, presentation, result, historyRows, 
           <ClearHeadMark />
         </div>
         <p className="clear-screen__summary"><PhraseText text={`山手線の外回り全30区間を踏破し、${goalName}に戻りました。`} /></p>
+        {recordText !== null && <p className="clear-screen__record"><PhraseText text={recordText} /></p>}
         {saveStatus !== "saved" && (
           <p className="clear-screen__save-warning" role="alert">
             セーブ: {saveStatusMessage(saveStatus)}。再読み込みするとこのクリアは残りません。
@@ -364,12 +365,6 @@ export function ClearScreen({ game, network, presentation, result, historyRows, 
             </>
           )}
         </dl>
-        {recordText !== null && (
-          <p className="clear-screen__record">
-            <PhraseText text={recordText} />
-            {coverageText !== null && <span><PhraseText text={coverageText} /></span>}
-          </p>
-        )}
       </div>
       <div className="clear-screen__review">
         {result.route !== null && (
@@ -456,6 +451,12 @@ export function ClearScreen({ game, network, presentation, result, historyRows, 
           <span className="menu-row__label">文面だけXに投稿</span>
           <ChevronIcon kind="link" />
         </a>
+        {coverageText !== null && (
+          <section className="clear-screen__new-records" aria-labelledby="clear-new-records">
+            <h2 id="clear-new-records" className="clear-screen__subtitle">記録</h2>
+            <p><PhraseText text={coverageText} /></p>
+          </section>
+        )}
         <ClearHighlights
           highlights={result.highlights}
           network={network}

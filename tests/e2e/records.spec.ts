@@ -43,7 +43,8 @@ test("a resumed game is recorded when it is cleared, once", async ({ page, railw
   await page.getByRole("button", { name: /^つづきから/ }).click();
   await rollOnce(page);
   const clear = page.getByRole("region", { name: "クリア！" });
-  await expect(clear.locator(".clear-screen__record")).toHaveText(/^はじめての記録です！はじめて乗った区間は\d+、制覇率は\d+\.\d%です。$/);
+  await expect(clear.locator(".clear-screen__record")).toHaveText("はじめての記録です！");
+  await expect(clear.getByRole("region", { name: "記録" })).toContainText(/はじめて乗った区間は\d+、制覇率は\d+\.\d%です。$/);
   await page.screenshot({ path: `${SCREENSHOT_DIRECTORY}/records-clear.png` });
 
   await page.reload();
