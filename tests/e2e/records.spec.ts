@@ -70,6 +70,7 @@ test("the longest record line leaves the clear screen's buttons on the first pho
   await rollOnce(page);
   const clear = page.getByRole("region", { name: "クリア！" });
   await expect(clear.locator(".clear-screen__record")).toHaveText(/^最短記録を更新！（これまで 1,234ターン）実績を\d+個達成！$/);
+  await expect(clear.locator(".clear-screen__summary")).toBeHidden();
   for (const name of ["もう一度遊ぶ", "タイトルへ"]) {
     await expectWithinFirstScreen(clear, clear.getByRole("button", { name, exact: true }), name);
   }

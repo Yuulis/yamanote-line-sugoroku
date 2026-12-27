@@ -406,6 +406,19 @@ it("announces the revealed die and selected adjustment during animation without 
   ]);
 });
 
+it("names a remaining effect while playing but not once the game is cleared", async () => {
+  const { itemTurnAnnouncement } = await import("../../src/features/game/presentation");
+  const { itemScenario } = await import("../e2e/fixtures/itemScenarios");
+  const { playItemTurn } = await import("../../src/features/game/engine");
+  const { itemSessionView } = await import("../../src/features/game/itemSession");
+  const first = playItemTurn(itemScenario("delay", network), {}, network).state;
+  const playing = resumeSession(playItemTurn(first, {}, network).state, network);
+  const view = itemSessionView(playing, network)!;
+  const announce = (session: typeof playing) => itemTurnAnnouncement(session, view, 0, 30, network);
+  expect(announce(playing)).toContain("遅延：");
+  expect(announce({ ...playing, game: { ...playing.game, status: "completed" } })).not.toContain("遅延：");
+});
+
 it("shows the recorded arrival ride while a full-inventory choice is pending after resume", async () => {
   const { itemScenario } = await import("../e2e/fixtures/itemScenarios");
   const { playItemTurn } = await import("../../src/features/game/engine");

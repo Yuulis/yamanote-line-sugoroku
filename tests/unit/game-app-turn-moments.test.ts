@@ -886,7 +886,7 @@ describe("GameApp decision and empty-event publication", () => {
     render(propsFor({ attempt, revealStage: "done", restoredOrOmitted: false }));
     expect(mounted!.container.querySelector(".item-event-notice")?.textContent).toBe("この駅では候補がすべて運休のため、運休を無視して抽選しました。");
   });
-  it("shows the goal completion notice and ongoing effects with no item events after arrival", () => {
+  it("shows the goal completion notice without ongoing effects after arrival", () => {
     let game = createItemGame(ITEM_GAME_CONFIG, "00000000000000000000000000000004", network);
     let previous = game;
     while (game.status === "playing" && game.turn < 500) {
@@ -923,8 +923,9 @@ describe("GameApp decision and empty-event publication", () => {
     injection.app = { ...injection.app!, itemView: { ...injection.app!.itemView!,
       effects: { ...injection.app!.itemView!.effects, delayDueTurns: [12] } } };
     render(propsFor({ attempt, revealStage: "done", restoredOrOmitted: false }));
-    expect(mounted!.container.querySelector('[aria-label="続いている効果"]')?.textContent).toBe("続いている効果遅延：12ターン目に発動（あと2ターン）");
-    expect(mounted!.container.querySelector(".item-event-notice")).not.toBeNull();
+    // An effect that was still running means nothing once the game is over.
+    expect(mounted!.container.querySelector(".clear-screen")!.textContent).not.toContain("遅延：");
+    expect(mounted!.container.querySelector(".item-event-notice")).toBeNull();
   });
 });
 
