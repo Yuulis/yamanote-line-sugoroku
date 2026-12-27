@@ -324,7 +324,7 @@ describe("verified item notices", () => {
 it("pins replay-valid item E2E scenarios using the production item policy", async () => {
   const { ITEM_SCENARIOS, itemScenario } = await import("../e2e/fixtures/itemScenarios");
   const { beginItemTurn, playItemTurn, restoreGame, serializeGame } = await import("../../src/features/game/engine");
-  const { legalAdjustments } = await import("../../src/features/game/itemRollAdjust");
+  const { isAfterRollKind, legalAdjustments } = await import("../../src/features/game/itemRollAdjust");
   for (const name of Object.keys(ITEM_SCENARIOS) as (keyof typeof ITEM_SCENARIOS)[]) {
     const base = itemScenario(name, network);
     expect(restoreGame(serializeGame(base), network, { expectedConfig: base.config })).toEqual(base);
@@ -374,6 +374,13 @@ it("pins replay-valid item E2E scenarios using the production item policy", asyn
       expect(result.state.status).toBe("playing");
     } else if (name === "oversleep-pickup") {
       expect(base.status).toBe("playing");
+    } else if (name === "previous-result") {
+      const record = base.movementHistory.at(-1);
+      if (record?.kind !== "item-ride") throw new Error("Expected item ride");
+      expect(record).toMatchObject({ turn: 2, landing: { serviceId: "fixture-south" } });
+      expect(record.landingSnapshot?.services).toHaveLength(2);
+      expect(base.inventory.some((item) => isAfterRollKind(item.kind))).toBe(false);
+      expect(playItemTurn(base, {}, network).state.pending).toBeNull();
     } else if (name === "route-rapid-pickup") {
       expect(base.inventory.some((item) => item.kind === "route-ticket")).toBe(true);
     } else {
@@ -406,6 +413,19 @@ it("announces the revealed die and selected adjustment during animation without 
     "運休：山手線、あと5ターン", "寄り道：次に別の路線へ乗り換えられる駅で発動します",
     "寝過ごし：次のターンは終点まで（環状線は6駅）進みます",
   ]);
+});
+
+it("names a remaining effect while playing but not once the game is cleared", async () => {
+  const { itemTurnAnnouncement } = await import("../../src/features/game/presentation");
+  const { itemScenario } = await import("../e2e/fixtures/itemScenarios");
+  const { playItemTurn } = await import("../../src/features/game/engine");
+  const { itemSessionView } = await import("../../src/features/game/itemSession");
+  const first = playItemTurn(itemScenario("delay", network), {}, network).state;
+  const playing = resumeSession(playItemTurn(first, {}, network).state, network);
+  const view = itemSessionView(playing, network)!;
+  const announce = (session: typeof playing) => itemTurnAnnouncement(session, view, 0, 30, network);
+  expect(announce(playing)).toContain("遅延：");
+  expect(announce({ ...playing, game: { ...playing.game, status: "completed" } })).not.toContain("遅延：");
 });
 
 it("shows the recorded arrival ride while a full-inventory choice is pending after resume", async () => {

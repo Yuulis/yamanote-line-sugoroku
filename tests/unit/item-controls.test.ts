@@ -987,7 +987,7 @@ it("feeds the HUD displayed values and the supplied required count, and hides ch
   expect(common.onSkip).toHaveBeenCalledTimes(1);
 });
 
-it("shows historical outcomes separately from countdowns, including the all-suspended fallback", async () => {
+it("shows the last turn's outcomes without running effects, including the all-suspended fallback", async () => {
   const { ItemEventNotice } = await import("../../src/features/game/components/ItemEventNotice");
   const { resumeSession } = await import("../../src/features/game/gameSession");
   const { playItemTurn } = await import("../../src/features/game/engine");
@@ -1000,18 +1000,13 @@ it("shows historical outcomes separately from countdowns, including the all-susp
   const record = last.itemRecord!;
   const presentation = createPresentationResolver(network);
   const mount = mountReact(createElement(ItemEventNotice, {
-    view: itemSessionView(session, network)!, turn: game.turn, network, presentation,
+    turn: game.turn, network, presentation,
     lastMove: { ...last, itemRecord: { ...record, landingSnapshot: { ...record.landingSnapshot!, suspensionIgnored: true } } },
   }));
   mounted.push(mount);
   expect(mount.container.querySelector("[aria-label='前のターンの結果']")?.textContent).toContain("4ターン目に発動（あと3ターン）");
-  expect(mount.container.querySelector("[aria-label='続いている効果']")?.textContent).toContain("あと3ターン");
-  const withoutEffects = mountReact(createElement(ItemEventNotice, {
-    view: itemSessionView(session, network)!, turn: game.turn, network, presentation,
-    lastMove: session.lastMove, showEffects: false,
-  }));
-  mounted.push(withoutEffects);
-  expect(withoutEffects.container.querySelector("[aria-label='続いている効果']")).toBeNull();
+  expect(itemSessionView(session, network)!.effects.delayDueTurns).toHaveLength(1);
+  expect(mount.container.querySelector("[aria-label='続いている効果']")).toBeNull();
   expect(mount.container.textContent).toContain("この駅では候補がすべて運休のため、運休を無視して抽選しました");
   expect(mount.container.querySelectorAll("[role=status], [aria-live]")).toHaveLength(0);
 });

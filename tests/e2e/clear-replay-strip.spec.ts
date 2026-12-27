@@ -1,5 +1,6 @@
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
+import { REPLAY_MAX_TURN_MS } from "../../src/features/game/clearReplayStore";
 import { expect, test } from "./fixtures";
 import { openClearHistory, readMap, setAttributionExpanded } from "./support/app";
 import {
@@ -167,7 +168,8 @@ test.describe("turn-synced replay", () => {
     await expect(clear.getByRole("button", { name: "一時停止" })).toBeVisible();
 
     const fitsBeforeAutomaticTurns = await readClearFitCount(page);
-    await page.clock.runFor(1_100);
+    // The turn reached here can be a long ride, so allow it the longest replay time.
+    await page.clock.runFor(REPLAY_MAX_TURN_MS);
     await expect.poll(async () => Number(await caption.getAttribute("data-record-index")),
       { message: "playback continues after seeking while playing" }).toBeGreaterThan(stepIndex);
     await expect.poll(async () => (await readClearRoute(page))?.cameraTarget?.recordIndex ?? -1,

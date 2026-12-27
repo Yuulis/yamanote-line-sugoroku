@@ -12,6 +12,8 @@ import { ITEM_GAME_CONFIG } from "../../../src/features/game/gameConfig";
 // - direction: usable on both datasets. adjust-harmful: a -1 ride that suspends 山手線 while boarding another line.
 // - reroll: the only ticket held, first die 1, second die 3. reroll-wide: a reroll beside ±1 and ±2 on a raw 3.
 // - transfer-guide: a plain ride boards another line at 品川, the guided one boards 山手線.
+// - previous-result: turn 2 took two target segments and drew a line; no dialog opens in the next turns, one of
+//   which takes target segments again (fixture data only).
 // - local: the next stop, 新宿, has two services to draw from.
 export const ITEM_SCENARIOS = {
   double: { seed: "000000000000000000000000000023e8", turn: 2 },
@@ -32,6 +34,7 @@ export const ITEM_SCENARIOS = {
   certificate: { seed: "00000000000000000000000000022abb", turn: 5 },
   deadhead: { seed: "00000000000000000000000000001916", turn: 5 },
   route: { seed: "000000000000000000000000000274a7", turn: 2 },
+  "previous-result": { seed: "00000000000000000000000000000b7e", turn: 2 },
   direction: { seed: "0000000000000000000000000001665a", turn: 8 },
   reroll: { seed: "0000000000000000000000000000003b", turn: 1 },
   "reroll-wide": { seed: "000000000000000000000000000024a0", turn: 6 },

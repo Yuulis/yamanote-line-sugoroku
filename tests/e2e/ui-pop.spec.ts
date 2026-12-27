@@ -183,22 +183,22 @@ test("reclicking the open slot closes it and switching slots opens the other car
   test.skip(Boolean(test.info().project.use.hasTouch), "pointer click contract runs on desktop projects");
   await scenario(page, "discard-adjust", railwayBundle);
   const slots = gamePanel(page).locator(".item-slot");
-  const first = inventoryItem(page, "方向指定券");
+  const first = inventoryItem(page, "回送列車");
   const firstOpener = first.getByRole("button");
   await firstOpener.click();
-  await expect(gamePanel(page).getByRole("dialog", { name: "方向指定券" })).toBeVisible();
+  await expect(gamePanel(page).getByRole("dialog", { name: "回送列車" })).toBeVisible();
   await firstOpener.click();
-  await expect(gamePanel(page).getByRole("dialog", { name: "方向指定券" })).toBeHidden();
+  await expect(gamePanel(page).getByRole("dialog", { name: "回送列車" })).toBeHidden();
   await expect(firstOpener).toHaveAttribute("aria-expanded", "false");
   await page.evaluate(() => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
-  await expect(gamePanel(page).getByRole("dialog", { name: "方向指定券" })).toBeHidden();
+  await expect(gamePanel(page).getByRole("dialog", { name: "回送列車" })).toBeHidden();
   const second = gamePanel(page).locator(".item-slot").filter({ has: page.getByRole("heading", { name: "出目調整券±1" }) });
   // Switching goes straight from an open card to the other slot's card.
   await firstOpener.click();
-  await expect(gamePanel(page).getByRole("dialog", { name: "方向指定券" })).toBeVisible();
+  await expect(gamePanel(page).getByRole("dialog", { name: "回送列車" })).toBeVisible();
   await second.getByRole("button").click();
   await expect(gamePanel(page).getByRole("dialog", { name: "出目調整券±1" })).toBeVisible();
-  await expect(gamePanel(page).getByRole("dialog", { name: "方向指定券" })).toBeHidden();
+  await expect(gamePanel(page).getByRole("dialog", { name: "回送列車" })).toBeHidden();
   await expect(firstOpener).toHaveAttribute("aria-expanded", "false");
   await expect(second.getByRole("button")).toHaveAttribute("aria-expanded", "true");
   await expect(slots).toHaveCount(3);

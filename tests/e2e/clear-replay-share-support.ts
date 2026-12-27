@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { expect, type Locator, type Page } from "@playwright/test";
-import { openTitle, panelStat, revealUnadjustedRoll, rollOnce, writeSaveText } from "./support/app";
+import { diceButton, openTitle, panelStat, rollDecisionDialog, rollOnce, writeSaveText } from "./support/app";
 import { PRODUCT_HISTORY_CLEAR_ROUTE_LEGS, PRODUCT_HISTORY_SCENARIO_TURNS } from "./fixtures/seeds";
 import { buildGeometryIndex } from "../../src/features/game/animation/movePath";
 import { deriveClearResult } from "../../src/features/game/clearResult";
@@ -71,13 +71,17 @@ export async function clearWithOneRoll(page: Page, options: { failSave?: boolean
   await page.reload();
   await page.getByRole("button", { name: /つづきから/ }).click();
   await expect(panelStat(page, "ターン数")).toHaveText(String(PRODUCT_HISTORY_SCENARIO_TURNS.completed - 1));
+  const clear = page.getByRole("region", { name: "クリア！" });
   if (options.failSave) {
+    // The stored save never changes here, so only the screen tells when the roll is through.
     await failSaveWrites(page);
-    await revealUnadjustedRoll(page);
+    await diceButton(page).click();
+    const decision = rollDecisionDialog(page);
+    await expect(decision.or(clear)).toBeVisible();
+    if (await decision.isVisible()) await decision.getByRole("button", { name: "そのまま続ける" }).click();
   } else {
     await rollOnce(page);
   }
-  const clear = page.getByRole("region", { name: "クリア！" });
   await expect(clear).toBeVisible();
   await expect(clear.getByRole("heading", { name: "クリア！" })).toBeFocused();
   return clear;

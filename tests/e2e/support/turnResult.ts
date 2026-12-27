@@ -4,6 +4,7 @@ import { deriveTurnResult, replayTurnResultHistory } from "../../../src/features
 import { createItemGame, playItemTurn, resolveItemDiscard, serializeGame, targetSegmentIds, type RailwayNetwork }
   from "../../../src/features/game/engine";
 import { ITEM_GAME_CONFIG } from "../../../src/features/game/gameConfig";
+import { deriveTargetProximity } from "../../../src/features/game/targetProximity";
 import { isAfterRollKind } from "../../../src/features/game/itemRollAdjust";
 import type { ItemGameState, ItemTurnRecord } from "../../../src/types/network";
 import { FIXTURE_GAME_SEED, PRODUCT_HISTORY_GAME_SEED, PRODUCT_HISTORY_SCENARIO_TURNS } from "../fixtures/seeds";
@@ -168,6 +169,7 @@ function activeEffectCount(game: ItemGameState): number {
 /** R4: the `ui-pop.spec.ts` populated search (real data), bounded and cached per worker. */
 export function populatedResultState(network: RailwayNetwork): PopulatedResult {
   if (cachedPopulatedResult) return cachedPopulatedResult;
+  const targets = targetSegmentIds(ITEM_GAME_CONFIG, network);
   let best: PopulatedResult | null = null;
   let bestScore = -1;
   for (let seedValue = 0; seedValue < R4_MAX_SEEDS; seedValue += 1) {
@@ -181,7 +183,12 @@ export function populatedResultState(network: RailwayNetwork): PopulatedResult {
         const effects: number = activeEffectCount(next);
         const hasSuspension: boolean = next.effects.suspensions.some((entry) => entry.expiresTurn > next.turn);
         const score: number = effects * R4_EFFECT_SCORE_WEIGHT + (network.servicesById.get(next.currentServiceId)?.name.length ?? 0);
-        if (next.pending === null && next.status === "playing" && next.inventory.length === R4_INVENTORY_SIZE && usable
+        const showsProximity: boolean = deriveTargetProximity({
+          stationId: next.currentStationId, ride: { serviceId: next.currentServiceId, direction: next.direction },
+          targetServiceId: next.config.targetServiceId,
+          targetComplete: targets.every((id) => next.completedSegmentIds.includes(id)),
+        }, network) !== null;
+        if (showsProximity && next.pending === null && next.status === "playing" && next.inventory.length === R4_INVENTORY_SIZE && usable
           && effects >= R4_MIN_EFFECTS && hasSuspension && score > bestScore) {
           best = { state, next, itemName: usable.kind === "double" ? "倍速券" : "快速券", effects };
           bestScore = score;

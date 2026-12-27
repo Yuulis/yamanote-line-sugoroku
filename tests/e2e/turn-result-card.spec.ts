@@ -42,6 +42,8 @@ const TURN_RESULT_PILL_GAP_PX = 8;
 const ELLIPSIS_PROBE_WIDTH_PX = 200;
 /** 84px overview/toast column + 8px gutter the phone pill must leave free. */
 const PILL_RIGHT_CLEARANCE_PX = 92;
+/** Free space between a pill at its full width and the map buttons. */
+const PILL_MAP_BUTTON_GAP_PX = 8;
 const MIN_TOUCH_TARGET_PX = 44;
 const LONG_STATION_NAME = "羽田空港第1・第2ターミナル".repeat(3);
 const PAST_ANY_MOVEMENT_MS = 6_100;
@@ -194,7 +196,7 @@ type PreparedR1 = {
 };
 
 async function prepareR1(page: Page, railwayBundle: RailwayBundle): Promise<PreparedR1> {
-  const recipe = itemScenario("route", railwayBundle.network);
+  const recipe = itemScenario("previous-result", railwayBundle.network);
   await page.goto("/");
   await writeSaveText(page, serializeGame(recipe));
   await page.reload();
@@ -260,7 +262,7 @@ async function compactText(locator: Locator): Promise<string> {
 }
 
 function predictR1NextTurn(railwayBundle: RailwayBundle): { readonly before: ItemGameState; readonly after: ItemGameState } {
-  const before: ItemGameState = itemScenario("route", railwayBundle.network);
+  const before: ItemGameState = itemScenario("previous-result", railwayBundle.network);
   const after: ItemGameState = acceptOfflineTurn(before, railwayBundle.network);
   const record = after.movementHistory.at(-1);
   const predicates = { turnAdvanced: after.turn === before.turn + 1, status: after.status,
@@ -1287,7 +1289,10 @@ test.describe("product R5", () => {
     expect(measurements.segmentsStyle.textOverflow).not.toBe("ellipsis");
     expect(contains(measurements.face, measurements.pill)).toBe(true);
     expect(contains(measurements.segments, measurements.pill)).toBe(true);
-    expect(measurements.pill.right).toBeLessThanOrEqual(R5_VIEWPORT.width - PILL_RIGHT_CLEARANCE_PX);
+    // The name can fill the whole width the pill may take, so measure the map buttons beside it.
+    const mapButtons = await page.locator(".map-overview").boundingBox();
+    if (!mapButtons) throw new Error("R5 map buttons are missing");
+    expect(measurements.pill.right).toBeLessThanOrEqual(mapButtons.x - PILL_MAP_BUTTON_GAP_PX);
     await expect(pill).toHaveAccessibleName(accessibleName);
     testInfo.annotations.push({ type: "r5-truncation", description: `${truncationBranch}; station=${expected.arrivalStation}; ` +
       `length=${expected.arrivalStation.length}; N=${segmentChip.count}; ${JSON.stringify(measurements)}` });
@@ -1401,7 +1406,7 @@ test("turn zero and clear remove visible results", { tag: "@layout" }, async ({ 
 });
 
 test("resume shows the last turn after reload", { tag: "@layout" }, async ({ page, railwayBundle }, testInfo) => {
-  const chosen = findTargetTurn(itemScenario("route", railwayBundle.network), railwayBundle.network);
+  const chosen = findTargetTurn(itemScenario("previous-result", railwayBundle.network), railwayBundle.network);
   const resultCount = chosen.newTargetSegmentCount;
   testInfo.annotations.push({ type: "resume-replay", description: JSON.stringify({ before: chosen.before.turn,
     after: chosen.after.turn, newTargetSegmentCount: resultCount, pending: chosen.after.pending?.kind ?? null }) });
