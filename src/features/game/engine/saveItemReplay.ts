@@ -1,7 +1,7 @@
 // Structural outcomes use the same S5 validators and movement/effect primitives;
 // seeded replay independently drives the public S5 phased API with player commands.
 import type {
-  ItemGameState, ItemLandingSnapshot, ItemPosition, ItemTurnRecord, PendingItemRoll, ServiceId,
+  ItemGameState, ItemLandingSnapshot, ItemPosition, ItemRollDecision, ItemTurnRecord, PendingItemRoll, ServiceId,
 } from "../../../types/network";
 import { GameEngineError } from "./errors";
 import { createItemGame } from "./game";
@@ -9,8 +9,8 @@ import { clearDetour, consumeInventoryInstance, scheduleDelay, scheduleDetour, s
 import { advanceWithMode } from "./itemMovement";
 import { itemLandingOptions, routeTicketOptions } from "./itemOptions";
 import { isAdjustedFaceInRange, isRollAdjustDeltaForKind, isRollAdjustKind } from "../itemRollAdjust";
-import { beginItemTurn, finishItemTurn, resolveItemDiscard } from "./itemTurn";
-import { prepareItemTurn, type PreparedItemTurn } from "./itemTurnPreparation";
+import { beginItemTurn, finishItemTurn, resolveItemDiscard, skipsDie } from "./itemTurn";
+import { ownedItem, prepareItemTurn, type PreparedItemTurn } from "./itemTurnPreparation";
 import { harmfulKindsAt, resolvePendingItemDiscard, suspendableServices, type ItemDropResult } from "./items";
 import { resolveLandingEvent } from "./landing";
 import type { RailwayNetwork } from "./network";
@@ -88,13 +88,23 @@ function preparedRecord(state: ItemGameState, record: ItemTurnRecord | PendingIt
 function structuralTurn(state: ItemGameState, record: ItemTurnRecord, network: RailwayNetwork, pendingDiscard: boolean): ItemGameState {
   const prepared = preparedRecord(state, record, network);
   const action = prepared.command.items[0];
-  const deadhead = action?.kind === "deadhead";
-  if (deadhead !== (record.kind === "deadhead")) invalidSave("Record variant does not match the command");
+  const dieless = skipsDie(prepared.command);
+  if ((dieless ?? "item-ride") !== record.kind) invalidSave("Record variant does not match the command");
   let face = record.rawRoll;
   if (record.kind === "item-ride") {
     face = prepared.delayed && !prepared.oversleep ? 1 : record.rawRoll;
-    if (record.adjustment !== null) {
+    if (record.adjustment !== null || record.reroll !== null) {
       if (action || prepared.delayed || prepared.oversleep) invalidSave("Illegal roll adjustment");
+      if (record.adjustment !== null && record.reroll !== null) invalidSave("A turn uses one roll item at most");
+    }
+    if (record.reroll !== null) {
+      ownedItem(state, record.reroll.instanceId, "reroll");
+      face = record.reroll.roll;
+      const consumed = consumeInventoryInstance(prepared.inventory, record.reroll.instanceId);
+      prepared.inventory = consumed.inventory;
+      prepared.events.push(...consumed.events);
+    }
+    if (record.adjustment !== null) {
       const adjustment = record.adjustment;
       const ownedAdjustment = state.inventory.find((item) => item.id === adjustment.instanceId);
       if (!ownedAdjustment || !isRollAdjustKind(ownedAdjustment.kind)) invalidSave("Adjustment item is not owned");
@@ -109,7 +119,7 @@ function structuralTurn(state: ItemGameState, record: ItemTurnRecord, network: R
     }
   }
   const moved = advanceWithMode({ ...state, currentServiceId: prepared.ride.serviceId, direction: prepared.ride.direction },
-    deadhead ? { mode: "deadhead" } : prepared.oversleep ? { mode: "oversleep" }
+    dieless !== null ? { mode: dieless } : prepared.oversleep ? { mode: "oversleep" }
       : { mode: action?.kind === "rapid" ? "rapid" : "normal", pips: face! * (action?.kind === "double" ? 2 : 1) }, network);
   let landing = null;
   let landingSnapshot: ItemLandingSnapshot | null = null;
@@ -118,6 +128,7 @@ function structuralTurn(state: ItemGameState, record: ItemTurnRecord, network: R
       currentServiceId: prepared.ride.serviceId, direction: prepared.ride.direction }, {
       turn: prepared.turn, suspensions: prepared.effects.suspensions,
       ...(prepared.effects.detourPending ? { detourServiceId: prepared.ride.serviceId } : {}),
+      boardTarget: action?.kind === "transfer-guide",
     }, network);
     const { options } = filtered;
     if (record.landing === null) invalidSave("Missing landing");
@@ -149,8 +160,12 @@ function structuralTurn(state: ItemGameState, record: ItemTurnRecord, network: R
   const expected: ItemTurnRecord = moved.mode === "deadhead" ? {
     ...common, kind: "deadhead", resolvedRide: null, rawRoll: null, effectiveFace: null, adjustment: null,
     movementMode: "deadhead", pips: null, hopBudget: null, physicalHops: 0, unusedPips: null, stopReason: "relocation", relocation: moved.relocation,
+  } : moved.mode === "local" ? {
+    ...common, kind: "local", resolvedRide: prepared.ride, rawRoll: null, effectiveFace: null, adjustment: null,
+    movementMode: "local", pips: 1, hopBudget: 1, physicalHops: 1, unusedPips: 0, stopReason: moved.cleared ? "goal" : "roll",
   } : {
     ...common, kind: "item-ride", resolvedRide: prepared.ride, rawRoll: record.rawRoll!, effectiveFace: face!, adjustment: record.adjustment,
+    reroll: record.kind === "item-ride" ? record.reroll : null,
     movementMode: moved.mode, pips: moved.pips, hopBudget: moved.hopBudget, physicalHops: moved.physicalHops,
     unusedPips: moved.unusedPips, stopReason: moved.stopReason,
   };
@@ -170,9 +185,14 @@ function position(state: ItemGameState): ItemPosition {
   const { movementHistory: _history, pending: _pending, ...rest } = state;
   return rest;
 }
+/** The player's choice only: the second die must come out of the seeded stream. */
+function recordedRollDecision(record: ItemTurnRecord): ItemRollDecision | null {
+  if (record.kind === "item-ride" && record.reroll !== null) return { instanceId: record.reroll.instanceId, reroll: true };
+  return record.adjustment;
+}
 function seededRecord(state: ItemGameState, record: ItemTurnRecord, network: RailwayNetwork, complete: boolean): ItemGameState {
   let result = beginItemTurn(state, record.command, network);
-  if (result.state.pending?.kind === "roll") result = finishItemTurn(result.state, record.adjustment, network);
+  if (result.state.pending?.kind === "roll") result = finishItemTurn(result.state, recordedRollDecision(record), network);
   if (complete && result.state.pending?.kind === "discard") {
     if (record.discardedInstanceId === null) throw new GameEngineError("RNG_MISMATCH", "Seed requires a discard choice");
     result = resolveItemDiscard(result.state, record.discardedInstanceId);
@@ -197,7 +217,7 @@ export function replayItemSave(saved: ItemGameState, network: RailwayNetwork, se
     const pending = saved.pending;
     if (pending?.kind === "roll") {
       const prepared = preparedRecord(replayed, pending, network);
-      if (prepared.command.items[0]?.kind === "deadhead" || pending.turn !== prepared.turn) invalidSave("Deadhead cannot await a roll");
+      if (skipsDie(prepared.command) !== null || pending.turn !== prepared.turn) invalidSave("A turn without a die cannot await a roll");
       if (seeded) compare(beginItemTurn(replayed, pending.command, network).state.pending, pending);
     } else if (pending?.kind === "discard") {
       if (seeded) {

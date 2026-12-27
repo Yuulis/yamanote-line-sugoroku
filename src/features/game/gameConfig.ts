@@ -1,5 +1,5 @@
-import type { GameConfig, ItemPolicy, ServiceId } from "../../types/network";
-import { BENEFICIAL_ITEM_KINDS, HARMFUL_ITEM_KINDS } from "../../types/network";
+import type { BeneficialItemKind, GameConfig, ItemPolicy, ServiceId } from "../../types/network";
+import { HARMFUL_ITEM_KINDS } from "../../types/network";
 
 /** The Yamanote line has exactly 30 stations and 30 outer-loop segments. */
 export const EXPECTED_STATION_COUNTS: Readonly<Partial<Record<ServiceId, number>>> = {
@@ -25,6 +25,12 @@ export const CLASSIC_GAME_CONFIG: GameConfig = {
   directionLottery: { towardTargetWeight: 2 },
 };
 
+/** The engine also knows `reroll`, `transfer-guide` and `local`; they join the pool with the next ruleset. */
+const PRODUCT_BENEFICIAL_KINDS: readonly BeneficialItemKind[] = [
+  "route-ticket", "direction-ticket", "roll-adjust", "double", "rapid", "deadhead", "delay-certificate",
+  "roll-adjust-2", "roll-adjust-3",
+];
+
 const ITEM_POLICY: ItemPolicy = {
   dropChancePerMille: 300,
   harmfulChancePercent: 30,
@@ -34,7 +40,7 @@ const ITEM_POLICY: ItemPolicy = {
   suspensionTurns: 5,
   fullInventoryPolicy: "player-chooses-discard",
   // Six ordinary beneficial kinds keep weight 6; the three adjust tickets use 3/2/1.
-  beneficialKinds: [...BENEFICIAL_ITEM_KINDS],
+  beneficialKinds: [...PRODUCT_BENEFICIAL_KINDS],
   beneficialWeights: [6, 6, 3, 6, 6, 6, 6, 2, 1],
   // Spike names are already product ids: delay, suspension, detour, oversleep.
   harmfulKinds: [...HARMFUL_ITEM_KINDS],

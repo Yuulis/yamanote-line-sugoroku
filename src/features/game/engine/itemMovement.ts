@@ -9,7 +9,7 @@ import { nextStationId, type RailwayNetwork } from "./network";
 const OVERSLEEP_LOOP_HOPS = 6;
 const RAPID_MIN_SERVICES = 2;
 
-export type RideMovementRequest = { mode: "normal" | "rapid"; pips: number } | { mode: "oversleep" };
+export type RideMovementRequest = { mode: "normal" | "rapid"; pips: number } | { mode: "local" } | { mode: "oversleep" };
 export type MovementRequest = RideMovementRequest | { mode: "deadhead" };
 
 export interface RideMovement extends Advance {
@@ -91,6 +91,7 @@ export function advanceWithMode(
       events: [], cleared: false, stopReason: "relocation", unusedPips: null, relocation,
     };
   }
+  if (request.mode === "local") return { ...advance(state, 1, network), mode: "local", pips: 1, hopBudget: 1, physicalHops: 1 };
   if (request.mode !== "oversleep" && (!Number.isSafeInteger(request.pips) || request.pips < 1)) {
     throw new GameEngineError("INVALID_ROLL", "Movement pips must be a positive safe integer");
   }

@@ -45,7 +45,7 @@ export function itemScenarioStart(name: ItemScenario, network: RailwayNetwork): 
   return createItemGame(ITEM_GAME_CONFIG, ITEM_SCENARIOS[name].seed, network);
 }
 
-/** Build a legitimate v5 save by replaying the pinned fixture seed. */
+/** Build a legitimate save by replaying the pinned fixture seed. */
 export function itemScenario(name: ItemScenario, network: RailwayNetwork): ItemGameState {
   const { seed, turn } = ITEM_SCENARIOS[name];
   let game = createItemGame(ITEM_GAME_CONFIG, seed, network);

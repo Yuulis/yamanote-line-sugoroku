@@ -11,10 +11,6 @@
     "command": {
       "items": []
     },
-    "resolvedRide": {
-      "serviceId": "toei-mita",
-      "direction": 1
-    },
     "traversedSegmentIds": [
       "toei-mita:toei-uchisaiwaicho:yurakucho",
       "toei-mita:yurakucho:metro-otemachi",
@@ -84,9 +80,14 @@
     "itemEvents": [],
     "discardedInstanceId": null,
     "kind": "item-ride",
+    "resolvedRide": {
+      "serviceId": "toei-mita",
+      "direction": 1
+    },
     "rawRoll": 5,
     "effectiveFace": 5,
     "adjustment": null,
+    "reroll": null,
     "movementMode": "normal",
     "pips": 5,
     "hopBudget": 5,
@@ -100,10 +101,6 @@
     "toStationId": "metro-otemachi",
     "command": {
       "items": []
-    },
-    "resolvedRide": {
-      "serviceId": "metro-marunouchi",
-      "direction": -1
     },
     "traversedSegmentIds": [
       "metro-marunouchi:metro-korakuen:metro-hongo-sanchome",
@@ -185,9 +182,14 @@
     "itemEvents": [],
     "discardedInstanceId": null,
     "kind": "item-ride",
+    "resolvedRide": {
+      "serviceId": "metro-marunouchi",
+      "direction": -1
+    },
     "rawRoll": 4,
     "effectiveFace": 4,
     "adjustment": null,
+    "reroll": null,
     "movementMode": "normal",
     "pips": 4,
     "hopBudget": 4,
@@ -201,10 +203,6 @@
     "toStationId": "totsuka",
     "command": {
       "items": []
-    },
-    "resolvedRide": {
-      "serviceId": "jr-shonan-shinjuku-rapid-takasaki",
-      "direction": 1
     },
     "traversedSegmentIds": [
       "jr-shonan-shinjuku-rapid-takasaki:osaki:musashi-kosugi",
@@ -285,9 +283,14 @@
     "itemEvents": [],
     "discardedInstanceId": null,
     "kind": "item-ride",
+    "resolvedRide": {
+      "serviceId": "jr-shonan-shinjuku-rapid-takasaki",
+      "direction": 1
+    },
     "rawRoll": 3,
     "effectiveFace": 3,
     "adjustment": null,
+    "reroll": null,
     "movementMode": "normal",
     "pips": 3,
     "hopBudget": 3,
@@ -301,10 +304,6 @@
     "toStationId": "osaki",
     "command": {
       "items": []
-    },
-    "resolvedRide": {
-      "serviceId": "jr-shonan-shinjuku-rapid-takasaki",
-      "direction": -1
     },
     "traversedSegmentIds": [
       "jr-shonan-shinjuku-rapid-takasaki:fujisawa:ofuna",
@@ -383,9 +382,14 @@
     "itemEvents": [],
     "discardedInstanceId": null,
     "kind": "item-ride",
+    "resolvedRide": {
+      "serviceId": "jr-shonan-shinjuku-rapid-takasaki",
+      "direction": -1
+    },
     "rawRoll": 5,
     "effectiveFace": 5,
     "adjustment": null,
+    "reroll": null,
     "movementMode": "normal",
     "pips": 5,
     "hopBudget": 5,

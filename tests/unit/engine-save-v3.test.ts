@@ -50,7 +50,7 @@ describe("save v3 lottery policies", () => {
     const config = lotteryConfig();
     if (kind === "weight") config.serviceLottery.target = { kind: "weight", weight: 3 };
     const states = seededStates(config, seed);
-    expect(SAVE_VERSION).toBe(5);
+    expect(SAVE_VERSION).toBe(6);
     expect(states.at(-1)?.status).toBe("completed");
     let nonEqualServiceDraws = 0;
     let nonEqualDirectionDraws = 0;
@@ -69,7 +69,7 @@ describe("save v3 lottery policies", () => {
     for (const state of states) {
       const restored = restoreGame(serializeGame(state), network, { expectedConfig: config, requireSeededRolls: true });
       expect(restored).toEqual(state);
-      expect(restored.saveVersion).toBe(5);
+      expect(restored.saveVersion).toBe(6);
       if (state.status === "playing") expect(playTurn(restored, network)).toEqual(playTurn(state, network));
     }
   });

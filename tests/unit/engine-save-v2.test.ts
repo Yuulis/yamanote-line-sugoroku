@@ -67,11 +67,11 @@ function historyOf(raw: Record<string, unknown>): Record<string, unknown>[] {
 }
 
 describe("save v2 round trips", () => {
-  it("writes the current saveVersion (5) with stopReason and landing on every record", () => {
-    expect(SAVE_VERSION).toBe(5);
+  it("writes the current saveVersion (6) with stopReason and landing on every record", () => {
+    expect(SAVE_VERSION).toBe(6);
     const truncated = injectedStates()[3]!;
     const raw = JSON.parse(serializeGame(truncated)) as Record<string, unknown>;
-    expect(raw.saveVersion).toBe(5);
+    expect(raw.saveVersion).toBe(6);
     expect(historyOf(raw).map((record) => [record.stopReason, record.landing])).toEqual([
       ["roll", choice(M_LINE, 1)],
       ["roll", choice(M_LINE, -1)],

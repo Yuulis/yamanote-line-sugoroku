@@ -56,6 +56,8 @@ export interface LandingFilters {
   suspensions: readonly ServiceSuspension[];
   /** The just-ridden service when a detour is pending; absent otherwise. */
   detourServiceId?: ServiceId;
+  /** A transfer guide is in use: board the target service wherever it is still a candidate. */
+  boardTarget?: boolean;
 }
 
 export interface FilteredLandingOptions {
@@ -152,7 +154,7 @@ export function landingOptions(
   };
 }
 
-/** Filter before weighting: suspension fallback first, then a pending detour. */
+/** Filter before weighting: suspension fallback first, then a pending detour, then a transfer guide. */
 export function filterLandingOptions(
   options: LandingOptions,
   config: GameConfig,
@@ -173,6 +175,7 @@ export function filterLandingOptions(
       detourConsumed = true;
     }
   }
+  if (filters.boardTarget && services.includes(config.targetServiceId)) services = [config.targetServiceId];
   return {
     options: {
       stationId: options.stationId,

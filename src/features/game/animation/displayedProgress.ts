@@ -58,7 +58,7 @@ export function displayedProgress(
   const stationId = steps[stepsCompleted - 1]?.toStationId ?? fromStationId;
   const record = game.movementHistory?.at(-1);
   const ridingServiceId = record && "kind" in record
-    ? record.kind === "item-ride" ? record.resolvedRide.serviceId : record.relocation.serviceId
+    ? record.kind === "deadhead" ? record.relocation.serviceId : record.resolvedRide.serviceId
     : record?.serviceId ?? game.currentServiceId;
   return {
     stationId,

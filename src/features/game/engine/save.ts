@@ -145,13 +145,14 @@ function parseMoveRecord(value: unknown, path: string): MoveRecord {
   };
 }
 
-const RETIRED_ITEM_RULES_SAVE_VERSION = 4;
+/** Item saves made under earlier rules: reported as a rules change, not as an unknown format. */
+const RETIRED_ITEM_RULES_SAVE_VERSIONS: readonly unknown[] = [4, 5];
 
 function parseSaveVersion(raw: UnknownRecord, network: RailwayNetwork): void {
   const version = raw.saveVersion;
   if (!Number.isSafeInteger(version)) invalid("saveVersion must be an integer");
   if (version !== SAVE_VERSION) {
-    if (version === RETIRED_ITEM_RULES_SAVE_VERSION) {
+    if (RETIRED_ITEM_RULES_SAVE_VERSIONS.includes(version)) {
       const dataVersion = asString(raw.dataVersion, "dataVersion");
       if (dataVersion !== network.dataVersion) {
         throw new GameEngineError("DATA_VERSION_MISMATCH", "Save was made with different railway data");
@@ -167,7 +168,7 @@ function parseSaveVersion(raw: UnknownRecord, network: RailwayNetwork): void {
 
 /** Shape-only parse into a fresh object holding just the known fields. */
 function parsePosition(raw: UnknownRecord): Omit<GameState, "movementHistory"> {
-  if (raw.saveVersion !== SAVE_VERSION) invalid("Position saveVersion must match the v5 envelope");
+  if (raw.saveVersion !== SAVE_VERSION) invalid("Position saveVersion must match the envelope");
   const rngState = raw.rngState;
   if (!isValidRngState(rngState)) invalid("rngState is malformed");
   return {

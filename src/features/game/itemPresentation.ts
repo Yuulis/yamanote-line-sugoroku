@@ -1,6 +1,6 @@
 import { HARMFUL_ITEM_KINDS, type ItemKind, type ItemPolicy, type RollAdjustDelta } from "../../types/network";
 import type { ItemSessionView, ItemUnavailableReason } from "./itemSession";
-import { isRollAdjustKind } from "./itemRollAdjust";
+import { isAfterRollKind } from "./itemRollAdjust";
 
 export const ITEM_SHORT_NAMES: Readonly<Record<ItemKind, string>> = {
   "route-ticket": "路線指定",
@@ -12,6 +12,9 @@ export const ITEM_SHORT_NAMES: Readonly<Record<ItemKind, string>> = {
   rapid: "快速",
   deadhead: "回送",
   "delay-certificate": "証明書",
+  reroll: "振り直し",
+  "transfer-guide": "乗換案内",
+  local: "各停",
   delay: "遅延",
   suspension: "運休",
   detour: "寄り道",
@@ -70,6 +73,9 @@ export const ITEM_DESCRIPTIONS: Readonly<Record<ItemKind, ItemDescription>> = {
     name: "遅延証明書",
     effect: "持っているだけで、次に拾う不利なアイテムを1回打ち消す（枠を1つ使う）",
   },
+  reroll: { name: "振り直し券", effect: "サイコロを1回だけ振り直せる（2回目の出目で進む）" },
+  "transfer-guide": { name: "乗換案内", effect: "着いた駅に山手線があれば、次は必ず山手線に乗れる" },
+  local: { name: "各停券", effect: "次の駅へ1駅だけ進む（サイコロは振らない）" },
   delay: { name: "遅延", effect: "3ターン後の出目が1" },
   suspension: { name: "運休", effect: "その路線が5ターン乗れない" },
   detour: { name: "寄り道", effect: "次の乗換駅で別の路線へ" },
@@ -92,7 +98,7 @@ export function itemEffectText(kind: ItemKind, policy: ItemPolicy): string {
 export function itemTiming(kind: ItemKind): string {
   if (itemTone(kind) === "bad") return AUTOMATIC_ITEM_TIMING;
   if (kind === "delay-certificate") return "持っていると自動で発動";
-  if (isRollAdjustKind(kind)) return "出目を見てから使う";
+  if (isAfterRollKind(kind)) return "出目を見てから使う";
   return "サイコロを振る前に使う";
 }
 
@@ -120,7 +126,7 @@ export function itemUnavailableText(
 ): string | null {
   if (!reason) return null;
   // The timing line already says the ticket waits for the roll.
-  if (reason === "after-roll" && isRollAdjustKind(kind)) return null;
+  if (reason === "after-roll" && isAfterRollKind(kind)) return null;
   const label: string = itemUnavailableLabel(reason);
   return label.includes(itemTiming(kind)) ? null : label;
 }

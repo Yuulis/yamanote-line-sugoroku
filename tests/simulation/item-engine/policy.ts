@@ -7,7 +7,7 @@ export type Policy = "greedy" | "random";
 export const KEEP_PRIORITY: Readonly<Record<BeneficialItemKind, number>> = {
   deadhead: 7, "route-ticket": 6, "direction-ticket": 5, double: 4,
   "roll-adjust": 3, rapid: 2, "delay-certificate": 1,
-  "roll-adjust-2": 3, "roll-adjust-3": 3,
+  "roll-adjust-2": 3, "roll-adjust-3": 3, reroll: 4, "transfer-guide": 3.5, local: 3,
 };
 
 /** Forced choices consume no policy draw, matching round 3's uniformPick. */
