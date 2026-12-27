@@ -1,0 +1,92 @@
+/* 「記録」: the title sub-screen and the line about it on the clear screen. */
+.records-screen {
+  /* The rules sub-screen's arithmetic: screen padding plus card padding. */
+  --records-card-chrome: 72px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-height: calc(100dvh - var(--records-card-chrome) - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+  color: var(--color-text);
+}
+
+.records-screen h1 {
+  margin: 0;
+  font-size: 24px;
+  text-align: center;
+}
+
+.records-screen__body {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.records-screen__note { margin: 0 0 12px; font-size: 14px; }
+
+.records-screen__section h2 {
+  margin: 0 0 8px;
+  font-size: 17px;
+  font-weight: 800;
+  line-height: 1.4;
+}
+
+.records-screen__section { margin-bottom: 20px; }
+
+.records-screen__bests {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+}
+
+.records-screen__bests > div {
+  padding: 10px 14px;
+  border: 1.5px solid var(--color-rule);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+}
+
+.records-screen__bests dt { color: var(--color-text-muted); font-size: 13px; }
+
+.records-screen__bests dd {
+  margin: 0;
+  font-size: 30px;
+  font-weight: 800;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.records-screen__bests dd span { margin-left: 3px; font-size: 14px; font-weight: 700; }
+
+.records-screen__erase {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px 16px;
+}
+
+.records-screen__erase p { margin: 0; font-size: 14px; }
+.records-screen__erase button { min-height: 44px; border: 2px dashed var(--color-bad-border); color: var(--color-bad-border); }
+
+.clear-screen__record {
+  margin: 0 0 12px;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.5;
+}
+
+@media (max-width: 600px) {
+  .records-screen { --records-card-chrome: 44px; gap: 8px; }
+  .clear-screen__record { margin-bottom: 8px; font-size: 13px; }
+}
+
+/* The wide panel of guideScreens.css. */
+@media (min-width: 601px) and (min-height: 501px) {
+  .records-screen { gap: 0; min-height: 0; max-height: none; }
+  .records-screen__body { padding: 24px var(--guide-pad) 40px; }
+  .records-screen__body:focus-visible { outline-offset: -3px; }
+  .records-screen__note { font-size: 15px; }
+  .records-screen__section h2 { font-size: 21px; }
+}
