@@ -49,4 +49,4 @@ Rolling progress summary (latest 5 checkpoints): [PROGRESS.md](../PROGRESS.md)
 ### Decisions
 
 - The first phone screen of the clear card has no spare height: on phones the record line replaces the summary, details go below the buttons.
-- Remove `feature-personal-records-coverage-achievements-*.md` under `.claude/docs/research/` after the release.
+- Released as v1.1.0 on 2026-12-27 (#243, #244); plan files removed after the release, the simulated difficulty of each achievement stays in Issue #236's pull requests and git history.
