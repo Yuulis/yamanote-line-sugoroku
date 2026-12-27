@@ -16,6 +16,8 @@ import {
 } from "../features/game/gameConfig";
 import type { Edition } from "../features/editions/types";
 import type { EditionId, EditionRegistry } from "../features/editions/types";
+import { personalBest, personalBestKey } from "../features/records/playerRecords";
+import { usePlayerRecords } from "../features/records/usePlayerRecords";
 import { getBrowserStorage } from "../features/game/store/browserStorage";
 import { useGameApp } from "../features/game/useGameApp";
 import { useGameAnalytics } from "../features/game/useGameAnalytics";
@@ -118,6 +120,10 @@ export function GameApp({ data, network, edition, picker, turnMomentBoundary, in
     [edition.config, network],
   );
   const app = useGameApp(network, storage, config, edition.saveKey, { settings: { speedId, follow, presentationLevel }, requiredIds });
+  const recordsKey = personalBestKey(edition.id, config.rulesetVersion);
+  const committedGame = app.state.screen === "game" ? app.state.session.game
+    : app.saveLookup?.kind === "valid" ? app.saveLookup.game : null;
+  const playerRecords = usePlayerRecords(storage, recordsKey, committedGame);
   const reducedMotion = usePrefersReducedMotion();
   const rideTarget = useRef<HTMLElement>(null);
   const directionTarget = useRef<HTMLElement>(null);
@@ -326,8 +332,8 @@ export function GameApp({ data, network, edition, picker, turnMomentBoundary, in
     const current = game ?? saved;
     if (current?.status === "playing" && hasGameProgress(current)) {
       const message = game
-        ? "今のゲームの進行は上書きされます。"
-        : `保存中のゲーム（${overwriteProgressText(current)}）は上書きされます。`;
+        ? "今のゲームの進行は上書きされ、記録にも残りません。"
+        : `保存中のゲーム（${overwriteProgressText(current)}）は上書きされます。記録にも残りません。`;
       setConfirm({ kind: "new-game", message });
       return;
     }
@@ -410,6 +416,10 @@ export function GameApp({ data, network, edition, picker, turnMomentBoundary, in
     game: showClear && session ? session.game : null,
     network, geometry, presentation, display: edition.display, railwayCredit, reducedMotion,
   });
+  const receipt = personalBest(playerRecords.records, recordsKey).lastClear;
+  const clearRecord = publishedClear && receipt?.seed === publishedClear.game.rngSeed
+    ? { receipt, kept: playerRecords.kept } : undefined;
+  const titleRecords = useMemo(() => ({ controls: playerRecords, bestKey: recordsKey }), [playerRecords, recordsKey]);
   const clearCardRef = useRef<HTMLElement | null>(null);
   const mapMode: RailwayMapMode = app.state.screen === "title" ? "title" : showClear ? "clear" : "game";
   const panelShown = Boolean(session && shown && turnDisplay && !showClear);
@@ -519,6 +529,7 @@ export function GameApp({ data, network, edition, picker, turnMomentBoundary, in
           presentation={presentation}
           display={edition.display}
           rulesModel={rulesModel}
+          records={titleRecords}
           {...picker}
           saveLookup={titleSave}
           unavailableReason={null}
@@ -594,6 +605,7 @@ export function GameApp({ data, network, edition, picker, turnMomentBoundary, in
           itemNotice={turnDisplay.itemView && turnDisplay.itemNoticePublished ? <ItemEventNotice
             view={turnDisplay.itemView} lastMove={turnDisplay.itemNoticeMove} turn={turnDisplay.turn} network={network} presentation={presentation}
           /> : undefined}
+          record={clearRecord}
           completionAnnouncement={turnDisplay.clearAnnouncement}
           network={network}
           presentation={presentation}

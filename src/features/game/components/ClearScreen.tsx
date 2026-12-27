@@ -14,6 +14,8 @@ import type { CollectionProgress } from "../collectionProgress";
 import { trackEvent } from "../../analytics/analytics";
 import { lineBadgeFor } from "../lineBadge";
 import { linePlateTextColor } from "../hudText";
+import type { ClearReceipt } from "../../records/playerRecords";
+import { clearRecordText } from "../../records/recordsText";
 import { ActionIcon } from "./ActionIcon";
 import { ChevronIcon } from "./ChevronIcon";
 import { PhraseText } from "./PhraseText";
@@ -72,6 +74,8 @@ interface ClearScreenProps {
   /** Called in the click that starts a PNG download, so its object URL outlives the download. */
   onImageDownloadStarted?: () => void;
   itemNotice?: ReactNode;
+  /** How this clear changed the player's records; absent when it was not recorded. */
+  record?: { readonly receipt: ClearReceipt; readonly kept: boolean };
   /** The goal sentence announced once by the screen's single live region; empty when the turn has none. */
   completionAnnouncement?: string;
   /** Result of saving the clearing turn; a failure must stay visible here. */
@@ -104,7 +108,7 @@ function ClearHeadMark(): React.JSX.Element {
 }
 
 /** Shown once the clearing move has finished animating (spec 6.1). */
-export function ClearScreen({ game, network, presentation, result, historyRows, replayStore, reducedMotion = false, collection, saveStatus, itemNotice, completionAnnouncement = "", shareActions = browserResultShareActions(), routeImage = UNAVAILABLE_IMAGE, imageShareActions: injectedImageActions, onImageDownloadStarted = noop, onPlayAgain, onShowTitle, cardRef }: ClearScreenProps) {
+export function ClearScreen({ game, network, presentation, result, historyRows, replayStore, reducedMotion = false, collection, saveStatus, itemNotice, record, completionAnnouncement = "", shareActions = browserResultShareActions(), routeImage = UNAVAILABLE_IMAGE, imageShareActions: injectedImageActions, onImageDownloadStarted = noop, onPlayAgain, onShowTitle, cardRef }: ClearScreenProps) {
   const [shareMessage, setShareMessage] = useState<string | null>(null);
   const [showShareText, setShowShareText] = useState(false);
   const [announcement, setAnnouncement] = useState<ClearAnnouncement | null>(null);
@@ -313,6 +317,9 @@ export function ClearScreen({ game, network, presentation, result, historyRows, 
       ? "共有できませんでした。下の文面を選択してコピーしてください。"
       : null, outcome === "failed");
   };
+  const recordText = record ? clearRecordText(record.receipt) : null;
+  // A failed save already warns that this clear is lost.
+  const recordNotKept = record?.kept === false && saveStatus === "saved";
   const goalName = stationName(network, game.config.startStationId, presentation);
   const targetServiceId = game.config.targetServiceId;
   const targetBadge = lineBadgeFor(targetServiceId, presentation, network.servicesById.get(targetServiceId)?.color);
@@ -324,7 +331,7 @@ export function ClearScreen({ game, network, presentation, result, historyRows, 
   const imagePending = routeImage.kind === "pending";
   return (
     <section ref={setCardRef} className={`clear-screen${replayCollapsed ? " clear-screen--replay-collapsed" : ""}`} aria-labelledby="clear-title">
-      <ClearAnnouncements completion={completionAnnouncement} message={announcement} />
+      <ClearAnnouncements completion={[completionAnnouncement, recordText].filter(Boolean).join(" ")} message={announcement} />
       <div className="clear-screen__content" hidden={replayCollapsed} aria-hidden={replayCollapsed} inert={replayCollapsed}>
         <div className="clear-screen__band" style={bandStyle}>
           {targetBadge.code !== null && <span className="hud-strip__code" aria-hidden="true"
@@ -335,10 +342,14 @@ export function ClearScreen({ game, network, presentation, result, historyRows, 
           <ClearHeadMark />
         </div>
         <p className="clear-screen__summary"><PhraseText text={`山手線の外回り全30区間を踏破し、${goalName}に戻りました。`} /></p>
+        {recordText !== null && <p className="clear-screen__record"><PhraseText text={recordText} /></p>}
         {saveStatus !== "saved" && (
           <p className="clear-screen__save-warning" role="alert">
             セーブ: {saveStatusMessage(saveStatus)}。再読み込みするとこのクリアは残りません。
           </p>
+        )}
+        {recordNotKept && (
+          <p className="clear-screen__save-warning" role="alert">この環境では記録を保存できません。ページを閉じると、自己記録は残りません。</p>
         )}
         {itemNotice}
         <dl className="clear-screen__stats">

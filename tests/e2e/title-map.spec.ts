@@ -211,7 +211,7 @@ for (const [group, viewports] of Object.entries(TITLE_VIEWPORTS)) {
         await page.reload();
       }
       await expect.poll(async () => (await readMap(page))?.styleLoaded).toBe(true);
-      const always = [/^はじめから$/, /^遊び方$/, /^クレジット$/];
+      const always = [/^はじめから$/, /^遊び方$/, /^記録$/, /^クレジット$/];
       for (const viewport of viewports) {
         await page.setViewportSize(viewport);
         if (withSave && viewport === PHONE_VIEWPORT) await expectLoopCentred(page, railwayBundle, TITLE_PADDING_PHONE_PX);

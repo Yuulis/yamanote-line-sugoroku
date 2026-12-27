@@ -64,9 +64,10 @@ const PC_CHOICE_DIALOG_WIDTH_PX = 560;
 const PC_CHOICE_DIALOG_WIDTH_TOLERANCE_PX = 1;
 const NARROW_DIALOG_VIEWPORT_WIDTH_PX = 320;
 const CLEAR_SCREEN_VIEWPORT = { width: 320, height: 568 } as const;
+const CLEAR_SCREEN_WIDE_VIEWPORT = { width: 1280, height: 800 } as const;
 const CLEAR_HISTORY_PAGE_COUNT = 5;
 const CLEAR_SCREEN_SUMMARY_TEXT = "山手線の外回り全30区間を踏破し、新橋に戻りました。";
-const CLEAR_SCREEN_GOAL_ANNOUNCEMENT = "83ターン目：出目4（4マス、1駅移動、残り3は使わず）、新橋に到着。ゴールに到着しました。踏破 30/30";
+const CLEAR_SCREEN_GOAL_ANNOUNCEMENT = "83ターン目：出目4（4マス、1駅移動、残り3は使わず）、新橋に到着。ゴールに到着しました。踏破 30/30 はじめての記録です！";
 const CLEAR_SCREEN_GOAL_HISTORY = {
   turn: "83ターン目",
   roll: "出目4",
@@ -792,10 +793,16 @@ test("clear-screen wrapping", { tag: "@layout" }, async ({ page, railwayBundle }
   const liveRegion: Locator = clearScreen.getByRole("status");
   await expect(clearScreen).toBeVisible();
   await expect(summaryParagraph).toHaveText(CLEAR_SCREEN_SUMMARY_TEXT);
+  // The record line stands in for the summary on phones; wider cards show both.
+  await expect(summaryParagraph).toBeHidden();
+  expect((await measureTextLayout(clearScreen.locator(".clear-screen__record"))).widthFits).toBe(true);
+  await page.setViewportSize(CLEAR_SCREEN_WIDE_VIEWPORT);
+  await expect(summaryParagraph).toBeVisible();
   const summaryLayout = await measureTextLayout(summaryParagraph);
   expect(summaryLayout.hintOffsets.length).toBeGreaterThan(0);
   expect(summaryLayout.text).toBe(CLEAR_SCREEN_SUMMARY_TEXT);
   expect(summaryLayout.widthFits).toBe(true);
+  await page.setViewportSize(CLEAR_SCREEN_VIEWPORT);
   // The clear turn's own log line is not shown on the card; the goal sentence exists once, in the single live region.
   await expect(clearScreen.locator(".item-event-notice__completion")).toHaveCount(0);
   await expect(clearScreen.getByText(CLEAR_SCREEN_GOAL_ANNOUNCEMENT)).toHaveCount(1);

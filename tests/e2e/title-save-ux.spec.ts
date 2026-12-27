@@ -89,7 +89,7 @@ test("delete is a marked button set apart from resume and preserves confirmation
   if (firstTurn.pending?.kind !== "discard") throw new Error("Expected a pending discard fixture");
   await loadSave(page, firstTurn);
   const buttons = page.locator(".title-ticket__gate").getByRole("button");
-  await expect(buttons).toHaveCount(5);
+  await expect(buttons).toHaveCount(6);
   const resume = buttons.first();
   const remove = buttons.last();
   await expect(resume).toHaveAccessibleName(resumeLabel(firstTurn, railwayBundle.network));
@@ -113,7 +113,7 @@ test("delete is a marked button set apart from resume and preserves confirmation
     const { top, bottom } = element.getBoundingClientRect();
     return { top, bottom };
   }));
-  const deleteGap = boxes[4]!.top - boxes[3]!.bottom;
+  const deleteGap = boxes[5]!.top - boxes[4]!.bottom;
   expect(deleteGap).toBeGreaterThan(boxes[1]!.top - boxes[0]!.bottom);
   await captureTitle(page, "pending-discard");
   await remove.click();

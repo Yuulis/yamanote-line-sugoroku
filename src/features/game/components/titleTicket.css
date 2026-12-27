@@ -207,7 +207,10 @@
 }
 
 .title-ticket__guides button {
-  flex: 1 1 0;
+  /* Three names share the row: each gets the width of its own, down to a 320px ticket. */
+  flex: 1 1 auto;
+  padding-inline: 4px;
+  white-space: nowrap;
   border-color: transparent;
   background: var(--ticket-soft);
   font-size: 15px;
@@ -350,6 +353,8 @@
   .title-screen--ticket { padding-left: calc(12px + env(safe-area-inset-left, 0px)); }
   .title-ticket { width: clamp(440px, 68.7vw, 580px); }
   .title-ticket__route { min-height: min(362px, 100vh - 28px); }
+  .title-ticket__guides { gap: 4px; }
+  .title-ticket__guides button { padding-inline: 2px; font-size: 13px; }
   .title-ticket__version { display: none; }
 
   /* Keep the data failure on the printed half, off the message and buttons it belongs to. */
