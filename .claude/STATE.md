@@ -27,3 +27,26 @@ Rolling progress summary (latest 5 checkpoints): [PROGRESS.md](../PROGRESS.md)
 - v1.0.0 is in production (2026-12-25). The checklist for the public launch is GitHub issue #180; the open item is #179: the material is ready (`docs/manual/public-launch/announcement.md`), and the trial play and the posts are the user's.
 - Unchecked real-device items are listed in `docs/manual/public-launch/status.md`.
 - Work blocks of finished features, plans, prompts and handoffs are in the git tag `archive/dev-docs-2026-12-24`; `docs/manual/dev-story/sources.md` indexes them for a later article.
+
+---
+
+## Current Feature: Personal records, coverage, achievements (Issue #236)
+<!-- orchestra:block-id: personal-records-coverage-achievements-issue-236 -->
+
+### Context
+
+- Goal: keep personal bests, line coverage and 23 achievements across games, on this device only.
+- Key files: `src/features/records/`, `src/app/GameApp.tsx`, `src/features/game/components/ClearScreen.tsx`, `src/features/game/toastQueue.ts`.
+- Pull requests to `develop`, stacked: #240 (storage and bests), #241 (coverage), #242 (achievements).
+- Complexity: COMPLEX
+
+### Architecture
+
+- Records live under their own localStorage key `yamanote-line-sugoroku:records:v1`; only a cleared game changes them, once per `rngSeed`.
+- Achievements derive from the finished game plus the cumulative records; ids in `achievements.ts` are stored and must stay stable.
+- A running game only announces achievements (`useTurnAchievements`); the clear confirms them.
+
+### Decisions
+
+- The first phone screen of the clear card has no spare height: on phones the record line replaces the summary, details go below the buttons.
+- Remove `feature-personal-records-coverage-achievements-*.md` under `.claude/docs/research/` after the release.
