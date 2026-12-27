@@ -1,0 +1,226 @@
+/* 「記録」: the title sub-screen and the line about it on the clear screen. */
+.records-screen {
+  /* The rules sub-screen's arithmetic: screen padding plus card padding. */
+  --records-card-chrome: 72px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-height: calc(100dvh - var(--records-card-chrome) - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+  color: var(--color-text);
+}
+
+.records-screen h1 {
+  margin: 0;
+  font-size: 24px;
+  text-align: center;
+}
+
+.records-screen__body {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.records-screen__note { margin: 0 0 12px; font-size: 14px; }
+
+.records-screen__section h2 {
+  margin: 0 0 8px;
+  font-size: 17px;
+  font-weight: 800;
+  line-height: 1.4;
+}
+
+.records-screen__section { margin-bottom: 20px; }
+
+.records-screen__bests {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+}
+
+.records-screen__bests > div {
+  padding: 10px 14px;
+  border: 1.5px solid var(--color-rule);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+}
+
+.records-screen__bests dt { color: var(--color-text-muted); font-size: 13px; }
+
+.records-screen__bests dd {
+  margin: 0;
+  font-size: 30px;
+  font-weight: 800;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.records-screen__bests dd span { margin-left: 3px; font-size: 14px; font-weight: 700; }
+
+.coverage__meter {
+  display: block;
+  grid-column: 1 / -1;
+  height: 6px;
+  overflow: hidden;
+  border-radius: var(--radius-pill);
+  background: var(--color-rule);
+}
+
+.coverage__meter > span { display: block; height: 100%; background: var(--color-good); }
+
+.coverage__total {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: baseline;
+  gap: 4px 12px;
+  margin-bottom: 10px;
+  font-variant-numeric: tabular-nums;
+}
+
+.coverage__total strong { font-size: 30px; font-weight: 800; line-height: 1.2; }
+.coverage__total .coverage__meter { height: 12px; }
+
+.coverage__operators,
+.coverage__lines { margin: 0; padding: 0; list-style: none; }
+
+.coverage__operators > li { border-top: 1px solid var(--color-rule); }
+
+.coverage__row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 4px 12px;
+  padding-block: 8px;
+}
+
+/* The whole row opens the operator's lines; the marker is drawn, as grid summaries lose the browser's. */
+summary.coverage__row { box-sizing: border-box; min-height: 48px; cursor: pointer; }
+.coverage__row::-webkit-details-marker { display: none; }
+
+.coverage__name { font-weight: 700; }
+
+.coverage__name::before {
+  display: inline-block;
+  width: 0.5em;
+  height: 0.5em;
+  margin-right: 10px;
+  border: solid var(--color-text-muted);
+  border-width: 0 2px 2px 0;
+  content: "";
+  transform: translateY(-15%) rotate(-45deg);
+}
+
+details[open] > .coverage__row .coverage__name::before { transform: translateY(-25%) rotate(45deg); }
+
+.coverage__count { font-size: 14px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.coverage__complete { margin-right: 8px; color: var(--color-good); font-weight: 800; }
+
+.coverage__lines { padding: 0 0 10px 18px; }
+.coverage__lines .line-badge { min-width: 0; }
+.coverage__lines .line-badge__name { font-size: 14px; }
+
+.achievements__count { margin-left: 10px; font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums; }
+
+.achievements__group h3 { margin: 0; color: var(--color-text-muted); font-size: 13px; font-weight: 700; }
+
+.achievements__group ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr));
+  gap: 0 20px;
+  margin: 0 0 14px;
+  padding: 0;
+  list-style: none;
+}
+
+.achievement {
+  display: grid;
+  grid-template: "mark name state" auto "mark condition state" auto / 26px minmax(0, 1fr) auto;
+  align-items: center;
+  align-content: center;
+  column-gap: 10px;
+  padding-block: 8px;
+  border-bottom: 1px solid var(--color-rule);
+}
+
+.achievement__mark {
+  display: grid;
+  grid-area: mark;
+  place-items: center;
+  box-sizing: border-box;
+  width: 26px;
+  height: 26px;
+  border: 2px dashed var(--color-text-muted);
+  border-radius: 50%;
+  font-size: 15px;
+  font-weight: 800;
+}
+
+.achievement--achieved .achievement__mark {
+  border: 0;
+  background: var(--color-good);
+  color: var(--color-surface);
+}
+
+.achievement__name,
+.achievement__condition { word-break: keep-all; overflow-wrap: anywhere; }
+.achievement__name { grid-area: name; font-size: 15px; font-weight: 700; line-height: 1.4; }
+.achievement__condition { grid-area: condition; color: var(--color-text-muted); font-size: 13px; line-height: 1.4; }
+.achievement__state { grid-area: state; font-size: 13px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+.records-screen__erase {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px 16px;
+}
+
+.records-screen__erase p { margin: 0; font-size: 14px; }
+.records-screen__erase button { min-height: 44px; border: 2px dashed var(--color-bad-border); color: var(--color-bad-border); }
+
+/* Beside the head mark hung on the band, like the summary above it. */
+.clear-screen__record {
+  margin: 0 104px 12px 0;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.5;
+}
+
+.clear-screen__new-records p { margin: 4px 0 0; font-size: 14px; line-height: 1.5; }
+
+.clear-screen__new-records ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.clear-screen__new-records li {
+  padding: 2px 10px;
+  border: 1.5px solid var(--color-good-border);
+  border-radius: var(--radius-pill);
+  background: var(--color-good-surface);
+  color: var(--color-on-good);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+@media (max-width: 600px) {
+  .records-screen { --records-card-chrome: 44px; gap: 8px; }
+  /* The first phone screen has no room to spare: the record takes the summary's place, which the head mark repeats. */
+  .clear-screen__summary:has(+ .clear-screen__record) { display: none; }
+  .clear-screen__record { min-height: 36px; margin: 6px 74px 6px 0; font-size: 13px; line-height: 1.4; }
+}
+
+/* The wide panel of guideScreens.css. */
+@media (min-width: 601px) and (min-height: 501px) {
+  .records-screen { gap: 0; min-height: 0; max-height: none; }
+  .records-screen__body { padding: 24px var(--guide-pad) 40px; }
+  .records-screen__body:focus-visible { outline-offset: -3px; }
+  .records-screen__note { font-size: 15px; }
+  .records-screen__section h2 { font-size: 21px; }
+}

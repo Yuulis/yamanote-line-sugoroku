@@ -14,9 +14,10 @@ import type { EditionDisplay } from "../../editions/types";
 import type { EditionId, EditionRegistry } from "../../editions/types";
 import { EditionPicker } from "./EditionPicker";
 import { DeleteSaveButton, ResumeButton, TicketGate, TicketRoute } from "./TitleTicket";
+import { RECORDS_TITLE_ID, RecordsScreen, type RecordsScreenProps } from "../../records/RecordsScreen";
 import { isAnalyticsOptedOut, setAnalyticsOptOut } from "../../analytics/analytics";
 
-type TitleView = "title" | "credits" | "rules";
+type TitleView = "title" | "credits" | "rules" | "records";
 
 interface TitleScreenProps {
   manifest: Manifest | null;
@@ -37,6 +38,8 @@ interface TitleScreenProps {
   onReload?: () => void;
   /** Shared rules body; the 遊び方 button is not rendered without it. */
   rulesModel?: RulesGuideModel;
+  /** What the 記録 screen shows; its button is not rendered without it. */
+  records?: Omit<RecordsScreenProps, "onBack">;
   /** Keep the loading host mounted while the title rules are open. */
   onRulesViewChange?: (open: boolean) => void;
   /** One-shot focus handoff after a loading rules visit. */
@@ -67,6 +70,7 @@ const MAIN_LABEL_ID: Readonly<Record<TitleView, string>> = {
   title: "game-title",
   credits: "credits-title",
   rules: RULES_TITLE_ID,
+  records: RECORDS_TITLE_ID,
 };
 
 /** A save that cannot be resumed: say why, and offer to discard a broken one. */
@@ -197,12 +201,14 @@ export function TitleScreen(props: TitleScreenProps): React.JSX.Element {
   const [view, setView] = useState<TitleView>("title");
   const creditsButtonRef = useRef<HTMLButtonElement>(null);
   const rulesButtonRef = useRef<HTMLButtonElement>(null);
+  const recordsButtonRef = useRef<HTMLButtonElement>(null);
   const initialTitleFocusApplied = useRef(false);
   const previousView = useRef<TitleView>("title");
   useEffect(() => {
     if (view === "title") return;
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key !== "Escape") return;
+      // Escape on an open confirmation closes that alone.
+      if (event.key !== "Escape" || document.querySelector("dialog[open]")) return;
       if (view === "rules") props.onRulesViewChange?.(false);
       setView("title");
     };
@@ -211,7 +217,10 @@ export function TitleScreen(props: TitleScreenProps): React.JSX.Element {
   }, [view, props.onRulesViewChange]);
   useLayoutEffect(() => {
     const returned = view === "title" && previousView.current !== "title";
-    if (returned) (previousView.current === "rules" ? rulesButtonRef : creditsButtonRef).current?.focus({ preventScroll: true });
+    if (returned) {
+      const opener = { rules: rulesButtonRef, records: recordsButtonRef, credits: creditsButtonRef }[previousView.current as Exclude<TitleView, "title">];
+      opener.current?.focus({ preventScroll: true });
+    }
     previousView.current = view;
   }, [view]);
   useLayoutEffect(() => {
@@ -236,13 +245,15 @@ export function TitleScreen(props: TitleScreenProps): React.JSX.Element {
   const resume = network && savedGame
     ? buildResumePresentation(savedGame, network, props.requiredIds ?? NO_REQUIRED_IDS, presentation)
     : null;
-  const activeView: TitleView = view === "rules" && !props.rulesModel ? "title" : view;
+  const activeView: TitleView = (view === "rules" && !props.rulesModel) || (view === "records" && !props.records) ? "title" : view;
   return (
     <main className={`title-screen title-screen--${activeView === "title" ? "ticket" : "guide"}`} aria-labelledby={MAIN_LABEL_ID[activeView]}>
       {activeView === "credits" ? (
         <div className="title-screen__card"><Credits manifest={props.manifest} onBack={() => setView("title")} /></div>
       ) : activeView === "rules" && props.rulesModel ? (
         <div className="title-screen__card"><TitleRules model={props.rulesModel} onBack={closeRules} /></div>
+      ) : activeView === "records" && props.records ? (
+        <div className="title-screen__card"><RecordsScreen {...props.records} onBack={() => setView("title")} /></div>
       ) : (
         <div ref={props.onTicketChange} className="title-ticket">
           <TicketRoute display={props.display} headingRef={headingRef} />
@@ -290,6 +301,7 @@ export function TitleScreen(props: TitleScreenProps): React.JSX.Element {
             </>}
             <div className="title-ticket__guides">
               {props.rulesModel && <button ref={rulesButtonRef} type="button" onClick={openRules}>遊び方</button>}
+              {props.records && <button ref={recordsButtonRef} type="button" onClick={() => setView("records")}>記録</button>}
               <button ref={creditsButtonRef} type="button" onClick={() => setView("credits")}>クレジット</button>
             </div>
             {!props.loading && resume && <DeleteSaveButton onClick={props.onDeleteSave} />}

@@ -16,6 +16,10 @@ import {
 } from "../features/game/gameConfig";
 import type { Edition } from "../features/editions/types";
 import type { EditionId, EditionRegistry } from "../features/editions/types";
+import { deriveCoverage } from "../features/records/coverage";
+import { personalBest, personalBestKey } from "../features/records/playerRecords";
+import { usePlayerRecords } from "../features/records/usePlayerRecords";
+import { useTurnAchievements } from "../features/records/useTurnAchievements";
 import { getBrowserStorage } from "../features/game/store/browserStorage";
 import { useGameApp } from "../features/game/useGameApp";
 import { useGameAnalytics } from "../features/game/useGameAnalytics";
@@ -118,6 +122,10 @@ export function GameApp({ data, network, edition, picker, turnMomentBoundary, in
     [edition.config, network],
   );
   const app = useGameApp(network, storage, config, edition.saveKey, { settings: { speedId, follow, presentationLevel }, requiredIds });
+  const recordsKey = personalBestKey(edition.id, config.rulesetVersion);
+  const committedGame = app.state.screen === "game" ? app.state.session.game
+    : app.saveLookup?.kind === "valid" ? app.saveLookup.game : null;
+  const playerRecords = usePlayerRecords(storage, recordsKey, committedGame, network, presentation);
   const reducedMotion = usePrefersReducedMotion();
   const rideTarget = useRef<HTMLElement>(null);
   const directionTarget = useRef<HTMLElement>(null);
@@ -249,7 +257,7 @@ export function GameApp({ data, network, edition, picker, turnMomentBoundary, in
   const restoredRecordShown = reveal.key !== null && Number(reveal.key.split(":").at(-1)) <= baselineTurn
     && !(liveAttempt !== null && liveAttempt.recordTurn > baselineTurn);
   const presentedRevealStage: TurnRevealState = turnMomentBoundary?.revealStage ?? moments.revealStage;
-  const turnDisplay = useMemo(() => session && shown ? deriveTurnMomentDisplay({
+  const turnResultDisplay = useMemo(() => session && shown ? deriveTurnMomentDisplay({
     session,
     network,
     presentation,
@@ -264,6 +272,18 @@ export function GameApp({ data, network, edition, picker, turnMomentBoundary, in
     revealKey: reveal.key,
     entryTurn,
   }) : null, [session, shown, network, presentation, turnMomentBoundary, presentedAttempt, presentedRevealStage, moments.restoredOrOmitted, restoredRecordShown, itemView, restoredHistory, reveal.key, entryTurn]);
+  const achievementToasts = useTurnAchievements({
+    sessionId: session?.sessionId ?? null, game, records: playerRecords.records,
+    published: turnResultDisplay?.phase === "published" && session?.phase === "idle",
+    entryTurn: baselineTurn, network, presentation,
+  });
+  // The achievements join the turn's result: one queue of toasts, one announcement.
+  const turnDisplay = useMemo(() => turnResultDisplay && achievementToasts.length > 0 ? {
+    ...turnResultDisplay,
+    toastInputs: [...turnResultDisplay.toastInputs, ...achievementToasts],
+    announcement: [turnResultDisplay.announcement.replace(/。$/, ""), ...achievementToasts.map(({ text }) => text)]
+      .filter(Boolean).join("。"),
+  } : turnResultDisplay, [turnResultDisplay, achievementToasts]);
   // Presented permissions, read at call time so a direct or stale invocation cannot bypass them.
   const turnDisplayRef = useRef<TurnMomentDisplay | null>(null);
   turnDisplayRef.current = turnDisplay;
@@ -326,8 +346,8 @@ export function GameApp({ data, network, edition, picker, turnMomentBoundary, in
     const current = game ?? saved;
     if (current?.status === "playing" && hasGameProgress(current)) {
       const message = game
-        ? "今のゲームの進行は上書きされます。"
-        : `保存中のゲーム（${overwriteProgressText(current)}）は上書きされます。`;
+        ? "今のゲームの進行は上書きされ、記録にも残りません。"
+        : `保存中のゲーム（${overwriteProgressText(current)}）は上書きされます。記録にも残りません。`;
       setConfirm({ kind: "new-game", message });
       return;
     }
@@ -410,6 +430,14 @@ export function GameApp({ data, network, edition, picker, turnMomentBoundary, in
     game: showClear && session ? session.game : null,
     network, geometry, presentation, display: edition.display, railwayCredit, reducedMotion,
   });
+  const receipt = personalBest(playerRecords.records, recordsKey).lastClear;
+  const clearRecorded = publishedClear !== null && receipt?.seed === publishedClear.game.rngSeed;
+  const clearRecord = useMemo(() => clearRecorded && receipt ? {
+    receipt, kept: playerRecords.kept,
+    coverage: deriveCoverage(playerRecords.records.segmentIds, network, presentation),
+  } : undefined, [clearRecorded, receipt, playerRecords, network, presentation]);
+  const titleRecords = useMemo(() => ({ controls: playerRecords, bestKey: recordsKey, network, presentation }),
+    [playerRecords, recordsKey, network, presentation]);
   const clearCardRef = useRef<HTMLElement | null>(null);
   const mapMode: RailwayMapMode = app.state.screen === "title" ? "title" : showClear ? "clear" : "game";
   const panelShown = Boolean(session && shown && turnDisplay && !showClear);
@@ -519,6 +547,7 @@ export function GameApp({ data, network, edition, picker, turnMomentBoundary, in
           presentation={presentation}
           display={edition.display}
           rulesModel={rulesModel}
+          records={titleRecords}
           {...picker}
           saveLookup={titleSave}
           unavailableReason={null}
@@ -594,6 +623,7 @@ export function GameApp({ data, network, edition, picker, turnMomentBoundary, in
           itemNotice={turnDisplay.itemView && turnDisplay.itemNoticePublished ? <ItemEventNotice
             view={turnDisplay.itemView} lastMove={turnDisplay.itemNoticeMove} turn={turnDisplay.turn} network={network} presentation={presentation}
           /> : undefined}
+          record={clearRecord}
           completionAnnouncement={turnDisplay.clearAnnouncement}
           network={network}
           presentation={presentation}
