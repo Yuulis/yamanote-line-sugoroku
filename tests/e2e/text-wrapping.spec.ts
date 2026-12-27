@@ -591,21 +591,20 @@ async function expectRestoredTurnRoundTrip(page: Page, bundle: RailwayBundle, ga
   expect(await readSave(page)).toEqual(saved);
 }
 
-test("longest text", { tag: "@layout" }, async ({ page, railwayBundle }) => {
-  test.setTimeout(LONGEST_TEXT_TEST_TIMEOUT_MS);
-  const rideState = longestRideState(railwayBundle);
-  const directionState = longestDirectionState(railwayBundle);
-  const states = [rideState, directionState] as const;
-  const idlePositions: DiceLayoutPosition[] = [];
+// One test per state: together they restore eight games and ran up to the timeout on slow CI runners.
+for (const [name, stateFor] of [["ride", longestRideState], ["direction", longestDirectionState]] as const) {
+  test(`longest ${name} text`, { tag: "@layout" }, async ({ page, railwayBundle }) => {
+    test.setTimeout(LONGEST_TEXT_TEST_TIMEOUT_MS);
+    const state = stateFor(railwayBundle);
+    const idlePositions: DiceLayoutPosition[] = [];
 
-  await openTitle(page);
-  await startNewGame(page);
-  for (const viewport of LONGEST_TEXT_VIEWPORTS) {
-    await page.setViewportSize(viewport);
-    idlePositions.push(await measureDiceLayoutPosition(page));
-  }
+    await openTitle(page);
+    await startNewGame(page);
+    for (const viewport of LONGEST_TEXT_VIEWPORTS) {
+      await page.setViewportSize(viewport);
+      idlePositions.push(await measureDiceLayoutPosition(page));
+    }
 
-  for (const state of states) {
     for (let viewportIndex: number = 0; viewportIndex < LONGEST_TEXT_VIEWPORTS.length; viewportIndex += 1) {
       const viewport = LONGEST_TEXT_VIEWPORTS[viewportIndex]!;
       await page.setViewportSize(viewport);
@@ -625,8 +624,8 @@ test("longest text", { tag: "@layout" }, async ({ page, railwayBundle }) => {
     }
 
     await expectRestoredTurnRoundTrip(page, railwayBundle, state.game);
-  }
-});
+  });
+}
 
 test("fallback wrapping", { tag: "@layout" }, async ({ page, railwayBundle }, testInfo) => {
   const state = longestRideState(railwayBundle);
