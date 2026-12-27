@@ -1,13 +1,14 @@
 import { useEffect, useRef } from "react";
-import { progressMilestonesBetween, countCompletedSegments } from "../analytics/gameAnalytics";
+import { progressMilestonesBetween } from "../analytics/gameAnalytics";
 import { trackEvent } from "../analytics/analytics";
 import type { GameSession } from "./gameSession";
+import type { GoalProgress } from "./goalModel";
 import { summarizeGame } from "./gameSummary";
 import type { PresentationResolver } from "./presentationResolver";
 
 export interface UseGameAnalyticsInput {
   readonly session: GameSession | null;
-  readonly requiredIds: ReadonlySet<string>;
+  readonly completedCount: GoalProgress["completedCount"];
   readonly clearVisible: boolean;
   readonly presentation: PresentationResolver | undefined;
 }
@@ -18,7 +19,7 @@ interface ProgressMaximum {
   readonly segments: number;
 }
 
-export function useGameAnalytics({ session, requiredIds, clearVisible, presentation }: UseGameAnalyticsInput): void {
+export function useGameAnalytics({ session, completedCount, clearVisible, presentation }: UseGameAnalyticsInput): void {
   const progressMaximum = useRef<ProgressMaximum | null>(null);
   const reportedClear = useRef(-1);
 
@@ -28,7 +29,7 @@ export function useGameAnalytics({ session, requiredIds, clearVisible, presentat
     const observed = {
       sessionId: session.sessionId,
       turn: session.game.turn,
-      segments: countCompletedSegments(session.game.completedSegmentIds, requiredIds),
+      segments: completedCount(session.game.completedSegmentIds),
     };
     const previous = progressMaximum.current;
     if (!previous || previous.sessionId !== observed.sessionId) {
@@ -45,7 +46,7 @@ export function useGameAnalytics({ session, requiredIds, clearVisible, presentat
     for (const milestone of progressMilestonesBetween(previous, maximum)) {
       trackEvent("game_progress", { milestone });
     }
-  }, [session, requiredIds]);
+  }, [session, completedCount]);
 
   useEffect(() => {
     if (!clearVisible || !session || reportedClear.current === session.sessionId) return;

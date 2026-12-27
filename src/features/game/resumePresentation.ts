@@ -1,4 +1,5 @@
 import type { RailwayNetwork, SavedGameState } from "./engine";
+import type { GoalProgress } from "./goalModel";
 import { stationName } from "./presentation";
 import type { PresentationResolver } from "./presentationResolver";
 
@@ -21,7 +22,7 @@ export function resumeTurn(game: SavedGameState): number | null {
 export function buildResumePresentation(
   game: SavedGameState,
   network: RailwayNetwork,
-  requiredIds: ReadonlySet<string>,
+  { requiredCount, completedCount: countCompleted }: GoalProgress,
   presentation?: PresentationResolver,
 ): ResumePresentation {
   const position = "pending" in game && game.pending?.kind === "discard"
@@ -29,10 +30,7 @@ export function buildResumePresentation(
     : game;
   const nextTurn = resumeTurn(game);
   const stationText = stationName(network, position.currentStationId, presentation);
-  const completedCount = new Set(
-    position.completedSegmentIds.filter((segmentId) => requiredIds.has(segmentId)),
-  ).size;
-  const requiredCount = requiredIds.size;
+  const completedCount = countCompleted(position.completedSegmentIds);
   const [title, detail] = nextTurn === null
     ? ["クリア結果を見る", `${game.turn}ターンでクリア`] as const
     : ["つづきから", `${stationText}・${nextTurn}ターン目・踏破\u00a0${completedCount}/${requiredCount}`] as const;

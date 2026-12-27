@@ -407,18 +407,18 @@ describe("read-only S9 view model", () => {
     const session = fresh("route-ticket", "direction-ticket", "rapid");
     const game = { ...itemGame(session), currentStationId: "b", currentServiceId: M_LINE, direction: -1 as const };
     const view = itemSessionView({ ...session, game }, network)!;
-    expect(view.hints.routes.map(({ serviceId, isYamanote }) => ({ serviceId, isYamanote }))).toEqual([
-      { serviceId: M_LOOP, isYamanote: true }, { serviceId: M_LINE, isYamanote: false }, { serviceId: M_SPUR, isYamanote: false },
+    expect(view.hints.routes.map(({ serviceId, isTarget }) => ({ serviceId, isTarget }))).toEqual([
+      { serviceId: M_LOOP, isTarget: true }, { serviceId: M_LINE, isTarget: false }, { serviceId: M_SPUR, isTarget: false },
     ]);
     expect(view.hints.routes[0]?.direction.directions.map((entry) => entry.direction)).toEqual([1]);
     expect(view.hints.direction.closerDirection).toBeNull();
-    expect(view.hints.rapidHeadsTowardYamanote).toBe(false);
+    expect(view.hints.rapidHeadsTowardTarget).toBe(false);
     expect(view.hints.deadheadDestination).toMatchObject({ toStationId: "b", distance: 0 });
     expect(view.hints.deadheadRecommended).toBe(false);
     expect(view.usableItems.every((item) => item.usable)).toBe(true);
     const away = itemSessionView({ ...session, game: { ...game, currentStationId: "x", direction: 1 } }, network)!;
     expect(away.hints.direction.closerDirection).toBe(1);
-    expect(away.hints.rapidHeadsTowardYamanote).toBe(true);
+    expect(away.hints.rapidHeadsTowardTarget).toBe(true);
     expect(away.hints.deadheadRecommended).toBe(true);
     expect(away.hints.deadheadDestination).toMatchObject({ toStationId: "b", distance: 1 });
   });

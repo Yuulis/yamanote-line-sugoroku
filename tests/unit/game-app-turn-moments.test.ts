@@ -1119,7 +1119,7 @@ describe("S10b attempt acceptance and speed capture (reducer fixtures)", () => {
   const acceptedRecord = (): TurnMomentObservation => {
     const record = playItemTurn(createItemGame(ITEM_GAME_CONFIG, PLAIN_SEED, network), {}, network).record;
     if (record?.kind !== "item-ride") throw new Error("Expected a plain ride record");
-    return { decision: null, record, movementEvents: [], movementSessionId: 31, movementTurn: 1, targetServiceId: "jr-yamanote" };
+    return { decision: null, record, movementEvents: [], movementSessionId: 31, movementTurn: 1 };
   };
   const observe = (state: State, facts: TurnMomentObservation) => turnMomentsReducer(state, { type: "observe", sessionId: 31, facts });
   const advance = (state: State, expectedStage: "tumble" | "stamps") =>
@@ -1129,7 +1129,7 @@ describe("S10b attempt acceptance and speed capture (reducer fixtures)", () => {
     const started = begin();
     expect(started.attempt).toMatchObject({ key: "31:roll:1:0", stage: "waiting-roll", recordAccepted: false });
     // A failed save yields no accepted record: nothing is observed, nothing starts or advances.
-    expect(observe(started, { decision: null, record: null, movementEvents: [], targetServiceId: "jr-yamanote" })).toBe(started);
+    expect(observe(started, { decision: null, record: null, movementEvents: [] })).toBe(started);
     expect(advance(started, "tumble")).toBe(started);
     expect(begin(started)).toBe(started);
 
@@ -1655,7 +1655,7 @@ describe("S11 carry-over guards", () => {
         .map((record) => diceStampLabels(record).join("+"))]));
     for (const record of all) {
       const labels = diceStampLabels(record);
-      const facts = observeTurnFacts({ decision: null, record, movementEvents: [], targetServiceId: "jr-yamanote" });
+      const facts = observeTurnFacts({ decision: null, record, movementEvents: [] });
       expect({ turn: record.turn, kind: record.kind, stamps: labels.length > 0 })
         .toEqual({ turn: record.turn, kind: record.kind, stamps: facts.stampsRequired });
       expect(new Set(labels).size).toBe(labels.length);

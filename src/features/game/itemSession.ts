@@ -226,10 +226,10 @@ export interface ItemSessionView {
     readonly recommended: boolean;
   }[];
   readonly hints: {
-    readonly routes: readonly { readonly serviceId: string; readonly isYamanote: boolean; readonly selectable: boolean;
+    readonly routes: readonly { readonly serviceId: string; readonly isTarget: boolean; readonly selectable: boolean;
       readonly direction: DeepReadonly<ReturnType<typeof directionHint>> }[];
     readonly direction: DeepReadonly<ReturnType<typeof directionHint>>;
-    readonly rapidHeadsTowardYamanote: boolean;
+    readonly rapidHeadsTowardTarget: boolean;
     readonly deadheadDestination: DeepReadonly<ReturnType<typeof deadheadDestination>>;
     readonly deadheadRecommended: boolean;
     /** Where 各停券 goes from here; null at a terminus. */
@@ -293,10 +293,10 @@ export function itemSessionView(session: GameSession, network: RailwayNetwork): 
     // Arrival notices are withheld until the result has had its save attempt.
     events: session.phase === "resolving" || session.phase === "committing" ? [] : item.events,
     hints: {
-      routes: routes.candidates.map((candidate) => ({ serviceId: candidate.serviceId, isYamanote: candidate.isTarget,
+      routes: routes.candidates.map((candidate) => ({ serviceId: candidate.serviceId, isTarget: candidate.isTarget,
         selectable: routes.candidates.length > 1 || candidate.serviceId !== position.currentServiceId,
         direction: directionHint({ ...position, currentServiceId: candidate.serviceId }, network) })),
-      direction, rapidHeadsTowardYamanote: rapidHeadsTowardTarget(position, network),
+      direction, rapidHeadsTowardTarget: rapidHeadsTowardTarget(position, network),
       deadheadDestination: destination, deadheadRecommended, suspensionIgnored: routes.suspensionIgnored,
       localStopId: nextStationId(network, position.currentServiceId, position.currentStationId, position.direction) ?? null,
       transferGuide,

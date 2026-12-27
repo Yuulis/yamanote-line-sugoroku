@@ -4,8 +4,11 @@ import {
   createGame,
   createItemGame,
   playItemTurn,
+  type SavedGameState,
   targetSegmentIds,
 } from "../../src/features/game/engine";
+import { createGoalModel } from "../../src/features/game/goalModel";
+import { createPresentationResolver } from "../../src/features/game/presentationResolver";
 import { ITEM_GAME_CONFIG } from "../../src/features/game/gameConfig";
 import {
   buildResumePresentation,
@@ -18,13 +21,15 @@ import { LEGACY_CAPITAL_REGION_CONFIG } from "./fixtures/legacyConfig";
 
 const { network } = await loadBundle("fixture");
 
+const presentationNames = createPresentationResolver(network);
+const goalOf = (game: SavedGameState) => createGoalModel(game.config, network, presentationNames);
+
 describe("resume presentation", () => {
   it("plays the turn after the last completed turn", () => {
     const game = { ...createGame(LEGACY_CAPITAL_REGION_CONFIG, "resume-next", network), turn: 4 };
-    const requiredIds = new Set(targetSegmentIds(game.config, network));
 
     expect(resumeTurn(game)).toBe(5);
-    expect(buildResumePresentation(game, network, requiredIds)).toEqual({
+    expect(buildResumePresentation(game, network, goalOf(game))).toEqual({
       title: "つづきから",
       detail: "新橋・5ターン目・踏破\u00a00/30",
       nextTurn: 5,
@@ -38,11 +43,10 @@ describe("resume presentation", () => {
   it("uses pending roll turn", () => {
     const game = createItemGame(ITEM_GAME_CONFIG, "resume-pending-roll", network);
     const pending = beginItemTurn(game, { items: [] }, network).state;
-    const requiredIds = new Set(targetSegmentIds(pending.config, network));
 
     expect(pending.pending?.kind).toBe("roll");
     expect(resumeTurn(pending)).toBe(pending.pending?.turn);
-    expect(buildResumePresentation(pending, network, requiredIds)).toMatchObject({
+    expect(buildResumePresentation(pending, network, goalOf(pending))).toMatchObject({
       title: "つづきから",
       detail: "新橋・1ターン目・踏破\u00a00/30",
       nextTurn: pending.pending?.turn,
@@ -59,7 +63,7 @@ describe("resume presentation", () => {
 
     expect(position.currentStationId).not.toBe(pendingGame.currentStationId);
     expect(resumeTurn(pendingGame)).toBe(pendingGame.pending.turn);
-    expect(buildResumePresentation(pendingGame, network, requiredIds)).toMatchObject({
+    expect(buildResumePresentation(pendingGame, network, goalOf(pendingGame))).toMatchObject({
       nextTurn: pendingGame.pending.turn,
       stationText: expectedStation,
       completedCount,
@@ -75,7 +79,7 @@ describe("resume presentation", () => {
       ...initial,
       completedSegmentIds: [required[0]!, required[0]!, required[1]!, "outside-target"],
     };
-    const presentation = buildResumePresentation(game, network, new Set(required));
+    const presentation = buildResumePresentation(game, network, goalOf(game));
 
     expect(presentation.completedCount).toBe(2);
     expect(presentation.requiredCount).toBe(required.length);
@@ -88,10 +92,9 @@ describe("resume presentation", () => {
       status: "completed" as const,
       turn: 96,
     };
-    const requiredIds = new Set(targetSegmentIds(game.config, network));
 
     expect(resumeTurn(game)).toBeNull();
-    expect(buildResumePresentation(game, network, requiredIds)).toMatchObject({
+    expect(buildResumePresentation(game, network, goalOf(game))).toMatchObject({
       title: "クリア結果を見る",
       detail: "96ターンでクリア",
     });

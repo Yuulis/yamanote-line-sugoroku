@@ -4,7 +4,8 @@ import { createItemGame } from "../../src/features/game/engine";
 import { ITEM_GAME_CONFIG } from "../../src/features/game/gameConfig";
 import type { ItemGameState, ItemRideRecord, ItemDeadheadRecord, ItemTurnRecord } from "../../src/types/network";
 import { buildRailwayNetwork } from "../../src/features/game/engine";
-import { multiConfig, multiServiceInput } from "./fixtures/multiService";
+import { M_LOOP, multiConfig, multiServiceInput } from "./fixtures/multiService";
+import { SERVICE_ID, START, yamanoteInput } from "./fixtures/yamanote";
 import { createPresentationResolver } from "../../src/features/game/presentationResolver";
 import { createElement } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -18,7 +19,6 @@ import { createResultImageShareActions, type ResultImageShareActions } from "../
 import type { ClearReplayStore, ClearReplayUiSnapshot } from "../../src/features/game/clearReplayStore";
 import type { RouteImageState } from "../../src/features/map/routeImage";
 import { trackEvent } from "../../src/features/analytics/analytics";
-import type { RailwayNetwork } from "../../src/features/game/engine";
 import type { PresentationResolver } from "../../src/features/game/presentationResolver";
 import { act } from "react";
 import { mountReact } from "./helpers/reactDom";
@@ -31,20 +31,20 @@ const accountingNetwork = buildRailwayNetwork(multiServiceInput());
 const accountingPresentation = createPresentationResolver(accountingNetwork);
 
 const display = EDITIONS[0]!.display;
-const emptyNetwork = { stationsById: new Map(), servicesById: new Map() } as unknown as RailwayNetwork;
-const presentation = createPresentationResolver(emptyNetwork);
+const loopNetwork = buildRailwayNetwork(yamanoteInput());
+const presentation = createPresentationResolver(loopNetwork);
 const game = {
   turn: 61,
   movementHistory: [],
-  config: { startStationId: "shimbashi" },
+  config: { startStationId: START, targetServiceId: SERVICE_ID, targetDirection: 1 },
 } as unknown as GameState;
 
 function mountClearScreen(actions: ReturnType<typeof createResultShareActions>) {
   return mountReact(createElement(ClearScreen, {
     game,
-    network: emptyNetwork,
+    network: loopNetwork,
     presentation,
-    result: clearResultFor(game, emptyNetwork, presentation, display),
+    result: clearResultFor(game, loopNetwork, presentation, display),
     shareActions: actions,
     saveStatus: "saved",
     onPlayAgain: vi.fn(),
@@ -213,7 +213,7 @@ describe("item result accounting", () => {
       configurable: true, value(this: HTMLDialogElement) { this.removeAttribute("open"); },
     });
     const writeText = vi.fn().mockResolvedValue(undefined);
-    const itemGame = state("jr-yamanote", [deadhead(1, "toei-mita")]);
+    const itemGame = state(M_LOOP, [deadhead(1, "toei-mita")]);
     const mounted = mountReact(createElement(ClearScreen, {
       game: itemGame, network: accountingNetwork, presentation: accountingPresentation,
       result: clearResultFor(itemGame, accountingNetwork, accountingPresentation, display),
@@ -273,8 +273,8 @@ describe("ClearScreen image sharing", () => {
     onImageDownloadStarted?: () => void;
   }) {
     return mountReact(createElement(ClearScreen, {
-      game, network: emptyNetwork, presentation,
-      result: clearResultFor(game, emptyNetwork, presentation, display),
+      game, network: loopNetwork, presentation,
+      result: clearResultFor(game, loopNetwork, presentation, display),
       shareActions: createResultShareActions({ writeText: vi.fn().mockResolvedValue(undefined) }, undefined),
       saveStatus: "saved", onPlayAgain: vi.fn(), onShowTitle: vi.fn(),
       routeImage: options.routeImage ?? readyImage,
@@ -346,8 +346,8 @@ describe("ClearScreen image sharing", () => {
 
   it("moves keyboard focus from 共有 to Xでシェア when the image becomes ready on a file-share device", () => {
     const props = {
-      game, network: emptyNetwork, presentation,
-      result: clearResultFor(game, emptyNetwork, presentation, display),
+      game, network: loopNetwork, presentation,
+      result: clearResultFor(game, loopNetwork, presentation, display),
       shareActions: createResultShareActions(
         { writeText: vi.fn().mockResolvedValue(undefined) },
         { share: vi.fn().mockResolvedValue(undefined), canShare: () => true },
@@ -369,8 +369,8 @@ describe("ClearScreen image sharing", () => {
 
   it("hides text-only 共有 while the image is pending on a file-share device", () => {
     const mounted = mountReact(createElement(ClearScreen, {
-      game, network: emptyNetwork, presentation,
-      result: clearResultFor(game, emptyNetwork, presentation, display),
+      game, network: loopNetwork, presentation,
+      result: clearResultFor(game, loopNetwork, presentation, display),
       shareActions: createResultShareActions(
         { writeText: vi.fn().mockResolvedValue(undefined) },
         { share: vi.fn().mockResolvedValue(undefined), canShare: () => true },
@@ -444,7 +444,7 @@ describe("ClearScreen image sharing", () => {
 
   it("keeps the text-only 共有 when the file share is not available", () => {
     const withShare = mountReact(createElement(ClearScreen, {
-      game, network: emptyNetwork, presentation, result: clearResultFor(game, emptyNetwork, presentation, display),
+      game, network: loopNetwork, presentation, result: clearResultFor(game, loopNetwork, presentation, display),
       shareActions: createResultShareActions(undefined, { share: vi.fn() }), saveStatus: "saved",
       onPlayAgain: vi.fn(), onShowTitle: vi.fn(), routeImage: readyImage, imageShareActions: stubImageActions([]),
     }));

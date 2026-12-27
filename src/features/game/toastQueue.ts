@@ -4,7 +4,7 @@ import { serviceName } from "./presentation";
 import type { PresentationResolver } from "./presentationResolver";
 import type { RailwayNetwork } from "./engine";
 import { ITEM_DESCRIPTIONS } from "./itemPresentation";
-import type { ProgressCrossing, ProgressThreshold } from "./progressMilestones";
+import { LOOP_FULL_COUNT, LOOP_MILESTONES, type ProgressCrossing, type ProgressMilestone } from "./progressMilestones";
 
 export const MAX_VISIBLE_TOASTS = 3;
 export const TOAST_READING_MS = 4000;
@@ -145,28 +145,25 @@ export function turnToasts(
 }
 
 /** Target-segment count whose completion is announced; #65 adds thresholds as further negative indexes. */
-const TARGET_SEGMENTS_MILESTONE = 30;
+const TARGET_SEGMENTS_MILESTONE = LOOP_FULL_COUNT;
 /** Negative, so the milestone sorts before every item event (indexes start at zero) of its turn. */
 const MILESTONE_EVENT_INDEX = -1;
-type ProgressMilestoneToastDetails = Readonly<{ eventIndex: number; text: string }>;
-const PROGRESS_MILESTONE_TOAST_DETAILS: Readonly<Record<Exclude<ProgressThreshold, 30>, ProgressMilestoneToastDetails>> = {
-  10: { eventIndex: -5, text: "10区間突破！" },
-  20: { eventIndex: -4, text: "20区間突破！あと10区間" },
-  25: { eventIndex: -3, text: "あと5区間！" },
-  29: { eventIndex: -2, text: "あと1区間！" },
-};
 
-export function progressMilestoneToast(sessionId: number, crossing: ProgressCrossing): ToastInput {
-  if (crossing.threshold === TARGET_SEGMENTS_MILESTONE) {
-    throw new RangeError("The 30-segment milestone uses targetSegmentsMilestoneToast");
-  }
-  const details = PROGRESS_MILESTONE_TOAST_DETAILS[crossing.threshold];
+/** Lower milestones precede the full count, which precedes the turn's item events. */
+export function progressMilestoneToast(
+  sessionId: number,
+  crossing: ProgressCrossing,
+  milestones: readonly ProgressMilestone[] = LOOP_MILESTONES,
+): ToastInput {
+  const index = milestones.findIndex(({ count }) => count === crossing.threshold);
+  const milestone = milestones[index];
+  if (!milestone) throw new RangeError(`No milestone at ${crossing.threshold} segments; the full count uses targetSegmentsMilestoneToast`);
   return {
     key: `${sessionId}:milestone:target-segments:${crossing.threshold}`,
     sessionId,
     turn: crossing.turn,
-    eventIndex: details.eventIndex,
-    text: details.text,
+    eventIndex: MILESTONE_EVENT_INDEX - milestones.length + index,
+    text: milestone.text,
     tone: "neutral",
     milestone: true,
     sticky: false,

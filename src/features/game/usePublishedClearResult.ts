@@ -6,6 +6,7 @@ import type { GeometryIndex } from "./animation/movePath";
 import type { RailwayNetwork } from "./engine";
 import { deriveClearResult, type ClearResult } from "./clearResult";
 import type { PresentationResolver } from "./presentationResolver";
+import { createGoalModel } from "./goalModel";
 import { buildHistoryRows, type HistoryRow } from "./historyRows";
 import { createClearReplayStore, type ClearReplayStore } from "./clearReplayStore";
 import { buildRouteImageInput } from "./routeImageInput";
@@ -67,7 +68,8 @@ export function usePublishedClearResult(input: PublishedClearInput): PublishedCl
   );
   const replayStore = useMemo(() => createClearReplayStore({ route: null, reducedMotion }), [current.generation]);
   const historyRows = useMemo(
-    () => game === null ? [] : buildHistoryRows(game.movementHistory, network, presentation),
+    () => game === null ? [] : buildHistoryRows(game.movementHistory, network, presentation,
+      createGoalModel(game.config, network, presentation).copy.reached),
     [game, network, presentation],
   );
   const routeImageInput = useMemo<RouteImageInput | null>(() => {

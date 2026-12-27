@@ -1,6 +1,7 @@
 import type { GameConfig, ItemKind, ItemPolicy, ServiceKind } from "../../types/network";
 import { ANIMATION_SPEEDS } from "./gameConfig";
 import { PRESENTATION_LEVELS } from "./gameSettings";
+import { coverageGoalCopy, type GoalCopy, LOOP_GOAL_COPY } from "./goalCopy";
 import { ITEM_DESCRIPTIONS, itemEffectText, itemTiming } from "./itemPresentation";
 
 export type RulesSectionId = "goal" | "lottery" | "items" | "controls" | "save";
@@ -36,7 +37,7 @@ export interface RulesGuideModel {
 
 export interface RulesGuideOptions {
   readonly targetSegmentCount?: number;
-  /** Display name of the target service; falls back to a generic label. */
+  /** Display name of the target service, or of a coverage goal's operator; falls back to a generic label. */
   readonly targetServiceName?: string;
   /** Display name of the start and goal station; falls back to a generic label. */
   readonly startStationName?: string;
@@ -83,6 +84,15 @@ interface GoalNames {
 
 type SectionBody = Pick<RulesGuideSection, "paragraphs" | "details">;
 
+const ROUTE_DRAW_TEXTS: readonly string[] = [
+  "路線を抽選するのは、乗換駅で止まったときだけです。通り過ぎた駅では抽選しません。",
+  "いまの路線も候補に入るので、同じ路線が続くこともあります。",
+];
+const ONE_DIRECTION_TEXT = "向きが1つしかない駅では、その向きに進みます。";
+const LOTTERY_DETAILS_LABEL = "抽選の確率";
+const ENDPOINT_TEXT = "終点や収録範囲の端に着くと、出目が余っていても止まります。";
+const GOAL_DETAILS_LABEL = "止まり方の決まり";
+
 function serviceShareText(target: GameConfig["serviceLottery"]["target"], name: string): string {
   if (target.kind === "share") {
     return `乗換駅に${name}があるときは、${target.denominator}分の${target.numerator}の確率で${name}が選ばれます。`;
@@ -103,25 +113,66 @@ function directionOdds(policy: GameConfig["directionLottery"], name: string): re
   if (toward === away) return [`${name}以外の路線では、進む向きはどちらも同じ確率です。`];
   return [
     `${name}以外の路線では、${name}に近づく向きと遠ざかる向きが${toward}:${away}の重みで選ばれます。${name}までの距離が同じなら、同じ確率です。`,
-    "向きが1つしかない駅では、その向きに進みます。",
+    ONE_DIRECTION_TEXT,
   ];
 }
 
 function lotterySection(config: GameConfig, { target: name, directionLabel }: GoalNames): SectionBody {
   return {
     paragraphs: [
-      "路線を抽選するのは、乗換駅で止まったときだけです。通り過ぎた駅では抽選しません。",
-      "いまの路線も候補に入るので、同じ路線が続くこともあります。",
+      ...ROUTE_DRAW_TEXTS,
       ...(directionLabel ? [`${name}では、いつも${directionLabel}に進みます。`] : []),
       // The engine re-draws the direction at every non-clearing landing (landing.ts R1-a), whatever the weights.
       `${name}以外の路線では、乗換駅でなくても、止まるたびに進む向きを抽選します。`,
     ],
     details: {
-      label: "抽選の確率",
+      label: LOTTERY_DETAILS_LABEL,
       paragraphs: [
         serviceShareText(config.serviceLottery.target, name),
         otherRoutesText(config.serviceLottery.kindWeights, name),
         ...directionOdds(config.directionLottery, name),
+      ],
+    },
+  };
+}
+
+function coverageShareText(target: GameConfig["serviceLottery"]["target"], name: string): string {
+  const open = `未踏破の区間が残る${name}の路線`;
+  if (target.kind === "share") {
+    return `乗換駅に${open}があるときは、${target.denominator}分の${target.numerator}の確率で、そのどれかが選ばれます。`;
+  }
+  if (target.weight === NEUTRAL_WEIGHT) return `${open}は、ほかの路線と同じ重みで選ばれます。`;
+  return `${open}は、ほかの路線の${target.weight}倍の重みで選ばれます。`;
+}
+
+function coverageKindText(weights: GameConfig["serviceLottery"]["kindWeights"]): string {
+  if (weights.local === weights.rapid) return "その路線どうし、それ以外の路線どうしは、それぞれ同じ確率です。";
+  const { local, rapid } = SERVICE_KIND_LABELS;
+  return `その路線どうし、それ以外の路線どうしは、${local}と${rapid}が${weights.local}:${weights.rapid}の重みで選ばれます。`;
+}
+
+function coverageDirectionOdds(policy: GameConfig["directionLottery"]): readonly string[] {
+  const toward = policy.towardTargetWeight;
+  const away = policy.awayFromTargetWeight ?? NEUTRAL_WEIGHT;
+  if (toward === away) return ["進む向きはどちらも同じ確率です。"];
+  return [
+    `進む向きは、未踏破の区間に近づく向きと遠ざかる向きが${toward}:${away}の重みで選ばれます。未踏破の区間までの距離が同じなら、同じ確率です。`,
+    ONE_DIRECTION_TEXT,
+  ];
+}
+
+function coverageLotterySection(config: GameConfig, { target: name }: GoalNames): SectionBody {
+  return {
+    paragraphs: [
+      ...ROUTE_DRAW_TEXTS,
+      "進む向きは、乗換駅でなくても、止まるたびに抽選します。",
+    ],
+    details: {
+      label: LOTTERY_DETAILS_LABEL,
+      paragraphs: [
+        coverageShareText(config.serviceLottery.target, name),
+        coverageKindText(config.serviceLottery.kindWeights),
+        ...coverageDirectionOdds(config.directionLottery),
       ],
     },
   };
@@ -138,22 +189,36 @@ function goalPolicyText(policy: GameConfig["goalArrivalPolicy"], { target, start
   }
 }
 
+function segmentsText(count: number | undefined): string {
+  return count === undefined ? "すべての区間" : `全${count}区間`;
+}
+
 function goalSection(config: GameConfig, names: GoalNames, targetSegmentCount?: number): SectionBody {
   const { target, start, directionLabel } = names;
   const directed = directionLabel ? `${target}（${directionLabel}）` : target;
-  const segments = targetSegmentCount === undefined ? "すべての区間" : `全${targetSegmentCount}区間`;
   return {
     paragraphs: [
       `${start}からスタートし、サイコロの出目の数だけ駅を進みます。`,
       "乗換駅で止まると、次に乗る路線を抽選します。",
-      `${directed}の${segments}を踏破して、${start}に着くとクリアです。`,
+      `${directed}の${segmentsText(targetSegmentCount)}を踏破して、${start}に着くとクリアです。`,
     ],
     details: {
-      label: "止まり方の決まり",
-      paragraphs: [
-        goalPolicyText(config.goalArrivalPolicy, names),
-        "終点や収録範囲の端に着くと、出目が余っていても止まります。",
-      ],
+      label: GOAL_DETAILS_LABEL,
+      paragraphs: [goalPolicyText(config.goalArrivalPolicy, names), ENDPOINT_TEXT],
+    },
+  };
+}
+
+function coverageGoalSection({ target, start }: GoalNames, sectionCount?: number): SectionBody {
+  return {
+    paragraphs: [
+      `${start}からスタートし、サイコロの出目の数だけ駅を進みます。`,
+      "乗換駅で止まると、次に乗る路線を抽選します。",
+      `${target}の${segmentsText(sectionCount)}を踏破するとクリアです。同じ区間なら、どちら向きに乗っても踏破になります。`,
+    ],
+    details: {
+      label: GOAL_DETAILS_LABEL,
+      paragraphs: ["最後の区間を通った時点でクリアです。出目が余っていても構いません。出発した駅に戻る必要もありません。", ENDPOINT_TEXT],
     },
   };
 }
@@ -188,13 +253,13 @@ function hasHarmfulItems(policy: ItemPolicy): boolean {
   return policy.harmfulChancePercent > 0 && policy.harmfulKinds.length > 0;
 }
 
-function itemRows(policy: ItemPolicy | undefined): readonly RulesGuideItem[] {
+function itemRows(policy: ItemPolicy | undefined, copy: GoalCopy): readonly RulesGuideItem[] {
   if (!policy) return [];
   const harmful = hasHarmfulItems(policy) ? policy.harmfulKinds : [];
   return [...policy.beneficialKinds, ...harmful].map((kind) => ({
     kind,
     name: ITEM_DESCRIPTIONS[kind].name,
-    effect: itemEffectText(kind, policy),
+    effect: itemEffectText(kind, policy, copy),
     timing: itemTiming(kind),
   }));
 }
@@ -227,9 +292,11 @@ export function buildRulesGuide(config: GameConfig, options: RulesGuideOptions =
     start: options.startStationName ?? DEFAULT_START_LABEL,
     directionLabel: options.targetDirectionLabel,
   };
+  const covers = config.coverServiceIds !== undefined;
+  const copy = covers ? coverageGoalCopy(names.target, options.targetSegmentCount ?? 0) : LOOP_GOAL_COPY;
   const bodyById: Readonly<Record<RulesSectionId, SectionBody>> = {
-    goal: goalSection(config, names, options.targetSegmentCount),
-    lottery: lotterySection(config, names),
+    goal: covers ? coverageGoalSection(names, options.targetSegmentCount) : goalSection(config, names, options.targetSegmentCount),
+    lottery: covers ? coverageLotterySection(config, names) : lotterySection(config, names),
     items: itemSection(config.itemPolicy),
     controls: controlsSection(),
     save: SAVE_SECTION,
@@ -240,7 +307,7 @@ export function buildRulesGuide(config: GameConfig, options: RulesGuideOptions =
       heading: SECTION_HEADINGS[id],
       ...bodyById[id],
     })),
-    items: itemRows(config.itemPolicy),
+    items: itemRows(config.itemPolicy, copy),
     shortcuts: SHORTCUTS,
   };
 }

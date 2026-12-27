@@ -125,16 +125,16 @@ describe("ItemCard", () => {
 
   it("renders rapid and deadhead hints with caution only where needed", () => {
     const rapidGood: HTMLDivElement = document.createElement("div");
-    rapidGood.innerHTML = markup("rapid", { hint: itemHint("rapid", { rapidHeadsTowardYamanote: true, deadheadRecommended: true }) });
+    rapidGood.innerHTML = markup("rapid", { hint: itemHint("rapid", { rapidHeadsTowardTarget: true, deadheadRecommended: true }) });
     expect(rapidGood.querySelector(".item-card__hint")?.textContent).toBe("おすすめ：現在の向きは山手線に近づきます");
     expect(rapidGood.querySelector(".item-card__hint--caution")).toBeNull();
 
     const rapidCaution: HTMLDivElement = document.createElement("div");
-    rapidCaution.innerHTML = markup("rapid", { hint: itemHint("rapid", { rapidHeadsTowardYamanote: false, deadheadRecommended: true }) });
+    rapidCaution.innerHTML = markup("rapid", { hint: itemHint("rapid", { rapidHeadsTowardTarget: false, deadheadRecommended: true }) });
     expect(rapidCaution.querySelector(".item-card__hint--caution")?.textContent).toBe("注意：現在の向きは山手線から遠ざかります");
 
     const deadhead: HTMLDivElement = document.createElement("div");
-    deadhead.innerHTML = markup("deadhead", { hint: itemHint("deadhead", { rapidHeadsTowardYamanote: true, deadheadRecommended: false }) });
+    deadhead.innerHTML = markup("deadhead", { hint: itemHint("deadhead", { rapidHeadsTowardTarget: true, deadheadRecommended: false }) });
     expect(deadhead.querySelector(".item-card__hint--caution")?.textContent).toBe("おすすめしない：山手線の駅にいるため、同じ駅にとどまり1ターン使います");
   });
 

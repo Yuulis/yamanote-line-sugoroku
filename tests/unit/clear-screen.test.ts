@@ -117,7 +117,7 @@ const game = {
     turn: index + 1, roll: 1, serviceId: M_LOOP, direction: 1, fromStationId: M_START, toStationId: M_START,
     traversedSegmentIds: [], landing: null,
   })),
-  config: { startStationId: M_START, targetServiceId: M_LOOP },
+  config: { startStationId: M_START, targetServiceId: M_LOOP , targetDirection: 1 },
 } as unknown as GameState;
 
 let mounted: MountedReact | undefined;

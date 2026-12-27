@@ -1,7 +1,7 @@
 # Operator-Coverage Goals (#239): Implementation Plan
 
 Brief: `.claude/docs/research/feature-one-line-edition-brief.md`. Measurements:
-`.claude/docs/research/feature-one-line-edition-codebase.md`. Status: approved 2026-12-27; PR 1 implemented the same day.
+`.claude/docs/research/feature-one-line-edition-codebase.md`. Status: approved 2026-12-27; PR 1 and PR 2 implemented the same day.
 
 Each PR is based on the previous one. None merges into `develop` before v2.0.0 is released; the feature ships as v2.1.0.
 
@@ -43,11 +43,21 @@ Node. PR 3 keeps one save per goal, so it must check the total against the brows
 
 Checks: existing component tests keep today's Yamanote text; new cases cover an operator goal.
 
+Result: `goalModel.ts` holds the counts and `goalCopy.ts` every sentence that names a goal. More than 30 sections draw one
+continuous progress bar. `tests/unit/coverage-goal-screens.test.ts` plays Sotetsu on the shipped data and checks the
+first hint, HUD, remaining list, clear screen, share text and picture. Nothing a player can reach has changed yet.
+
+A game that never uses an item is much longer (60 games each, median / p90): Yamanote loop 146 / 358, Sotetsu 266 / 937.
+
 ## PR 3: screens (user reviews screenshots)
 
 8. Map: highlight several target lines in their own colours, completed and pending; no goal ring while uncovered.
 9. Title: goal picker with a length hint, ticket text per goal, a save and best turns per goal.
 10. Clear screen and records: per-goal bests; the 一周 achievements count only the Yamanote loop.
+
+Left over from PR 2, all still tied to the starting line (`targetServiceId`): the map control that zooms to the target
+(its label is clipped: 「東京メトロ銀座線 各停」), the locked line in the line-visibility menu, and the `game_progress`
+analytics event, which has to tell goals apart. Clearing an operator still awards the 一周 achievements until step 10.
 
 Checks: `@layout` tests at 320x568 and up, accessibility tests, `npm run perf:map` against `develop`.
 

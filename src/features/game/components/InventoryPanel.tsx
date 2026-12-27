@@ -1,9 +1,10 @@
 import { useCallback, useId, useMemo, useRef } from "react";
 import type { ItemKind } from "../../../types/network";
+import type { GoalCopy } from "../goalCopy";
 import type { ItemSessionView } from "../itemSession";
 import type { OpenRules } from "../rulesGuide";
 import {
-  ITEM_DESCRIPTIONS, ITEM_REPLACEMENT_NOTE, ITEM_SHORT_NAMES, itemHint, itemTiming, itemTone,
+  ITEM_DESCRIPTIONS, ITEM_REPLACEMENT_NOTE, ITEM_SHORT_NAMES, itemEffect, itemHint, itemTiming, itemTone,
   itemUnavailableText,
 } from "../itemPresentation";
 import { ItemIcon } from "./ItemIcon";
@@ -30,6 +31,8 @@ export interface InventoryPanelProps {
   onOpenRules?: OpenRules;
   /** Names the next stop in the 各停券 hint; without it the hint is left out. */
   stationName?: (stationId: string) => string;
+  /** Words of the goal in play. */
+  goalCopy?: GoalCopy;
 }
 
 interface InventoryItemPopoverProps {
@@ -44,10 +47,11 @@ interface InventoryItemPopoverProps {
   onClose: () => void;
   onOpenRules?: (cardButton: HTMLElement) => void;
   stationName?: InventoryPanelProps["stationName"];
+  goalCopy?: GoalCopy;
 }
 
 function InventoryItemPopover({
-  generatedId, openItemId, view, anchor, lastKnownItem, onUse, itemUseLocked, decisionOpen, onClose, onOpenRules, stationName,
+  generatedId, openItemId, view, anchor, lastKnownItem, onUse, itemUseLocked, decisionOpen, onClose, onOpenRules, stationName, goalCopy,
 }: InventoryItemPopoverProps): React.JSX.Element {
   const headingId: string = `item-card-heading-${generatedId}`;
   const instance = openItemId ? view.inventory.find((item) => item.id === openItemId) : undefined;
@@ -72,7 +76,7 @@ function InventoryItemPopover({
     labelledBy={headingId}
     onClose={onClose}
   >{(closeButton) => <ItemCard kind={kind} headingId={headingId} selected={usable?.selected ?? false}
-    hint={itemHint(kind, view.hints, stationName)} unavailableReason={usable?.reason ?? null}
+    hint={itemHint(kind, view.hints, stationName, goalCopy)} unavailableReason={usable?.reason ?? null} goalCopy={goalCopy}
     replacesSelection={usable?.usable === true && !usable.selected && view.draft.items.length > 0} action={action} footer={closeButton}
     onOpenRules={onOpenRules} />}
   </ItemCardPopover>;
@@ -84,7 +88,7 @@ function withSentenceEnd(text: string): string {
 
 export function InventoryPanel({
   view, openItemId, onOpenItemChange, onUse, itemUseLocked = false, decisionOpen = view.decision !== null,
-  slotTargetRefs, headerTargetRef, onOpenRules, stationName,
+  slotTargetRefs, headerTargetRef, onOpenRules, stationName, goalCopy,
 }: InventoryPanelProps): React.JSX.Element {
   const generatedId: string = useId();
   const headingId: string = `item-inventory-heading-${generatedId}`;
@@ -138,11 +142,11 @@ export function InventoryPanel({
           const description = ITEM_DESCRIPTIONS[kind];
           const passive: boolean = kind === "delay-certificate";
           const selected: boolean = action?.selected ?? false;
-          const hint = itemHint(kind, view.hints, stationName);
-          const reason: string | null = itemUnavailableText(kind, action?.reason);
+          const hint = itemHint(kind, view.hints, stationName, goalCopy);
+          const reason: string | null = itemUnavailableText(kind, action?.reason, goalCopy);
           const replacement: boolean = !selected && action?.usable === true && view.draft.items.length > 0;
           const descriptions: string[] = [
-            description.effect,
+            itemEffect(kind, goalCopy),
             itemTiming(kind),
             ...(hint ? [hint.text] : []),
             ...(reason ? [reason] : []),
@@ -200,6 +204,7 @@ export function InventoryPanel({
         onClose={closeCard}
         onOpenRules={onOpenRules ? openItemRules : undefined}
         stationName={stationName}
+        goalCopy={goalCopy}
       />
     </section>
   );

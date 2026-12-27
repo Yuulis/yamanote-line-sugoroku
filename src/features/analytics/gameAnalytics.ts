@@ -20,13 +20,6 @@ export function settingsParams(settings: GameSettings): {
   };
 }
 
-export function countCompletedSegments(
-  completed: readonly string[],
-  required: ReadonlySet<string>,
-): number {
-  return new Set(completed.filter((segmentId) => required.has(segmentId))).size;
-}
-
 type SegmentsBucket = "0" | `${(typeof SEGMENT_PROGRESS_THRESHOLDS)[number]}`;
 
 export function segmentsBucket(count: number): SegmentsBucket {

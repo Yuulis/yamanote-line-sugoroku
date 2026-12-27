@@ -8,11 +8,12 @@ import {
   type MoveAnimation,
   reduceAppState,
 } from "./gameSession";
+import type { GoalProgress } from "./goalModel";
 import { itemActionIdentity, itemSessionView, type ItemSessionView } from "./itemSession";
 import type { SaveAttempt } from "./saveNotice";
 import { generateSeed } from "./seed";
 import { trackEvent } from "../analytics/analytics";
-import { countCompletedSegments, segmentsBucket, settingsParams } from "../analytics/gameAnalytics";
+import { segmentsBucket, settingsParams } from "../analytics/gameAnalytics";
 import type { GameSettings } from "./gameSettings";
 import {
   deleteSave,
@@ -88,7 +89,7 @@ export function useGameApp(
   storage: StorageLike | null,
   config: GameConfig,
   saveKey: string,
-  analytics?: { settings: GameSettings; requiredIds: ReadonlySet<string> },
+  analytics?: { settings: GameSettings; completedCount: GoalProgress["completedCount"] },
 ): GameAppControls {
   const reducer = useCallback(
     (state: AppState, action: AppAction) =>
@@ -164,11 +165,11 @@ export function useGameApp(
       mode: "resume",
       ...(analytics ? {
         ...settingsParams(analytics.settings),
-        segments_bucket: segmentsBucket(countCompletedSegments(game.completedSegmentIds, analytics.requiredIds)),
+        segments_bucket: segmentsBucket(analytics.completedCount(game.completedSegmentIds)),
       } : {}),
     });
     dispatch({ type: "resume", game });
-  }, [analytics?.settings.speedId, analytics?.settings.follow, analytics?.settings.presentationLevel, analytics?.requiredIds]);
+  }, [analytics?.settings.speedId, analytics?.settings.follow, analytics?.settings.presentationLevel, analytics?.completedCount]);
   const finishAnimation = useCallback(
     ({ sessionId, turn, decisionRevision }: MoveAnimation) =>
       dispatch({ type: "animation-finished", sessionId, turn, decisionRevision }),

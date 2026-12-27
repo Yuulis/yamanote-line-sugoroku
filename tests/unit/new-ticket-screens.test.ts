@@ -167,7 +167,7 @@ describe("turn presentation", () => {
   const begin = (level: PresentationLevel = "all") => turnMomentsReducer(INITIAL_TURN_MOMENTS_STATE, { type: "begin", sessionId: 1, turn: 0,
     decisionRevision: 0, origin, policy: captureTurnPresentationPolicy({ speedId: "normal", presentationLevel: level }) });
   const observe = (state: TurnMomentsState, facts: Partial<TurnMomentObservation>) => turnMomentsReducer(state, { type: "observe",
-    sessionId: 1, facts: { decision: null, record: null, movementEvents: [], targetServiceId: M_LOOP, ...facts } });
+    sessionId: 1, facts: { decision: null, record: null, movementEvents: [], ...facts } });
   const advance = (state: TurnMomentsState) => turnMomentsReducer(state,
     { type: "advance", key: state.attempt!.key, expectedStage: state.attempt!.stage });
 

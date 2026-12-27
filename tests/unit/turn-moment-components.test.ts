@@ -814,7 +814,7 @@ function inventoryView(inventory: ItemSessionView["inventory"]): ItemSessionView
     hints: {
       routes: [],
       direction: { directions: [], closerDirection: null },
-      rapidHeadsTowardYamanote: false,
+      rapidHeadsTowardTarget: false,
       deadheadDestination: null,
       deadheadRecommended: false,
       suspensionIgnored: false,
