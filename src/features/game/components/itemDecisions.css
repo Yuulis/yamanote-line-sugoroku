@@ -443,5 +443,6 @@
 /* The smallest phones: the tiles already show which ticket is spent, and the buttons must stay in view. */
 @media (max-width: 600px) and (max-height: 600px) {
   .item-adjustment__ticket-hint { display: none; }
-  .item-adjustment { max-height: 50%; }
+  /* Only 「振り直す」 needs the taller sheet; without it the map keeps its share. */
+  .item-adjustment:has(.item-adjustment__choices--reroll) { max-height: 50%; }
 }
