@@ -25,7 +25,7 @@ export interface HistoryNote {
 }
 
 export interface HistoryRow {
-  readonly kind: "ride" | "item-ride" | "deadhead";
+  readonly kind: "ride" | "item-ride" | "local" | "deadhead";
   /** Index in the saved movement history; captions and map turn spans use the same index. */
   readonly recordIndex: number;
   /** Saved turn number; unique within one history. */
@@ -59,8 +59,8 @@ export interface HistoryRow {
   readonly notes: readonly HistoryNote[];
 }
 
-/** Items the caption already words: ×2, 快速 and the deadhead train. */
-const ROLL_EFFECT_KINDS: ReadonlySet<ItemKind> = new Set(["double", "rapid", "deadhead"]);
+/** Items the caption already words: ×2, 快速, 振り直し and the deadhead train. */
+const ROLL_EFFECT_KINDS: ReadonlySet<ItemKind> = new Set(["double", "rapid", "reroll", "deadhead"]);
 const ITEM_LABEL = "アイテム";
 const TRUNCATION_LABEL = "途中停止";
 const LANDING_LABEL = "到着";
@@ -87,12 +87,14 @@ function shortRollText(
   adjusted: boolean, effects: readonly ItemKind[],
 ): string {
   if (kind === "deadhead") return "回送";
+  if (kind === "local") return ITEM_SHORT_NAMES.local;
+  const rerolled = effects.includes("reroll");
   const roll = rawRoll === null || effectiveRoll === null
     ? "—"
-    : effectiveRoll !== rawRoll ? `出目${rawRoll}→${effectiveRoll}` : `出目${rawRoll}`;
+    : rerolled || effectiveRoll !== rawRoll ? `出目${rawRoll}→${effectiveRoll}` : `出目${rawRoll}`;
   const names = effects.filter((effect) => !isRollAdjustKind(effect)).map((effect) => ITEM_SHORT_NAMES[effect]);
-  // Only an adjustment ticket or a due delay changes the face.
-  const delayed = effectiveRoll !== rawRoll && !adjusted;
+  // Only an adjustment ticket, a second die or a due delay changes the face.
+  const delayed = effectiveRoll !== rawRoll && !adjusted && !rerolled;
   return [roll, ...(delayed ? ["遅延"] : []), ...names].join("・");
 }
 
@@ -183,13 +185,12 @@ function itemRow(
   }
   const line = isDeadhead ? null : lineFields(network, move.serviceId, move.direction, presentation);
   const fromStationName = presentation.serviceStationName(move.serviceId, record.fromStationId);
-  const rawRoll = isDeadhead ? null : record.rawRoll;
-  const effectiveRoll = isDeadhead ? null : record.effectiveFace;
-  const adjusted = !isDeadhead && record.adjustment !== null;
+  const { rawRoll, effectiveFace: effectiveRoll } = record;
+  const adjusted = record.adjustment !== null;
   const namedEffects = effectKinds.filter((effect) => !isRollAdjustKind(effect));
   const effectText = namedEffects.map((effect) => ITEM_SHORT_NAMES[effect]).join("・");
   return {
-    kind: isDeadhead ? "deadhead" : "item-ride",
+    kind: record.kind,
     recordIndex,
     turn: record.turn,
     turnText: `${record.turn}ターン目`,
@@ -206,7 +207,7 @@ function itemRow(
     lineName: line?.lineName ?? null,
     directionText: line?.directionText ?? null,
     lineBadge: isDeadhead ? null : lineBadgeFor(move.serviceId, presentation, network.servicesById.get(move.serviceId)?.color),
-    rollText: shortRollText(isDeadhead ? "deadhead" : "item-ride", rawRoll, effectiveRoll, adjusted, effectKinds),
+    rollText: shortRollText(record.kind, rawRoll, effectiveRoll, adjusted, effectKinds),
     moveText: `${endpointNames(move.serviceId, record.fromStationId, record.toStationId, presentation)}（${record.traversedSegmentIds.length}駅）`,
     lineText: line?.lineText ?? null,
     notes,

@@ -97,7 +97,7 @@ export async function openClearHistory(clear: Locator): Promise<Locator> {
 }
 
 export function diceButton(page: Page): Locator {
-  return gamePanel(page).getByRole("button", { name: /サイコロを振る|移動中…|抽選中…/ });
+  return gamePanel(page).getByRole("button", { name: /サイコロを振る|移動する|移動中…|抽選中…/ });
 }
 
 /** `data-stat` marker for each panel stat label (the value element). */

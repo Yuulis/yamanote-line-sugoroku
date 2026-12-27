@@ -1,5 +1,5 @@
 import { memo, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import type { ItemKind, ItemRollAdjustment, ItemTurnCommand, LineMetadata, PreRollItemCommand } from "../../../types/network";
+import type { ItemKind, ItemRollDecision, ItemTurnCommand, LineMetadata, PreRollItemCommand } from "../../../types/network";
 import { nextStationId, targetSegmentIds, type RailwayNetwork } from "../engine";
 import type { AnimationSpeedId } from "../gameConfig";
 import type { PresentationLevel } from "../gameSettings";
@@ -112,7 +112,7 @@ export interface GamePanelProps {
   onNewGame: () => void;
   onShowTitle: () => void;
   onEditItemDraft?: (command: ItemTurnCommand) => void;
-  onAdjustItemRoll?: (adjustment: ItemRollAdjustment | null) => void;
+  onAdjustItemRoll?: (decision: ItemRollDecision | null) => void;
   onDiscardItem?: (instanceId: string) => void;
   onItemDialogOpenChange?: (open: boolean) => void;
   /** Optional animation target refs for the turn moments; absent = today's markup. */
@@ -583,7 +583,7 @@ export const GamePanel = memo(function GamePanel(props: GamePanelProps) {
       setItemDialog({ kind, instanceId });
       return;
     }
-    if (kind === "double" || kind === "rapid" || kind === "deadhead") {
+    if (kind === "double" || kind === "rapid" || kind === "deadhead" || kind === "transfer-guide" || kind === "local") {
       props.onEditItemDraft?.({ items: [{ kind, instanceId }] });
     }
   }, [itemView, props.onEditItemDraft]);
@@ -767,6 +767,7 @@ export const GamePanel = memo(function GamePanel(props: GamePanelProps) {
           itemUseLocked={turnDisplay.itemUseLocked} decisionOpen={presentedDecision !== null}
           slotTargetRefs={props.turnMomentTargets?.slots} headerTargetRef={props.turnMomentTargets?.inventoryHeader}
           onOpenRules={onOpenRules ? openRules : undefined}
+          stationName={(stationId) => stationName(network, stationId, presentation)}
         />}
         stagedItem={draftItem && itemView && <div className="item-staged-summary">
           <p className="item-staged-summary__text"><span className="item-staged-summary__label">選択中：</span>
@@ -795,6 +796,7 @@ export const GamePanel = memo(function GamePanel(props: GamePanelProps) {
         animating={animating}
         drawing={turnDisplay.phase === "lottery-flip" || turnDisplay.phase === "lottery-settle"}
         draftSelected={Boolean(draftItem)}
+        draftSkipsDie={draftItem?.kind === "local" || draftItem?.kind === "deadhead"}
         rollButtonRef={rollButtonRef}
         onRoll={requestRoll}
         onSkip={props.onSkip}
@@ -836,7 +838,7 @@ export const GamePanel = memo(function GamePanel(props: GamePanelProps) {
       announcement={statusText}
       decision={adjustmentDecision}
       landings={turnDisplay.adjustmentLandings}
-      onContinue={(adjustment) => props.onAdjustItemRoll?.(adjustment)}
+      onContinue={(decision) => props.onAdjustItemRoll?.(decision)}
       onSkip={props.onSkip}
       canSkip={turnDisplay.canSkip}
     />}

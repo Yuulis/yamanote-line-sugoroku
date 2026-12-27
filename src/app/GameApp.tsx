@@ -45,7 +45,7 @@ import { buildRulesGuide, type RulesSectionId } from "../features/game/rulesGuid
 import { type MapFollow, type RailwayMapMode, RailwayMap } from "../features/map/RailwayMap";
 import { CC_BY_LICENSE_NAME, CC_BY_URL } from "../features/map/attribution";
 import type { MapProgress } from "../features/map/railwayLayers";
-import type { GameState, ItemRollAdjustment, ItemTurnCommand, LineMetadata } from "../types/network";
+import type { GameState, ItemRollDecision, ItemTurnCommand, LineMetadata } from "../types/network";
 import type { SaveLookup } from "../features/game/store/persistence";
 import { hasGameProgress } from "../features/game/gameSession";
 import { overwriteProgressText } from "../features/game/resumePresentation";
@@ -328,8 +328,8 @@ export function GameApp({ data, network, edition, picker, turnMomentBoundary, in
     const presented = turnDisplayRef.current;
     if (presented && !presented.itemUseLocked) editItemDraft(command);
   }, [editItemDraft]);
-  const guardedAdjustItemRoll = useCallback((adjustment: ItemRollAdjustment | null) => {
-    if (turnDisplayRef.current?.decision?.kind === "adjust") adjustItemRoll(adjustment);
+  const guardedAdjustItemRoll = useCallback((decision: ItemRollDecision | null) => {
+    if (turnDisplayRef.current?.decision?.kind === "adjust") adjustItemRoll(decision);
   }, [adjustItemRoll]);
   const guardedDiscardItem = useCallback((instanceId: string) => {
     if (turnDisplayRef.current?.decision?.kind === "discard") discardItem(instanceId);

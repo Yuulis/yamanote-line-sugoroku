@@ -7,7 +7,7 @@ import {
 } from "../../src/features/game/engine";
 import { ITEM_GAME_CONFIG } from "../../src/features/game/gameConfig";
 import type { GameSession } from "../../src/features/game/gameSession";
-import { adjustmentOptions } from "../../src/features/game/itemSession";
+import { rollDecisionOptions } from "../../src/features/game/itemSession";
 import type { SaveAttempt } from "../../src/features/game/saveNotice";
 import type { StorageLike } from "../../src/features/game/store/persistence";
 import { useGameApp, type GameAppControls } from "../../src/features/game/useGameApp";
@@ -104,7 +104,7 @@ function itemFixture(kind: "roll" | "discard"): ItemGameState {
 }
 function pendingRoll(): ItemGameState {
   const pending = beginItemTurn(itemFixture("roll"), { items: [] }, network).state;
-  if (pending.pending?.kind !== "roll" || adjustmentOptions(pending).length === 0) throw new Error("Expected a pending roll");
+  if (pending.pending?.kind !== "roll" || rollDecisionOptions(pending).adjustments.length === 0) throw new Error("Expected a pending roll");
   return pending;
 }
 
@@ -166,7 +166,7 @@ describe("save attempt identity", () => {
     expect(discard.pending?.turn).toBe(discard.turn + 1);
     // A revealed roll without adjustment options resolves while the session is created.
     const automatic = beginItemTurn(createItemGame(items, "save-attempt-seed", network), { items: [] }, network).state;
-    expect(automatic.pending?.kind === "roll" && adjustmentOptions(automatic)).toEqual([]);
+    expect(automatic.pending?.kind === "roll" && rollDecisionOptions(automatic)).toEqual({ adjustments: [], rerollInstanceId: null });
     const recorder = mountApp(items);
     const resumed = itemFixture("roll");
     const entries: [() => void, number][] = [

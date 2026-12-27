@@ -27,7 +27,7 @@ function ReplayIcon({ kind }: { kind: keyof typeof ICON_PATHS }): React.JSX.Elem
   );
 }
 
-/** The dice of one saved turn, and what changed the distance, worded like the turn log. A deadhead turn has no dice. */
+/** The dice of one saved turn, and what changed the distance, worded like the turn log. Deadhead and local turns have no dice. */
 function ReplayRoll({ roll, otherEffectText }: Pick<HistoryRow, "roll" | "otherEffectText">): React.JSX.Element {
   return (
     <span className="clear-replay-caption__roll">
@@ -36,7 +36,7 @@ function ReplayRoll({ roll, otherEffectText }: Pick<HistoryRow, "roll" | "otherE
         {index > 0 && <span className="clear-replay-caption__changed">→</span>}<DiceFaceIcon face={face} size={24} />
       </Fragment>)}
       {roll.modifier && <strong className="clear-replay-caption__modifier">{roll.modifier}</strong>}
-      {roll.faces.length > 0 && [roll.note, otherEffectText].filter(Boolean).map((text) => <span key={text} className="clear-replay-caption__note">{text}</span>)}
+      {[roll.faces.length > 0 ? roll.note : "", otherEffectText].filter(Boolean).map((text) => <span key={text} className="clear-replay-caption__note">{text}</span>)}
     </span>
   );
 }

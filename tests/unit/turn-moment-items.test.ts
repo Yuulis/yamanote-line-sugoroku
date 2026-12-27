@@ -297,7 +297,7 @@ describe("turn moment item publication", () => {
     const origin = resumeSession(itemScenario("adjust", network), network, 68);
     const committing = transition(origin, { type: "item-commit", ...itemActionIdentity(origin) });
     const adjusting = transition(committing, { type: "item-save-attempted", ...itemActionIdentity(committing) });
-    const resolving = transition(adjusting, { type: "item-adjust", ...itemActionIdentity(adjusting), adjustment: null });
+    const resolving = transition(adjusting, { type: "item-adjust", ...itemActionIdentity(adjusting), decision: null });
     const moving = transition(resolving, { type: "item-save-attempted", ...itemActionIdentity(resolving) });
     const arrived = transition(moving, { type: "animation-finished", ...itemActionIdentity(moving) });
     const pickupOrigin = resumeSession(itemScenario("rapid-long", network), network, 68);
@@ -333,7 +333,7 @@ describe("turn moment item publication", () => {
     expect(adjusting.phase).toBe("awaiting-adjust");
     expect(itemActionIdentity(adjusting)).toEqual({ sessionId: 69, turn: 8, decisionRevision: 2 });
     const resolving = transition(adjusting, { type: "item-adjust", ...itemActionIdentity(adjusting),
-      adjustment: { instanceId: ticket.id, delta: 1 } });
+      decision: { instanceId: ticket.id, delta: 1 } });
     const moving = transition(resolving, { type: "item-save-attempted", ...itemActionIdentity(resolving) });
     expect(moving.phase).toBe("animating");
     const stamps = display(moving, itemSessionView(moving, network)!, releasedAttempt(origin, snapshot, "stamps"), "waiting");
