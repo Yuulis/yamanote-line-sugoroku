@@ -26,7 +26,7 @@ import {
   titleScreen,
   writeSaveText,
 } from "./support/app";
-import { advanceTumble, awaitMovementRelease } from "./support/turnMoments";
+import { advanceMovement, advanceTumble } from "./support/turnMoments";
 import { expectFixedPhonePanel } from "./support/layout";
 
 const FIRST_TURN_NOTICE_KEY = "yamanote-line-sugoroku:notice:auto-resume:v1";
@@ -36,6 +36,11 @@ const NOTICE_SCREENSHOT_DIRECTORY = resolve(process.cwd(), ".claude/logs/screens
 const DESKTOP_VIEWPORT = { width: 1280, height: 800 };
 const PHONE_VIEWPORT = { width: 320, height: 568 };
 const BASELINE_TURN_COUNT = 3;
+/** The whole movement is capped at 6,000 ms. */
+const PAST_ANY_MOVEMENT_MS = 6_100;
+/** Arrival, lottery flip and settle, and pickup add up to 4,340 ms at normal speed. */
+const PAST_ANY_REVEAL_MS = 5_000;
+const IDLE_BEHIND_RULES_MS = 20_000;
 
 test.use({ dataset: "fixture", firstTurnNoticeSeen: false, reducedMotion: "reduce" });
 
@@ -267,12 +272,15 @@ test.describe("combined notice delivery", () => {
     await expect(rules).toBeVisible();
 
     await advanceTumble(page);
-    // The movement requests its first frame only after the release renders; a
-    // clock advance before that frame is lost (#111, seen on WebKit CI).
-    await awaitMovementRelease(page);
-    await page.clock.runFor(30_000);
+    // `runFor` draws one map frame per 16 ms, so it covers only the timer-driven
+    // stages. The movement and the idle wait after the turn are jumped over:
+    // running all 30 s frame by frame used up the test timeout on slow CI runners.
+    await advanceMovement(page, PAST_ANY_MOVEMENT_MS);
+    await page.clock.runFor(PAST_ANY_REVEAL_MS);
     await expect(panelStat(page, "ターン数")).toHaveText("1");
     await expect(diceMoment(page)).toBeHidden();
+    await expect(page.locator(".turn-moment-host")).toHaveCount(0);
+    await page.clock.fastForward(IDLE_BEHIND_RULES_MS);
     await expect(gamePanel(page).locator('[role="status"]')).not.toHaveText(FIRST_TURN_NOTICE_TEXT);
     await expect(page.locator(".toast-host__text", { hasText: FIRST_TURN_NOTICE_TEXT })).toHaveCount(0);
     await expect.poll(() => page.evaluate((key) => localStorage.getItem(key), FIRST_TURN_NOTICE_KEY)).toBeNull();
