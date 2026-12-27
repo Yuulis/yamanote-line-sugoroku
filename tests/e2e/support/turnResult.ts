@@ -4,11 +4,11 @@ import { deriveTurnResult, replayTurnResultHistory } from "../../../src/features
 import { createItemGame, playItemTurn, resolveItemDiscard, serializeGame, targetSegmentIds, type RailwayNetwork }
   from "../../../src/features/game/engine";
 import { ITEM_GAME_CONFIG } from "../../../src/features/game/gameConfig";
-import { isRollAdjustKind } from "../../../src/features/game/itemRollAdjust";
+import { isAfterRollKind } from "../../../src/features/game/itemRollAdjust";
 import type { ItemGameState, ItemTurnRecord } from "../../../src/types/network";
 import { FIXTURE_GAME_SEED, PRODUCT_HISTORY_GAME_SEED, PRODUCT_HISTORY_SCENARIO_TURNS } from "../fixtures/seeds";
 import { expect, type Page } from "@playwright/test";
-import { diceButton, gamePanel, inventoryItem, writeSaveText } from "./app";
+import { diceButton, gamePanel, inventoryItem, rollDecisionDialog, writeSaveText } from "./app";
 
 export const STEP12_MAX_REPLAY_TURNS = 48;
 const MAX_PRODUCT_HISTORY_TURNS = PRODUCT_HISTORY_SCENARIO_TURNS.completed;
@@ -67,7 +67,7 @@ export function findTargetTurn(start: ItemGameState, network: RailwayNetwork): T
     const record: ItemTurnRecord | undefined = after.movementHistory.at(-1);
     if (!record) throw new Error(`Replay turn ${after.turn} has no completed record`);
     const facts = replayTurnResultHistory(after.movementHistory, record.turn, targets, after.config.targetServiceId, presentation);
-    const hasAdjustmentChoice: boolean = before.inventory.some((item) => isRollAdjustKind(item.kind));
+    const hasAdjustmentChoice: boolean = before.inventory.some((item) => isAfterRollKind(item.kind));
     const hasDiscardChoice: boolean = record.itemEvents.some((event) => event.type === "pickup-pending-discard");
     const predicates = { turn: record.turn, newTargetSegmentCount: facts.newTargetSegmentCount,
       noAdjustment: !hasAdjustmentChoice && (record.kind !== "item-ride" || record.adjustment === null),
@@ -129,7 +129,7 @@ export function replayTwoManualRolls(network: RailwayNetwork): ManualRollReplay 
       turn: before.turn,
       restoredRecord: before.movementHistory.length > 0,
       restoredPending: before.pending?.kind ?? null,
-      noAdjustment: ![before, firstResult.state].some((game) => game.inventory.some((item) => isRollAdjustKind(item.kind))),
+      noAdjustment: ![before, firstResult.state].some((game) => game.inventory.some((item) => isAfterRollKind(item.kind))),
       secondPlayed: secondResult !== null,
       pending: [firstResult.state.pending?.kind ?? null, secondResult?.state.pending?.kind ?? null],
       status: [firstResult.state.status, secondResult?.state.status ?? null],
@@ -175,7 +175,9 @@ export function populatedResultState(network: RailwayNetwork): PopulatedResult {
     for (let turnIndex = 0; turnIndex < R4_MAX_TURNS && state.status === "playing"; turnIndex += 1) {
       if (state.inventory.length === R4_INVENTORY_SIZE && state.pending === null) {
         const next: ItemGameState = playItemTurn(state, {}, network).state;
-        const usable = next.inventory.find((item) => item.kind === "double" || item.kind === "rapid");
+        // A delay or oversleep that fires next turn blocks every ticket.
+        const blocked: boolean = next.effects.oversleepPending || next.effects.delayDueTurns.includes(next.turn + 1);
+        const usable = blocked ? undefined : next.inventory.find((item) => item.kind === "double" || item.kind === "rapid");
         const effects: number = activeEffectCount(next);
         const hasSuspension: boolean = next.effects.suspensions.some((entry) => entry.expiresTurn > next.turn);
         const score: number = effects * R4_EFFECT_SCORE_WEIGHT + (network.servicesById.get(next.currentServiceId)?.name.length ?? 0);
@@ -205,7 +207,7 @@ export async function openPopulatedResult(page: Page, populated: PopulatedResult
     };
   });
   await diceButton(page).click();
-  const adjustment = page.getByRole("dialog", { name: "出目を調整しますか？" });
+  const adjustment = rollDecisionDialog(page);
   const save = gamePanel(page).locator(".game-panel__save");
   await expect.poll(async () => await adjustment.isVisible() || ((await save.textContent()) ?? "").includes("失敗")).toBe(true);
   if (await adjustment.isVisible()) await adjustment.getByRole("button", { name: "そのまま続ける" }).click();

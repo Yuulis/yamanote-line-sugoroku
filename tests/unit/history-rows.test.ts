@@ -20,7 +20,7 @@ function classicGame() {
 }
 
 function completedItemGame() {
-  let game = createItemGame(ITEM_GAME_CONFIG, "00000000000000000000000000000004", network);
+  let game = createItemGame(ITEM_GAME_CONFIG, "00000000000000000000000000002224", network);
   while (game.status === "playing" && game.turn < 500) {
     game = playItemTurn(game, {}, network).state;
     if (game.pending?.kind === "discard") game = resolveItemDiscard(game, game.pending.item.id).state;
@@ -87,12 +87,12 @@ describe("history rows from an item save", () => {
 
   it("lists pickup and discard events as item notes, one per event", () => {
     const rows = buildHistoryRows(completedItemGame().movementHistory, network, presentation);
-    const turn7 = rows[6]!.notes.filter((note) => note.kind === "item");
-    expect(turn7.map((note) => note.text)).toEqual([
-      "遅延証明書を拾いました。持っているだけで、次に拾う不利なアイテムを1回打ち消す（枠を1つ使う）",
-      "遅延証明書を選んで捨てました",
+    const turn6 = rows[5]!.notes.filter((note) => note.kind === "item");
+    expect(turn6.map((note) => note.text)).toEqual([
+      "方向指定券を拾いました。山手線以外の路線で進む向きを選べる",
+      "方向指定券を選んで捨てました",
     ]);
-    expect(turn7.every((note) => note.label === "アイテム")).toBe(true);
+    expect(turn6.every((note) => note.label === "アイテム")).toBe(true);
   });
 
   it("marks the clearing turn with a goal note and no landing", () => {
@@ -157,7 +157,7 @@ describe("history rows from an item save", () => {
 
   it("shows a deadhead without a roll or a line, resolving both stations", () => {
     expect(useItem("deadhead", "deadhead")).toEqual({
-      kind: "deadhead", recordIndex: 0, turn: 9, turnText: "9ターン目", rawRoll: null, effectiveRoll: null, adjusted: false,
+      kind: "deadhead", recordIndex: 0, turn: 6, turnText: "6ターン目", rawRoll: null, effectiveRoll: null, adjusted: false,
       roll: { faces: [], modifier: null, note: "回送（サイコロなし）" }, otherEffectText: "",
       effectKinds: ["deadhead"], effectText: "回送", fromStationName: "大森", toStationName: "品川", hopCount: 0,
       lineName: null, directionText: null, lineBadge: null, rollText: "回送", moveText: "大森 → 品川（0駅）", lineText: null,

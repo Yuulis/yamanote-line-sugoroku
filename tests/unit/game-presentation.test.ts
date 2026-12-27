@@ -358,6 +358,8 @@ it("pins replay-valid item E2E scenarios using the production item policy", asyn
       expect(new Set(base.inventory.map((item) => item.kind))).toEqual(new Set([
         "roll-adjust", "roll-adjust-2", "roll-adjust-3",
       ]));
+    } else if (name === "reroll-wide") {
+      expect(new Set(base.inventory.map((item) => item.kind))).toEqual(new Set(["reroll", "roll-adjust", "roll-adjust-2"]));
     } else if (name === "double-adjust") {
       expect(base.inventory.some((item) => item.kind === "double")).toBe(true);
       expect(base.inventory.some((item) => item.kind === "roll-adjust")).toBe(true);

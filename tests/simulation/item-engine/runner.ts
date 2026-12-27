@@ -1,7 +1,7 @@
 import * as engine from "../../../src/features/game/engine";
 import { ITEM_GAME_CONFIG } from "../../../src/features/game/gameConfig";
 import type { GameConfig, ItemGameState, ItemTurnRecord } from "../../../src/types/network";
-import { chooseAdjustment, chooseDiscard, choosePreRoll, type Policy } from "./policy";
+import { chooseAdjustment, chooseDiscard, choosePreRoll, chooseReroll, type Policy } from "./policy";
 
 /** Frozen pre-range rules used to preserve the round-3 simulation baseline. */
 export const LEGACY_ITEM_CONFIG = {
@@ -74,6 +74,10 @@ export interface TurnTrace {
   rideDirection: number | null;
   effects: { delay: readonly number[]; suspension: readonly (readonly [string, number])[]; detour: boolean; oversleep: boolean };
 }
+function rerollOf(record: ItemTurnRecord): { instanceId: string; roll: number } | null {
+  return record.kind === "item-ride" ? record.reroll : null;
+}
+
 export function turnTrace(state: ItemGameState, record: ItemTurnRecord, targetIds: ReadonlySet<string>, before: ItemGameState, network: engine.RailwayNetwork): TurnTrace {
   return {
     turn: state.turn, station: state.currentStationId, service: state.currentServiceId,
@@ -81,7 +85,7 @@ export function turnTrace(state: ItemGameState, record: ItemTurnRecord, targetId
     inventory: state.inventory.map((item) => item.kind),
     targets: state.completedSegmentIds.filter((id) => targetIds.has(id)),
     rawRoll: record.rawRoll, face: record.effectiveFace,
-    action: record.command.items[0]?.kind ?? (record.adjustment ? "roll-adjust" : null),
+    action: record.command.items[0]?.kind ?? (record.adjustment ? "roll-adjust" : rerollOf(record) ? "reroll" : null),
     ride: record.resolvedRide?.serviceId ?? null, mode: record.movementMode, hops: record.physicalHops,
     fromStation: before.currentStationId, fromService: before.currentServiceId,
     routes: engine.routeTicketOptions(before, { turn: before.turn + 1, suspensions: before.effects.suspensions }, network).options.services,
@@ -120,7 +124,7 @@ export function runProductionGame(network: engine.RailwayNetwork, seed: string, 
           maxFace: runConfig.maxFace,
         });
         rng = adjusted.rng;
-        state = engine.finishItemTurn(state, adjusted.adjustment, network).state;
+        state = engine.finishItemTurn(state, chooseReroll(state, network, policy, choice.reroll, adjusted.adjustment), network).state;
       }
       if (state.pending?.kind === "discard") {
         roundTrip("pending-discard");
@@ -131,7 +135,7 @@ export function runProductionGame(network: engine.RailwayNetwork, seed: string, 
         state = engine.resolveItemDiscard(state, discarded.instanceId).state;
       }
       const record = state.movementHistory.at(-1)!;
-      const active = record.command.items.length + (record.adjustment ? 1 : 0);
+      const active = record.command.items.length + (record.adjustment ? 1 : 0) + (rerollOf(record) ? 1 : 0);
       if (active > 1) throw new Error("Multiple active items in a turn");
       if (record.resolvedRide?.serviceId === state.config.targetServiceId) count("targetTurns");
       if (record.movementMode === "oversleep") {

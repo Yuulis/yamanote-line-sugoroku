@@ -50,7 +50,7 @@ const EXPECTED_FIRST_HINTS = ["lottery", "terminus", "harmful-item", "off-target
 
 test.use({
   dataset: "fixture",
-  gameSeed: "00000000000000000000000000000005",
+  gameSeed: "00000000000000000000000000020a08",
   firstPlayGuideSeen: false,
   firstTurnNoticeSeen: false,
   reducedMotion: "reduce",

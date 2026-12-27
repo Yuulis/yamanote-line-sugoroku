@@ -351,7 +351,7 @@ test.describe("current product scenarios", () => {
       const record = result.state.movementHistory.at(-1)!;
       expect(record).toMatchObject({
         resolvedRide: { serviceId: "jr-shonan-shinjuku-rapid-takasaki", direction: -1 },
-        landing: { serviceId: "metro-fukutoshin", direction: 1 },
+        landing: { serviceId: "metro-fukutoshin", direction: -1 },
       });
       expect(record.traversedSegmentIds).toContain(PRODUCT_COMPOSED_REVERSE);
       const timing = composedTiming(railwayBundle, result, PRODUCT_COMPOSED_REVERSE);

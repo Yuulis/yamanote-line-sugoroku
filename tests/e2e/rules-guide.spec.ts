@@ -8,7 +8,7 @@ import { itemScenario, type ItemScenario } from "./fixtures/itemScenarios";
 import type { RailwayBundle } from "./fixtures/bundle";
 import { expect, test } from "./fixtures";
 import {
-  diceButton, diceMoment, freezeClock, gamePanel, inventoryItem, openGameLog, openGameMenu, openTitle, readSave, readSaveText,
+  diceButton, diceMoment, freezeClock, gamePanel, inventoryItem, openGameLog, openGameMenu, openTitle, readSave, readSaveText, rollDecisionDialog,
   REQUIRED_SEGMENTS, startNewGame, titleScreen, useInventoryItem, writeSaveText,
 } from "./support/app";
 import { advanceTumble } from "./support/turnMoments";
@@ -268,7 +268,7 @@ test.describe("combined decision preservation", () => {
     if (possibleRoll?.pending?.kind === "roll") {
       await page.keyboard.press("Escape");
       await expect(rules).toHaveCount(0);
-      const pendingAdjustment = page.getByRole("dialog", { name: "出目を調整しますか？" });
+      const pendingAdjustment = rollDecisionDialog(page);
       await expect(pendingAdjustment).toBeVisible();
       await pendingAdjustment.getByRole("button", { name: "そのまま続ける" }).click();
       await menuRulesButton(page).click();

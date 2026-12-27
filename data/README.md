@@ -13,7 +13,7 @@ gzip bytes. GeoJSON is 1,288,259 raw / 265,508 gzip bytes. Totals include
 `data/overrides/expected-catalog.json` (SHA-256
 `42bcd19b8407c6d80d45622f0589268b2b0dc7970fdd63fc6f3cc7352ba2a231`); there
 is no live timetable lookup. Gameplay starts at 新橋. The playable edition uses
-`tokyo-suburban-items-3`.
+`tokyo-suburban-items-4`.
 
 ## Edition data directories
 
@@ -92,13 +92,13 @@ non-circular service's forward and backward labels equal the displayed name of
 the corresponding endpoint stop plus `方面`; this uses service-stop display
 overrides when present. The bundle starts at `shimbashi`, targets
 `jr-yamanote`, uses the `capital-region` budget profile
-and simplifies geometry by 1 m. The playable ruleset is `tokyo-suburban-items-3`: when Yamanote
+and simplifies geometry by 1 m. The playable ruleset is `tokyo-suburban-items-4`: when Yamanote
 is among at least two service candidates it receives 1/2 of the draw; the
 remaining probability is split equally among other services. `local` and
 `rapid` services have equal base weights. On a non-target service with two
 available directions, the closer and farther directions have weights 3:2
 (equal distances remain equally weighted). At the final stop, items drop with
-30% probability; 30% of drops are harmful. Players hold up to three beneficial
+60% probability; 30% of drops are harmful. Players hold up to three beneficial
 items and actively use at most one per turn. See the
 [current rules](../docs/manual/tokyo-suburban/rules.md) for timing and discard choices.
 The UI presentation catalogue has 15 operators and 134 line groups; 46 station
@@ -397,7 +397,7 @@ services require `kind` (`local | rapid`) and non-empty `lineIds`, plus
 `directionLabels`, `platformCoordinates`, and (if linear) `endpoints.first/last`
 (`terminus`, `area-boundary`, or `service-boundary`, displayed as 「系統の端」).
 Legacy v2 bundles are rejected by the runtime guards. `segments.json` is compact,
-with one object per line. The current live bundle uses the approved 135-service stop order and the `tokyo-suburban-items-3` gameplay rules.
+with one object per line. The current live bundle uses the approved 135-service stop order and the `tokyo-suburban-items-4` gameplay rules.
 
 The validator checks the strict five-file schema, registry/area/catalogue,
 metadata/stop order, pair coverage and walks, platforms/representatives and reviewed

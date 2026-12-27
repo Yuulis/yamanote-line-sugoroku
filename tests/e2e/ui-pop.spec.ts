@@ -3,7 +3,7 @@ import { itemScenario } from "./fixtures/itemScenarios";
 import { createItemGame, playItemTurn, resolveItemDiscard, serializeGame } from "../../src/features/game/engine";
 import { ITEM_GAME_CONFIG } from "../../src/features/game/gameConfig";
 import type { ItemGameState } from "../../src/types/network";
-import { diceButton, freezeClock, gamePanel, inventoryItem, openGameLog, openGameMenu, readSaveText, revealUnadjustedRoll, setAttributionExpanded, writeSaveText } from "./support/app";
+import { diceButton, freezeClock, gamePanel, inventoryItem, openGameLog, openGameMenu, readSaveText, revealUnadjustedRoll, rollDecisionDialog, setAttributionExpanded, writeSaveText } from "./support/app";
 import type { RailwayBundle } from "./fixtures/bundle";
 import { COMPACT_PANEL_HEIGHT_PX, COMPACT_PANEL_HEIGHT_TOLERANCE_PX } from "./support/layout";
 
@@ -36,7 +36,9 @@ function populatedState(bundle: RailwayBundle): PopulatedState {
       if (state.inventory.length === 3 && state.pending === null) {
         // The measured HUD is the one after the failed-save roll, so judge that state, not the restored one.
         const next: ItemGameState = playItemTurn(state, {}, bundle.network).state;
-        const eligibleItem = next.inventory.find((item) => item.kind === "double" || item.kind === "rapid");
+        // A delay or oversleep that fires next turn blocks every ticket.
+        const blocked: boolean = next.effects.oversleepPending || next.effects.delayDueTurns.includes(next.turn + 1);
+        const eligibleItem = blocked ? undefined : next.inventory.find((item) => item.kind === "double" || item.kind === "rapid");
         const effects: number = next.effects.delayDueTurns.filter((dueTurn) => dueTurn > next.turn).length
           + next.effects.suspensions.filter((entry) => entry.expiresTurn > next.turn).length
           + (next.effects.detourPending ? 1 : 0) + (next.effects.oversleepPending ? 1 : 0);
@@ -77,7 +79,7 @@ async function buildPopulatedState(page: import("@playwright/test").Page, bundle
   });
   await diceButton(page).click();
   // A held 出目調整券±1 asks before the move finishes; keep the roll as it is.
-  const adjustment = page.getByRole("dialog", { name: "出目を調整しますか？" });
+  const adjustment = rollDecisionDialog(page);
   const save = gamePanel(page).locator(".game-panel__save");
   await expect.poll(async () => await adjustment.isVisible() || ((await save.textContent()) ?? "").includes("失敗")).toBe(true);
   if (await adjustment.isVisible()) await adjustment.getByRole("button", { name: "そのまま続ける" }).click();

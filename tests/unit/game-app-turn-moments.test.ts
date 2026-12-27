@@ -171,10 +171,10 @@ describe("GameApp shared turn moment display", () => {
     expect(railwayMapProps.mock.calls.at(-1)?.[0].lotteryCandidateServiceIds).toEqual([]);
     expect(mounted!.container.querySelector('[data-stat="ride"]')?.textContent).toBe("テスト南線");
     expect(mounted!.container.querySelector('[data-stat="direction"]')?.textContent).toBe("大森方面");
-    expect(mounted!.container.querySelector('[data-stat="roll"]')?.textContent).toBe("2（2マス、2駅移動）");
+    expect(mounted!.container.querySelector('[data-stat="roll"]')?.textContent).toBe("3（3マス、3駅移動）");
     expect(mounted!.container.querySelector(".game-panel__lottery")?.textContent).toBe("品川：山手線・テスト南線から抽選 → テスト南線 ／ 乗車方向は大森方面のみ");
     expect(mounted!.container.querySelector(".game-panel__candidates summary")?.textContent).toBe("抽選の候補2");
-    expect(status()).toBe("2ターン目：出目2（2マス、2駅移動）、品川に到着。品川：山手線・テスト南線から抽選 → テスト南線 ／ 乗車方向は大森方面のみ。踏破 4/30。サイコロを振れます");
+    expect(status()).toBe("2ターン目：出目3（3マス、3駅移動）、品川に到着。品川：山手線・テスト南線から抽選 → テスト南線 ／ 乗車方向は大森方面のみ。踏破 4/30。サイコロを振れます");
     expect(mounted!.container.querySelectorAll(".toast-host__toast")).toHaveLength(0);
 
 
@@ -854,7 +854,7 @@ describe("GameApp decision and empty-event publication", () => {
     expect(mounted!.container.querySelector(".item-event-notice")).toBeNull();
     render(propsFor({ attempt, revealStage: "done", restoredOrOmitted: false }));
     expect([...mounted!.container.querySelectorAll(".item-slot h3")].map((entry) => entry.textContent)).toEqual(["方向指定券"]);
-    expect(mounted!.container.querySelector(".item-event-notice")?.textContent).toBe("21ターン目のアイテム拾った寄り道を遅延証明書で打ち消しました");
+    expect(mounted!.container.querySelector(".item-event-notice")?.textContent).toBe("6ターン目のアイテム拾った寄り道を遅延証明書で打ち消しました");
     expect(mounted!.container.querySelector(".game-panel__roll")?.getAttribute("aria-disabled")).toBe("false");
   });
   it("holds a discard dialog and new inventory until pickup is published", () => {
@@ -866,11 +866,11 @@ describe("GameApp decision and empty-event publication", () => {
     inject(result); render(propsFor({ attempt, revealStage: "pickup", restoredOrOmitted: false }));
     expect(mounted!.container.querySelector(".item-discard")).toBeNull();
     expect(status()).toBe("山手線のみ ／ 外回りに固定");
-    expect([...mounted!.container.querySelectorAll(".item-slot h3")].map((entry) => entry.textContent)).toEqual(["回送列車", "回送列車", "倍速券"]);
+    expect([...mounted!.container.querySelectorAll(".item-slot h3")].map((entry) => entry.textContent)).toEqual(["回送列車", "快速券", "路線指定券"]);
     render(propsFor({ attempt, revealStage: "done", restoredOrOmitted: false }));
     expect(mounted!.container.querySelector(".item-discard")).not.toBeNull();
     // The arrival stages were not rendered, so the published result carries the sentence (#96 Step 3).
-    expect(status()).toBe("7ターン目：出目2（2マス、2駅移動）、西日暮里に到着。山手線のみ ／ 外回りに固定。踏破 21/30。遅延証明書を拾いました。持っているだけで、次に拾う不利なアイテムを1回打ち消す（枠を1つ使う）。捨てるアイテムを1つ選んでください。20区間突破！あと10区間");
+    expect(status()).toBe("10ターン目：出目2（2マス、2駅移動）、西日暮里に到着。山手線のみ ／ 外回りに固定。踏破 21/30。遅延証明書を拾いました。持っているだけで、次に拾う不利なアイテムを1回打ち消す（枠を1つ使う）。捨てるアイテムを1つ選んでください。20区間突破！あと10区間");
   });
   it("renders the suspension fallback without item events only after publication", () => {
     const origin = resumeSession(itemScenario("route", network), network, 31);
@@ -1172,6 +1172,7 @@ describe("S10b attempt acceptance and speed capture (reducer fixtures)", () => {
 /** Stage durations at normal speed (450 ms/hop), written down from the specification. */
 const TUMBLE_MS = 600;
 const STAMPS_MS = 240;
+const PICKUP_MS = 500;
 
 /** Controllable `prefers-reduced-motion`; returns a setter that notifies the app like a media-query change. */
 function motionPreference(initial: boolean): (reduce: boolean) => void {
@@ -1906,6 +1907,7 @@ describe("S12 arrival omission: reduced motion before, during and across turns",
     advance(1);
     expect(banner()).toBeNull();
     finishLotteryIfPresented();
+    finishPickupIfPresented();
     expect(dice().getAttribute("aria-disabled")).toBe("false");
   });
 
@@ -1922,6 +1924,7 @@ describe("S12 arrival omission: reduced motion before, during and across turns",
     advance(1);
     expect(banner()).toBeNull();
     finishLotteryIfPresented();
+    finishPickupIfPresented();
     expect(dice().getAttribute("aria-disabled")).toBe("false");
   });
 });
@@ -2034,6 +2037,11 @@ function finishLotteryIfPresented(): void {
   if (mounted!.container.querySelector('.lottery-reveal[data-stage="lottery-settle"]')) advance(400);
 }
 
+/** A pickup follows the lottery on turns that drop an item. */
+function finishPickupIfPresented(): void {
+  if (mounted!.container.querySelector('.item-pickup-moment[data-stage="pickup"]')) advance(PICKUP_MS);
+}
+
 function lotteryStage(): string | null {
   return mounted!.container.querySelector(".lottery-reveal")?.getAttribute("data-stage") ?? null;
 }
@@ -2127,7 +2135,7 @@ it("S14 resolving a restored adjustment plays its newly created lottery normally
 
 // S16: a legitimate replay with oversleep stamps, a draw and overflow pickup.
 function combinedGame(): ItemGameState {
-  let game: ItemGameState = createItemGame(ITEM_GAME_CONFIG, "00000000000000000000000000001bdc", network);
+  let game: ItemGameState = createItemGame(ITEM_GAME_CONFIG, "000000000000000000000000000079a2", network);
   while (game.turn < 10) {
     game = playItemTurn(game, {}, network).state;
     if (game.pending?.kind === "discard") game = resolveItemDiscard(game, game.pending.item.id).state;

@@ -208,7 +208,7 @@ describe("current product E2E scenarios", () => {
       type: "landing-resolved",
       stationId: "metro-korakuen",
       serviceCandidates: ["metro-marunouchi", "metro-namboku", "toei-mita", "toei-oedo-loop"],
-      serviceId: "metro-marunouchi",
+      serviceId: "metro-namboku",
       changedService: true,
     });
     expect(next.record).toEqual(CURRENT_PRODUCT_RECORDS.korakuenNext);
@@ -258,7 +258,7 @@ describe("current product E2E scenarios", () => {
     expect(trajectory.reverse.result.record).toEqual(CURRENT_PRODUCT_RECORDS.composedReverse);
 
     expect(landingText(resumeSession(trajectory.forward.result.state, network).lastMove, network))
-      .toBe("戸塚：5系統から抽選 → 横浜市営地下鉄ブルーライン 各停 ／ 方向抽選 → 湘南台方面");
+      .toBe("大船：5系統から抽選 → 京浜東北線・根岸線 ／ 乗車方向は大宮方面のみ");
     expect(landingText(resumeSession(trajectory.reverse.result.state, network).lastMove, network))
       .toBe("大崎：5系統から抽選 → 山手線 ／ 外回りに固定");
 

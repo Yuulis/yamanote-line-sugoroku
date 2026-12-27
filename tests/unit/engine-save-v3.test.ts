@@ -111,7 +111,7 @@ describe("save v3 lottery policies", () => {
     expect(restored.config.directionLottery).toEqual({ towardTargetWeight: 3, awayFromTargetWeight: 2 });
     expect(restored.config.itemPolicy?.beneficialKinds).toEqual([
       "route-ticket", "direction-ticket", "roll-adjust", "double", "rapid", "deadhead", "delay-certificate",
-      "roll-adjust-2", "roll-adjust-3",
+      "roll-adjust-2", "roll-adjust-3", "reroll", "transfer-guide", "local",
     ]);
     expect(restored.config.itemPolicy?.harmfulKinds).toEqual(["delay", "suspension", "detour", "oversleep"]);
   });

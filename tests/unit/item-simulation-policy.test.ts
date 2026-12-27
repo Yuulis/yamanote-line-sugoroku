@@ -3,7 +3,7 @@ import * as engine from "../../src/features/game/engine";
 import { ITEM_GAME_CONFIG } from "../../src/features/game/gameConfig";
 import type { ItemGameState, ItemInstance } from "../../src/types/network";
 import { loadShippedBundle } from "../simulation/inputs";
-import { chooseAdjustment, chooseDiscard, choosePreRoll, pick } from "../simulation/item-engine/policy";
+import { chooseAdjustment, chooseDiscard, choosePreRoll, chooseReroll, pick } from "../simulation/item-engine/policy";
 import { LEGACY_ITEM_CONFIG, LEGACY_SIMULATION_CONFIG, PRODUCT_SIMULATION_CONFIG, runProductionGame } from "../simulation/item-engine/runner";
 
 const { network } = loadShippedBundle("public/data", "jr-yamanote", "shimbashi");
@@ -32,7 +32,7 @@ describe("round-3 production policy adapter", () => {
   it("blocks active items under delay and oversleep", () => {
     const state = stateWith(["double", "rapid", "roll-adjust"]);
     for (const effects of [{ ...state.effects, delayDueTurns: [1] }, { ...state.effects, oversleepPending: true }]) {
-      expect(choosePreRoll({ ...state, effects }, network, "random", rng)).toEqual({ command: { items: [] }, adjust: false, decision: false, rng });
+      expect(choosePreRoll({ ...state, effects }, network, "random", rng)).toEqual({ command: { items: [] }, adjust: false, reroll: false, decision: false, rng });
     }
   });
   it("random chooses unique usable kinds rather than inventory slots", () => {
@@ -71,6 +71,34 @@ describe("round-3 production policy adapter", () => {
     expect(command.items).toEqual([{ kind: "route-ticket", instanceId: "test-0", serviceId: "jr-yamanote" }]);
     expect(engine.beginItemTurn(state, command, network).state.pending).toMatchObject({ resolvedRide: { serviceId: "jr-yamanote" } });
   });
+  it("random uses each items-4 ticket through its own path", () => {
+    expect(choosePreRoll(stateWith(["transfer-guide"]), network, "random", rng).command.items).toEqual([{ kind: "transfer-guide", instanceId: "test-0" }]);
+    expect(choosePreRoll(stateWith(["local"]), network, "random", rng).command.items).toEqual([{ kind: "local", instanceId: "test-0" }]);
+    expect(choosePreRoll(stateWith(["reroll"]), network, "random", rng)).toEqual({ command: { items: [] }, adjust: false, reroll: true, decision: true, rng });
+  });
+  it("greedy rerolls only a die that is clearly worse than the average one", () => {
+    const decisions = new Map<number, boolean>();
+    for (let index = 0; decisions.size < 6 && index < 200; index += 1) {
+      const revealed = engine.beginItemTurn(stateWith(["reroll"], `reroll-policy-${index}`), { items: [] }, network).state;
+      if (revealed.pending?.kind !== "roll") throw new Error("Expected roll");
+      decisions.set(revealed.pending.rawRoll, chooseReroll(revealed, network, "greedy", true, null) !== null);
+      expect(chooseReroll(revealed, network, "greedy", false, null)).toBeNull();
+      expect(chooseReroll(revealed, network, "random", true, null)).toEqual({ instanceId: "test-0", reroll: true });
+    }
+    expect(decisions.size).toBe(6);
+    expect(new Set(decisions.values())).toEqual(new Set([true, false]));
+  });
+  it("both product policies spend every items-4 ticket", () => {
+    for (const policy of ["greedy", "random"] as const) {
+      const used: Record<string, number> = {};
+      for (let index = 0; index < 12; index += 1) {
+        const game = runProductionGame(network, `s1m-20261012-${index}`, policy, 20000, PRODUCT_SIMULATION_CONFIG);
+        expect(game.error).toBeNull();
+        for (const kind of ["reroll", "transfer-guide", "local"]) used[kind] = (used[kind] ?? 0) + (game.counters[`consumed:${kind}`] ?? 0);
+      }
+      for (const [kind, count] of Object.entries(used)) expect(count, `${policy} ${kind}`).toBeGreaterThan(0);
+    }
+  }, 30000);
   it("history trimming preserves all policy measurements and trace output", () => {
     const full = runProductionGame(network, "s1m-20261012-0", "greedy", 20000, LEGACY_SIMULATION_CONFIG, true, true);
     const trimmed = runProductionGame(network, "s1m-20261012-0", "greedy", 20000, LEGACY_SIMULATION_CONFIG, false, true);

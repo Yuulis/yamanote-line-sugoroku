@@ -22,12 +22,12 @@ function stateWithFirstZeroAndSecondIndex(index: number): string {
 }
 
 describe("item drop draws", () => {
-  it("uses the exact 299/300 drop boundary", () => {
-    const yes = drawItemDrop(stateWithFirstDraw(299), 1, policy, [], emptyEffects, ["service"]);
-    const no = drawItemDrop(stateWithFirstDraw(300), 1, policy, [], emptyEffects, ["service"]);
+  it("uses the exact 599/600 drop boundary", () => {
+    const yes = drawItemDrop(stateWithFirstDraw(599), 1, policy, [], emptyEffects, ["service"]);
+    const no = drawItemDrop(stateWithFirstDraw(600), 1, policy, [], emptyEffects, ["service"]);
     expect(yes.events).toHaveLength(1);
     expect(no.events).toEqual([]);
-    expect(no.nextItemRngState).not.toBe(stateWithFirstDraw(300));
+    expect(no.nextItemRngState).not.toBe(stateWithFirstDraw(600));
   });
 
   it("uses the exact 29/30 harmful boundary", () => {
@@ -55,7 +55,7 @@ describe("item drop draws", () => {
         const state = seedItemRng(`weighted-kind-${candidate}`);
         const drop = drawIndex(state, 1000);
         const harmful = drawIndex(drop.nextRngState, 100);
-        if (drop.index !== 0 || harmful.index < policy.harmfulChancePercent) continue;
+        if (drop.index >= policy.dropChancePerMille || harmful.index < policy.harmfulChancePercent) continue;
         if (drawWeightedIndex(harmful.nextRngState, policy.beneficialWeights).index === targetIndex) chosenState = state;
       }
       expect(chosenState, `seed for ${expectedKind}`).toBeDefined();

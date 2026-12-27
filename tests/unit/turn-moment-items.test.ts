@@ -75,7 +75,7 @@ describe("turn moment item publication", () => {
     expect(before.itemView?.inventory.map((item) => item.id)).toEqual(base.inventory.map((item) => item.id));
     expect(before.toastInputs).toEqual([]);
     const after = display(resultSession, liveView, attempt, "done");
-    expect(after.itemView?.inventory.map((item) => item.id)).toEqual(["item-16"]);
+    expect(after.itemView?.inventory.map((item) => item.id)).toEqual(["item-1"]);
     expect(after.toastInputs[0]?.text).toBe("遅延証明書で寄り道を打ち消した");
     expect(after.toastInputs[0]?.itemKind).toBe("delay-certificate");
   });
@@ -146,7 +146,7 @@ describe("turn moment item publication", () => {
   });
 
   it("publishes a transfer ride, lottery, candidates, and platform together while keeping pickup masked", () => {
-    let base = createItemGame(ITEM_GAME_CONFIG, "00000000000000000000000000000006", network);
+    let base = createItemGame(ITEM_GAME_CONFIG, "0000000000000000000000000000390f", network);
     while (base.turn < 4) base = playItemTurn(base, {}, network).state;
     const origin = resumeSession(base, network, 74);
     const session = resumeSession(playItemTurn(base, {}, network).state, network, 74);
@@ -225,8 +225,8 @@ describe("turn moment item publication", () => {
     const after = display(resultSession, liveView, attempt, "done");
     expect(after.decision?.kind).toBe("discard");
     if (after.decision?.kind !== "discard") throw new Error("Expected engine discard decision");
-    expect(after.decision.candidates.map((item) => item.id)).toEqual(["item-3", "item-4", "item-5", "item-7"]);
-    expect(after.announcement).toBe("7ターン目：出目2（2マス、2駅移動）、西日暮里に到着。山手線のみ ／ 外回りに固定。踏破 21/30。遅延証明書を拾いました。持っているだけで、次に拾う不利なアイテムを1回打ち消す（枠を1つ使う）。捨てるアイテムを1つ選んでください");
+    expect(after.decision.candidates.map((item) => item.id)).toEqual(["item-2", "item-4", "item-7", "item-10"]);
+    expect(after.announcement).toBe("10ターン目：出目2（2マス、2駅移動）、西日暮里に到着。山手線のみ ／ 外回りに固定。踏破 21/30。遅延証明書を拾いました。持っているだけで、次に拾う不利なアイテムを1回打ち消す（枠を1つ使う）。捨てるアイテムを1つ選んでください");
     expect(after.canRoll).toBe(false);
     expect(after.canSkip).toBe(false);
   });
@@ -245,13 +245,13 @@ describe("turn moment item publication", () => {
     const after = display(afterSession, itemSessionView(afterSession, network)!, attempt, "done");
     expect(before.phase).toBe("published");
     expect(after.phase).toBe("published");
-    expect(before.turn).toBe(7);
-    expect(after.turn).toBe(7);
+    expect(before.turn).toBe(10);
+    expect(after.turn).toBe(10);
     expect(before.toastInputs.map((toast) => toast.text)).toEqual(["遅延証明書を手に入れた！"]);
     expect(after.toastInputs.map((toast) => toast.text)).toEqual(["遅延証明書を手に入れた！", "回送列車を捨てた"]);
     expect(after.decision).toBeNull();
     expect(after.showItemNotice).toBe(true);
-    expect(after.announcement).toBe("7ターン目：出目2（2マス、2駅移動）、西日暮里に到着。山手線のみ ／ 外回りに固定。踏破 21/30。遅延証明書を拾いました。持っているだけで、次に拾う不利なアイテムを1回打ち消す（枠を1つ使う）。回送列車を選んで捨てました。サイコロを振れます");
+    expect(after.announcement).toBe("10ターン目：出目2（2マス、2駅移動）、西日暮里に到着。山手線のみ ／ 外回りに固定。踏破 21/30。遅延証明書を拾いました。持っているだけで、次に拾う不利なアイテムを1回打ち消す（枠を1つ使う）。回送列車を選んで捨てました。サイコロを振れます");
   });
 
   it("publishes harmful drops and certificate cancellation without a pickup stage", () => {
@@ -273,12 +273,12 @@ describe("turn moment item publication", () => {
     const certificateSession = resumeSession(playItemTurn(certificateBase, {}, network).state, network, 67);
     const certificateDuring = display(certificateSession, itemSessionView(certificateSession, network)!,
       releasedAttempt(certificateOrigin, certificateView), "arrival");
-    expect(certificateDuring.announcement).toBe("21ターン目：目黒に到着。踏破 7/30");
+    expect(certificateDuring.announcement).toBe("6ターン目：目黒に到着。踏破 7/30");
     const cancelled = display(certificateSession, itemSessionView(certificateSession, network)!,
       releasedAttempt(certificateOrigin, certificateView), "done");
-    expect(cancelled.itemView?.inventory.map((item) => item.id)).toEqual(["item-16"]);
+    expect(cancelled.itemView?.inventory.map((item) => item.id)).toEqual(["item-1"]);
     expect(cancelled.toastInputs.map((toast) => toast.text)).toEqual(["遅延証明書で寄り道を打ち消した"]);
-    expect(cancelled.announcement).toBe("21ターン目：出目3（3マス、3駅移動）、目黒に到着。山手線のみ ／ 外回りに固定。踏破 7/30。拾った寄り道を遅延証明書で打ち消しました。サイコロを振れます");
+    expect(cancelled.announcement).toBe("6ターン目：出目3（3マス、3駅移動）、目黒に到着。山手線のみ ／ 外回りに固定。踏破 7/30。拾った寄り道を遅延証明書で打ち消しました。サイコロを振れます");
   });
 
   it.each([
@@ -327,21 +327,21 @@ describe("turn moment item publication", () => {
     const snapshot = itemSessionView(origin, network)!;
     const ticket = snapshot.inventory.find((item) => item.kind === "roll-adjust");
     if (!ticket) throw new Error("Expected the saved adjustment ticket");
-    expect(snapshot.identity).toEqual({ sessionId: 69, turn: 8, decisionRevision: 0 });
+    expect(snapshot.identity).toEqual({ sessionId: 69, turn: 7, decisionRevision: 0 });
     const committing = transition(origin, { type: "item-commit", ...itemActionIdentity(origin) });
     const adjusting = transition(committing, { type: "item-save-attempted", ...itemActionIdentity(committing) });
     expect(adjusting.phase).toBe("awaiting-adjust");
-    expect(itemActionIdentity(adjusting)).toEqual({ sessionId: 69, turn: 8, decisionRevision: 2 });
+    expect(itemActionIdentity(adjusting)).toEqual({ sessionId: 69, turn: 7, decisionRevision: 2 });
     const resolving = transition(adjusting, { type: "item-adjust", ...itemActionIdentity(adjusting),
       decision: { instanceId: ticket.id, delta: 1 } });
     const moving = transition(resolving, { type: "item-save-attempted", ...itemActionIdentity(resolving) });
     expect(moving.phase).toBe("animating");
     const stamps = display(moving, itemSessionView(moving, network)!, releasedAttempt(origin, snapshot, "stamps"), "waiting");
-    expect(stamps.itemView?.identity).toEqual({ sessionId: 69, turn: 9, decisionRevision: 4 });
+    expect(stamps.itemView?.identity).toEqual({ sessionId: 69, turn: 8, decisionRevision: 4 });
     expect(stamps.itemView?.inventory.map((item) => item.id)).toEqual(snapshot.inventory.map((item) => item.id));
     const arrived = transition(moving, { type: "animation-finished", ...itemActionIdentity(moving) });
     const arrival = display(arrived, itemSessionView(arrived, network)!, releasedAttempt(origin, snapshot), "arrival");
-    expect(arrival.itemView?.identity).toEqual({ sessionId: 69, turn: 9, decisionRevision: 5 });
+    expect(arrival.itemView?.identity).toEqual({ sessionId: 69, turn: 8, decisionRevision: 5 });
     expect(arrival.itemView?.inventory.map((item) => item.id)).toEqual(snapshot.inventory
       .filter((item) => item.id !== ticket.id).map((item) => item.id));
     expect(arrival.itemView?.effects.delayDueTurns).toEqual([]);
@@ -357,10 +357,10 @@ describe("turn moment item publication", () => {
     expect(turnMomentAnnouncement({ ...common, stage: "tumble" })).toBe("サイコロを振っています。");
     expect(turnMomentAnnouncement({ ...common, stage: "waiting-record" })).toBe("");
     expect(turnMomentAnnouncement({ ...common, stage: "stamps" })).toBe("移動の準備中です。");
-    expect(turnMomentAnnouncement({ ...common, stage: "movement" })).toBe("出目は3マスです。移動中です。演出をスキップできます。");
-    expect(turnMomentAnnouncement({ ...common, stage: "arrival" })).toBe("8ターン目：巣鴨に到着。踏破 0/30");
-    expect(turnMomentAnnouncement({ ...common, stage: "lottery-flip" })).toBe("8ターン目：巣鴨に到着。踏破 0/30");
-    expect(turnMomentAnnouncement({ ...common, stage: "lottery-settle" })).toBe("8ターン目：巣鴨に到着。踏破 0/30");
+    expect(turnMomentAnnouncement({ ...common, stage: "movement" })).toBe("出目は5マスです。移動中です。演出をスキップできます。");
+    expect(turnMomentAnnouncement({ ...common, stage: "arrival" })).toBe("7ターン目：巣鴨に到着。踏破 0/30");
+    expect(turnMomentAnnouncement({ ...common, stage: "lottery-flip" })).toBe("7ターン目：巣鴨に到着。踏破 0/30");
+    expect(turnMomentAnnouncement({ ...common, stage: "lottery-settle" })).toBe("7ターン目：巣鴨に到着。踏破 0/30");
     expect(turnMomentAnnouncement({ ...common, stage: "ready", canRoll: false })).toBe("");
     expect(turnMomentAnnouncement({ ...common, stage: "ready", canRoll: true })).toBe("");
     expect(turnMomentAnnouncement({ ...common, decision: null, stage: "awaiting-adjust" })).toBe("");

@@ -6,7 +6,7 @@ import type { ItemGameState, ItemTurnRecord } from "../../src/types/network";
 import { CURRENT_POSITION_RADIUS, CURRENT_POSITION_STROKE_WIDTH, SOURCE_IDS } from "../../src/features/map/mapConfig";
 import { LOTTERY_FIT_MIN_SCALE, LOTTERY_SHORT_SIDE_FIT_MIN_SCALE } from "../../src/features/game/components/TurnMomentHost";
 import { ITEM_DESCRIPTIONS } from "../../src/features/game/itemPresentation";
-import { isRollAdjustKind } from "../../src/features/game/itemRollAdjust";
+import { isAfterRollKind } from "../../src/features/game/itemRollAdjust";
 import { expect, test } from "./fixtures";
 import type { Page, Locator } from "@playwright/test";
 import type { RailwayBundle } from "./fixtures/bundle";
@@ -264,7 +264,7 @@ function predictR1NextTurn(railwayBundle: RailwayBundle): { readonly before: Ite
   const after: ItemGameState = acceptOfflineTurn(before, railwayBundle.network);
   const record = after.movementHistory.at(-1);
   const predicates = { turnAdvanced: after.turn === before.turn + 1, status: after.status,
-    hasAdjustmentChoice: before.inventory.some((item) => isRollAdjustKind(item.kind)),
+    hasAdjustmentChoice: before.inventory.some((item) => isAfterRollKind(item.kind)),
     pending: after.pending?.kind ?? null,
     hasDiscardChoice: record?.itemEvents.some((event) => event.type === "pickup-pending-discard") ?? null };
   if (!record || !predicates.turnAdvanced || after.pending !== null || predicates.hasAdjustmentChoice || predicates.hasDiscardChoice) {

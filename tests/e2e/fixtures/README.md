@@ -1,33 +1,34 @@
 # Save fixture provenance
 
 Product scenarios use `DEFAULT_GAME_CONFIG` (`ITEM_GAME_CONFIG`,
-`tokyo-suburban-items-3`) and the real engine. `productGame.ts` never stages a
-beneficial ticket, declines roll adjustment, and discards the incoming ticket
+`tokyo-suburban-items-4`) and the real engine. `productGame.ts` never stages a
+beneficial ticket, declines the after-roll
+decision (adjustment and reroll), and discards the incoming ticket
 on overflow. Harmful effects and passive certificates remain fully active.
 Browser `rollOnce` follows the same explicit choices; item-specific specs test
 other choices separately. Saves contain real item records and both RNG streams.
 
-`seeds.ts` pins ascending 128-bit hexadecimal searches, verified in
-`tests/unit/e2e-fixture-seeds.test.ts` and `real-data-e2e-scenarios.test.ts`:
+`seeds.ts` pins 128-bit hexadecimal seeds, verified in
+`tests/unit/e2e-fixture-seeds.test.ts` and `real-data-e2e-scenarios.test.ts`.
+All were searched again on 2026-12-27 for `tokyo-suburban-items-4`; a pin
+satisfies the predicate in its test and is not necessarily the lowest such seed:
 
-- Small bundle: first seed with roll 4 transferring to fixture-south; rolls 3
-  hitting the area boundary and terminus on turns 2/3; a direction-only reverse
-  draw at fixture-oimachi on turn 5; completion within 100 turns: `5ff`, turn 14.
-- Fixture item turns: the retained rapid arrival pickup uses `0c`, turn 6; the
-  very-fast overflow/adjustment continuation uses `ba9cf`, turn 6. Its six-hop
-  oversleep crosses target segments and has multiple lottery candidates; the
-  overflow keeps the new ±2 ticket by discarding the existing deadhead ticket.
-- Real bundle: hub `09`; both directions of the composed rapid hop with direct
-  plain-roll resolution use `66` (turns 129/59); a reverse rapid arrival onto
-  Fukutoshin uses `989`, turn 64; cross-operator Korakuen transfer `03` (turn
-  155); Ueno on Joban Rapid `0c` (within 5,000 turns).
-- Completed history uses `00`, turn 83. The Oedo grouped-candidate arrival uses
-  `04`, turn 263 (first matching seed scanning up to 5,000 turns per seed).
-  Accessibility's repeated-roll announcement uses `1b` (equal rolls on turns
-  2 and 3, with no item pickup after turn 1 through turn 5).
+- Small bundle: roll 4 transferring to fixture-south; rolls 3 hitting the area
+  boundary and terminus on turns 2/3; a direction-only reverse draw at
+  fixture-oimachi on turn 5; no pickup or effect in turns 1-5; completion on
+  turn 13: `16aaba`.
+- The very-fast overflow/adjustment continuation uses `2aa5c`, turn 7.
+- Real bundle: hub `09`; the composed rapid hop in both directions `1f` (turns
+  69/145); a reverse rapid arrival onto Fukutoshin `63a`, turn 65;
+  cross-operator Korakuen transfer `04`, turn 217; Ueno on Joban Rapid `05`.
+- Completed history uses `88f`, turn 87: the last ride is 有楽町 → 新橋 on
+  山手線 with raw 4, no event, and no ticket that opens the after-roll dialog.
+  The Oedo grouped-candidate arrival uses `00`, turn 101. Accessibility's
+  repeated-roll announcement uses `9e`.
+- `itemScenarios.ts` pins one small-bundle seed per item scenario.
 
 The three current `tokyo-suburban-*-save.json` files were regenerated on
-2026-12-24 at turns 82, 154, 262. `item-saves.provenance.json` records seed,
+2026-12-27 at turns 86, 216 and 100. `item-saves.provenance.json` records seed,
 turn, ruleset/data versions, the SHA-256 of every bundle file and saved file.
 The script also regenerates `tests/unit/fixtures/edition-save-compatibility.json`
 from the before-clear save and its next production turn, plus
