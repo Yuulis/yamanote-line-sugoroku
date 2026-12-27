@@ -196,6 +196,23 @@ export async function advanceMovement(page: Page, durationMs: number): Promise<v
   await page.clock.runFor(FRAME_MS);
 }
 
+/** The whole movement is capped at 6,000 ms. */
+const PAST_ANY_MOVEMENT_MS = 6_100;
+/** Arrival, lottery flip and settle, and pickup add up to 4,340 ms at normal speed. */
+const PAST_ANY_REVEAL_MS = 5_000;
+
+/**
+ * Finish everything between the end of the dice moment and the turn's result,
+ * for tests that only need the turn to be over. Prefer this to a long
+ * `runFor`: that draws one map frame per 16 ms (30 s took up to a minute on CI)
+ * and is lost when it runs before the movement's first frame request (#111).
+ */
+export async function advanceToTurnEnd(page: Page): Promise<void> {
+  await advanceMovement(page, PAST_ANY_MOVEMENT_MS);
+  await page.clock.runFor(PAST_ANY_REVEAL_MS);
+  await expect(page.locator(".turn-moment-host")).toHaveCount(0);
+}
+
 /**
  * Arrival banner after the movement (and the goal turn's banner before
  * ClearScreen). Waits for the banner first: the arrival starts on the frame
