@@ -104,7 +104,7 @@ An edition (`src/features/editions`) binds a data directory, a `GameConfig`, dis
 
 - 非商用の個人利用（Vercel Hobby プランの利用条件内）。
 - 1人プレイはサーバー・DBを持たない静的サイト構成のまま。状態はブラウザの localStorage のみ。
-- マルチプレイ（計画中）だけが部屋のサーバーを使う。Cloudflare Durable Objects の無料枠に収まることを #220 で確かめてから採用を確定する。1人プレイはサーバーが止まっても遊べること。
+- マルチプレイ（計画中）だけが部屋のサーバーを使う。Cloudflare Durable Objects を無料枠で使う（#220 で収まることを確認済み）。1人プレイはサーバーが止まっても遊べること。
 - 鉄道データは国土数値情報 N02 2025年度版（基準日 2025-12-31, CC BY 4.0）に固定し、出典を画面に表示する。
 - 背景タイル（OpenFreeMap）の利用規約・アクセス負荷・帰属表示に従い、代替可能な設定にする。
 - 駅順はGIS線形から無検証で推測せず、公式の路線図・駅情報と突合して固定する。
@@ -317,6 +317,7 @@ An edition (`src/features/editions`) binds a data directory, a `GameConfig`, dis
 | Issue #236: only a cleared game changes the records (best turns, clear count, coverage, achievements). Everything derives from the finished game's movementHistory, once per rngSeed and edition; a game resumed later counts in full when cleared | User decision 2026-12-27: an abandoned game is not an achievement. One rule for all three, and no per-turn writes | Record every committed turn, so abandoned games count for coverage | 2026-12-27 |
 | Issue #236: coverage is one record shared by all editions, stored as canonical segment ids (both directions of a service count once, 2,009 in the current bundle); bests are kept per edition and rulesetVersion. The same segment keeps its id across editions and bundles | Editions #238 and #239 will reuse the Tokyo lines; a best is only comparable under one ruleset | Coverage per edition; storing line totals only | 2026-12-27 |
 | Issue #237: drop chance 60%, harmful share 30%, inventory 3, with three new items 振り直し券, 乗換案内 and 各停券 at weight 6 each, in one major update (2.0.0, ruleset tokyo-suburban-items-4, SAVE_VERSION 6). 乗換案内 makes the Yamanote certain when the arrival station offers it | User decision 2026-12-27 on a playtester's request for more pickups and choices. Prototype: greedy median 65 to 46 turns, discard choices 2.0 to 7.9 per game. The p90/p10 spread stays 6-7x, so the items add decisions and do not reduce luck | 45% / 30% (median 56); 60% / 20% (median 41, fewer harmful items); doubled Yamanote weight for 乗換案内 (almost no effect); 振替乗車票 (0.06 uses per game); 混雑 (milder than the current harmful items) | 2026-12-27 |
+| The #220 spike confirmed Cloudflare Durable Objects for multiplayer rooms on the Workers Free plan. Rooms use the WebSocket hibernation API and alarms instead of timers, write one state row plus one log row per turn, never send seeds or generator states to clients, and rely on clients reconnecting. Report: .claude/docs/research/spike-durable-objects-room-sync.md | The unchanged engine gave identical results in Node, Chromium, Firefox and a deployed object. A measured four-player game scales to about 420 rows per 50 turns, so rows written allow about 239 games a day; the median answer from Japan took about 25 ms; stored rooms survived code updates | Vercel Functions WebSockets with an external store; Workers Paid (kept as the fallback) | 2026-12-28 |
 
 ## TODO / Open Questions
 
