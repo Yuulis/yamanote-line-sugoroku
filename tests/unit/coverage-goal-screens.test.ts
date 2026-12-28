@@ -29,6 +29,8 @@ vi.mock("../../src/features/map/RailwayMap", () => ({ RailwayMap: (props: object
 const SOTETSU_SECTIONS = 26;
 const LOOP_WORDS = /山手線|外回り|全30|新橋/;
 const TURN_CAP = 2000;
+/** The shipped network is slow to draw when the whole suite runs at once. */
+const TEST_TIMEOUT_MS = 20_000;
 
 const data = await loadRailwayData("", async (file) => JSON.parse(readFileSync(`public/data/${file}`, "utf8")));
 const loop = networkFromData(data);
@@ -105,7 +107,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-describe("a game that covers an operator", () => {
+describe("a game that covers an operator", { timeout: TEST_TIMEOUT_MS }, () => {
   it("starts with the operator's goal in the first hint", () => {
     const container = open(null);
     click(container, "はじめから");

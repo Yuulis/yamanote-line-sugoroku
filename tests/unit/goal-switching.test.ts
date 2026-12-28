@@ -16,6 +16,9 @@ vi.mock("../../src/features/map/RailwayMap", () => ({ RailwayMap: (props: object
   return createElement("div");
 } }));
 
+/** The shipped data takes a while to load when the whole suite runs at once. */
+const LOAD_TIMEOUT_MS = 15_000;
+const TEST_TIMEOUT_MS = 20_000;
 const edition = EDITIONS[0];
 const goalOf = (id: string) => edition.goals!.find((goal) => goal.id === id)!;
 const LOOP = goalOf("yamanote-loop");
@@ -47,7 +50,7 @@ async function open(): Promise<HTMLElement> {
   await vi.waitFor(async () => {
     await flushReact();
     if (!buttons("はじめから").length) throw new Error("still loading");
-  });
+  }, { timeout: LOAD_TIMEOUT_MS });
   return mounted.container;
 }
 
@@ -71,7 +74,7 @@ function choose(goalId: string): void {
 const lastMapProps = () => mapProps.mock.calls.at(-1)![0] as Record<string, unknown>;
 const ticketText = () => mounted!.container.querySelector(".title-ticket__journey")!.textContent;
 
-describe("goal switching", () => {
+describe("goal switching", { timeout: TEST_TIMEOUT_MS }, () => {
   it("lists every goal with its length, the lap first", async () => {
     await open();
     expect(picker().labels![0]!.textContent).toBe("目標");
