@@ -69,7 +69,7 @@ describe("GameLegend", () => {
 
   it("shows the target line as always on, without a checkbox, and counts it as shown", () => {
     const markup = renderToStaticMarkup(createElement(GameLegend, {
-      lines: legendLines(3), targetColor: "#80c241", lockedGroupId: "line-1", selectedGroupIds: new Set<string>(),
+      lines: legendLines(3), targetColor: "#80c241", lockedGroupIds: new Set(["line-1"]), selectedGroupIds: new Set<string>(),
     }));
     expect(markup).not.toContain('aria-label="路線1を表示"');
     expect(markup).toContain('aria-label="路線0を表示"');
@@ -80,7 +80,7 @@ describe("GameLegend", () => {
 
   it("disables the operator checkbox when the target line is its only line", () => {
     const markup = renderToStaticMarkup(createElement(GameLegend, {
-      lines: legendLines(1), targetColor: "#80c241", lockedGroupId: "line-0", selectedGroupIds: null,
+      lines: legendLines(1), targetColor: "#80c241", lockedGroupIds: new Set(["line-0"]), selectedGroupIds: null,
     }));
     expect(markup).toMatch(/<input type="checkbox"[^>]*disabled=""/);
   });

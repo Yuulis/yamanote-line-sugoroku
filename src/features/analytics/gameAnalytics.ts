@@ -21,6 +21,11 @@ export function settingsParams(settings: GameSettings): {
   };
 }
 
+/** The goal in play, once an edition has more than one. */
+export function goalParams(goalId: string | undefined): { goal?: string } {
+  return goalId === undefined ? {} : { goal: goalId };
+}
+
 const TURN_RANGE_SIZE = 10;
 const MOVE_RANGE_SIZE = 50;
 const TRANSFER_RANGE_SIZE = 10;
@@ -41,13 +46,6 @@ export function clearParams({ turns, moves, transfers }: GameSummary): Record<st
     moves_range: countRange(moves, MOVE_RANGE_SIZE),
     transfers_range: countRange(transfers, TRANSFER_RANGE_SIZE),
   };
-}
-
-export function countCompletedSegments(
-  completed: readonly string[],
-  required: ReadonlySet<string>,
-): number {
-  return new Set(completed.filter((segmentId) => required.has(segmentId))).size;
 }
 
 type SegmentsBucket = "0" | `${(typeof SEGMENT_PROGRESS_THRESHOLDS)[number]}`;

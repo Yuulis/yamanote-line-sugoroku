@@ -97,6 +97,7 @@ export function lastMoveOf(game: GameState, network: RailwayNetwork): LastMove |
       currentStationId: record.toStationId,
       currentServiceId: record.serviceId,
       direction: record.direction,
+      completedSegmentIds: game.completedSegmentIds,
     }, network),
     record.serviceId,
     record.landing,

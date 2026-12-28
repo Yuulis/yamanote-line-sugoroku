@@ -96,7 +96,7 @@ describe("shipped network markers", () => {
       addSource: vi.fn(),
       addLayer: (layer: { id: string }) => { layers[layer.id] = layer; },
     } as unknown as MapLibreMap;
-    addRailwayLayers(map, { stations, services: [...network.servicesById.values()], targetServiceId: TARGET });
+    addRailwayLayers(map, { stations, services: [...network.servicesById.values()], goalTrack: TARGET });
     const keyFilter = ["in", ["get", "id"], ["literal", keyStationIds(tiers)]];
     expect(layers[LAYER_IDS.stationCircles]?.filter).toEqual(keyFilter);
     expect(layers[LAYER_IDS.stationCircles]).not.toHaveProperty("minzoom");
@@ -129,7 +129,7 @@ describe("shipped network markers", () => {
       lines: bundle.data.services.ok ? bundle.data.services.value.lines : [],
       geometry,
       corridorGeometry: geometry ? buildCorridorOffsets(geometry, TARGET) : undefined,
-      targetServiceId: TARGET,
+      goalTrack: TARGET,
     });
     const keyLabels = layers[LAYER_IDS.stationLabels]!;
     const ordinaryLabels = layers[LAYER_IDS.stationLabelsOrdinary]!;
@@ -216,7 +216,7 @@ describe("shipped network markers", () => {
       addImage,
     } as unknown as MapLibreMap;
 
-    addRailwayLayers(map, { stations, services: [...network.servicesById.values()], targetServiceId: TARGET });
+    addRailwayLayers(map, { stations, services: [...network.servicesById.values()], goalTrack: TARGET });
 
     expect(sources["game-current-position"]).toEqual({
       type: "geojson",
@@ -242,7 +242,7 @@ describe("shipped network markers", () => {
       addSource: vi.fn(),
       addLayer: (layer: { id: string; minzoom: number; filter: unknown }) => { layers[layer.id] = layer; },
     } as unknown as MapLibreMap;
-    addRailwayLayers(map, { stations, services: [...network.servicesById.values()], targetServiceId: TARGET });
+    addRailwayLayers(map, { stations, services: [...network.servicesById.values()], goalTrack: TARGET });
     const keyLabels = layers[LAYER_IDS.stationLabels]!;
     const ordinaryLabels = layers[LAYER_IDS.stationLabelsOrdinary]!;
     // The key-label filter is ["==", ["get", "labelEligibleAt"], LABEL_MIN_ZOOM]; the ordinary one negates it.
@@ -268,7 +268,7 @@ describe("shipped network markers", () => {
       stations,
       services: [...network.servicesById.values()],
       geometry: bundle.data.geometry.ok ? bundle.data.geometry.value : undefined,
-      targetServiceId: TARGET,
+      goalTrack: TARGET,
     });
 
     expect(layers[LAYER_IDS.base]?.filter).toEqual(["==", ["get", "serviceId"], TARGET]);

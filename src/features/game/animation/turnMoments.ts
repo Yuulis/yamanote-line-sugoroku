@@ -44,11 +44,11 @@ export interface TurnMomentsState {
 export interface TurnMomentObservation {
   decision: ItemSessionView["decision"];
   record: ItemTurnRecord | null;
+  /** The accepted move's events that newly completed a goal section (see `newGoalSegmentEvents`). */
   movementEvents: readonly MoveEvent[];
   /** Movement identity accompanies events so stale events cannot attach to this attempt. */
   movementSessionId?: number;
   movementTurn?: number;
-  targetServiceId: string;
   reducedMotion?: boolean;
 }
 
@@ -72,12 +72,12 @@ export type TurnMomentsAction =
 
 /** Normalizes externally observed facts; turn/session ownership is checked by the reducer. */
 export function observeTurnFacts(observation: TurnMomentObservation): AcceptedTurnFacts {
-  const { decision, record, movementEvents, movementSessionId, movementTurn, targetServiceId } = observation;
+  const { decision, record, movementEvents, movementSessionId, movementTurn } = observation;
   const acceptedMovement = record !== null && movementSessionId !== undefined && movementTurn === record.turn
     ? movementEvents : [];
   const completed = new Set<SegmentId>();
   for (const event of acceptedMovement) {
-    if (event.type === "segment-traversed" && event.newlyCompleted && event.serviceId === targetServiceId) {
+    if (event.type === "segment-traversed" && event.newlyCompleted) {
       completed.add(event.segmentId);
     }
   }

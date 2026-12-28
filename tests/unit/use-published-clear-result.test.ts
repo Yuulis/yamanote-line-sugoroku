@@ -25,7 +25,7 @@ const replayGeometry: GeometryIndex = new Map([[replaySegment.geometryFeatureIds
 const display = EDITIONS[0]!.display;
 
 function gameWith(turn: number): GameState {
-  return { turn, movementHistory: [], config: { startStationId: M_START, targetServiceId: "m-loop" } } as unknown as GameState;
+  return { turn, movementHistory: [], config: { startStationId: M_START, targetServiceId: "m-loop" , targetDirection: 1 } } as unknown as GameState;
 }
 
 const base: PublishedClearInput = { sessionId: 1, game: gameWith(5), network, geometry, presentation, display };

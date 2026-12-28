@@ -12,10 +12,10 @@ export interface LegendLine {
 
 interface GameLegendProps {
   lines: readonly LegendLine[];
-  /** Colour of the completed target-line segments. */
+  /** Colour of the completed segments; absent when each line of the goal keeps its own. */
   targetColor: string | undefined;
-  /** The target line's group: always on the map, so it has no checkbox. */
-  lockedGroupId?: string;
+  /** The lines of the goal: always on the map, so they have no checkbox. */
+  lockedGroupIds?: ReadonlySet<string>;
   selectedGroupIds?: ReadonlySet<string> | null;
   onToggleGroup?: (groupId: string, checked: boolean) => void;
   onSetOperator?: (operatorId: string, checked: boolean) => void;
@@ -23,6 +23,7 @@ interface GameLegendProps {
 }
 
 const LEGEND_LIST_ID = "game-legend";
+const NO_GROUP_IDS: ReadonlySet<string> = new Set();
 const GROUP_LIST_ID = "game-legend-groups";
 
 function noop(): void {}
@@ -39,7 +40,7 @@ function LockIcon(): React.JSX.Element {
 export const GameLegend = memo(function GameLegend({
   lines,
   targetColor,
-  lockedGroupId,
+  lockedGroupIds = NO_GROUP_IDS,
   selectedGroupIds = null,
   onToggleGroup = noop,
   onSetOperator = noop,
@@ -49,7 +50,7 @@ export const GameLegend = memo(function GameLegend({
   const toggleRef = useRef<HTMLButtonElement>(null);
   const style = { "--completed-line-color": targetColor } as CSSProperties;
   const isShown = (line: LegendLine): boolean =>
-    line.id === lockedGroupId || selectedGroupIds === null || selectedGroupIds.has(line.id);
+    lockedGroupIds.has(line.id) || selectedGroupIds === null || selectedGroupIds.has(line.id);
   const groupsByOperator = new Map<string, LegendLine[]>();
   for (const line of lines) {
     const groups = groupsByOperator.get(line.operatorId) ?? [];
@@ -90,7 +91,7 @@ export const GameLegend = memo(function GameLegend({
                     <input
                       type="checkbox"
                       checked={allSelected}
-                      disabled={operatorLines.every((line) => line.id === lockedGroupId)}
+                      disabled={operatorLines.every((line) => lockedGroupIds.has(line.id))}
                       aria-checked={mixed ? "mixed" : allSelected}
                       aria-label={`${operatorId}の路線をすべて表示`}
                       ref={(input) => {
@@ -110,7 +111,7 @@ export const GameLegend = memo(function GameLegend({
                         const swatch = <span className="legend-swatch legend-swatch--service" style={{ background: line.color }} aria-hidden="true" />;
                         return (
                           <li key={line.id}>
-                            {line.id === lockedGroupId ? (
+                            {lockedGroupIds.has(line.id) ? (
                               <span className="game-panel__legend-locked">
                                 <LockIcon />{swatch}<span className="menu-row__label">{line.name}</span>
                                 <span className="menu-row__value">常に表示</span>

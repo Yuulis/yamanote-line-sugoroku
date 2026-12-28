@@ -1,8 +1,9 @@
-import type { Direction } from "../../types/network";
-import { nextStationId, targetHopDistances, type RailwayNetwork } from "./engine";
+import type { Direction, GameConfig } from "../../types/network";
+import { isCoverageGoal, nextStationId, targetHopDistances, type RailwayNetwork } from "./engine";
+import { LOOP_GOAL_COPY } from "./goalCopy";
+import { goalDistances, type GoalModel } from "./goalModel";
 
 export const TARGET_PROXIMITY_COPY = {
-  label: "山手線まで",
   countPrefix: "あと",
   stationSuffix: "駅",
   closer: "（近づく）",
@@ -29,7 +30,32 @@ export function deriveTargetProximity(
   network: RailwayNetwork,
 ): TargetProximity | null {
   if (input.ride.serviceId === input.targetServiceId || input.targetComplete) return null;
-  const distances = targetHopDistances(network, input.targetServiceId);
+  return proximityFrom(input, targetHopDistances(network, input.targetServiceId), LOOP_GOAL_COPY.distanceLabel, network);
+}
+
+/** Distance to the goal's line, or under a coverage goal to the nearest section still to be covered. */
+export function deriveGoalProximity(
+  input: Pick<TargetProximityInput, "stationId" | "ride"> & {
+    readonly config: GameConfig;
+    readonly goal: GoalModel;
+    readonly completedSegmentIds: readonly string[];
+  },
+  network: RailwayNetwork,
+): TargetProximity | null {
+  const { config, goal, completedSegmentIds } = input;
+  if (goal.completedCount(completedSegmentIds) >= goal.requiredCount) return null;
+  if (!isCoverageGoal(config)) {
+    return deriveTargetProximity({ ...input, targetServiceId: config.targetServiceId, targetComplete: false }, network);
+  }
+  return proximityFrom(input, goalDistances(config, completedSegmentIds, network), goal.copy.distanceLabel, network);
+}
+
+function proximityFrom(
+  input: Pick<TargetProximityInput, "stationId" | "ride">,
+  distances: ReadonlyMap<string, number>,
+  label: string,
+  network: RailwayNetwork,
+): TargetProximity | null {
   const hops = distances.get(input.stationId);
   if (hops === undefined || hops === TARGET_DISTANCE) return null;
   const nextStation = nextStationId(network, input.ride.serviceId, input.stationId, input.ride.direction);
@@ -40,6 +66,6 @@ export function deriveTargetProximity(
   return {
     hops,
     trend,
-    text: `${TARGET_PROXIMITY_COPY.label} ${TARGET_PROXIMITY_COPY.countPrefix}${hops}${TARGET_PROXIMITY_COPY.stationSuffix}${trendText}`,
+    text: `${label} ${TARGET_PROXIMITY_COPY.countPrefix}${hops}${TARGET_PROXIMITY_COPY.stationSuffix}${trendText}`,
   };
 }

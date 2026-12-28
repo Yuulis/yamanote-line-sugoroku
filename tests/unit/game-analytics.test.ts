@@ -4,12 +4,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { buildRailwayNetwork, createGame, type SavedGameState } from "../../src/features/game/engine";
 import {
   clearParams,
-  countCompletedSegments,
   countRange,
   progressMilestonesBetween,
   segmentsBucket,
   settingsParams,
 } from "../../src/features/analytics/gameAnalytics";
+import { createGoalModel } from "../../src/features/game/goalModel";
+import { createPresentationResolver } from "../../src/features/game/presentationResolver";
 import type { GameSettings } from "../../src/features/game/gameSettings";
 import { useGameApp, type GameAppControls } from "../../src/features/game/useGameApp";
 import { useGameAnalytics, type UseGameAnalyticsInput } from "../../src/features/game/useGameAnalytics";
@@ -72,6 +73,10 @@ function mountGameAnalyticsHook(initialInput: UseGameAnalyticsInput): AnalyticsH
   };
 }
 
+function countOf(required: ReadonlySet<string>): (ids: readonly string[]) => number {
+  return (ids) => new Set(ids.filter((id) => required.has(id))).size;
+}
+
 function mountGameAppHook(
   initialSettings: GameSettings,
   withAnalyticsContext = true,
@@ -83,7 +88,7 @@ function mountGameAppHook(
   function Harness(): null {
     const [settings, setSettings] = useState(initialSettings);
     const app = withAnalyticsContext
-      ? useGameApp(network, null, config, SAVE_KEY, { settings, requiredIds })
+      ? useGameApp(network, null, config, SAVE_KEY, { settings, completedCount: countOf(requiredIds) })
       : useGameApp(network, null, config, SAVE_KEY);
     useLayoutEffect(() => {
       currentApp = app;
@@ -104,9 +109,10 @@ afterEach(() => mounted.splice(0).forEach((mount) => mount.cleanup()));
 
 describe("game analytics helpers", () => {
   it("counts only unique completed target segments", () => {
-    const required = new Set(["target-a", "target-b"]);
+    const goal = createGoalModel(config, network, createPresentationResolver(network));
+    const [first] = goal.sectionIds;
 
-    expect(countCompletedSegments(["target-a", "target-a", "other"], required)).toBe(1);
+    expect(goal.completedCount([first!, first!, "other"])).toBe(1);
   });
 
   it("returns the largest segment bucket at each boundary", () => {
@@ -220,12 +226,12 @@ describe("game start analytics", () => {
 });
 
 describe("game progress analytics", () => {
-  const requiredIds = new Set(progressSegmentIds);
+  const completedCount = countOf(new Set(progressSegmentIds));
 
   it("uses the resumed session as a baseline, then sends each newly crossed threshold once", () => {
     const recorder = mountGameAnalyticsHook({
       session: progressSession(70, progressGame(60, 21)),
-      requiredIds,
+      completedCount,
       clearVisible: false,
       presentation: undefined,
     });
@@ -234,7 +240,7 @@ describe("game progress analytics", () => {
 
     recorder.setInput({
       session: progressSession(70, progressGame(100, 25)),
-      requiredIds,
+      completedCount,
       clearVisible: false,
       presentation: undefined,
     });
@@ -249,7 +255,7 @@ describe("game progress analytics", () => {
   it("ignores pending discard progress, re-renders and reversals, then starts a fresh baseline for a new session", () => {
     const recorder = mountGameAnalyticsHook({
       session: progressSession(80, progressGame(9, 9)),
-      requiredIds,
+      completedCount,
       clearVisible: false,
       presentation: undefined,
     });
@@ -262,7 +268,7 @@ describe("game progress analytics", () => {
 
     recorder.setInput({
       session: progressSession(80, pendingDiscardGame),
-      requiredIds,
+      completedCount,
       clearVisible: false,
       presentation: undefined,
     });
@@ -271,19 +277,19 @@ describe("game progress analytics", () => {
 
     recorder.setInput({
       session: progressSession(80, progressGame(10, 10)),
-      requiredIds,
+      completedCount,
       clearVisible: false,
       presentation: undefined,
     });
     recorder.setInput({
       session: progressSession(80, progressGame(8, 8)),
-      requiredIds,
+      completedCount,
       clearVisible: false,
       presentation: undefined,
     });
     recorder.setInput({
       session: progressSession(80, progressGame(15, 15)),
-      requiredIds,
+      completedCount,
       clearVisible: false,
       presentation: undefined,
     });
@@ -294,13 +300,13 @@ describe("game progress analytics", () => {
 
     recorder.setInput({
       session: progressSession(81, progressGame(24, 24)),
-      requiredIds,
+      completedCount,
       clearVisible: false,
       presentation: undefined,
     });
     recorder.setInput({
       session: progressSession(81, progressGame(25, 25)),
-      requiredIds,
+      completedCount,
       clearVisible: false,
       presentation: undefined,
     });
@@ -313,26 +319,41 @@ describe("game progress analytics", () => {
   });
 });
 
+describe("goal analytics", () => {
+  it("names the goal and reports turns, but not the lap's section steps, for another goal", () => {
+    const input = { goalId: "tokyo-metro", clearVisible: false, presentation: undefined };
+    const recorder = mountGameAnalyticsHook({ ...input, session: progressSession(91, progressGame(0, 0)) });
+    recorder.setInput({ ...input, session: progressSession(91, progressGame(10, 30)) });
+    const cleared = { ...progressGame(10, 30), status: "completed" } as SavedGameState;
+    recorder.setInput({ ...input, session: progressSession(91, cleared), clearVisible: true });
+
+    expect(trackEventMock.mock.calls).toEqual([
+      ["game_progress", { goal: "tokyo-metro", milestone: "turn_10" }],
+      ["game_clear", { goal: "tokyo-metro", ...clearParams({ turns: 10, moves: 0, transfers: 0 }) }],
+    ]);
+  });
+});
+
 describe("game clear analytics", () => {
   it("sends the committed game summary once when clear becomes visible", () => {
     const game = { ...progressGame(23, 30), status: "completed" } as SavedGameState;
     const recorder = mountGameAnalyticsHook({
       session: progressSession(90, progressGame(22, 30)),
-      requiredIds: new Set(progressSegmentIds),
+      completedCount: countOf(new Set(progressSegmentIds)),
       clearVisible: false,
       presentation: undefined,
     });
 
     recorder.setInput({
       session: progressSession(90, game),
-      requiredIds: new Set(progressSegmentIds),
+      completedCount: countOf(new Set(progressSegmentIds)),
       clearVisible: true,
       presentation: undefined,
     });
     recorder.rerender();
     recorder.setInput({
       session: progressSession(90, { ...game }),
-      requiredIds: new Set(progressSegmentIds),
+      completedCount: countOf(new Set(progressSegmentIds)),
       clearVisible: true,
       presentation: undefined,
     });
@@ -346,7 +367,7 @@ describe("game clear analytics", () => {
     const game = { ...progressGame(23, 30), status: "completed" } as SavedGameState;
     mountGameAnalyticsHook({
       session: progressSession(91, game),
-      requiredIds: new Set(progressSegmentIds),
+      completedCount: countOf(new Set(progressSegmentIds)),
       clearVisible: true,
       presentation: undefined,
     });

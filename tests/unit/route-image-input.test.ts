@@ -18,7 +18,7 @@ function leg(serviceId: string, color: string): ClearRoute["legs"][number] {
 }
 
 function build(route: ClearRoute | null, movementHistory: readonly object[]) {
-  const game = { movementHistory, config: { startStationId: M_START, targetServiceId: "m-loop" } } as unknown as GameState;
+  const game = { movementHistory, config: { startStationId: M_START, targetServiceId: "m-loop" , targetDirection: 1 } } as unknown as GameState;
   const result = { route, summary: { turns: 3, moves: 2, transfers: 1 } } as unknown as ClearResult;
   return buildRouteImageInput({ game, result, network, presentation, display, railwayCredit });
 }

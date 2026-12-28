@@ -1,5 +1,6 @@
 import type { ExpressionSpecification } from "maplibre-gl";
 import type { ServicePattern, Station } from "../../types/network";
+import { type GoalTrack, isLineSet } from "./goalTrack";
 import {
   LABEL_MIN_ZOOM,
   LABEL_ORDINARY_MIN_ZOOM,
@@ -8,11 +9,12 @@ import {
   type ZoomStops,
 } from "./mapConfig";
 
-/** How prominently a station is marked: target-line and transfer stations stay visible when zoomed out. */
+/** How prominently a station is marked: the loop's and transfer stations stay visible when zoomed out. */
 export type StationTier = "target" | "transfer" | "ordinary";
 
-export function classifyStation(servingServiceIds: readonly string[], targetServiceId: string): StationTier {
-  if (servingServiceIds.includes(targetServiceId)) return "target";
+export function classifyStation(servingServiceIds: readonly string[], track: GoalTrack): StationTier {
+  // An operator can have a hundred stations: marked at every zoom, they would hide the lines they are on.
+  if (!isLineSet(track) && servingServiceIds.includes(track)) return "target";
   return servingServiceIds.length >= TRANSFER_MIN_SERVICES ? "transfer" : "ordinary";
 }
 
@@ -20,7 +22,7 @@ export function classifyStation(servingServiceIds: readonly string[], targetServ
 export function classifyStations(
   stations: readonly Station[],
   services: readonly ServicePattern[],
-  targetServiceId: string,
+  track: GoalTrack,
   indexedServiceIdsByStation?: ReadonlyMap<string, readonly string[]>,
 ): Map<string, StationTier> {
   let serving = indexedServiceIdsByStation;
@@ -35,7 +37,7 @@ export function classifyStations(
     }
     serving = mutable;
   }
-  return new Map(stations.map((station) => [station.id, classifyStation(serving.get(station.id) ?? [], targetServiceId)]));
+  return new Map(stations.map((station) => [station.id, classifyStation(serving.get(station.id) ?? [], track)]));
 }
 
 /** Whether a station of this tier has its marker drawn at `zoom`. */

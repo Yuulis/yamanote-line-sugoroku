@@ -1,6 +1,7 @@
 import type { Map as MapLibreMap } from "maplibre-gl";
 import { useEffect } from "react";
 import { hideAllLineGroups, updateLineGroupVisibility } from "./lineVisibility";
+import type { GoalTrack } from "./goalTrack";
 import { LAYER_IDS } from "./mapConfig";
 import type { MapPresentationIndex } from "./mapPresentation";
 import { watchRemoval } from "./useClearRouteMap";
@@ -37,7 +38,7 @@ export interface ClearNetworkVisibilityInput {
   readonly index: MapPresentationIndex;
   /** The player's legend selection; null means every group is shown. */
   readonly selectedGroupIds: ReadonlySet<string> | null;
-  readonly targetServiceId: string;
+  readonly goalTrack: GoalTrack;
 }
 
 /**
@@ -47,20 +48,20 @@ export interface ClearNetworkVisibilityInput {
  * (filters) and shows the overlays (layout visibility), so nothing the player set is lost.
  */
 export function useClearNetworkVisibility(
-  { map, layersRevision, active, index, selectedGroupIds, targetServiceId }: ClearNetworkVisibilityInput,
+  { map, layersRevision, active, index, selectedGroupIds, goalTrack }: ClearNetworkVisibilityInput,
 ): void {
   useEffect(() => {
     if (!map) return;
     if (!active) {
-      updateLineGroupVisibility(map, index, selectedGroupIds, targetServiceId);
+      updateLineGroupVisibility(map, index, selectedGroupIds, goalTrack);
       return;
     }
     const removal = watchRemoval(map);
-    hideAllLineGroups(map, targetServiceId);
+    hideAllLineGroups(map, goalTrack);
     setNetworkOverlaysVisible(map, false);
     return () => {
       if (!removal.isRemoved()) setNetworkOverlaysVisible(map, true);
       removal.stop();
     };
-  }, [map, layersRevision, active, index, selectedGroupIds, targetServiceId]);
+  }, [map, layersRevision, active, index, selectedGroupIds, goalTrack]);
 }

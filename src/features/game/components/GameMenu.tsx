@@ -21,7 +21,7 @@ export interface GameMenuProps {
   lines: readonly LegendLine[];
   targetColor: string | undefined;
   /** The target line's group, which cannot be hidden. */
-  lockedGroupId?: string;
+  lockedGroupIds?: ReadonlySet<string>;
   selectedGroupIds: ReadonlySet<string> | null;
   onToggleFollow: () => void;
   onSelectSpeed: (speedId: AnimationSpeedId) => void;
@@ -92,7 +92,7 @@ export function GameMenu({
   presentationLevel,
   lines,
   targetColor,
-  lockedGroupId,
+  lockedGroupIds,
   selectedGroupIds,
   onToggleFollow,
   onSelectSpeed,
@@ -168,7 +168,7 @@ export function GameMenu({
         <GameLegend
           lines={lines}
           targetColor={targetColor}
-          lockedGroupId={lockedGroupId}
+          lockedGroupIds={lockedGroupIds}
           selectedGroupIds={selectedGroupIds}
           onToggleGroup={onToggleGroup}
           onSetOperator={onSetOperator}

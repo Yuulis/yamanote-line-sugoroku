@@ -9,6 +9,7 @@ import type { RailwayNetwork } from "./network";
 // This identity-keyed cache has no invalidation; edits require building a new network.
 const cache = new WeakMap<RailwayNetwork, Map<ServiceId, ReadonlyMap<StationId, number>>>();
 const adjacencyCache = new WeakMap<RailwayNetwork, ReadonlyMap<StationId, readonly StationId[]>>();
+const predecessorCache = new WeakMap<RailwayNetwork, ReadonlyMap<StationId, readonly StationId[]>>();
 
 export interface NearestTargetStation {
   stationId: StationId;
@@ -42,13 +43,25 @@ export function nearestTargetStation(
 ): NearestTargetStation {
   const target = network.servicesById.get(targetServiceId);
   if (!target) throw new GameEngineError("INVALID_NETWORK", `Unknown target service ${targetServiceId}`);
+  return nearestStation(network, target.stationIds, from);
+}
+
+/**
+ * The nearest of `candidates` by directed hops; ties use candidate order.
+ * @throws GameEngineError `INVALID_STATE` for an unknown origin or no path.
+ */
+export function nearestStation(
+  network: RailwayNetwork,
+  candidates: readonly StationId[],
+  from: StationId,
+): NearestTargetStation {
   if (!network.stationsById.has(from)) throw new GameEngineError("INVALID_STATE", `Unknown origin station ${from}`);
   const adjacency = forwardAdjacency(network);
   const seen = new Set<StationId>([from]);
   let frontier: StationId[] = [from];
   for (let distance = 0; frontier.length > 0; distance += 1) {
     const reached = new Set(frontier);
-    const stationId = target.stationIds.find((id) => reached.has(id));
+    const stationId = candidates.find((id) => reached.has(id));
     if (stationId !== undefined) return { stationId, distance };
     const next: StationId[] = [];
     for (const station of frontier) {
@@ -60,7 +73,7 @@ export function nearestTargetStation(
     }
     frontier = next;
   }
-  throw new GameEngineError("INVALID_STATE", `No target station reachable from ${from} on ${targetServiceId}`);
+  throw new GameEngineError("INVALID_STATE", `No target station reachable from ${from}`);
 }
 
 /**
@@ -77,15 +90,34 @@ export function targetHopDistances(
   if (cached) return cached;
   const target = network.servicesById.get(targetServiceId);
   if (!target) throw new GameEngineError("INVALID_NETWORK", `Unknown target service ${targetServiceId}`);
+  const distances = hopDistancesTo(network, target.stationIds);
+  const targets = cache.get(network) ?? new Map<ServiceId, ReadonlyMap<StationId, number>>();
+  targets.set(targetServiceId, distances);
+  cache.set(network, targets);
+  return distances;
+}
+
+function predecessorsOf(network: RailwayNetwork): ReadonlyMap<StationId, readonly StationId[]> {
+  const cached = predecessorCache.get(network);
+  if (cached) return cached;
   const predecessors = new Map<StationId, StationId[]>();
   for (const segment of network.segmentsById.values()) {
     const incoming = predecessors.get(segment.to) ?? [];
     incoming.push(segment.from);
     predecessors.set(segment.to, incoming);
   }
-  const distances = new Map<StationId, number>();
-  const queue: StationId[] = [...target.stationIds];
-  for (const stationId of queue) distances.set(stationId, 0);
+  predecessorCache.set(network, predecessors);
+  return predecessors;
+}
+
+/** Directed hops from every station to the nearest of `stationIds`; unreachable stations are absent. */
+export function hopDistancesTo(
+  network: RailwayNetwork,
+  stationIds: readonly StationId[],
+): ReadonlyMap<StationId, number> {
+  const predecessors = predecessorsOf(network);
+  const distances = new Map<StationId, number>(stationIds.map((stationId) => [stationId, 0]));
+  const queue = [...distances.keys()];
   for (let head = 0; head < queue.length; head += 1) {
     const stationId = queue[head]!;
     const nextDistance = distances.get(stationId)! + 1;
@@ -95,8 +127,5 @@ export function targetHopDistances(
       queue.push(predecessor);
     }
   }
-  const targets = cache.get(network) ?? new Map<ServiceId, ReadonlyMap<StationId, number>>();
-  targets.set(targetServiceId, distances);
-  cache.set(network, targets);
   return distances;
 }

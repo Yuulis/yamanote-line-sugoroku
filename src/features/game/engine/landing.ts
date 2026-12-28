@@ -7,10 +7,12 @@
 // - Service candidates: the distinct services stopping at the station, in
 //   network (services.json) order, the ridden service included.
 // - k >= 2 candidates: policy-weighted service draw; k = 1: no draw.
-// - Target service: always `config.targetDirection`, no draw.
+// - Target service of a loop goal: always `config.targetDirection`, no draw.
 // - Any other service: movable directions in [1, -1] order; two movable:
 //   policy-weighted direction draw (re-drawn at every landing, even when the service
 //   is unchanged: rule R1-a); one movable: forced, no draw.
+// - Coverage goal: the target share is split between the goal services that
+//   still have an open section, and "toward" means nearer to an open section.
 // - Draw order per turn: rollDie (game.ts), service draw, direction draw.
 
 import type {
@@ -18,10 +20,13 @@ import type {
   GameConfig,
   GameState,
   LandingChoice,
+  SegmentId,
   ServiceId,
   StationId,
 } from "../../../types/network";
+import { coverageOutlook, type CoverageOutlook, isCoverageGoal, rideHopsToOpenSection } from "./coverage";
 import { GameEngineError } from "./errors";
+import { hasFixedDirection } from "./goal";
 import { movableDirections, nextStationId, type RailwayNetwork, transferOptions } from "./network";
 import { targetHopDistances } from "./proximity";
 import { drawWeightedIndex } from "./rng";
@@ -31,14 +36,22 @@ export interface LandingOptions {
   stationId: StationId;
   /** Canonical order, deduplicated, the ridden service included. */
   services: readonly ServiceId[];
+  /** Services the lottery favours and 乗換案内 boards: the target, or every service still to cover. */
+  goalServices: ReadonlySet<ServiceId>;
   /** Positive integer weights aligned with services (no GCD normalization). */
   serviceWeights: readonly number[];
   serviceDrawRequired: boolean;
-  /** Target service -> [targetDirection]; others -> movable directions in [1, -1] order. */
+  /** Fixed-direction target -> [targetDirection]; others -> movable directions in [1, -1] order. */
   directionsByService: ReadonlyMap<ServiceId, readonly Direction[]>;
   /** Weights aligned with each service's direction candidates. */
   directionWeightsByService: ReadonlyMap<ServiceId, readonly number[]>;
 }
+
+/** Where a move ended and what it left covered: everything a lottery depends on. */
+export type LandingPosition = Pick<GameState, "config" | "currentStationId" | "currentServiceId" | "direction"> & {
+  /** The arriving move included. */
+  readonly completedSegmentIds: readonly SegmentId[];
+};
 
 export interface LandingDraw {
   choice: LandingChoice;
@@ -56,7 +69,7 @@ export interface LandingFilters {
   suspensions: readonly ServiceSuspension[];
   /** The just-ridden service when a detour is pending; absent otherwise. */
   detourServiceId?: ServiceId;
-  /** A transfer guide is in use: board the target service wherever it is still a candidate. */
+  /** A transfer guide is in use: board a goal service wherever one is still a candidate. */
   boardTarget?: boolean;
 }
 
@@ -75,6 +88,7 @@ function invalidState(message: string): never {
 
 function serviceWeights(
   services: readonly ServiceId[],
+  goalServices: ReadonlySet<ServiceId>,
   config: GameConfig,
   network: RailwayNetwork,
 ): number[] {
@@ -84,6 +98,7 @@ function serviceWeights(
     if (!service) invalidState(`Unknown service ${id}`);
     return policy.kindWeights[service.kind];
   });
+  if (isCoverageGoal(config)) return coverageServiceWeights(services, goalServices, bases, policy.target);
   const targetIndex = services.indexOf(config.targetServiceId);
   if (targetIndex < 0 || services.length === 1) return bases;
   const target = policy.target;
@@ -96,18 +111,38 @@ function serviceWeights(
     : (target.denominator - target.numerator) * base);
 }
 
+/** The target policy applied to the goal services as a group; inside a group the base weights decide. */
+function coverageServiceWeights(
+  services: readonly ServiceId[],
+  goalServices: ReadonlySet<ServiceId>,
+  bases: readonly number[],
+  target: GameConfig["serviceLottery"]["target"],
+): number[] {
+  const isGoal = services.map((id) => goalServices.has(id));
+  const total = (goal: boolean): number => bases.reduce((sum, base, index) => isGoal[index] === goal ? sum + base : sum, 0);
+  const goalTotal = total(true);
+  const otherTotal = total(false);
+  if (goalTotal === 0 || otherTotal === 0) return [...bases];
+  const [goalFactor, otherFactor] = target.kind === "weight"
+    ? [target.weight, 1]
+    : [target.numerator * otherTotal, (target.denominator - target.numerator) * goalTotal];
+  return bases.map((base, index) => base * (isGoal[index] ? goalFactor : otherFactor));
+}
+
 function directionWeights(
   directions: readonly Direction[],
   serviceId: ServiceId,
   stationId: StationId,
   config: GameConfig,
   network: RailwayNetwork,
+  outlook: CoverageOutlook | null,
 ): number[] {
   const towardWeight = config.directionLottery.towardTargetWeight;
   const awayWeight = config.directionLottery.awayFromTargetWeight ?? 1;
   if ((towardWeight === 1 && awayWeight === 1) || directions.length < LOTTERY_MIN) return directions.map(() => 1);
-  const distances = targetHopDistances(network, config.targetServiceId);
+  const distances = outlook === null ? targetHopDistances(network, config.targetServiceId) : null;
   const nextDistances = directions.map((direction) => {
+    if (distances === null) return rideHopsToOpenSection(outlook!, network, serviceId, stationId, direction);
     const next = nextStationId(network, serviceId, stationId, direction);
     return next === undefined ? Infinity : distances.get(next) ?? Infinity;
   });
@@ -125,7 +160,7 @@ function directionWeights(
  * @throws GameEngineError `INVALID_STATE`
  */
 export function landingOptions(
-  arrival: Pick<GameState, "config" | "currentStationId" | "currentServiceId" | "direction">,
+  arrival: LandingPosition,
   network: RailwayNetwork,
 ): LandingOptions {
   const { config, currentStationId: stationId, currentServiceId } = arrival;
@@ -133,21 +168,24 @@ export function landingOptions(
   if (!services.includes(currentServiceId)) {
     invalidState(`Service ${currentServiceId} does not stop at ${stationId}`);
   }
+  const outlook = isCoverageGoal(config) ? coverageOutlook(arrival, network) : null;
+  const goalServices = outlook?.openServiceIds ?? new Set([config.targetServiceId]);
   const directionsByService = new Map<ServiceId, readonly Direction[]>();
   const directionWeightsByService = new Map<ServiceId, readonly number[]>();
   for (const serviceId of services) {
     const directions =
-      serviceId === config.targetServiceId
+      hasFixedDirection(config, serviceId)
         ? [config.targetDirection]
         : movableDirections(network, serviceId, stationId);
     if (directions.length === 0) invalidState(`Service ${serviceId} cannot leave ${stationId}`);
     directionsByService.set(serviceId, directions);
-    directionWeightsByService.set(serviceId, directionWeights(directions, serviceId, stationId, config, network));
+    directionWeightsByService.set(serviceId, directionWeights(directions, serviceId, stationId, config, network, outlook));
   }
   return {
     stationId,
     services,
-    serviceWeights: serviceWeights(services, config, network),
+    goalServices,
+    serviceWeights: serviceWeights(services, goalServices, config, network),
     serviceDrawRequired: services.length >= LOTTERY_MIN,
     directionsByService,
     directionWeightsByService,
@@ -175,12 +213,16 @@ export function filterLandingOptions(
       detourConsumed = true;
     }
   }
-  if (filters.boardTarget && services.includes(config.targetServiceId)) services = [config.targetServiceId];
+  if (filters.boardTarget) {
+    const goalCandidates = services.filter((serviceId) => options.goalServices.has(serviceId));
+    if (goalCandidates.length > 0) services = goalCandidates;
+  }
   return {
     options: {
       stationId: options.stationId,
       services,
-      serviceWeights: serviceWeights(services, config, network),
+      goalServices: options.goalServices,
+      serviceWeights: serviceWeights(services, options.goalServices, config, network),
       serviceDrawRequired: services.length >= LOTTERY_MIN,
       directionsByService: new Map(services.map((id) => [id, [...directionsOf(options, id)]])),
       directionWeightsByService: new Map(services.map((id) => [id, [...options.directionWeightsByService.get(id)!]])),

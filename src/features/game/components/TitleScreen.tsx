@@ -11,8 +11,10 @@ import { ISSUES_URL, REPOSITORY_URL, X_ACCOUNT, X_ACCOUNT_URL } from "../contact
 import type { RulesGuideModel } from "../rulesGuide";
 import { RulesGuide } from "./RulesGuide";
 import type { EditionDisplay } from "../../editions/types";
-import type { EditionId, EditionRegistry } from "../../editions/types";
+import type { EditionGoal, EditionId, EditionRegistry, GoalId } from "../../editions/types";
+import type { GoalProgress } from "../goalModel";
 import { EditionPicker } from "./EditionPicker";
+import { GoalPicker } from "./GoalPicker";
 import { DeleteSaveButton, ResumeButton, TicketGate, TicketRoute } from "./TitleTicket";
 import { RECORDS_TITLE_ID, RecordsScreen, type RecordsScreenProps } from "../../records/RecordsScreen";
 import { RELEASES_TITLE_ID, ReleasesScreen } from "../../releases/ReleasesScreen";
@@ -33,12 +35,15 @@ interface TitleScreenProps {
   manifest: Manifest | null;
   /** Null when the game cannot start (see `unavailableReason`). */
   network: RailwayNetwork | null;
-  requiredIds?: ReadonlySet<string>;
+  goal?: GoalProgress;
   presentation?: PresentationResolver;
   display?: EditionDisplay;
   editions?: EditionRegistry;
   editionId?: EditionId;
   onEditionChange?: (id: EditionId) => void;
+  goals?: readonly EditionGoal[];
+  goalId?: GoalId;
+  onGoalChange?: (id: GoalId) => void;
   focusPicker?: boolean;
   onPickerFocusRestored?: () => void;
   loading?: boolean;
@@ -73,7 +78,7 @@ interface TitleScreenProps {
 const THIRD_PARTY_LICENSES_URL = `${import.meta.env.BASE_URL}third-party-licenses.txt`;
 const PRIVACY_POLICY_URL = `${import.meta.env.BASE_URL}privacy.html`;
 const FONT_LICENSE_URL = `${REPOSITORY_URL}/blob/master/brand/OFL.txt`;
-const NO_REQUIRED_IDS: ReadonlySet<string> = new Set();
+const NO_GOAL: GoalProgress = { requiredCount: 0, completedCount: () => 0 };
 const RULES_ID_PREFIX = "title-rules";
 const RULES_TITLE_ID = "rules-title";
 const MAIN_LABEL_ID: Readonly<Record<TitleView, string>> = {
@@ -263,7 +268,7 @@ export function TitleScreen(props: TitleScreenProps): React.JSX.Element {
   };
   const savedGame = network && saveLookup?.kind === "valid" ? saveLookup.game : null;
   const resume = network && savedGame
-    ? buildResumePresentation(savedGame, network, props.requiredIds ?? NO_REQUIRED_IDS, presentation)
+    ? buildResumePresentation(savedGame, network, props.goal ?? NO_GOAL, presentation)
     : null;
   const activeView: TitleView = (view === "rules" && !props.rulesModel) || (view === "records" && !props.records) ? "title" : view;
   return (
@@ -278,7 +283,12 @@ export function TitleScreen(props: TitleScreenProps): React.JSX.Element {
         <div className="title-screen__card"><ReleasesScreen onBack={() => setView("title")} /></div>
       ) : (
         <div ref={props.onTicketChange} className="title-ticket">
-          <TicketRoute display={props.display} headingRef={headingRef} />
+          <TicketRoute display={props.display} headingRef={headingRef}>
+            {props.goals && props.goalId && props.onGoalChange && (
+              // The screen is mounted anew once the data is in, which would close an open list.
+              <GoalPicker goals={props.goals} value={props.goalId} onChange={props.onGoalChange} disabled={props.loading} />
+            )}
+          </TicketRoute>
           <TicketGate>
             {props.editions && props.editionId && props.onEditionChange && (
               <EditionPicker

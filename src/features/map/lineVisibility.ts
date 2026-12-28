@@ -1,4 +1,5 @@
 import type { FilterSpecification, Map as MapLibreMap } from "maplibre-gl";
+import { type GoalTrack, goalTrackFilter, isLineSet } from "./goalTrack";
 import type { MapPresentationIndex } from "./mapPresentation";
 import { LAYER_IDS } from "./mapConfig";
 import { visiblePrimitiveFeatureIds } from "./mapPresentation";
@@ -11,40 +12,43 @@ export function primitiveFeatureFilter(
   return ["in", ["get", "featureId"], ["literal", [...featureIds]]];
 }
 
-/** Keep the target excluded from the ordinary service overlay while applying visibility. */
-export function backgroundServiceFilter(
-  featureIds: readonly string[] | null,
-  targetServiceId: string,
-): FilterSpecification {
-  const targetFilter: FilterSpecification = ["!=", ["get", "serviceId"], targetServiceId];
-  const primitiveFilter = primitiveFeatureFilter(featureIds);
-  return primitiveFilter === null
-    ? targetFilter
-    : ["all", targetFilter, primitiveFilter] as unknown as FilterSpecification;
+function combined(filters: readonly (FilterSpecification | null)[]): FilterSpecification {
+  const applied = filters.filter((filter) => filter !== null);
+  return applied.length === 1 ? applied[0]! : ["all", ...applied] as unknown as FilterSpecification;
 }
 
-/** Limit the base track to the target's own features while applying visibility. */
+/**
+ * Keep the loop out of the ordinary service overlay while applying visibility: the base track draws it. An
+ * operator's lines stay in, as the track under their own progress lines.
+ */
+export function backgroundServiceFilter(
+  featureIds: readonly string[] | null,
+  track: GoalTrack,
+): FilterSpecification {
+  return combined([
+    isLineSet(track) ? null : ["!=", ["get", "serviceId"], track],
+    primitiveFeatureFilter(featureIds),
+  ]);
+}
+
+/** Limit the base track to the loop's own features while applying visibility; an operator's goal has none. */
 export function targetTrackFilter(
   featureIds: readonly string[] | null,
-  targetServiceId: string,
+  track: GoalTrack,
 ): FilterSpecification {
-  const targetFilter: FilterSpecification = ["==", ["get", "serviceId"], targetServiceId];
-  const primitiveFilter = primitiveFeatureFilter(featureIds);
-  return primitiveFilter === null
-    ? targetFilter
-    : ["all", targetFilter, primitiveFilter] as unknown as FilterSpecification;
+  return combined([goalTrackFilter(isLineSet(track) ? [] : track), primitiveFeatureFilter(featureIds)]);
 }
 
 function setBackgroundFilters(
   map: MapLibreMap,
   featureIds: readonly string[] | null,
-  targetServiceId: string,
+  track: GoalTrack,
 ): void {
   if (map.getLayer(LAYER_IDS.base)) {
-    map.setFilter(LAYER_IDS.base, targetTrackFilter(featureIds, targetServiceId));
+    map.setFilter(LAYER_IDS.base, targetTrackFilter(featureIds, track));
   }
   if (map.getLayer(LAYER_IDS.services)) {
-    map.setFilter(LAYER_IDS.services, backgroundServiceFilter(featureIds, targetServiceId));
+    map.setFilter(LAYER_IDS.services, backgroundServiceFilter(featureIds, track));
   }
 }
 
@@ -53,9 +57,9 @@ export function updateLineGroupVisibility(
   map: MapLibreMap,
   index: MapPresentationIndex,
   selectedGroupIds: ReadonlySet<string> | null,
-  targetServiceId: string,
+  track: GoalTrack,
 ): void {
-  setBackgroundFilters(map, visiblePrimitiveFeatureIds(index, selectedGroupIds), targetServiceId);
+  setBackgroundFilters(map, visiblePrimitiveFeatureIds(index, selectedGroupIds), track);
 }
 
 /**
@@ -63,6 +67,6 @@ export function updateLineGroupVisibility(
  * layers draw nothing and only the basemap's own grey railways remain. Independent of the group index, so a
  * network without line groups is emptied too.
  */
-export function hideAllLineGroups(map: MapLibreMap, targetServiceId: string): void {
-  setBackgroundFilters(map, [], targetServiceId);
+export function hideAllLineGroups(map: MapLibreMap, track: GoalTrack): void {
+  setBackgroundFilters(map, [], track);
 }

@@ -10,12 +10,16 @@ import {
   serializeGame,
   targetSegmentIds,
 } from "../../src/features/game/engine";
+import { OPERATOR_GOALS } from "../../src/features/editions/operatorGoals";
+import { networkFromData } from "../../src/features/game/networkFromData";
 import { resumeSession } from "../../src/features/game/gameSession";
 import { DEFAULT_GAME_CONFIG } from "../../src/features/game/gameConfig";
 import { landingText } from "../../src/features/game/presentation";
 import type { ItemGameState } from "../../src/types/network";
 import { loadBundle } from "../e2e/fixtures/bundle";
 import {
+  OPERATOR_GOAL_SCENARIO_TURNS,
+  OPERATOR_GOAL_SEED,
   PRODUCT_COMPOSED_GAME_SEED,
   PRODUCT_COMPOSED_SCENARIO_TURNS,
   PRODUCT_HISTORY_GAME_SEED,
@@ -274,6 +278,22 @@ describe("current product E2E scenarios", () => {
       expect(hopDurationMs(composedStep, 450)).toBe(1_200);
     }
   }, 20_000);
+
+  it("finds the first seed that covers Sotetsu within a dozen turns", () => {
+    const { config } = OPERATOR_GOALS.find(({ id }) => id === "sotetsu")!;
+    const built = networkFromData(data, config);
+    if (!built.ok) throw new Error(built.reason);
+    const clearsInTime = (seed: string): ItemGameState | null => {
+      let game = createGame(config, seed, built.network);
+      while (game.status === "playing" && game.turn < OPERATOR_GOAL_SCENARIO_TURNS.completed) game = playTurn(game, built.network).state;
+      return game.status === "completed" ? game : null;
+    };
+    const first = Number.parseInt(OPERATOR_GOAL_SEED, 16);
+    for (let candidate = 0; candidate < first; candidate += 1) expect(clearsInTime(seedText(candidate)), seedText(candidate)).toBeNull();
+    const cleared = clearsInTime(OPERATOR_GOAL_SEED);
+    expect(cleared?.turn).toBe(OPERATOR_GOAL_SCENARIO_TURNS.completed);
+    expect(cleared?.currentStationId).toBe("sotetsu-futamatagawa");
+  });
 
   it("pins a current-product completion with the full Yamanote target and strict restore", () => {
     const game = finishGame(PRODUCT_HISTORY_GAME_SEED);

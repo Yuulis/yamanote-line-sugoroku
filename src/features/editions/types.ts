@@ -10,7 +10,8 @@ export type DeepReadonly<T> = {
 export interface EditionTicket {
   readonly start: string;
   readonly goal: string;
-  readonly line: string;
+  /** Omitted when the goal picker already names it. */
+  readonly line?: string;
   readonly direction: string;
   readonly distance: string;
   /** One or two short lines; phones show the first only. */
@@ -28,6 +29,19 @@ export interface EditionDisplay {
   readonly ticket: EditionTicket;
 }
 
+export type GoalId = string;
+
+/** One way to clear an edition, chosen on the title screen. */
+export interface EditionGoal {
+  readonly id: GoalId;
+  readonly label: string;
+  /** Rough length shown before the player chooses. */
+  readonly typicalTurns: number;
+  readonly config: DeepReadonly<GameConfig>;
+  readonly ticket: EditionTicket;
+  readonly saveKey: string;
+}
+
 export interface Edition {
   readonly id: EditionId;
   /** Includes Vite BASE_URL and ends in "/". */
@@ -36,6 +50,10 @@ export interface Edition {
   readonly expectedStationCounts: Readonly<Partial<Record<ServiceId, number>>>;
   readonly display: EditionDisplay;
   readonly saveKey: string;
+  /** Goals to choose from, the edition's own first; absent when there is only that one. */
+  readonly goals?: readonly [EditionGoal, ...EditionGoal[]];
+  /** The goal in play (`editionForGoal`); the edition's own when absent. */
+  readonly goalId?: GoalId;
 }
 
 /** The first entry is the initial selection on each page load. */

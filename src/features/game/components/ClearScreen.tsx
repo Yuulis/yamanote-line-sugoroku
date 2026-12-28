@@ -12,7 +12,6 @@ import { stationName } from "../presentation";
 import type { PresentationResolver } from "../presentationResolver";
 import type { CollectionProgress } from "../collectionProgress";
 import { trackEvent } from "../../analytics/analytics";
-import { lineBadgeFor } from "../lineBadge";
 import { linePlateTextColor } from "../hudText";
 import { achievementNames } from "../../records/achievements";
 import type { ClearReceipt } from "../../records/playerRecords";
@@ -27,6 +26,7 @@ import { ClearHistory, HISTORY_PAGE_SIZE } from "./ClearHistory";
 import { ClearReplayControls } from "./ClearReplayControls";
 import type { ClearReplayStore } from "../clearReplayStore";
 import type { HistoryRow } from "../historyRows";
+import { createGoalModel } from "../goalModel";
 import { buildHistoryRows } from "../historyRows";
 import { createClearReplayStore } from "../clearReplayStore";
 
@@ -101,10 +101,10 @@ function Stat({ label, value, unit }: { label: string; value: number; unit: stri
 }
 
 /** Commemorative head mark, like the plate on a special train. Decorative: the sentence below says the same. */
-function ClearHeadMark(): React.JSX.Element {
+function ClearHeadMark({ text }: { text: string }): React.JSX.Element {
   return (
     <span className="clear-screen__head-mark" aria-hidden="true">
-      <span>全30区間</span><strong>踏破</strong>
+      <span>{text}</span><strong>踏破</strong>
     </span>
   );
 }
@@ -133,8 +133,9 @@ export function ClearScreen({ game, network, presentation, result, historyRows, 
     if (typeof cardRef === "function") cardRef(node);
     else if (cardRef) cardRef.current = node;
   }, [cardRef]);
-  const savedRows = useMemo(() => historyRows ?? buildHistoryRows(game.movementHistory, network, presentation),
-    [historyRows, game, network, presentation]);
+  const goal = useMemo(() => createGoalModel(game.config, network, presentation), [game, network, presentation]);
+  const savedRows = useMemo(() => historyRows ?? buildHistoryRows(game.movementHistory, network, presentation, goal.copy.reached),
+    [historyRows, game, network, presentation, goal]);
   useEffect(() => {
     ownedReplayStore.activate();
     return () => ownedReplayStore.dispose();
@@ -325,8 +326,7 @@ export function ClearScreen({ game, network, presentation, result, historyRows, 
   // A failed save already warns that this clear is lost.
   const recordNotKept = record?.kept === false && saveStatus === "saved";
   const goalName = stationName(network, game.config.startStationId, presentation);
-  const targetServiceId = game.config.targetServiceId;
-  const targetBadge = lineBadgeFor(targetServiceId, presentation, network.servicesById.get(targetServiceId)?.color);
+  const targetBadge = goal.badge;
   const bandStyle = {
     "--strip-color": targetBadge.color ?? "var(--color-ink)",
     "--strip-text": targetBadge.textColor ?? "var(--color-surface)",
@@ -343,9 +343,9 @@ export function ClearScreen({ game, network, presentation, result, historyRows, 
           <h1 ref={headingRef} id="clear-title" className="clear-screen__title" tabIndex={-1}>
             クリア！
           </h1>
-          <ClearHeadMark />
+          <ClearHeadMark text={goal.copy.clearMark} />
         </div>
-        <p className={`clear-screen__summary${recordText === null ? "" : " clear-screen__summary--with-record"}`}><PhraseText text={`山手線の外回り全30区間を踏破し、${goalName}に戻りました。`} /></p>
+        <p className={`clear-screen__summary${recordText === null ? "" : " clear-screen__summary--with-record"}`}><PhraseText text={goal.copy.clearSummary(goalName)} /></p>
         {recordText !== null && <p className="clear-screen__record"><PhraseText text={recordText} /></p>}
         {saveStatus !== "saved" && (
           <p className="clear-screen__save-warning" role="alert">
@@ -470,7 +470,7 @@ export function ClearScreen({ game, network, presentation, result, historyRows, 
           network={network}
           presentation={presentation}
           startStationId={game.config.startStationId}
-          targetServiceId={game.config.targetServiceId}
+          targetServiceId={goal.kind === "loop" ? game.config.targetServiceId : null}
         />
       </div>
     </section>

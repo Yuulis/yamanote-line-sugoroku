@@ -15,6 +15,7 @@ import { HudStrip } from "./HudStrip";
 import { RouteRail } from "./RouteRail";
 import { isSaveWarning, SaveWarning } from "./SaveStatusLine";
 import { TargetProgressBar } from "./TargetProgressBar";
+import { type GoalCopy, LOOP_GOAL_COPY } from "../goalCopy";
 
 export const SKIP_LABEL = "演出をスキップ";
 
@@ -73,6 +74,8 @@ export interface GameHudProps {
   /** Optional animation targets; measured only, they add no elements and change no markup. */
   rideTargetRef?: TurnMomentTargetRef;
   directionTargetRef?: TurnMomentTargetRef;
+  /** Words of the goal in play. */
+  goalCopy?: GoalCopy;
 }
 
 function DiceIcon(): React.JSX.Element {
@@ -104,10 +107,10 @@ function StationName({ name }: { name: string }): React.JSX.Element {
   );
 }
 
-function DistanceToTarget({ proximity }: { proximity: TargetProximity }): React.JSX.Element {
+function DistanceToTarget({ proximity, label }: { proximity: TargetProximity; label: string }): React.JSX.Element {
   return (
     <div className="hud-hero__target">
-      <dt>{TARGET_PROXIMITY_COPY.label}</dt>
+      <dt>{label}</dt>
       <dd className={`hud-pill${proximity.trend ? ` hud-pill--${proximity.trend}` : ""}`} data-stat="proximity">
         {TARGET_PROXIMITY_COPY.countPrefix}{proximity.hops}{TARGET_PROXIMITY_COPY.stationSuffix}
         {/* The fill alone shows the trend (user decision 2026-12-23); the words stay for assistive technology. */}
@@ -134,7 +137,7 @@ export function GameHud({
   station, ride, lineBadge, direction, rail = null, turn, completed, required, proximity = null, collection, milestoneFlash = null, goalGuidance = null,
   saveStatus, saveStatusMessage,
   canRoll, canSkip, animating, drawing = false, draftSelected, draftSkipsDie = false, rollButtonRef, onRoll, onSkip, effects, decisionOpen = false, policy,
-  rideTargetRef, directionTargetRef,
+  rideTargetRef, directionTargetRef, goalCopy = LOOP_GOAL_COPY,
 }: GameHudProps): React.JSX.Element {
   const rideRef = useCallback((element: HTMLElement | null): void => setTargetRef(rideTargetRef, element), [rideTargetRef]);
   const directionRef = useCallback((element: HTMLElement | null): void => setTargetRef(directionTargetRef, element), [directionTargetRef]);
@@ -149,14 +152,14 @@ export function GameHud({
         {!compact && <RouteRail model={rail} color={lineBadge.color} />}
         <dl className="hud-hero">
           <div className="hud-hero__station"><dt className="visually-hidden">現在駅</dt><StationName name={station} /></div>
-          {goalGuidance ? <GoalTarget guidance={goalGuidance} /> : proximity && <DistanceToTarget proximity={proximity} />}
+          {goalGuidance ? <GoalTarget guidance={goalGuidance} /> : proximity && <DistanceToTarget proximity={proximity} label={goalCopy.distanceLabel} />}
           <div className="hud-hero__progress">
             <dt>{compact ? "踏破" : "踏破した区間"}</dt>
             <dd className="hud-hero__count" data-stat="progress" title={`${completed}/${required}`}>
               {completed}<span className="hud-hero__required"><span className="hud-hero__slash">/</span>{required}</span>
             </dd>
             <dd className="hud-hero__bar">
-              <TargetProgressBar completed={completed} required={required} milestoneFlash={milestoneFlash} />
+              <TargetProgressBar completed={completed} required={required} label={goalCopy.progressLabel} milestoneFlash={milestoneFlash} />
             </dd>
           </div>
         </dl>

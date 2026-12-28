@@ -1,6 +1,7 @@
 import { HARMFUL_ITEM_KINDS, type ItemKind, type ItemPolicy, type RollAdjustDelta } from "../../types/network";
 import type { ItemSessionView, ItemUnavailableReason } from "./itemSession";
 import { isAfterRollKind } from "./itemRollAdjust";
+import { type GoalCopy, LOOP_GOAL_COPY } from "./goalCopy";
 
 export const ITEM_SHORT_NAMES: Readonly<Record<ItemKind, string>> = {
   "route-ticket": "路線指定",
@@ -40,26 +41,27 @@ export interface ItemHint {
 
 export function itemHint(
   kind: ItemKind,
-  hints: Pick<ItemSessionView["hints"], "rapidHeadsTowardYamanote" | "deadheadRecommended">
+  hints: Pick<ItemSessionView["hints"], "rapidHeadsTowardTarget" | "deadheadRecommended">
     & Partial<Pick<ItemSessionView["hints"], "localStopId" | "transferGuide">>,
   stationName?: (stationId: string) => string,
+  { itemHints }: Pick<GoalCopy, "itemHints"> = LOOP_GOAL_COPY,
 ): ItemHint | null {
   if (kind === "local" && hints.localStopId && stationName) {
     return { text: `次の駅は${stationName(hints.localStopId)}です`, caution: false };
   }
   if (kind === "transfer-guide" && hints.transferGuide === "out-of-reach") {
-    return { text: "注意：今の向きでは、6駅先までに山手線の駅がありません", caution: true };
+    return { text: itemHints.transferOutOfReach, caution: true };
   }
   if (kind === "transfer-guide" && hints.transferGuide === "suspended") {
-    return { text: "注意：山手線が運休中のため、使っても乗れません", caution: true };
+    return { text: itemHints.transferSuspended, caution: true };
   }
   if (kind === "rapid") {
-    return hints.rapidHeadsTowardYamanote
-      ? { text: "おすすめ：現在の向きは山手線に近づきます", caution: false }
-      : { text: "注意：現在の向きは山手線から遠ざかります", caution: true };
+    return hints.rapidHeadsTowardTarget
+      ? { text: itemHints.rapidCloser, caution: false }
+      : { text: itemHints.rapidFarther, caution: true };
   }
   if (kind === "deadhead" && !hints.deadheadRecommended) {
-    return { text: "おすすめしない：山手線の駅にいるため、同じ駅にとどまり1ターン使います", caution: true };
+    return { text: itemHints.deadheadStays, caution: true };
   }
   return null;
 }
@@ -71,6 +73,7 @@ export interface ItemDescription {
   readonly effect: string;
 }
 
+/** Names of every item, and effects worded for the loop goal; `itemEffect` applies the goal in play. */
 export const ITEM_DESCRIPTIONS: Readonly<Record<ItemKind, ItemDescription>> = {
   "route-ticket": { name: "路線指定券", effect: "今いる駅で乗る路線を選べる（向きは抽選）" },
   "direction-ticket": { name: "方向指定券", effect: "山手線以外の路線で進む向きを選べる" },
@@ -98,9 +101,13 @@ export const AUTOMATIC_ITEM_TIMING = "拾うと自動で発動";
 
 const TURN_COUNT_PATTERN = /\d+(?=ターン)/;
 
+export function itemEffect(kind: ItemKind, copy: Pick<GoalCopy, "itemEffects"> = LOOP_GOAL_COPY): string {
+  return copy.itemEffects[kind] ?? ITEM_DESCRIPTIONS[kind].effect;
+}
+
 /** Descriptions carry the production turn counts; swap in the configured ones. */
-export function itemEffectText(kind: ItemKind, policy: ItemPolicy): string {
-  const { effect } = ITEM_DESCRIPTIONS[kind];
+export function itemEffectText(kind: ItemKind, policy: ItemPolicy, copy?: Pick<GoalCopy, "itemEffects">): string {
+  const effect = itemEffect(kind, copy);
   if (kind === "delay") return effect.replace(TURN_COUNT_PATTERN, String(policy.delayTurns));
   if (kind === "suspension") return effect.replace(TURN_COUNT_PATTERN, String(policy.suspensionTurns));
   return effect;
@@ -113,7 +120,7 @@ export function itemTiming(kind: ItemKind): string {
   return "サイコロを振る前に使う";
 }
 
-const UNAVAILABLE_LABELS: Readonly<Record<ItemUnavailableReason, string>> = {
+const UNAVAILABLE_LABELS: Readonly<Record<Exclude<ItemUnavailableReason, "fixed-direction">, string>> = {
   completed: "ゲーム終了後は使えません",
   "decision-pending": "決定中は使えません",
   "forced-turn": "遅延・寝過ごしのターンは使えない",
@@ -121,24 +128,24 @@ const UNAVAILABLE_LABELS: Readonly<Record<ItemUnavailableReason, string>> = {
   "after-roll": "出目が出た後に使えるアイテムです",
   "item-already-selected": "ほかのアイテムを選択中",
   "no-route-choice": "選べる路線がありません",
-  "fixed-direction": "山手線は向きが固定",
   "single-direction": "この駅では進める向きが1つです",
   "no-rapid-stop": "快速で進める乗換駅がありません",
   "suspended-route": "運休中で選べない",
 };
 
-export function itemUnavailableLabel(reason: ItemUnavailableReason): string {
-  return UNAVAILABLE_LABELS[reason];
+export function itemUnavailableLabel(reason: ItemUnavailableReason, copy: Pick<GoalCopy, "fixedDirection"> = LOOP_GOAL_COPY): string {
+  return reason === "fixed-direction" ? copy.fixedDirection : UNAVAILABLE_LABELS[reason];
 }
 
 export function itemUnavailableText(
   kind: ItemKind,
   reason: ItemUnavailableReason | null | undefined,
+  copy?: Pick<GoalCopy, "fixedDirection">,
 ): string | null {
   if (!reason) return null;
   // The timing line already says the ticket waits for the roll.
   if (reason === "after-roll" && isAfterRollKind(kind)) return null;
-  const label: string = itemUnavailableLabel(reason);
+  const label: string = itemUnavailableLabel(reason, copy);
   return label.includes(itemTiming(kind)) ? null : label;
 }
 
@@ -146,10 +153,11 @@ export function directionGuidance(
   targetHops: number,
   directionIsCloser: boolean,
   hasShorterDirection: boolean,
+  copy: Pick<GoalCopy, "directionDistance" | "closerDirection" | "fartherDirection"> = LOOP_GOAL_COPY,
 ): string {
-  const distance = Number.isFinite(targetHops) ? `次の駅から山手線まで${targetHops}駅` : "次の駅から山手線へ到達できません";
+  const distance = copy.directionDistance(targetHops);
   if (!hasShorterDirection) return `${distance}。短い方向はありません`;
-  return `${distance}。${directionIsCloser ? "山手線に近づく方向" : "山手線から遠ざかる方向"}`;
+  return `${distance}。${directionIsCloser ? copy.closerDirection : copy.fartherDirection}`;
 }
 
 export function adjustedPips(rawRoll: number, delta: RollAdjustDelta | 0): number {

@@ -15,7 +15,8 @@ import type { GeometryIndex, StepPath } from "./animation/movePath";
 import { buildClearRoute } from "./clearRoute";
 import { buildShareText } from "./shareText";
 import { summarizeGame, type GameSummary } from "./gameSummary";
-import { findSegment, nextStationId, type RailwayNetwork } from "./engine";
+import { findSegment, isCoverageGoal, nextStationId, type RailwayNetwork } from "./engine";
+import { createGoalModel } from "./goalModel";
 import type { SegmentTraversedEvent } from "./engine/types";
 import type { PresentationResolver } from "./presentationResolver";
 
@@ -192,7 +193,9 @@ function deriveRideHighlights(
 ): { longestRide: ClearHighlights["longestRide"]; mostUsedLine: ClearHighlights["mostUsedLine"] } {
   const counts = new Map<string, number>();
   const candidateOrder: string[] = [];
-  const targetGroupId = input.presentation.lineGroupId(input.game.config.targetServiceId);
+  // Every clear of the loop rides its line most; an operator goal has no such line to leave out.
+  const targetGroupId = isCoverageGoal(input.game.config)
+    ? null : input.presentation.lineGroupId(input.game.config.targetServiceId);
   let currentStreak: RideStreak | null = null;
   let longestRide: ClearHighlights["longestRide"] = null;
 
@@ -330,7 +333,7 @@ export function deriveClearResult(input: ClearResultInput): ClearResult {
   const summary = summarizeGame(input.game, input.presentation);
   return {
     summary,
-    shareText: buildShareText(input.display, summary),
+    shareText: buildShareText(input.display, summary, createGoalModel(input.game.config, input.network, input.presentation).copy),
     highlights: {
       ...rideHighlights,
       farthestStation: farthestStation(traversals, input),

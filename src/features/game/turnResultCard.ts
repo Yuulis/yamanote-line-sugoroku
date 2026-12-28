@@ -44,6 +44,8 @@ export interface TurnResultInput {
   readonly initialServiceId: string; readonly itemsPublished: boolean;
   readonly network: RailwayNetwork; readonly presentation: PresentationResolver;
   readonly pending?: DeepReadonly<PendingItemTurn> | null;
+  /** Ridden segments by the ids in `targetSegmentIds`; needed when two directions count as one section. */
+  readonly toSectionIds?: (segmentIds: readonly string[]) => readonly string[];
 }
 
 export interface TurnResultHistoryFacts { readonly newTargetSegmentCount: number; readonly transferCount: number }
@@ -79,6 +81,7 @@ export function replayTurnResultHistory(
   targetSegmentIds: readonly string[],
   initialServiceId: string,
   presentation: PresentationResolver,
+  toSectionIds: NonNullable<TurnResultInput["toSectionIds"]> = (segmentIds) => segmentIds,
 ): TurnResultHistoryFacts {
   const targets = new Set(targetSegmentIds);
   const seen = new Set<string>();
@@ -89,7 +92,7 @@ export function replayTurnResultHistory(
 
   for (const record of chronologicalRecords) {
     if (record.turn > turn) break;
-    for (const segmentId of record.traversedSegmentIds) {
+    for (const segmentId of toSectionIds(record.traversedSegmentIds)) {
       const unseen = !seen.has(segmentId);
       seen.add(segmentId);
       if (record.turn === turn && unseen && targets.has(segmentId)) newTargetSegmentCount += 1;
@@ -229,7 +232,7 @@ export function deriveTurnResult(input: TurnResultInput): TurnResultModel | null
   const arrivalStation = network.stationsById.has(move.stopStationId)
     ? presentation.stationName(move.stopStationId) : UNKNOWN_STATION;
   const records = normalizeTurnResultRecords(input.records, input.pending ?? null);
-  const facts = replayTurnResultHistory(records, turn, input.targetSegmentIds, input.initialServiceId, presentation);
+  const facts = replayTurnResultHistory(records, turn, input.targetSegmentIds, input.initialServiceId, presentation, input.toSectionIds);
   const itemChips = input.itemsPublished ? turnResultItemChips(move, turn, network, presentation) : [];
   const rollText = turnResultRollText(move);
   return {

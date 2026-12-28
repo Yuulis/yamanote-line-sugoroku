@@ -5,9 +5,9 @@ import {
   LABEL_MIN_ZOOM,
   LABEL_ORDINARY_MIN_ZOOM,
   LINE_NAME_SEPARATOR,
-  TRANSFER_MIN_SERVICES,
 } from "./mapConfig";
-import { labelSortKey, type StationTier } from "./stationMarkers";
+import type { GoalTrack } from "./goalTrack";
+import { classifyStation, labelSortKey, type StationTier } from "./stationMarkers";
 
 export interface StationFeatureProperties {
   id: string;
@@ -39,12 +39,12 @@ export function buildStationCollection(
     "stationName" | "serviceStationName" | "serviceName" | "lineGroupId"
   >,
   serviceIdsByStation: ReadonlyMap<string, readonly string[]> = indexStationServices(services),
-  targetServiceId = DEFAULT_GAME_CONFIG.targetServiceId,
+  track: GoalTrack = DEFAULT_GAME_CONFIG.targetServiceId,
 ): StationFeatureCollection {
   const serviceById = new Map(services.map((service) => [service.id, service]));
   const features = stations.map((station, stationOrder): StationFeature => {
     const serviceIds = serviceIdsByStation.get(station.id) ?? [];
-    const tier = getStationTier(serviceIds, targetServiceId);
+    const tier = classifyStation(serviceIds, track);
     const labelName = presentation?.stationName(station.id) ?? station.name;
     const labelParts = new Set(labelName.split("・"));
     const groupedLineNames = new Map<string, { name: string; stopNames: Set<string> }>();
@@ -90,9 +90,4 @@ function indexStationServices(services: readonly ServicePattern[]): ReadonlyMap<
     }
   }
   return byStation;
-}
-
-function getStationTier(serviceIds: readonly string[], targetServiceId: string): StationTier {
-  if (serviceIds.includes(targetServiceId)) return "target";
-  return serviceIds.length >= TRANSFER_MIN_SERVICES ? "transfer" : "ordinary";
 }

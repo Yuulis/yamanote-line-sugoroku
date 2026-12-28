@@ -9,7 +9,8 @@ import type {
   StopReason,
 } from "../../../types/network";
 import { GameEngineError } from "./errors";
-import { stopsAtGoal, targetSegmentIds } from "./goal";
+import { isCoverageGoal, openCoverageSections } from "./coverage";
+import { hasFixedDirection, stopsAtGoal, targetSegmentIds } from "./goal";
 import { findSegment, nextStationId, type RailwayNetwork } from "./network";
 import type { MoveEvent } from "./types";
 
@@ -34,7 +35,7 @@ function invalidState(message: string): never {
 
 /**
  * Reject a playing state that is not "settled": the station must be on the
- * current service, the target service may only be ridden in the target
+ * current service, a loop goal's target may only be ridden in the target
  * direction, and the current direction must have a next stop (a landing
  * never leaves the player facing off an end).
  */
@@ -45,12 +46,39 @@ export function assertSettledPosition(state: GamePosition, network: RailwayNetwo
     invalidState(`Station ${currentStationId} is not on service ${currentServiceId}`);
   }
   if (direction !== 1 && direction !== -1) invalidState("Direction must be 1 or -1");
-  if (currentServiceId === config.targetServiceId && direction !== config.targetDirection) {
+  if (hasFixedDirection(config, currentServiceId) && direction !== config.targetDirection) {
     invalidState("The target service is only ridden in the target direction");
   }
   if (nextStationId(network, currentServiceId, currentStationId, direction) === undefined) {
     invalidState(`No next stop from ${currentStationId} on ${currentServiceId}`);
   }
+}
+
+type GoalWatcher = (
+  segmentId: SegmentId, stationId: StationId, completed: ReadonlySet<SegmentId>, isFinalRolledStep: boolean,
+) => boolean;
+
+/**
+ * Whether a hop clears the game. A coverage goal clears on the hop that covers
+ * the last open section, wherever that is; a loop goal clears at the start
+ * station, as its arrival policy allows.
+ */
+function goalWatcher(state: GamePosition, network: RailwayNetwork): GoalWatcher {
+  const { config, currentServiceId } = state;
+  if (isCoverageGoal(config)) {
+    const open = openCoverageSections(state, network);
+    const covered = new Set<number>();
+    return (segmentId) => {
+      const section = open.findIndex(({ segmentIds }) => segmentIds.includes(segmentId));
+      if (section < 0) return false;
+      covered.add(section);
+      return covered.size === open.length;
+    };
+  }
+  const required = targetSegmentIds(config, network);
+  return (_segmentId, stationId, completed, isFinalRolledStep) => stationId === config.startStationId
+    && required.every((id) => completed.has(id))
+    && stopsAtGoal(config, currentServiceId, isFinalRolledStep);
 }
 
 /**
@@ -67,8 +95,8 @@ export function assertSettledPosition(state: GamePosition, network: RailwayNetwo
  * the start station is not an exact stop.
  */
 export function advance(state: GamePosition, roll: number, network: RailwayNetwork): Advance {
-  const { config, currentServiceId: serviceId, direction } = state;
-  const required = targetSegmentIds(config, network);
+  const { currentServiceId: serviceId, direction } = state;
+  const goalReached = goalWatcher(state, network);
   const completed = new Set<SegmentId>(state.completedSegmentIds);
   const completedSegmentIds = [...state.completedSegmentIds];
   const traversedSegmentIds: SegmentId[] = [];
@@ -110,9 +138,7 @@ export function advance(state: GamePosition, roll: number, network: RailwayNetwo
     });
     stationId = toStationId;
 
-    const atGoal =
-      stationId === config.startStationId && required.every((id) => completed.has(id));
-    if (atGoal && stopsAtGoal(config, serviceId, step === roll)) {
+    if (goalReached(segment.id, stationId, completed, step === roll)) {
       events.push({ type: "goal-reached", step, stationId });
       return {
         stationId,

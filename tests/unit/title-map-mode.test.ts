@@ -6,6 +6,7 @@ import {
 } from "./helpers/railwayMapHarness";
 import { act, createElement, StrictMode } from "react";
 import { describe, expect, it, vi } from "vitest";
+import { OPERATOR_GOALS } from "../../src/features/editions/operatorGoals";
 import { RailwayMap } from "../../src/features/map/RailwayMap";
 import {
   TITLE_FIT_PADDING_PHONE_PX, TITLE_FIT_PADDING_PX, TITLE_LOOP_MARGIN_PX, titleFitPadding, titleTicketPadding,
@@ -714,6 +715,10 @@ describe("title map camera", () => {
       .toEqual({ top: 20, right: 16, bottom: 529, left: 16 });
     // No strip leaves a readable loop: the caller frames the whole map instead.
     expect(titleTicketPadding({ width: 320, height: 568 }, rect(12, 74, 308, 556), margin, loopAspect)).toBeNull();
+    // Lines wider than high are readable in a low strip.
+    const beside = { top: 20, right: 16, bottom: 20, left: 474 };
+    expect(titleTicketPadding({ width: 667, height: 375 }, rect(12, 14, 458, 361), margin, 2)).toEqual(beside);
+    expect(titleTicketPadding({ width: 560, height: 375 }, rect(12, 14, 458, 361), margin, 2)).toBeNull();
   });
 
   it("title fits the explicit target service without panel padding", () => {
@@ -789,6 +794,20 @@ describe("title map camera", () => {
       expect(drawn(map)).toEqual(loopLayers);
       expect(pins(map)).toHaveLength(1);
     }
+  });
+
+  it("names an operator's start station toward the middle of its lines", () => {
+    const goal = (id: string) => OPERATOR_GOALS.find((entry) => entry.id === id)!.config;
+    const pin = (map: MapDouble) => map.container.querySelector(".map-title-pin")!;
+    const map = ready("title");
+    expect(pin(map).className).toBe("map-title-pin");
+    // Shibuya is west in Tokyo Metro's network, Yokohama east in Sotetsu's.
+    render("title", { goalTrack: goal("tokyo-metro").coverServiceIds, startStationId: "shibuya" });
+    expect(pin(map).className).toBe("map-title-pin map-title-pin--right");
+    render("title", { goalTrack: goal("sotetsu").coverServiceIds, startStationId: "yokohama" });
+    expect(pin(map).className).toBe("map-title-pin map-title-pin--left");
+    // The same map throughout, so the player sees no reload.
+    expect(mapState.instances).toHaveLength(1);
   });
 
   it("entry into title and resize refit the existing map", () => {

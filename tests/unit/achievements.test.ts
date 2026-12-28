@@ -55,6 +55,14 @@ describe("achievements", () => {
     expect(new Set([...quick, ...slow])).toEqual(new Set(ACHIEVEMENTS.map(({ id }) => id)));
   });
 
+  it("gives nothing for a lap when another goal is cleared", () => {
+    const lap = game([{}], "completed", 20);
+    const covered = { ...lap, config: { ...lap.config, coverServiceIds: ["sotetsu-main"] } } as SavedGameState;
+    expect(met(lap)).toEqual(["within-50-turns", "within-20-turns", "no-items-used"]);
+    expect(met(covered)).toEqual([]);
+    expect(met({ ...covered, turn: 200 })).toEqual([]);
+  });
+
   it("needs nothing less than its condition", () => {
     expect(met(null)).toEqual([]);
     expect(met(null, { clears: 9 })).toEqual(["first-clear"]);

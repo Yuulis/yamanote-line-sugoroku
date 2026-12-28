@@ -203,3 +203,19 @@ provisional verdicts but do not enforce population thresholds. Never average
 shard quantiles: concatenate raw turns and recompute nearest-rank statistics.
 See `.claude/docs/research/item-system-simulation.md`, Round 4, for the dated
 measurement, classic evidence limitation, divergence diagnosis and commands.
+
+## Operator-coverage goal lengths (Issue #239)
+
+`coverage-lengths.test.ts` plays coverage goals on the shipped network with the item
+policies above (`greedy` = skilled, `random` = casual). It is skipped unless
+`COVERAGE_GOAL` names a goal. Run one process per setting, several in parallel:
+
+```bash
+COVERAGE_GOAL=metro COVERAGE_POLICY=greedy COVERAGE_SHARE=3/4 \
+  npx vitest run --config vitest.simulation.config.ts coverage-lengths
+```
+
+`COVERAGE_GAMES` (300) and `COVERAGE_SECONDS` (45) bound a run, `COVERAGE_OFFSET`
+shifts its seeds, and each run appends its raw turns as one JSON line to
+`COVERAGE_OUTPUT` (`.claude/logs/coverage-lengths/turns.jsonl`). An unfinished game
+fails the run. The first game of a run also round-trips its save.

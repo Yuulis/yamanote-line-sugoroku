@@ -1,10 +1,11 @@
 import { useId, useLayoutEffect, useRef, useState } from "react";
 import { ItemIcon } from "./ItemIcon";
 import {
-  ITEM_DESCRIPTIONS, ITEM_REPLACEMENT_NOTE, ITEM_TONE_TEXT, itemEffectText, itemTiming, itemTone, itemUnavailableText,
+  ITEM_DESCRIPTIONS, ITEM_REPLACEMENT_NOTE, ITEM_TONE_TEXT, itemEffect, itemEffectText, itemTiming, itemTone, itemUnavailableText,
   type ItemHint,
 } from "../itemPresentation";
 import type { ItemKind, ItemPolicy } from "../../../types/network";
+import type { GoalCopy } from "../goalCopy";
 import type { ItemUnavailableReason } from "../itemSession";
 import { modalDialogOpen } from "./GameMenu";
 
@@ -287,6 +288,8 @@ export interface ItemCardProps {
   hint?: ItemHint | null;
   /** When given, the effect text uses this policy's turn counts instead of the production defaults. */
   policy?: ItemPolicy;
+  /** Words of the goal in play, for effects and reasons that name it. */
+  goalCopy?: GoalCopy;
   /** Live status of a scheduled effect (e.g. when a delay fires); shown under the timing. */
   statusLine?: string | null;
   replacesSelection?: boolean;
@@ -298,14 +301,14 @@ export interface ItemCardProps {
 
 export function ItemCard({
   kind, headingId, selected = false, isNew = false, unavailableReason = null,
-  hint = null, policy, statusLine = null, replacesSelection = false, action, footer, onOpenRules,
+  hint = null, policy, goalCopy, statusLine = null, replacesSelection = false, action, footer, onOpenRules,
 }: ItemCardProps): React.JSX.Element {
   const generatedId: string = useId();
   const actualHeadingId: string = headingId ?? `item-card-heading-${generatedId}`;
   const reasonId: string = `item-card-reason-${generatedId}`;
   const timingId: string = `item-card-timing-${generatedId}`;
   const description = ITEM_DESCRIPTIONS[kind];
-  const unavailableText: string | null = itemUnavailableText(kind, unavailableReason);
+  const unavailableText: string | null = itemUnavailableText(kind, unavailableReason, goalCopy);
 
   const markers: React.ReactNode = (selected || isNew) && <p className="item-card__markers">
         {selected && <span className="item-card__marker item-card__marker--selected">選択中</span>}
@@ -320,7 +323,7 @@ export function ItemCard({
       </div>
       {!footer && markers}
       <p className="visually-hidden">{ITEM_TONE_TEXT[itemTone(kind)]}</p>
-      <p className="item-card__effect">{policy ? itemEffectText(kind, policy) : description.effect}</p>
+      <p className="item-card__effect">{policy ? itemEffectText(kind, policy, goalCopy) : itemEffect(kind, goalCopy)}</p>
       <p className="item-card__timing" id={timingId}>{itemTiming(kind)}</p>
       {statusLine && <p className="item-card__status">{statusLine}</p>}
       {hint && <p className={`item-card__hint${hint.caution ? " item-card__hint--caution" : ""}`}>{hint.text}</p>}

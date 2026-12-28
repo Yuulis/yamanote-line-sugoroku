@@ -28,13 +28,13 @@ describe("first-play guide pure model", () => {
   });
 
   it("states the whole game in the start hint, using resolved display names", () => {
-    expect(buildGuideCopy({ kind: "start", targetName: "山手線", targetSegmentCount: 30, startName: "新橋" })).toEqual({
+    expect(buildGuideCopy({ kind: "start", targetName: "山手線", targetSegmentCount: 30, returnName: "新橋" })).toEqual({
       copyId: "start",
       hintId: "start",
       sectionId: "goal",
       text: "出た目の数だけ駅を進みます。山手線の全30区間を踏破して、新橋に着くとクリアです。",
     });
-    expect(buildGuideCopy({ kind: "start", targetName: "常磐線", targetSegmentCount: 8, startName: "柏" })?.text)
+    expect(buildGuideCopy({ kind: "start", targetName: "常磐線", targetSegmentCount: 8, returnName: "柏" })?.text)
       .toBe("出た目の数だけ駅を進みます。常磐線の全8区間を踏破して、柏に着くとクリアです。");
   });
   it("selects lottery copy only for the published draw types that occurred", () => {

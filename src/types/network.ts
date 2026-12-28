@@ -147,6 +147,13 @@ export interface GameConfig {
   serviceLottery: ServiceLotteryPolicy;
   directionLottery: DirectionLotteryPolicy;
   itemPolicy?: ItemPolicy;
+  /**
+   * Coverage goal: the game clears on the move that rides the last section of
+   * these services, in either direction. Absent for the loop goal (cover the
+   * target service in the target direction, then return to the start). With a
+   * coverage goal the target service and direction only say how a game starts.
+   */
+  coverServiceIds?: readonly ServiceId[];
 }
 
 export interface GameState {

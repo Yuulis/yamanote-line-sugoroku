@@ -1,6 +1,7 @@
 import { memo, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import type { ItemKind, ItemRollDecision, ItemTurnCommand, LineMetadata, PreRollItemCommand } from "../../../types/network";
-import { nextStationId, targetSegmentIds, type RailwayNetwork } from "../engine";
+import { nextStationId, type RailwayNetwork } from "../engine";
+import { createGoalModel, goalLineProgress } from "../goalModel";
 import type { AnimationSpeedId } from "../gameConfig";
 import type { PresentationLevel } from "../gameSettings";
 import type { GameSession } from "../gameSession";
@@ -37,6 +38,7 @@ import { HudNumbers } from "./HudNumbers";
 import { ChevronIcon } from "./ChevronIcon";
 import { LineBadge } from "./LineBadge";
 import { isSaveWarning, SaveStatusLine } from "./SaveStatusLine";
+import { RemainingSections } from "./RemainingSections";
 import { TurnLogSummary } from "./TurnLogSummary";
 import type { TurnMomentTargets } from "./TurnMomentHost";
 import { ItemUseDialog } from "./ItemUseDialog";
@@ -264,8 +266,6 @@ export const GamePanel = memo(function GamePanel(props: GamePanelProps) {
   const lineBadge = lineBadgeFor(ride.serviceId, presentation, currentService?.color);
   const effectModels = turnDisplay.effectModels;
   const selectedGroupIds = useVisibleLineGroupIds();
-  const targetColor = presentation.lineGroupColor(game.config.targetServiceId)
-    ?? network.servicesById.get(game.config.targetServiceId)?.color;
   const candidates = turnDisplay.candidateRows;
   const legendGroups = useMemo(
     () => buildMapPresentationGroups(
@@ -281,22 +281,16 @@ export const GamePanel = memo(function GamePanel(props: GamePanelProps) {
     })),
     [network, lines, presentation],
   );
-  const lockedGroupId = presentation.lineGroupId(game.config.targetServiceId);
   const allGroupIds = useMemo(() => legendGroups.map((group) => group.id), [legendGroups]);
-  const requiredTargetIds = useMemo(() => targetSegmentIds(game.config, network), [game.config, network]);
-  const remainingSections = useMemo(() => {
-    const completed = new Set(turnDisplay.progress.completedSegmentIds);
-    return requiredTargetIds.flatMap((id) => {
-      if (completed.has(id)) return [];
-      const segment = network.segmentsById.get(id);
-      if (!segment) return [];
-      return [{
-        id,
-        from: presentation.serviceStationName(game.config.targetServiceId, segment.from),
-        to: presentation.serviceStationName(game.config.targetServiceId, segment.to),
-      }];
-    });
-  }, [turnDisplay.progress.completedSegmentIds, game.config, network, presentation, requiredTargetIds]);
+  const goal = useMemo(() => createGoalModel(game.config, network, presentation), [game.config, network, presentation]);
+  const lockedGroupIds = useMemo(
+    () => new Set(goal.sections.map(({ serviceId }) => presentation.lineGroupId(serviceId))),
+    [goal, presentation],
+  );
+  const goalLines = useMemo(
+    () => goalLineProgress(goal, turnDisplay.progress.completedSegmentIds, network, presentation),
+    [goal, turnDisplay.progress.completedSegmentIds, network, presentation],
+  );
   const upcomingStations = useMemo(() => {
     const ids: string[] = [];
     let current = turnDisplay.progress.stationId;
@@ -318,14 +312,14 @@ export const GamePanel = memo(function GamePanel(props: GamePanelProps) {
   const [logRevealRequest, setLogRevealRequest] = useState(0);
   const headingRef = useRef<HTMLHeadingElement>(null);
   const toggleGroup = useCallback((groupId: string, checked: boolean) => {
-    if (groupId === lockedGroupId) return;
+    if (lockedGroupIds.has(groupId)) return;
     setVisibleLineGroupIds(updateLineGroupSelection(selectedGroupIds, allGroupIds, [groupId], checked));
-  }, [selectedGroupIds, allGroupIds, lockedGroupId]);
+  }, [selectedGroupIds, allGroupIds, lockedGroupIds]);
   const setOperator = useCallback((operatorId: string, checked: boolean) => {
     const groupIds = legendGroups
-      .filter((group) => group.operatorId === operatorId && group.id !== lockedGroupId).map((group) => group.id);
+      .filter((group) => group.operatorId === operatorId && !lockedGroupIds.has(group.id)).map((group) => group.id);
     setVisibleLineGroupIds(updateLineGroupSelection(selectedGroupIds, allGroupIds, groupIds, checked));
-  }, [legendGroups, selectedGroupIds, allGroupIds, lockedGroupId]);
+  }, [legendGroups, selectedGroupIds, allGroupIds, lockedGroupIds]);
   const [itemDialog, setItemDialog] = useState<{
     kind: "route-ticket" | "direction-ticket";
     instanceId: string;
@@ -691,12 +685,7 @@ export const GamePanel = memo(function GamePanel(props: GamePanelProps) {
       effectTexts={effectModels.map((model) => model.text)}
       routeSummary={<details className="game-panel__route-summary">
         <summary><span className="menu-row__label">未踏破の区間と次の駅</span><ChevronIcon /></summary>
-        <section aria-label="山手線の未踏破区間">
-          <h2>山手線の未踏破区間（{remainingSections.length}）</h2>
-          {remainingSections.length > 0 ? (
-            <ol>{remainingSections.map((section) => <li key={section.id}><PhraseText text={`${section.from} → ${section.to}`} /></li>)}</ol>
-          ) : <p>未踏破区間はありません。</p>}
-        </section>
+        <RemainingSections goal={goal} lines={goalLines} />
         <section aria-label="乗車中の次の駅">
           <h2>乗車中の次の駅</h2>
           <p><PhraseText text={`${serviceName(network, ride.serviceId, presentation)}・${directionLabel(network, ride.serviceId, ride.direction)}`} /></p>
@@ -735,8 +724,8 @@ export const GamePanel = memo(function GamePanel(props: GamePanelProps) {
       speedId={props.speedId}
       presentationLevel={props.presentationLevel}
       lines={legendGroups}
-      targetColor={targetColor}
-      lockedGroupId={lockedGroupId}
+      targetColor={goal.badge.color ?? undefined}
+      lockedGroupIds={lockedGroupIds}
       selectedGroupIds={selectedGroupIds}
       onToggleFollow={props.onToggleFollow}
       onSelectSpeed={props.onSelectSpeed}
@@ -761,6 +750,7 @@ export const GamePanel = memo(function GamePanel(props: GamePanelProps) {
           : <TurnResultCard model={turnDisplay.turnResult} />}
         milestoneFlash={turnDisplay.milestoneFlash}
         proximity={turnDisplay.proximity}
+        goalCopy={goal.copy}
         collection={turnDisplay.collection}
         inventory={itemView && <InventoryPanel
           view={itemView} openItemId={openCardId} onOpenItemChange={setOpenItemCard} onUse={activateInventoryItem}
@@ -768,6 +758,7 @@ export const GamePanel = memo(function GamePanel(props: GamePanelProps) {
           slotTargetRefs={props.turnMomentTargets?.slots} headerTargetRef={props.turnMomentTargets?.inventoryHeader}
           onOpenRules={onOpenRules ? openRules : undefined}
           stationName={(stationId) => stationName(network, stationId, presentation)}
+          goalCopy={goal.copy}
         />}
         stagedItem={draftItem && itemView && <div className="item-staged-summary">
           <p className="item-staged-summary__text"><span className="item-staged-summary__label">選択中：</span>
@@ -787,7 +778,7 @@ export const GamePanel = memo(function GamePanel(props: GamePanelProps) {
         direction={directionLabel(network, ride.serviceId, ride.direction)}
         rail={rail}
         turn={turnDisplay.turn}
-        completed={turnDisplay.progress.completedSegmentIds.filter((id) => requiredTargetIds.includes(id)).length}
+        completed={goal.completedCount(turnDisplay.progress.completedSegmentIds)}
         required={props.requiredCount}
         goalGuidance={turnDisplay.goalGuidance}
         saveStatus={saveStatus}
@@ -824,6 +815,7 @@ export const GamePanel = memo(function GamePanel(props: GamePanelProps) {
           network={network}
           presentation={presentation}
           onChoose={chooseItemDialogCommand}
+          goalCopy={goal.copy}
           onClose={() => { setItemDialog(null); restoreItemDialogFocus(); }}
         />
       )}
@@ -831,6 +823,7 @@ export const GamePanel = memo(function GamePanel(props: GamePanelProps) {
         announcement={statusText}
         decision={discardDecision}
         onDiscard={(instanceId) => props.onDiscardItem?.(instanceId)}
+        goalCopy={goal.copy}
       />}
     </main>
     {/* Deferred under the rules (state retained); it mounts after the inert panel when shown. */}

@@ -4,6 +4,7 @@ import type { RouteImageInput, RouteImageRailwayCredit } from "../map/routeImage
 import type { ClearResult, ClearRoute } from "./clearResult";
 import { deriveCollectionProgress, type CollectionVisit } from "./collectionProgress";
 import type { RailwayNetwork } from "./engine";
+import { createGoalModel } from "./goalModel";
 import { lineBadgeFor, type LineBadgeModel } from "./lineBadge";
 import { stationName } from "./presentation";
 import type { PresentationResolver } from "./presentationResolver";
@@ -36,7 +37,9 @@ export function buildRouteImageInput({ game, result, network, presentation, disp
   readonly railwayCredit: RouteImageRailwayCredit;
 }): RouteImageInput | null {
   if (!result.route) return null;
-  const { startStationId, targetServiceId } = game.config;
+  const { startStationId } = game.config;
+  const goal = createGoalModel(game.config, network, presentation);
+  const finishStationId = game.movementHistory.at(-1)?.toStationId;
   return {
     route: result.route,
     title: display.title,
@@ -44,9 +47,13 @@ export function buildRouteImageInput({ game, result, network, presentation, disp
     logoUrl: display.logoImageUrl ?? null,
     summary: result.summary,
     collection: deriveCollectionProgress(startStationId, game.movementHistory.map(visitOf), network, presentation),
-    targetLine: lineBadgeFor(targetServiceId, presentation, network.servicesById.get(targetServiceId)?.color),
+    targetLine: goal.badge,
+    headline: goal.kind === "coverage" ? goal.copy.name : null,
+    clearMark: goal.copy.clearMark,
     riddenLines: riddenLineBadges(result.route, presentation),
     goalName: stationName(network, startStationId, presentation),
+    finishName: goal.returnStationId === null && finishStationId !== undefined
+      ? stationName(network, finishStationId, presentation) : null,
     siteLabel: new URL(RESULT_SHARE_SITE_URL).host,
     railwayCredit,
   };

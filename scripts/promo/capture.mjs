@@ -1,20 +1,20 @@
 #!/usr/bin/env node
-// Records the raw scenes of the announcement video, frame by frame.
+// Records the raw scenes of the v2 trailer and its still cards, frame by frame.
 //
 //   node scripts/promo/capture.mjs --fonts <dir> [--formats desktop,phone]
-//                                  [--scenes title,start,...] [--jobs 4]
+//                                  [--scenes pickup,guide,...] [--jobs 4]
 //                                  [--fps 30] (a low value makes a quick draft)
 //
 // Headless Chromium draws the map in software, too slowly for screen recording.
 // The page clock is therefore frozen and moved one video frame at a time: the
-// result is smooth and the same on every machine. The game is real: a fixed
-// seed is played by the shipped engine, and each scene resumes that one game
+// result is smooth and the same on every machine. The games are real: fixed
+// seeds are played by the shipped engine, and each scene resumes one of them
 // from its own save, so scenes can be recorded in parallel.
 //
 // The map tiles come from OpenFreeMap (internet access needed). Output:
-// .claude/logs/promo/raw/<format>/<scene>/00000.jpg ...
+// .claude/logs/promo-v2/raw/<format>/<scene>/00000.jpg ...
 
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { parseArgs } from "node:util";
@@ -23,17 +23,26 @@ import { build, preview, runnerImport } from "vite";
 
 const ROOT = resolve(import.meta.dirname, "../..");
 const APP_DIR = join(ROOT, "node_modules/.cache/sugoroku-promo-dist");
-const RAW_DIR = join(ROOT, ".claude/logs/promo/raw");
+const RAW_DIR = join(ROOT, ".claude/logs/promo-v2/raw");
 const PORT = 4183;
 const MAP_HOST = "https://tiles.openfreemap.org";
 const TILE_DOWNLOAD_TIMEOUT_MS = 3_000;
 /** The map may need its next frame to finish a tile, so this wait has to stay short. */
 const TILE_PARSE_TIMEOUT_MS = 150;
 
-/** Turn 3 oversleeps from Shinjuku to Utsunomiya; the game clears on turn 47. */
-const GAME_SEED = "00000000000000000000000000263228";
-/** The only item played: picked up on turn 9 near Nikko, it goes straight back to the Yamanote Line. */
-const DEADHEAD_TURN = 10;
+/** The filmed games. `items` names the ticket played on a turn; every other turn is a plain roll. */
+const GAMES = {
+  // Clears on turn 26: one stop on the Ginza Line, from Toranomon to Shimbashi, with 各停券.
+  lap: { goal: null, seed: "144", items: { 7: "transfer-guide", 26: "local" } },
+  // Turn 33 rerolls a 1 into a 6 and reaches Shinjuku.
+  reroll: { goal: null, seed: "b6", items: { 33: "reroll" } },
+  // Turn 19 reaches Tokyo Station with 乗換案内 and changes to the Yamanote Line.
+  guide: { goal: null, seed: "ff", items: { 19: "transfer-guide" } },
+  metro: { goal: "tokyo-metro", seed: "13", items: {} },
+  // Covers all 26 Sotetsu sections on turn 12.
+  sotetsu: { goal: "sotetsu", seed: "13", items: {} },
+};
+const GOAL_FLIP_SECONDS = 0.55;
 
 /** The rest of the 1920x1080 and 1080x1920 pictures is the caption band (compose.mjs). */
 const FORMATS = {
@@ -43,19 +52,23 @@ const FORMATS = {
 
 /** `turn` is the number of finished turns in the save the scene resumes. */
 const SCENES = {
-  title: { turn: null, run: titleScene },
-  start: { turn: 0, run: startScene },
-  oversleep: { turn: 2, run: oversleepScene },
-  branch: { turn: 5, run: branchScene },
-  item: { turn: 8, run: itemScene },
-  clear: { turn: 46, run: clearScene },
+  pickup: { game: "lap", turn: 2, run: pickupScene },
+  reroll: { game: "reroll", turn: 32, run: rerollScene },
+  guide: { game: "guide", turn: 18, run: guideScene },
+  local: { game: "lap", turn: 25, run: localScene },
+  goals: { game: null, run: goalsScene },
+  metro: { game: "metro", turn: 112, run: metroScene },
+  sotetsu: { game: "sotetsu", turn: 11, run: sotetsuScene },
+  // Not in the video: one map per operator for the still cards.
+  maps: { game: null, run: mapsScene, formats: ["desktop"] },
 };
 
 const DICE = ".turn-moment-host .dice-tumble";
 const ARRIVAL = ".turn-moment-host .arrival-banner";
-const LOTTERY = ".lottery-reveal";
+const TOAST = "text=各停券を使った";
 const PICKUP = ".item-pickup-moment";
-const ADJUST = "button:has-text('そのまま続ける')";
+const ROLL_DIALOG = "dialog.item-adjustment[open]";
+const GOAL_SELECT = ".goal-picker select";
 
 const { values: args } = parseArgs({
   options: {
@@ -77,44 +90,54 @@ function pick(names, table) {
   });
 }
 
-/** Plays the seeded game with the app's own engine; returns the save after each needed turn. */
-async function buildSaves(turns) {
+/** Plays the seeded games with the app's own engine; returns the storage entries each scene starts from. */
+async function buildSaves(scenes) {
   const load = async (path) => (await runnerImport(join(ROOT, path), { root: ROOT, configFile: false })).module;
   const { loadBundle } = await load("tests/e2e/fixtures/bundle.ts");
-  const { createGame, playTurn } = await load("tests/e2e/fixtures/productGame.ts");
   const { ITEM_GAME_CONFIG } = await load("src/features/game/gameConfig.ts");
-  const { playItemTurn } = await load("src/features/game/engine/index.ts");
-  const { network } = await loadBundle("real");
+  const { networkFromData } = await load("src/features/game/networkFromData.ts");
+  const { OPERATOR_GOALS } = await load("src/features/editions/operatorGoals.ts");
+  const { goalChoiceKey } = await load("src/features/editions/goalChoice.ts");
+  const { EDITION_ID, operatorSaveKey, SAVE_STORAGE_KEY } = await load("tests/e2e/support/app.ts");
+  const engine = await load("src/features/game/engine/index.ts");
+  const { data } = await loadBundle("real");
   const saves = new Map();
-  let game = createGame(ITEM_GAME_CONFIG, GAME_SEED, network);
-  while (true) {
-    if (turns.includes(game.turn)) saves.set(game.turn, JSON.stringify(game));
-    if (game.turn >= Math.max(...turns)) return saves;
-    if (game.turn + 1 === DEADHEAD_TURN) {
-      const { id, kind } = game.inventory.find((item) => item.kind === "deadhead");
-      game = playItemTurn(game, { command: { items: [{ kind, instanceId: id }] } }, network).state;
-    } else {
-      game = playTurn(game, network).state;
+  for (const scene of scenes) {
+    if (SCENES[scene].game === null) {
+      saves.set(scene, {});
+      continue;
     }
+    const { goal, seed, items } = GAMES[SCENES[scene].game];
+    const config = goal ? OPERATOR_GOALS.find(({ id }) => id === goal).config : ITEM_GAME_CONFIG;
+    const built = networkFromData(data, config);
+    if (!built.ok) throw new Error(built.reason);
+    let game = engine.createItemGame(config, seed.padStart(32, "0"), built.network);
+    while (game.turn < SCENES[scene].turn) game = playTurn(engine, game, items[game.turn + 1], built.network);
+    const save = engine.serializeGame(game);
+    saves.set(scene, goal ? { [operatorSaveKey(goal)]: save, [goalChoiceKey(EDITION_ID)]: goal } : { [SAVE_STORAGE_KEY]: save });
   }
+  return saves;
 }
 
-/** Runs in the page before the app: quiet first-play hints, no analytics, the scene's save, a steady seed. */
-function preparePage({ save, appVersion, seed }) {
+/** One turn with the named ticket, if any. A full inventory throws the new item away. */
+function playTurn(engine, game, kind, network) {
+  const ticket = game.inventory.find((item) => item.kind === kind);
+  if (kind && !ticket) throw new Error(`Turn ${game.turn + 1}: no ${kind} to play`);
+  const { state } = engine.playItemTurn(game, ticket ? { command: { items: [{ kind, instanceId: ticket.id }] } } : {}, network);
+  return state.pending?.kind === "discard" ? engine.resolveItemDiscard(state, state.pending.item.id).state : state;
+}
+
+/** Runs in the page before the app: no first-play hints, no analytics, the scene's save, no version number. */
+function preparePage(entries) {
   const prefix = "yamanote-line-sugoroku:";
   localStorage.setItem(`${prefix}analytics-opt-out`, "true");
   localStorage.setItem(`${prefix}notice:auto-resume:v1`, "1");
-  for (const hint of ["start", "lottery", "off-target", "item", "harmful-item", "terminus"]) {
-    localStorage.setItem(`${prefix}guide:hint:${hint}:v1`, appVersion);
-  }
-  if (save) localStorage.setItem(`${prefix}save:v1`, save);
-  const original = crypto.getRandomValues.bind(crypto);
-  const bytes = seed.match(/../g).map((byte) => Number.parseInt(byte, 16));
-  crypto.getRandomValues = (array) => {
-    if (!(array instanceof Uint8Array)) return original(array);
-    array.forEach((_, index) => { array[index] = bytes[index % bytes.length]; });
-    return array;
-  };
+  localStorage.setItem(`${prefix}guide:hints-disabled:v1`, "1");
+  for (const [key, value] of Object.entries(entries)) localStorage.setItem(key, value);
+  // The trailer speaks of "v2" only, so the number in the corner of the title stays out of the picture.
+  addEventListener("DOMContentLoaded", () => {
+    document.head.append(Object.assign(document.createElement("style"), { textContent: ".title-ticket__version { visibility: hidden; }" }));
+  });
 }
 
 /** CSS animations ignore the fake page clock: hold them and move them by hand. */
@@ -221,94 +244,149 @@ class Stage {
   }
 
   async press(name) {
-    // A real pointer: a synthetic click would leave keyboard focus rings in the picture.
-    const box = await this.page.getByRole("button", { name }).first().boundingBox();
+    await this.clickBox(this.page.getByRole("button", { name }).first());
+  }
+
+  async click(selector) {
+    await this.clickBox(this.page.locator(selector));
+  }
+
+  /** A real pointer: a synthetic click would leave keyboard focus rings in the picture. */
+  async clickBox(locator) {
+    const box = await locator.boundingBox();
     await this.page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
   }
 }
 
-async function titleScene(stage) {
-  await stage.record(1.8);
-  await stage.press("はじめから");
-  await stage.record(0.9);
+/** Resumes the save, lets the die fall unseen and leaves the game at the ride. `asks`: a held ticket could change the die. */
+async function resumeRide(stage, { asks = false } = {}) {
+  await resume(stage);
+  await stage.press(/サイコロを振る/);
+  if (asks) {
+    await stage.skipUntil(ROLL_DIALOG);
+    await stage.press("そのまま続ける");
+    await stage.skipUntil(ROLL_DIALOG, { present: false });
+    return;
+  }
+  await stage.skipUntil(DICE);
+  await stage.skipUntil(DICE, { present: false });
 }
 
-/** Resumes the save and rolls; the recording starts just before the click. */
-async function resumeAndRoll(stage, lead) {
+async function resume(stage) {
   await stage.press("つづきから");
   await stage.settle(5);
-  await stage.record(lead);
-  await stage.press(/サイコロを振る/);
-  await stage.recordUntil(DICE);
-  stage.cue("dice");
 }
 
-/** Resumes the save and records from the ride on: a held roll ticket stops the game to ask about the dice first. */
-async function resumeRide(stage) {
-  await stage.press("つづきから");
-  await stage.settle(5);
-  await stage.press(/サイコロを振る/);
-  await stage.skipUntil(ADJUST);
-  await stage.press("そのまま続ける");
-  await stage.skipUntil(ADJUST, { present: false });
-}
-
-async function startScene(stage) {
-  await resumeAndRoll(stage, 0.4);
-  await stage.recordUntil(ARRIVAL, { speed: 1.5 });
-  await stage.recordUntil(LOTTERY, { speed: 1.5 });
-  stage.cue("lottery");
-  await stage.recordUntil(LOTTERY, { present: false, speed: 1.4 });
+/** Opens the ticket's card, then uses it for the next turn. */
+async function playTicket(stage, name) {
   await stage.record(0.3);
+  await stage.press(name);
+  await stage.record(1.5);
+  await stage.press("使う");
+  await stage.record(0.4);
+  await stage.press(/この内容で/);
+  stage.cue("use");
 }
 
-async function oversleepScene(stage) {
-  await resumeAndRoll(stage, 0.3);
-  await stage.recordUntil(DICE, { present: false, speed: 0.7 });
-  stage.cue("ride");
-  await stage.recordUntil(ARRIVAL, { speed: 1.9 });
-  stage.cue("arrival");
-  await stage.record(1.6, 0.45);
-}
-
-async function branchScene(stage) {
+async function pickupScene(stage) {
   await resumeRide(stage);
-  await stage.recordUntil(ARRIVAL, { speed: 2 });
-  await stage.record(0.7, 0.9);
-}
-
-/** Picks up the deadhead train and uses it on the next turn. */
-async function itemScene(stage) {
-  await resumeRide(stage);
-  await stage.recordUntil(ARRIVAL, { speed: 1.8 });
-  await stage.record(0.5);
+  await stage.recordUntil(ARRIVAL, { speed: 1.6 });
+  await stage.record(0.3);
   await stage.skipUntil(PICKUP);
   stage.cue("pickup");
   await stage.record(0.8, 0.6);
-  await stage.recordUntil("text=回送列車を手に入れた！", { speed: 1.5 });
-  await stage.record(0.5);
-  await stage.press(/回送/);
-  await stage.record(1.3);
-  await stage.press("使う");
-  await stage.record(0.5);
-  await stage.press(/この内容で/);
-  stage.cue("use");
-  await stage.record(2.1);
+  await stage.recordUntil("text=各停券を手に入れた！", { speed: 1.5 });
+  await stage.record(0.9);
 }
 
-async function clearScene(stage) {
-  await resumeRide(stage);
-  await stage.recordUntil(ARRIVAL, { speed: 2.4 });
-  await stage.record(0.4, 1);
-  await stage.recordUntil(".clear-screen", { speed: 1.5 });
+async function rerollScene(stage) {
+  await resume(stage);
+  await stage.record(0.2);
+  await stage.press(/サイコロを振る/);
+  await stage.recordUntil(ROLL_DIALOG, { speed: 1.2 });
+  await stage.record(1.1);
+  await stage.click(`${ROLL_DIALOG} [data-sign="reroll"]`);
+  await stage.record(0.5);
+  await stage.click(`${ROLL_DIALOG} .button-primary`);
+  stage.cue("again");
+  await stage.recordUntil(DICE);
+  await stage.recordUntil(DICE, { present: false, speed: 0.9 });
+  await stage.recordUntil(ARRIVAL, { speed: 2.2 });
+  await stage.record(0.8);
+}
+
+async function guideScene(stage) {
+  await resume(stage);
+  await playTicket(stage, /乗換案内/);
+  await stage.skipUntil(DICE);
+  await stage.skipUntil(DICE, { present: false });
+  await stage.recordUntil(ARRIVAL, { speed: 1.5 });
+  // The next line is certain, so the game shows no draw: the panel turns to the Yamanote Line.
+  await stage.recordUntil("text=乗換案内を使った", { speed: 1.2 });
+  stage.cue("change");
+  await stage.record(1.6);
+}
+
+async function localScene(stage) {
+  await resume(stage);
+  await playTicket(stage, /各停券/);
+  await stage.recordUntil(".clear-screen", { speed: 1.2 });
+  // The item notice covers the heading for a moment.
+  await stage.skipUntil(TOAST);
+  await stage.skipUntil(TOAST, { present: false, limit: 30 });
   stage.cue("clear");
   await stage.record(2.2);
-  const download = stage.page.waitForEvent("download", { timeout: 20_000 });
-  for (let index = 0; index < 20 && !(await stage.page.getByRole("button", { name: "画像を保存" }).isEnabled()); index += 1) {
+}
+
+async function chooseGoal(stage, id) {
+  await stage.page.locator(GOAL_SELECT).selectOption(id);
+}
+
+async function operatorGoalIds(stage) {
+  const ids = await stage.page.locator(`${GOAL_SELECT} option`).evaluateAll((options) => options.map(({ value }) => value));
+  return ids.slice(1);
+}
+
+async function goalsScene(stage) {
+  const ids = await operatorGoalIds(stage);
+  // Once around unseen, so that every map tile is loaded.
+  for (const id of ids) {
+    await chooseGoal(stage, id);
     await stage.settle(1);
   }
-  await stage.press("画像を保存");
-  await (await download).saveAs(join(stage.directory, "route.png"));
+  await chooseGoal(stage, "yamanote-loop");
+  await stage.settle(2);
+  await stage.record(1);
+  for (const id of ids) {
+    await chooseGoal(stage, id);
+    // The map flies to the new lines unseen: at this pace it would never arrive.
+    await stage.settle(1);
+    await stage.record(GOAL_FLIP_SECONDS);
+  }
+  await stage.record(0.5);
+}
+
+async function mapsScene(stage) {
+  // The button that opens the map credits; the images print them in full.
+  await stage.page.addStyleTag({ content: ".maplibregl-ctrl-attrib { visibility: hidden; }" });
+  for (const id of await operatorGoalIds(stage)) {
+    await chooseGoal(stage, id);
+    await stage.settle(3);
+    await stage.page.screenshot({ path: join(stage.directory, `${id}.png`), animations: "allow" });
+  }
+}
+
+async function metroScene(stage) {
+  await resumeRide(stage, { asks: true });
+  await stage.recordUntil(ARRIVAL, { speed: 1.6 });
+  await stage.record(0.7);
+}
+
+async function sotetsuScene(stage) {
+  await resumeRide(stage, { asks: true });
+  await stage.recordUntil(".clear-screen", { speed: 1.1 });
+  stage.cue("clear");
+  await stage.record(2.4);
 }
 
 async function captureScene(browser, format, scene, save) {
@@ -318,9 +396,7 @@ async function captureScene(browser, format, scene, save) {
   const context = await browser.newContext({ ...FORMATS[format], locale: "ja-JP", timezoneId: "Asia/Tokyo" });
   const page = await context.newPage();
   page.on("pageerror", (error) => console.error(`${format}/${scene}: ${error.message}`));
-  await context.addInitScript(preparePage, {
-    save, seed: GAME_SEED, appVersion: JSON.parse(readFileSync(join(ROOT, "package.json"), "utf8")).version,
-  });
+  await context.addInitScript(preparePage, save);
   const stage = new Stage(page, directory);
   await page.clock.install();
   await page.goto(`http://localhost:${PORT}/`);
@@ -338,13 +414,13 @@ async function captureScene(browser, format, scene, save) {
 
 /** Draws the app with Noto Sans JP, as many players see it, whatever this machine has installed. */
 function fontConfig() {
-  const path = join(ROOT, ".claude/logs/promo/fonts.conf");
-  mkdirSync(join(ROOT, ".claude/logs/promo"), { recursive: true });
+  const path = join(ROOT, ".claude/logs/promo-v2/fonts.conf");
+  mkdirSync(join(ROOT, ".claude/logs/promo-v2"), { recursive: true });
   const aliases = ["system-ui", "sans-serif", "Arial", "Helvetica"].map((family) =>
     `<match target="pattern"><test name="family"><string>${family}</string></test>` +
     `<edit name="family" mode="assign" binding="strong"><string>Noto Sans JP</string></edit></match>`);
   writeFileSync(path, `<?xml version="1.0"?><!DOCTYPE fontconfig SYSTEM "fonts.dtd"><fontconfig>` +
-    `<dir>${resolve(args.fonts)}</dir><cachedir>${join(ROOT, ".claude/logs/promo/font-cache")}</cachedir>${aliases.join("")}</fontconfig>`);
+    `<dir>${resolve(args.fonts)}</dir><cachedir>${join(ROOT, ".claude/logs/promo-v2/font-cache")}</cachedir>${aliases.join("")}</fontconfig>`);
   return path;
 }
 
@@ -354,19 +430,23 @@ async function main() {
     throw new Error("--fonts <dir> with NotoSansJP.ttf is required (see scripts/promo/README.md)");
   }
   const scenes = pick(args.scenes, SCENES);
-  const tasks = pick(args.formats, FORMATS).flatMap((format) => scenes.map((scene) => ({ format, scene })));
+  const tasks = pick(args.formats, FORMATS).flatMap((format) =>
+    scenes.filter((scene) => SCENES[scene].formats?.includes(format) ?? true).map((scene) => ({ format, scene })));
   if (!args["no-build"]) {
     await build({ root: ROOT, mode: "e2e", logLevel: "error", build: { outDir: APP_DIR, emptyOutDir: true } });
   }
-  const saves = await buildSaves(scenes.map((scene) => SCENES[scene].turn ?? 0));
+  const saves = await buildSaves(scenes);
   const server = await preview({ root: ROOT, mode: "e2e", logLevel: "error", build: { outDir: APP_DIR },
     preview: { port: PORT, strictPort: true, host: "localhost" } });
   const fonts = fontConfig();
   const workers = Array.from({ length: Math.min(Number(args.jobs), tasks.length) }, async () => {
     const browser = await chromium.launch({ env: { ...process.env, FONTCONFIG_FILE: fonts } });
     for (let task = tasks.shift(); task; task = tasks.shift()) {
-      const { turn } = SCENES[task.scene];
-      await captureScene(browser, task.format, task.scene, turn === null ? null : saves.get(turn));
+      // One failed scene must not throw the others away.
+      await captureScene(browser, task.format, task.scene, saves.get(task.scene)).catch((error) => {
+        console.error(error.message);
+        process.exitCode = 1;
+      });
     }
     await browser.close();
   });

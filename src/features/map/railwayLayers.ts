@@ -9,7 +9,8 @@ import type { LineMetadata, ServicePattern, Station } from "../../types/network"
 import type { PresentationResolver } from "../game/presentationResolver";
 import { DEFAULT_GAME_CONFIG } from "../game/gameConfig";
 import { buildLineColorExpression, buildTrackColorExpression } from "./lineColor";
-import { targetTrackFilter } from "./lineVisibility";
+import { type GoalTrack, isLineSet } from "./goalTrack";
+import { backgroundServiceFilter, targetTrackFilter } from "./lineVisibility";
 import {
   CORRIDOR_OFFSET_ZOOM_STOPS,
   CORRIDOR_SLOT_SPACING_PX,
@@ -60,7 +61,7 @@ import {
   currentPositionCollection,
   pendingSegmentFilter,
 } from "./progressStyle";
-import { buildStationCollection } from "./stationCollection";
+import { buildStationCollection, type StationFeatureCollection } from "./stationCollection";
 import { classifyStations, keyStationIds, zoomInterpolation } from "./stationMarkers";
 import type { MapPresentationIndex } from "./mapPresentation";
 import type { CorridorRenderCollection } from "./corridorOffsets";
@@ -99,7 +100,8 @@ export interface RailwayLayerInput {
   geometry?: SegmentFeatureCollection;
   corridorGeometry?: CorridorRenderCollection | SegmentFeatureCollection | string;
   lines?: readonly LineMetadata[];
-  targetServiceId?: string;
+  /** The lines whose progress is drawn. */
+  goalTrack?: GoalTrack;
   focusBackground?: boolean;
   presentation?: Pick<
     PresentationResolver,
@@ -132,7 +134,7 @@ export function addRailwayLayers(
     lines = [],
     geometry,
     corridorGeometry,
-    targetServiceId = DEFAULT_GAME_CONFIG.targetServiceId,
+    goalTrack = DEFAULT_GAME_CONFIG.targetServiceId,
     focusBackground = false,
     presentation,
     presentationIndex,
@@ -148,7 +150,7 @@ export function addRailwayLayers(
       id: LAYER_IDS.base,
       type: "line",
       source: SOURCE_IDS.segments,
-      filter: targetTrackFilter(null, targetServiceId),
+      filter: targetTrackFilter(null, goalTrack),
       layout: { "line-cap": "round", "line-join": "round" },
       paint: { "line-color": buildTrackColorExpression(lines, services, presentation), "line-width": 2, "line-opacity": 0.5 },
     });
@@ -156,7 +158,7 @@ export function addRailwayLayers(
       id: LAYER_IDS.services,
       type: "line",
       source: serviceSource,
-      filter: ["!=", ["get", "serviceId"], targetServiceId],
+      filter: backgroundServiceFilter(null, goalTrack),
       layout: { "line-cap": "round", "line-join": "round" },
       paint: {
         "line-color": buildTrackColorExpression(lines, services, presentation),
@@ -190,78 +192,11 @@ export function addRailwayLayers(
         "line-offset": CORRIDOR_LINE_OFFSET,
       },
     });
-    // Two layers so progress is told by line style as well as colour (spec 6.3).
-    map.addLayer({
-      id: LAYER_IDS.segmentsPendingCasing,
-      type: "line",
-      source: SOURCE_IDS.segments,
-      filter: pendingSegmentFilter([], targetServiceId),
-      layout: { "line-cap": "butt", "line-join": "round" },
-      paint: {
-        "line-color": PENDING_SEGMENT_CASING_COLOR,
-        "line-width": PENDING_SEGMENT_CASING_WIDTH,
-        "line-dasharray": PENDING_SEGMENT_CASING_DASH,
-      },
-    });
-    map.addLayer({
-      id: LAYER_IDS.segmentsPending,
-      type: "line",
-      source: SOURCE_IDS.segments,
-      filter: pendingSegmentFilter([], targetServiceId),
-      layout: { "line-cap": "butt", "line-join": "round" },
-      paint: {
-        "line-color": PENDING_SEGMENT_COLOR,
-        "line-width": PENDING_SEGMENT_WIDTH,
-        "line-dasharray": PENDING_SEGMENT_DASH,
-      },
-    });
-    map.addLayer({
-      id: LAYER_IDS.segmentsCompleted,
-      type: "line",
-      source: SOURCE_IDS.segments,
-      filter: completedSegmentFilter([], targetServiceId),
-      layout: { "line-cap": "round", "line-join": "round" },
-      paint: {
-        "line-color": buildLineColorExpression(services, presentation),
-        "line-width": SEGMENT_LINE_WIDTH,
-      },
-    });
-    // Above the completed line, below the stations: starts empty and transparent until an arrival flashes.
-    map.addLayer({
-      id: LAYER_IDS.segmentsFlash,
-      type: "line",
-      source: SOURCE_IDS.segments,
-      filter: completedSegmentFilter([], targetServiceId),
-      layout: { "line-cap": "round", "line-join": "round" },
-      paint: {
-        "line-color": SEGMENT_FLASH_COLOR,
-        "line-width": SEGMENT_FLASH_LINE_WIDTH,
-        "line-blur": SEGMENT_FLASH_LINE_BLUR,
-        "line-opacity": 0,
-      },
-    });
+    addGoalLayers(map, goalTrack, buildLineColorExpression(services, presentation));
   }
   if (stations) {
-    map.addSource(SOURCE_IDS.stations, {
-      type: "geojson",
-      data: buildStationCollection(
-        stations,
-        services,
-        presentation,
-        presentationIndex?.serviceIdsByStation,
-        targetServiceId,
-      ),
-    });
-    const isKeyStation: ExpressionSpecification = [
-      "in",
-      ["get", "id"],
-      ["literal", keyStationIds(classifyStations(
-        stations,
-        services,
-        targetServiceId,
-        presentationIndex?.serviceIdsByStation,
-      ))],
-    ];
+    const { collection, isKeyStation } = goalStations({ stations, services, presentation, presentationIndex, goalTrack });
+    map.addSource(SOURCE_IDS.stations, { type: "geojson", data: collection });
     const isKeyLabel: ExpressionSpecification = ["==", ["get", "labelEligibleAt"], LABEL_MIN_ZOOM];
     // Ordinary stations first so the always-visible markers are drawn on top.
     map.addLayer({
@@ -325,6 +260,93 @@ export function addRailwayLayers(
   });
 }
 
+/** Progress lines of the goal, bottom to top. */
+const GOAL_LAYER_IDS = [
+  LAYER_IDS.segmentsPendingCasing, LAYER_IDS.segmentsPending, LAYER_IDS.segmentsCompleted, LAYER_IDS.segmentsFlash,
+] as const;
+
+/** Two layers for the open sections, so progress is told by line style as well as colour (spec 6.3). */
+function addGoalLayers(
+  map: MapLibreMap, goalTrack: GoalTrack, lineColor: ExpressionSpecification, beforeId?: string,
+): void {
+  const ownColors = isLineSet(goalTrack);
+  // The loop always has the middle slot of a shared track; an operator's lines are drawn where the network has them.
+  const source = ownColors ? SOURCE_IDS.corridorSegments : SOURCE_IDS.segments;
+  const place = ownColors ? { "line-offset": CORRIDOR_LINE_OFFSET } : {};
+  const pending = { type: "line", source, filter: pendingSegmentFilter([], goalTrack),
+    layout: { "line-cap": "butt", "line-join": "round" } } as const;
+  // The completed and flash layers start empty.
+  const completed = { type: "line", source, filter: completedSegmentFilter([], goalTrack),
+    layout: { "line-cap": "round", "line-join": "round" } } as const;
+  map.addLayer({
+    ...pending,
+    id: LAYER_IDS.segmentsPendingCasing,
+    paint: {
+      "line-color": PENDING_SEGMENT_CASING_COLOR,
+      "line-width": PENDING_SEGMENT_CASING_WIDTH,
+      "line-dasharray": PENDING_SEGMENT_CASING_DASH,
+      ...place,
+    },
+  }, beforeId);
+  map.addLayer({
+    ...pending,
+    id: LAYER_IDS.segmentsPending,
+    paint: {
+      "line-color": ownColors ? lineColor : PENDING_SEGMENT_COLOR,
+      "line-width": PENDING_SEGMENT_WIDTH,
+      "line-dasharray": PENDING_SEGMENT_DASH,
+      ...place,
+    },
+  }, beforeId);
+  map.addLayer({
+    ...completed,
+    id: LAYER_IDS.segmentsCompleted,
+    paint: { "line-color": lineColor, "line-width": SEGMENT_LINE_WIDTH, ...place },
+  }, beforeId);
+  // Above the completed line, below the stations: transparent until an arrival flashes.
+  map.addLayer({
+    ...completed,
+    id: LAYER_IDS.segmentsFlash,
+    paint: {
+      "line-color": SEGMENT_FLASH_COLOR,
+      "line-width": SEGMENT_FLASH_LINE_WIDTH,
+      "line-blur": SEGMENT_FLASH_LINE_BLUR,
+      "line-opacity": 0,
+      ...place,
+    },
+  }, beforeId);
+}
+
+type GoalStationInput = Pick<RailwayLayerInput, "services" | "presentation" | "presentationIndex">
+  & { readonly stations: readonly Station[]; readonly goalTrack: GoalTrack };
+
+function goalStations({ stations, services = [], presentation, presentationIndex, goalTrack }: GoalStationInput): {
+  collection: StationFeatureCollection; isKeyStation: ExpressionSpecification;
+} {
+  const serviceIdsByStation = presentationIndex?.serviceIdsByStation;
+  return {
+    collection: buildStationCollection(stations, services, presentation, serviceIdsByStation, goalTrack),
+    isKeyStation: ["in", ["get", "id"],
+      ["literal", keyStationIds(classifyStations(stations, services, goalTrack, serviceIdsByStation))]],
+  };
+}
+
+/** Draw another goal on the same map; progress and visibility filters are the caller's to apply again. */
+export function changeGoalTrack(map: MapLibreMap, input: RailwayLayerInput & { readonly goalTrack: GoalTrack }): void {
+  const { stations, services = [], presentation, goalTrack } = input;
+  if (map.getLayer(LAYER_IDS.segmentsPending)) {
+    for (const id of GOAL_LAYER_IDS) if (map.getLayer(id)) map.removeLayer(id);
+    const beforeId = [LAYER_IDS.stationCirclesOrdinary, LAYER_IDS.currentPosition].find((id) => map.getLayer(id));
+    addGoalLayers(map, goalTrack, buildLineColorExpression(services, presentation), beforeId);
+  }
+  const source = map.getSource<GeoJSONSource>(SOURCE_IDS.stations);
+  if (!stations || !source) return;
+  const { collection, isKeyStation } = goalStations({ ...input, stations });
+  source.setData(collection);
+  map.setFilter(LAYER_IDS.stationCirclesOrdinary, ["!", isKeyStation]);
+  map.setFilter(LAYER_IDS.stationCircles, isKeyStation);
+}
+
 /** Matches exactly the goal station; an empty `in` filter matches nothing. */
 function goalStationFilter(stationId: string | null): ExpressionSpecification {
   return stationId === null
@@ -366,11 +388,11 @@ function stationLabelLayer(
 export function updateCompletedSegments(
   map: MapLibreMap,
   completedFeatureIds: readonly string[],
-  targetServiceId = DEFAULT_GAME_CONFIG.targetServiceId,
+  goalTrack: GoalTrack = DEFAULT_GAME_CONFIG.targetServiceId,
 ): void {
   if (!map.getLayer(LAYER_IDS.segmentsCompleted)) return;
-  map.setFilter(LAYER_IDS.segmentsCompleted, completedSegmentFilter(completedFeatureIds, targetServiceId));
-  const filter = pendingSegmentFilter(completedFeatureIds, targetServiceId);
+  map.setFilter(LAYER_IDS.segmentsCompleted, completedSegmentFilter(completedFeatureIds, goalTrack));
+  const filter = pendingSegmentFilter(completedFeatureIds, goalTrack);
   map.setFilter(LAYER_IDS.segmentsPending, filter);
   if (map.getLayer(LAYER_IDS.segmentsPendingCasing)) map.setFilter(LAYER_IDS.segmentsPendingCasing, filter);
 }
@@ -413,10 +435,10 @@ export function segmentFlashOpacity(elapsedMs: number, durationMs: number): numb
 export function setSegmentFlashFeatures(
   map: MapLibreMap,
   featureIds: readonly string[],
-  targetServiceId = DEFAULT_GAME_CONFIG.targetServiceId,
+  goalTrack: GoalTrack = DEFAULT_GAME_CONFIG.targetServiceId,
 ): void {
   if (!map.getLayer(LAYER_IDS.segmentsFlash)) return;
-  map.setFilter(LAYER_IDS.segmentsFlash, completedSegmentFilter(featureIds, targetServiceId));
+  map.setFilter(LAYER_IDS.segmentsFlash, completedSegmentFilter(featureIds, goalTrack));
 }
 
 /** Set the flash layer's opacity; skipped while it is missing (failed map, replaced style). */
@@ -426,7 +448,7 @@ export function setSegmentFlashOpacity(map: MapLibreMap, opacity: number): void 
 }
 
 /** Empty, transparent flash layer: its initial state, and the state after every flash. */
-export function clearSegmentFlash(map: MapLibreMap, targetServiceId = DEFAULT_GAME_CONFIG.targetServiceId): void {
+export function clearSegmentFlash(map: MapLibreMap, goalTrack: GoalTrack = DEFAULT_GAME_CONFIG.targetServiceId): void {
   setSegmentFlashOpacity(map, 0);
-  setSegmentFlashFeatures(map, [], targetServiceId);
+  setSegmentFlashFeatures(map, [], goalTrack);
 }

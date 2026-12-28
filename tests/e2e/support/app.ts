@@ -1,6 +1,8 @@
 import { expect, type APIRequestContext, type Locator, type Page } from "@playwright/test";
 import type { ItemGameState, ItemTurnRecord } from "../../../src/types/network";
 import type { RailwayBundle } from "../fixtures/bundle";
+import { goalChoiceKey } from "../../../src/features/editions/goalChoice";
+import { OPERATOR_GOALS } from "../../../src/features/editions/operatorGoals";
 import { LAYER_IDS, SOURCE_IDS } from "../../../src/features/map/mapConfig";
 import { createItemGame, playItemTurn, resolveItemDiscard } from "../../../src/features/game/engine";
 import { ITEM_GAME_CONFIG } from "../../../src/features/game/gameConfig";
@@ -14,6 +16,11 @@ import { hopDurationMs, MAX_MOVE_DURATION_MS } from "../../../src/features/game/
 // the live map from the opt-in hook (src/features/map/e2eHook.ts).
 
 export const SAVE_STORAGE_KEY = "yamanote-line-sugoroku:save:v1";
+export const EDITION_ID = "tokyo-suburban";
+/** Spelled out like the lap's key: a changed key would lose the games people have saved. */
+export function operatorSaveKey(goalId: string): string {
+  return `${SAVE_STORAGE_KEY}:${EDITION_ID}%3A${goalId}`;
+}
 export const REQUIRED_SEGMENTS = 30;
 /**
  * How far ahead of the page clock `freezeClock` pauses. Generous on purpose:
@@ -391,8 +398,13 @@ export async function freezeClock(page: Page): Promise<void> {
   await page.clock.pauseAt(pageNow + FREEZE_AHEAD_MS);
 }
 
+/** The save of the goal last chosen on the title screen; the lap's when none was. */
 export async function readSaveText(page: Page): Promise<string | null> {
-  return page.evaluate((key) => localStorage.getItem(key), SAVE_STORAGE_KEY);
+  return page.evaluate(({ choiceKey, keys, lapKey }) => localStorage.getItem(keys[localStorage.getItem(choiceKey) ?? ""] ?? lapKey), {
+    choiceKey: goalChoiceKey(EDITION_ID),
+    keys: Object.fromEntries(OPERATOR_GOALS.map(({ id }) => [id, operatorSaveKey(id)])),
+    lapKey: SAVE_STORAGE_KEY,
+  });
 }
 
 export async function readSave(page: Page): Promise<SavedGame | null> {

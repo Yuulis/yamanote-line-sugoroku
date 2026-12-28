@@ -1,5 +1,8 @@
 import { progressSegments } from "../hudPresentation";
-import type { MilestoneFlash } from "../progressMilestones";
+import { LOOP_GOAL_COPY } from "../goalCopy";
+import { LOOP_FULL_COUNT, type MilestoneFlash } from "../progressMilestones";
+
+const PERCENT = 100;
 
 export interface TargetProgressBarProps {
   completed: number;
@@ -9,7 +12,7 @@ export interface TargetProgressBarProps {
 }
 
 /** ARIA values use the same clamped counts as the drawn segments, so the two never disagree. */
-export function TargetProgressBar({ completed, required, label = "山手線の踏破区間", milestoneFlash = null }: TargetProgressBarProps): React.JSX.Element {
+export function TargetProgressBar({ completed, required, label = LOOP_GOAL_COPY.progressLabel, milestoneFlash = null }: TargetProgressBarProps): React.JSX.Element {
   const segments = progressSegments(completed, required);
   const safeRequired: number = segments.length;
   const safeCompleted: number = segments.filter((segment) => segment.completed).length;
@@ -24,7 +27,12 @@ export function TargetProgressBar({ completed, required, label = "山手線の�
       aria-valuetext={`${safeCompleted}/${safeRequired}`}
     >
       <div className="target-progress__segments" aria-hidden="true">
-        {segments.map((segment) => (
+        {/* More sections than the loop has would be too thin to tell apart: one bar shows the share instead. */}
+        {safeRequired > LOOP_FULL_COUNT ? (
+          <span className="target-progress__track">
+            <span className="target-progress__fill" style={{ width: `${(safeCompleted / safeRequired) * PERCENT}%` }} />
+          </span>
+        ) : segments.map((segment) => (
           <span
             className={`target-progress__segment${segment.completed ? " target-progress__segment--completed" : ""}`}
             key={segment.index}

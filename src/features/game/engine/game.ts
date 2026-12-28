@@ -126,7 +126,9 @@ export function computeTurn(
       invalidState("A move that clears the game has no landing");
     }
   } else {
-    const options = landingOptions({ ...state, currentStationId: moved.stationId }, network);
+    const options = landingOptions({
+      ...state, currentStationId: moved.stationId, completedSegmentIds: moved.completedSegmentIds,
+    }, network);
     let choice: LandingChoice | undefined;
     if (source.kind === "seeded") {
       const drawn = drawLanding(options, nextRngState);

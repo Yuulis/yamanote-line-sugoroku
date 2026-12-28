@@ -1,5 +1,6 @@
 import { useId, useLayoutEffect, useRef, useState, type SyntheticEvent } from "react";
 import { ITEM_DESCRIPTIONS } from "../itemPresentation";
+import type { GoalCopy } from "../goalCopy";
 import type { ItemSessionView } from "../itemSession";
 import { ItemCard } from "./ItemCard";
 
@@ -7,9 +8,10 @@ export interface DiscardChoiceProps {
   announcement?: string;
   decision: Extract<NonNullable<ItemSessionView["decision"]>, { kind: "discard" }>;
   onDiscard: (instanceId: string) => void;
+  goalCopy?: GoalCopy;
 }
 
-export function DiscardChoice({ decision, onDiscard, announcement }: DiscardChoiceProps): React.JSX.Element {
+export function DiscardChoice({ decision, onDiscard, announcement, goalCopy }: DiscardChoiceProps): React.JSX.Element {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
   const baseId = useId();
@@ -57,7 +59,7 @@ export function DiscardChoice({ decision, onDiscard, announcement }: DiscardChoi
             const headingId = `${baseId}-card-${index}`;
             return <li key={item.id} className="item-discard__item">
               <ItemCard kind={item.kind} headingId={headingId} selected={selectedCandidate?.id === item.id}
-                isNew={item.id === decision.newItemInstanceId}
+                isNew={item.id === decision.newItemInstanceId} goalCopy={goalCopy}
                 footer={<input type="radio" className="item-discard__radio" name={radioGroupName} value={item.id}
                   aria-labelledby={headingId} checked={selectedCandidate?.id === item.id}
                   onChange={() => setSelectedInstanceId(item.id)} />} />

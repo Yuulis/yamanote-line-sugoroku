@@ -18,7 +18,7 @@ const VIEW = {
   phase: "idle", identity: { sessionId: 7, turn: 0, decisionRevision: 3 }, inventory: [],
   position: { currentStationId: "shimbashi", currentServiceId: "jr-yamanote", direction: 1 },
   draft: { items: [] }, usableItems: [],
-  hints: { routes: [], direction: { directions: [], closerDirection: null }, rapidHeadsTowardYamanote: false,
+  hints: { routes: [], direction: { directions: [], closerDirection: null }, rapidHeadsTowardTarget: false,
     deadheadDestination: null, deadheadRecommended: false, suspensionIgnored: false, suspendedServiceIds: [] },
   decision: null, effects: { delayDueTurns: [], suspensions: [], detourPending: false, oversleepPending: false }, events: [],
 } as unknown as ItemSessionView;
@@ -33,7 +33,7 @@ const RECORD: ItemRideRecord = {
   movementMode: "normal", pips: 4, hopBudget: 4, physicalHops: 4, unusedPips: 0, stopReason: "roll",
 };
 const INITIAL_OBSERVATION: TurnMomentObservation = {
-  decision: null, record: null, movementEvents: [], targetServiceId: "jr-yamanote",
+  decision: null, record: null, movementEvents: [],
 };
 const REVEAL_RECORD: ItemRideRecord = {
   ...RECORD,

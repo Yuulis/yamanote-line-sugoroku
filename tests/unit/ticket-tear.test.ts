@@ -54,6 +54,14 @@ describe("tearTicket", () => {
     expect(down).toBeGreaterThan(WINDOW.height - 500);
   });
 
+  it("keeps the chosen goal in the copies", () => {
+    const original = ticket(new DOMRect(50, 100, 400, 300), new DOMRect(450, 100, 300, 300));
+    original.firstElementChild!.insertAdjacentHTML("beforeend", '<select><option value="a">A</option><option value="b">B</option></select>');
+    original.querySelector("select")!.value = "b";
+    tearTicket(original, vi.fn());
+    expect(pieces().map((piece) => piece.querySelector("select")!.value)).toEqual(["b", "b"]);
+  });
+
   it("leaves nothing for focus or assistive technology and removes itself", () => {
     const original = ticket(new DOMRect(50, 100, 400, 300), new DOMRect(450, 100, 300, 300));
     const onDone = vi.fn();
