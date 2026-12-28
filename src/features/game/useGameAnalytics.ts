@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { progressMilestonesBetween, countCompletedSegments } from "../analytics/gameAnalytics";
+import { clearParams, progressMilestonesBetween, countCompletedSegments } from "../analytics/gameAnalytics";
 import { trackEvent } from "../analytics/analytics";
 import type { GameSession } from "./gameSession";
 import { summarizeGame } from "./gameSummary";
@@ -20,6 +20,7 @@ interface ProgressMaximum {
 
 export function useGameAnalytics({ session, requiredIds, clearVisible, presentation }: UseGameAnalyticsInput): void {
   const progressMaximum = useRef<ProgressMaximum | null>(null);
+  const playedSession = useRef(-1);
   const reportedClear = useRef(-1);
 
   useEffect(() => {
@@ -48,9 +49,12 @@ export function useGameAnalytics({ session, requiredIds, clearVisible, presentat
   }, [session, requiredIds]);
 
   useEffect(() => {
-    if (!clearVisible || !session || reportedClear.current === session.sessionId) return;
+    if (!session) return;
+    if (session.game.status !== "completed") playedSession.current = session.sessionId;
+    // Reopening the result of a cleared save starts a session that is
+    // already completed; counting it again would skew the averages.
+    if (!clearVisible || playedSession.current !== session.sessionId || reportedClear.current === session.sessionId) return;
     reportedClear.current = session.sessionId;
-    const summary = summarizeGame(session.game, presentation);
-    trackEvent("game_clear", { turns: summary.turns, moves: summary.moves, transfers: summary.transfers });
+    trackEvent("game_clear", clearParams(summarizeGame(session.game, presentation)));
   }, [clearVisible, session, presentation]);
 }
