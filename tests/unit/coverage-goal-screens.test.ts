@@ -155,7 +155,7 @@ describe("a game that covers an operator", { timeout: TEST_TIMEOUT_MS }, () => {
     const geometry = buildGeometryIndex(data.geometry.ok ? data.geometry.value : undefined);
     const { display } = edition;
     const result = deriveClearResult({ game: cleared, network, geometry, presentation, display });
-    expect(result.shareText.split("\n")[0]).toBe(`山手線すごろく 東京近郊版で相鉄の全${SOTETSU_SECTIONS}区間を踏破！`);
+    expect(result.shareText.split("\n")[0]).toBe("山手線すごろく 東京近郊版を相鉄全線踏破でクリア！");
     const input = buildRouteImageInput({ game: cleared, result, network, presentation, display,
       railwayCredit: { source: "test", licenseName: "test", licenseUrl: null } })!;
     expect(input).toMatchObject({

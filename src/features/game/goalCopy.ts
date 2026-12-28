@@ -96,6 +96,6 @@ export function coverageGoalCopy(name: string, sectionCount: number): GoalCopy {
     reached: "すべての区間を踏破しました",
     clearMark: `全${sectionCount}区間`,
     clearSummary: () => `${name}の全${sectionCount}区間を踏破しました。`,
-    shareHeadline: (editionTitle) => `${editionTitle}で${name}の全${sectionCount}区間を踏破！`,
+    shareHeadline: (editionTitle) => `${editionTitle}を${name}全線踏破でクリア！`,
   };
 }
