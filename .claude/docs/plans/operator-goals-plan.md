@@ -3,7 +3,7 @@
 Brief: `.claude/docs/research/feature-one-line-edition-brief.md`. Measurements:
 `.claude/docs/research/feature-one-line-edition-codebase.md`. Status: approved 2026-12-27; PR 1 and PR 2 implemented the same day.
 
-Each PR is based on the previous one. None merges into `develop` before v2.0.0 is released; the feature ships as v2.1.0.
+Each PR is based on the previous one. The user decided on 2026-12-28 to ship the feature in v2.0.0 instead of a later v2.1.0, so the stack merges into `develop` as PR #257.
 
 ## PR 1: engine
 
@@ -75,13 +75,12 @@ Result: the nine goals are registered (`editions/operatorGoals.ts`), because the
 ## PR 4: release
 
 11. One E2E clear per goal type, resume and goal switching. Set the revision date in `public/privacy.html` on release day.
-12. Player rules under `docs/manual/`, in-app release notes, v2.1.0, close #239.
+12. Player rules under `docs/manual/`, in-app release notes, v2.0.0, close #239.
 
 Result: `tests/e2e/operator-goals.spec.ts` covers a new game, resume, goal switching and the clear on the shipped data, from
 saves, because a turn takes about a second in a software-rendered browser. A turn 900 turns into Tokyo Metro (1.1 million
-characters) costs no more than an early one. The version bump and the in-app entry wait for v2.0.0's date: the release-notes
-test wants a date on every version but the newest. Their text and the release steps are in
-`docs/manual/public-launch/release-notes-2.1.0.md`.
+characters) costs no more than an early one. The texts are in
+`docs/manual/public-launch/release-notes-2.0.0.md`, the release steps in `status.md` next to it.
 
 Start stations: Shibuya (Metro, Tokyu), Shinjuku (Toei, Keio, Odakyu), Shinagawa (Keikyu), Ueno (Keisei), Yokohama
 (Sotetsu, Yokohama Subway).

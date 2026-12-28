@@ -8,7 +8,7 @@ import { ConfirmDialog } from "../features/game/components/ConfirmDialog";
 import { GamePanel, type PanelOpenRules } from "../features/game/components/GamePanel";
 import { RulesDialog } from "../features/game/components/RulesDialog";
 import { tearTicket } from "../features/game/components/ticketTear";
-import { TitleScreen } from "../features/game/components/TitleScreen";
+import { TitleScreen, type TitleTrigger } from "../features/game/components/TitleScreen";
 import { type RailwayNetwork, isItemSave } from "../features/game/engine";
 import { completedGoalFeatureIds, createGoalModel, goalMapBadge, newGoalSegmentEvents } from "../features/game/goalModel";
 import {
@@ -71,8 +71,8 @@ interface GameAppProps {
     goalId?: GoalId;
     onGoalChange?: (id: GoalId) => void;
   };
-  /** One-shot title focus carried from rules opened during edition loading. */
-  initialTitleFocus?: "rules-trigger";
+  /** One-shot title focus carried from the title shown during edition loading. */
+  initialTitleFocus?: TitleTrigger;
   /** Narrow input seam for mounted publication-boundary tests; production leaves it unset. */
   turnMomentBoundary?: Readonly<{
     attempt: RollAttempt | null;
