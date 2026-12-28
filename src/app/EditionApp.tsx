@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { listFailures, loadRailwayData, type RailwayData } from "../data/loaders";
 import { type EditionId, type EditionRegistry, type Edition } from "../features/editions/types";
-import { TitleScreen } from "../features/game/components/TitleScreen";
+import { focusedTitleTrigger, TitleScreen, type TitleTrigger } from "../features/game/components/TitleScreen";
 import { reloadPage } from "./reloadPage";
 import { networkFromData } from "../features/game/networkFromData";
 import { buildRulesGuide } from "../features/game/rulesGuide";
@@ -35,7 +35,7 @@ export function EditionApp({
   const [slowLoading, setSlowLoading] = useState(false);
   const [timedOut, setTimedOut] = useState(false);
   const [loadingRulesOpen, setLoadingRulesOpen] = useState(false);
-  const [initialTitleFocus, setInitialTitleFocus] = useState<"rules-trigger" | undefined>();
+  const [initialTitleFocus, setInitialTitleFocus] = useState<TitleTrigger | undefined>();
   const [titleTicket, setTitleTicket] = useState<HTMLElement | null>(null);
   const reportedFailures = useRef<string>("");
   useEffect(() => {
@@ -50,6 +50,8 @@ export function EditionApp({
       window.clearTimeout(slowTimer);
       window.clearTimeout(timeoutTimer);
       controller.abort();
+      // The loaded or failed title replaces this one, and focus would go with it.
+      setInitialTitleFocus(focusedTitleTrigger());
       setTimedOut(true);
     }, LOAD_TIMEOUT_MS);
     setData(null);
@@ -62,6 +64,7 @@ export function EditionApp({
       finished = true;
       window.clearTimeout(slowTimer);
       window.clearTimeout(timeoutTimer);
+      setInitialTitleFocus(focusedTitleTrigger());
       setData(loaded);
     });
     return () => {
@@ -90,7 +93,7 @@ export function EditionApp({
   // Without a loaded network there is no target count or display names; the model keeps its generic wording.
   const rulesModel = useMemo(() => buildRulesGuide(edition.config), [edition.config]);
   const onLoadingRulesViewChange = useCallback((open: boolean): void => {
-    if (!open && loadingRulesOpen && (networkResult?.ok || timedOut)) setInitialTitleFocus("rules-trigger");
+    if (!open && loadingRulesOpen && (networkResult || timedOut)) setInitialTitleFocus("rules-trigger");
     setLoadingRulesOpen(open);
   }, [loadingRulesOpen, networkResult, timedOut]);
   const onInitialTitleFocusApplied = useCallback((): void => {
@@ -163,6 +166,8 @@ export function EditionApp({
         onReload={reloadPage}
         notice={null}
         rulesModel={rulesModel}
+        initialTitleFocus={initialTitleFocus}
+        onInitialTitleFocusApplied={onInitialTitleFocusApplied}
         onTicketChange={setTitleTicket}
         {...pickerProps}
         onNewGame={noop}

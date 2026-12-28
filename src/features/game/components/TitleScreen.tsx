@@ -20,6 +20,15 @@ import { isAnalyticsOptedOut, setAnalyticsOptOut } from "../../analytics/analyti
 
 type TitleView = "title" | "credits" | "rules" | "records" | "releases";
 
+/** The buttons that every form of the title has, from loading to failed. */
+export type TitleTrigger = "rules-trigger" | "credits-trigger" | "releases-trigger";
+
+/** The title button in focus, to hand over when the title is mounted anew. */
+export function focusedTitleTrigger(): TitleTrigger | undefined {
+  const focused = document.activeElement;
+  return focused instanceof HTMLElement ? focused.dataset.titleTrigger as TitleTrigger | undefined : undefined;
+}
+
 interface TitleScreenProps {
   manifest: Manifest | null;
   /** Null when the game cannot start (see `unavailableReason`). */
@@ -43,8 +52,8 @@ interface TitleScreenProps {
   records?: Omit<RecordsScreenProps, "onBack">;
   /** Keep the loading host mounted while the title rules are open. */
   onRulesViewChange?: (open: boolean) => void;
-  /** One-shot focus handoff after a loading rules visit. */
-  initialTitleFocus?: "rules-trigger";
+  /** One-shot focus handoff from the title shown while loading. */
+  initialTitleFocus?: TitleTrigger;
   onInitialTitleFocusApplied?: () => void;
   saveLookup: SaveLookup | null;
   /** Why the game cannot start (data failed to load); blocks starting. */
@@ -230,9 +239,10 @@ export function TitleScreen(props: TitleScreenProps): React.JSX.Element {
     previousView.current = view;
   }, [view]);
   useLayoutEffect(() => {
-    if (props.initialTitleFocus === "rules-trigger" && !initialTitleFocusApplied.current) {
+    if (props.initialTitleFocus && !initialTitleFocusApplied.current) {
       initialTitleFocusApplied.current = true;
-      rulesButtonRef.current?.focus({ preventScroll: true });
+      const trigger = { "rules-trigger": rulesButtonRef, "credits-trigger": creditsButtonRef, "releases-trigger": releasesButtonRef }[props.initialTitleFocus];
+      trigger.current?.focus({ preventScroll: true });
       props.onInitialTitleFocusApplied?.();
       return;
     }
@@ -312,12 +322,12 @@ export function TitleScreen(props: TitleScreenProps): React.JSX.Element {
               </button>
             </>}
             <div className="title-ticket__guides">
-              {props.rulesModel && <button ref={rulesButtonRef} type="button" onClick={openRules}>遊び方</button>}
+              {props.rulesModel && <button ref={rulesButtonRef} data-title-trigger="rules-trigger" type="button" onClick={openRules}>遊び方</button>}
               {props.records && <button ref={recordsButtonRef} type="button" onClick={() => setView("records")}>記録</button>}
-              <button ref={creditsButtonRef} type="button" onClick={() => setView("credits")}>クレジット</button>
+              <button ref={creditsButtonRef} data-title-trigger="credits-trigger" type="button" onClick={() => setView("credits")}>クレジット</button>
             </div>
             {!props.loading && resume && <DeleteSaveButton onClick={props.onDeleteSave} />}
-            <button ref={releasesButtonRef} type="button" className="title-ticket__version" onClick={() => openReleases(releasesButtonRef)}>
+            <button ref={releasesButtonRef} data-title-trigger="releases-trigger" type="button" className="title-ticket__version" onClick={() => openReleases(releasesButtonRef)}>
               v{__APP_VERSION__} <span>更新情報</span>
             </button>
           </TicketGate>
