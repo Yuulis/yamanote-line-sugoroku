@@ -39,3 +39,7 @@ export const PRODUCT_HISTORY_CLEAR_ROUTE_LEGS = 44;
 
 export const PRODUCT_OEDO_GAME_SEED = "00000000000000000000000000000000";
 export const PRODUCT_OEDO_LOTTERY_TURN = 101;
+
+/** First seed that covers Sotetsu, the shortest operator goal, within a dozen turns. */
+export const OPERATOR_GOAL_SEED = "00000000000000000000000000000013";
+export const OPERATOR_GOAL_SCENARIO_TURNS = { completed: 12 } as const;

@@ -77,5 +77,11 @@ Result: the nine goals are registered (`editions/operatorGoals.ts`), because the
 11. One E2E clear per goal type, resume and goal switching. Set the revision date in `public/privacy.html` on release day.
 12. Player rules under `docs/manual/`, in-app release notes, v2.1.0, close #239.
 
+Result: `tests/e2e/operator-goals.spec.ts` covers a new game, resume, goal switching and the clear on the shipped data, from
+saves, because a turn takes about a second in a software-rendered browser. A turn 900 turns into Tokyo Metro (1.1 million
+characters) costs no more than an early one. The version bump and the in-app entry wait for v2.0.0's date: the release-notes
+test wants a date on every version but the newest. Their text and the release steps are in
+`docs/manual/public-launch/release-notes-2.1.0.md`.
+
 Start stations: Shibuya (Metro, Tokyu), Shinjuku (Toei, Keio, Odakyu), Shinagawa (Keikyu), Ueno (Keisei), Yokohama
 (Sotetsu, Yokohama Subway).
