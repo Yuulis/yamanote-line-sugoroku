@@ -230,6 +230,50 @@ describe("EditionApp title states", () => {
     expect(document.activeElement?.textContent).toBe("遊び方");
   });
 
+  it.each(["遊び方", "クレジット", "更新情報"])("keeps focus on %s when loading completes", async (label) => {
+    const stationResponse = deferred<Response>();
+    installFetch(stationResponse.promise);
+    renderEditionApp();
+    await flushReact();
+    const focused = () => [...mounted!.container.querySelectorAll("button")].find(({ textContent }) => textContent?.endsWith(label))!;
+    const loadingButton = focused();
+    loadingButton.focus();
+    stationResponse.resolve(response(RESPONSES["stations.json"]));
+    await flushReact();
+
+    expect(button("はじめから")).not.toBeNull();
+    expect(loadingButton.isConnected).toBe(false);
+    expect(document.activeElement).toBe(focused());
+  });
+
+  it("keeps focus on 遊び方 when loading fails or times out", async () => {
+    failedStations = true;
+    installFetch();
+    renderEditionApp();
+    button("遊び方")!.focus();
+    await flushReact();
+    expect(mounted!.container.querySelector('[role="alert"]')).not.toBeNull();
+    expect(document.activeElement).toBe(button("遊び方"));
+    mounted!.cleanup();
+
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    installFetch(deferred<Response>().promise);
+    renderEditionApp();
+    await flushReact();
+    button("遊び方")!.focus();
+    act(() => vi.advanceTimersByTime(20_000));
+    expect(mounted!.container.querySelector('[role="alert"]')).not.toBeNull();
+    expect(document.activeElement).toBe(button("遊び方"));
+  });
+
+  it("moves no focus when none of the title's buttons had it", async () => {
+    installFetch();
+    renderEditionApp();
+    await flushReact();
+    expect(button("はじめから")).not.toBeNull();
+    expect(document.activeElement).toBe(document.body);
+  });
+
   it("defers the timeout title until loading rules close and restores focus", async () => {
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
     const stationResponse = deferred<Response>();
