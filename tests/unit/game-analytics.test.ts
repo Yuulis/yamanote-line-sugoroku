@@ -3,7 +3,9 @@ import { act, createElement, useLayoutEffect, useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { buildRailwayNetwork, createGame, type SavedGameState } from "../../src/features/game/engine";
 import {
+  clearParams,
   countCompletedSegments,
+  countRange,
   progressMilestonesBetween,
   segmentsBucket,
   settingsParams,
@@ -135,6 +137,24 @@ describe("game analytics helpers", () => {
       { turn: 26, segments: 21 },
       { turn: 9, segments: 9 },
     )).toEqual([]);
+  });
+
+  it("puts a count in a zero-padded range at each boundary", () => {
+    expect(countRange(0, 10)).toBe("0000-0009");
+    expect(countRange(9, 10)).toBe("0000-0009");
+    expect(countRange(10, 10)).toBe("0010-0019");
+    expect(countRange(1375, 50)).toBe("1350-1399");
+  });
+
+  it("sends each clear count with its range", () => {
+    expect(clearParams({ turns: 47, moves: 183, transfers: 8 })).toEqual({
+      turns: 47,
+      moves: 183,
+      transfers: 8,
+      turns_range: "0040-0049",
+      moves_range: "0150-0199",
+      transfers_range: "0000-0009",
+    });
   });
 
   it("maps the follow setting to the whitelisted on/off values", () => {
@@ -297,12 +317,18 @@ describe("game clear analytics", () => {
   it("sends the committed game summary once when clear becomes visible", () => {
     const game = { ...progressGame(23, 30), status: "completed" } as SavedGameState;
     const recorder = mountGameAnalyticsHook({
+      session: progressSession(90, progressGame(22, 30)),
+      requiredIds: new Set(progressSegmentIds),
+      clearVisible: false,
+      presentation: undefined,
+    });
+
+    recorder.setInput({
       session: progressSession(90, game),
       requiredIds: new Set(progressSegmentIds),
       clearVisible: true,
       presentation: undefined,
     });
-
     recorder.rerender();
     recorder.setInput({
       session: progressSession(90, { ...game }),
@@ -312,7 +338,19 @@ describe("game clear analytics", () => {
     });
 
     expect(trackEventMock.mock.calls.filter(([name]) => name === "game_clear")).toEqual([
-      ["game_clear", { turns: 23, moves: 0, transfers: 0 }],
+      ["game_clear", clearParams({ turns: 23, moves: 0, transfers: 0 })],
     ]);
+  });
+
+  it("does not send the clear again when the result of a cleared save is reopened", () => {
+    const game = { ...progressGame(23, 30), status: "completed" } as SavedGameState;
+    mountGameAnalyticsHook({
+      session: progressSession(91, game),
+      requiredIds: new Set(progressSegmentIds),
+      clearVisible: true,
+      presentation: undefined,
+    });
+
+    expect(trackEventMock).not.toHaveBeenCalled();
   });
 });
