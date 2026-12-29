@@ -3,10 +3,11 @@ import { isRoomCode } from "../../src/features/multiplayer/protocol";
 import { clientKey } from "../src/clientKey";
 import { generateRoomCode } from "../src/roomCode";
 
-it("generates valid codes that do not repeat", () => {
+it("generates valid codes that vary", () => {
   const codes = Array.from({ length: 1000 }, generateRoomCode);
   expect(codes.every(isRoomCode)).toBe(true);
-  expect(new Set(codes).size).toBe(codes.length);
+  // A repeat is possible by chance, many are not.
+  expect(new Set(codes).size).toBeGreaterThan(990);
 });
 
 describe("clientKey", () => {

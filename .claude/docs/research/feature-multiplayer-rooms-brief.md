@@ -33,7 +33,7 @@ A server where someone creates a room, up to four people join with a code and a 
 - CI: a new job with its own install; the root package and the Vercel build do not change.
 
 ### Risks
-- Someone uses up the free quota: per-IP limits, few rows per action, no writes for unknown codes. A determined attacker can still stop multiplayer until 09:00; single player is unaffected and nothing is billed.
+- Someone uses up the free quota: per-IP limits (20 connections and 3 rooms a minute), few rows per action, no writes for unknown codes. A determined attacker can still stop multiplayer until 09:00; single player is unaffected and nothing is billed.
 - The rate limit binding may not exist on the Free plan: confirm at the first deployment (#229); fallback is a counter object.
 - Players behind one IP address share limits: limits are set well above normal use.
 - A merge before v2.0.0 would put server files into the release: merge after 2026-12-30.

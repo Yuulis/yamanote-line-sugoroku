@@ -5,10 +5,12 @@
   "compatibility_date": "2026-12-17",
   "durable_objects": { "bindings": [{ "name": "ROOMS", "class_name": "Room" }] },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Room"] }],
-  // Per IP address and per Cloudflare location; see src/clientKey.ts.
+  // Per IP address and per Cloudflare location; see src/clientKey.ts. One address
+  // writes at most two rows per connection, so 20 a minute (57,600 rows a day)
+  // keeps it below the 100,000 rows a day of the Free plan.
   "ratelimits": [
     { "name": "CREATE_LIMIT", "namespace_id": "2211", "simple": { "limit": 3, "period": 60 } },
-    { "name": "CONNECT_LIMIT", "namespace_id": "2212", "simple": { "limit": 30, "period": 60 } }
+    { "name": "CONNECT_LIMIT", "namespace_id": "2212", "simple": { "limit": 20, "period": 60 } }
   ],
   "vars": {
     // Comma-separated, exact origins of the app.

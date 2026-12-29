@@ -113,6 +113,17 @@ describe("joining", () => {
     expect((await fifth.closed).code).toBe(CLOSE_REFUSED);
   });
 
+  it("gives an absent player's seat in a full room to a newcomer", async () => {
+    const { code, clients, keys } = await roomWith(["A", "B", "C", "D"]);
+    clients[2]!.close();
+    await clients[0]!.nextRoom();
+    const joined = await new Client(lastingUrl, code).enter({ type: "join", name: "E" });
+    expect(joined.room.players.map((player) => player.name)).toEqual(["A", "B", "D", "E"]);
+    const back = await new Client(lastingUrl, code).opened();
+    back.send({ type: "resume", key: keys[2]!, versions: SERVER_VERSIONS });
+    expect(await back.nextError()).toBe("seat-lost");
+  });
+
   it.each(["B2C3D4", "not-a-code"])("refuses the unknown room %s", async (code) => {
     const client = new Client(lastingUrl, code);
     expect(await client.nextError()).toBe("room-not-found");
@@ -141,8 +152,8 @@ describe("joining", () => {
     const code = await newRoom();
     const address = newAddress();
     const errors = [];
-    for (let i = 0; i < 31; i += 1) {
-      const client = new Client(lastingUrl, i === 30 ? code : "B2C3D4", address);
+    for (let i = 0; i < 21; i += 1) {
+      const client = new Client(lastingUrl, i === 20 ? code : "B2C3D4", address);
       errors.push(await client.nextError());
     }
     expect(errors.at(-2)).toBe("room-not-found");
@@ -274,6 +285,15 @@ describe.concurrent("deleting rooms", () => {
     back.close();
     await back.closed;
     await pause(ROOM_EMPTY_MS + 500);
+    check(await new Client(briefUrl, code).nextError()).toBe("room-not-found");
+  });
+
+  it("deletes an emptied room early although it was in use at the first check", async ({ expect: check }) => {
+    const { code, clients: [host] } = await roomWith(["A"], briefUrl);
+    await pause(ROOM_EMPTY_MS + 300);
+    host!.close();
+    await pause(ROOM_EMPTY_MS + 300);
+    // Before ROOM_MAX_AGE_MS, which the alarm was moved to while A was there.
     check(await new Client(briefUrl, code).nextError()).toBe("room-not-found");
   });
 

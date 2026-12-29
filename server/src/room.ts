@@ -45,7 +45,7 @@ export class Room extends DurableObject<Env> {
 
   override fetch(): Response {
     // An unknown code must stay free of writes: anybody can try codes.
-    if (!this.record) return refuseSocket("room-not-found");
+    if (!this.liveRecord()) return refuseSocket("room-not-found");
     const waiting = this.openSockets().flatMap(({ socket, attachment }) =>
       "waitingSince" in attachment ? [{ socket, since: attachment.waitingSince }] : []);
     if (waiting.length >= MAX_WAITING_SOCKETS) {
@@ -62,11 +62,12 @@ export class Room extends DurableObject<Env> {
     if (this.isFlooding(socket)) return this.drop(socket, "too-many-messages");
     const message = typeof data === "string" ? parseClientMessage(data, SERVER_VERSIONS) : "bad-message";
     if (typeof message === "string") return this.drop(socket, message);
-    if (!this.record) return this.drop(socket, "room-closed");
+    const record = this.liveRecord();
+    if (!record) return this.drop(socket, "room-closed");
     const attachment = this.attachmentOf(socket);
     try {
-      if ("playerId" in attachment) await this.act(this.record, socket, attachment.playerId, message);
-      else this.enter(this.record, socket, message);
+      if ("playerId" in attachment) await this.act(record, socket, attachment.playerId, message);
+      else this.enter(record, socket, message);
     } catch (error) {
       // Storage refuses writes once the free quota of the day is used up.
       console.error("handling a message failed", error);
@@ -85,9 +86,18 @@ export class Room extends DurableObject<Env> {
   }
 
   override async alarm(): Promise<void> {
-    const endsAt = this.record ? this.record.createdAt + this.env.ROOM_MAX_AGE_MS : 0;
-    if (this.connected().size > 0 && Date.now() < endsAt) await this.ctx.storage.setAlarm(endsAt);
+    const record = this.liveRecord();
+    if (record && this.connected().size > 0) await this.ctx.storage.setAlarm(this.endOf(record));
     else await this.destroy();
+  }
+
+  private endOf(record: RoomRecord): number {
+    return record.createdAt + this.env.ROOM_MAX_AGE_MS;
+  }
+
+  /** The room, unless its time is over: an alarm can run late. */
+  private liveRecord(): RoomRecord | null {
+    return this.record && Date.now() < this.endOf(this.record) ? this.record : null;
   }
 
   /** The first message of a socket: take a seat or return to one. */
@@ -126,9 +136,11 @@ export class Room extends DurableObject<Env> {
     } else if (message.type === "leave") {
       const left = leaveRoom(record, playerId);
       if (!this.report(socket, left)) return;
+      // Say goodbye only after the seat is gone from storage, which can fail.
+      if (left.record.players.length === 0) return this.destroy(socket);
+      this.save(left.record);
       socket.close(CLOSE_LEFT, "left");
-      if (left.record.players.length === 0) return this.destroy();
-      this.commit(left.record);
+      this.broadcast(left.record);
       await this.expireWhenEmpty();
     } else await this.drop(socket, "bad-message");
   }
@@ -181,17 +193,18 @@ export class Room extends DurableObject<Env> {
   private async expireWhenEmpty(): Promise<void> {
     if (!this.record || this.connected().size > 0) return;
     const now = Date.now();
-    const latest = Math.min(now + this.env.ROOM_EMPTY_MS, this.record.createdAt + this.env.ROOM_MAX_AGE_MS);
+    const latest = Math.min(now + this.env.ROOM_EMPTY_MS, this.endOf(this.record));
     const earliest = Math.min(now + this.env.ROOM_EMPTY_MS / 2, latest);
     const current = await this.ctx.storage.getAlarm();
     if (current === null || current < earliest || current > latest) await this.ctx.storage.setAlarm(latest);
   }
 
-  private async destroy(): Promise<void> {
-    this.record = null;
-    for (const { socket } of this.openSockets()) dismiss(socket, "room-closed");
-    await this.ctx.storage.deleteAlarm();
+  private async destroy(leaver?: WebSocket): Promise<void> {
+    // Also removes the alarm. Should it fail, the alarm remains and tries again.
     await this.ctx.storage.deleteAll();
+    this.record = null;
+    leaver?.close(CLOSE_LEFT, "left");
+    for (const { socket } of this.openSockets()) dismiss(socket, "room-closed");
   }
 
   private isFlooding(socket: WebSocket): boolean {
