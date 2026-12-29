@@ -8,8 +8,9 @@ import {
   type MoveAnimation,
   reduceAppState,
 } from "./gameSession";
+import type { GamePlay } from "./gamePlay";
 import type { GoalProgress } from "./goalModel";
-import { itemActionIdentity, itemSessionView, type ItemSessionView } from "./itemSession";
+import { itemActionIdentity, itemSessionView } from "./itemSession";
 import type { SaveAttempt } from "./saveNotice";
 import { generateSeed } from "./seed";
 import { trackEvent } from "../analytics/analytics";
@@ -19,27 +20,17 @@ import {
   deleteSave,
   readSave,
   type SaveLookup,
-  type SaveWriteResult,
   type StorageLike,
   writeSave,
 } from "./store/persistence";
 
-export interface GameAppControls {
+/** A game that this device decides and saves, plus the title screen around it. */
+export interface GameAppControls extends Omit<GamePlay, "session"> {
   state: AppState;
   /** Read when the title screen is shown; null while a game is on screen. */
   saveLookup: SaveLookup<SavedGameState> | null;
-  /** Result of saving the current committed state; null before the first save. */
-  saveStatus: SaveWriteResult | null;
-  /** Latest distinct save write (it may belong to an earlier session); null before the first save. */
-  saveAttempt: SaveAttempt | null;
   newGame: () => void;
   resume: (game: SavedGameState) => void;
-  roll: () => void;
-  itemView: ItemSessionView | null;
-  editItemDraft: (command: ItemTurnCommand) => void;
-  adjustItemRoll: (decision: ItemRollDecision | null) => void;
-  discardItem: (instanceId: string) => void;
-  finishAnimation: (animation: MoveAnimation) => void;
   showTitle: () => void;
   /** Delete the stored save; false when storage refused. */
   removeSave: () => boolean;
