@@ -174,13 +174,14 @@ export function usePlayScreen({
   // Reduced motion seen at any point of the attempt finishes its movement instantly, even if turned off again since.
   const stepMs = reducedMotion || (ownsAnimation && moments.attemptMotionReduced) ? 0
     : ownsAnimation && liveAttempt ? liveAttempt.policy.timing.stepMs : speed?.stepMs ?? 0;
+  const movementStartAllowed = !ownsAnimation || moments.movementStartAllowed;
   const { view, livePosition } = useMoveAnimation(
     animation,
     network,
     geometry,
     stepMs,
     play.finishAnimation,
-    { startAllowed: !ownsAnimation || moments.movementStartAllowed },
+    { startAllowed: movementStartAllowed },
   );
   const shown = useMemo(
     () => (presentationGame ? displayedProgress(presentationGame, network, view) : null),
@@ -457,6 +458,12 @@ export function usePlayScreen({
     pickup,
     visibleToasts,
     resetNoticeAnnouncement,
+    /** What the pieces of other players go by. */
+    movement: {
+      held: animation !== null && !movementStartAllowed,
+      riding: animation !== null && movementStartAllowed,
+      stepMs,
+    },
     map: {
       progress,
       markerBearing: turnDisplay?.markerBearing ?? null,

@@ -7,6 +7,7 @@ import type { MoveAnimation } from "../game/gameSession";
 import { itemSessionView } from "../game/itemSession";
 import type { StorageLike } from "../game/store/persistence";
 import type { GameView } from "./gameProtocol";
+import type { Board } from "./pieces";
 import { PROTOCOL_VERSION, type RoomError, type RoomView, type ServerMessage, type Versions } from "./protocol";
 import { RoomConnection, type ConnectionStatus } from "./roomConnection";
 import { createRoom, type RoomFailure } from "./roomServer";
@@ -84,6 +85,8 @@ function reduceRoom(state: RoomState, action: RoomAction, network: RailwayNetwor
 export interface RoomControls extends Omit<RoomState, "game" | "lastSessionId"> {
   /** What the server last said about the game; null in the lobby. */
   readonly game: GameView | null;
+  /** Where everybody is; null in the lobby. */
+  readonly board: Board | null;
   /** The own game, ready for the play screen. */
   readonly play: GamePlay;
   /** Open a room and take the first seat in it. */
@@ -209,7 +212,7 @@ export function useRoom(serverUrl: string, network: RailwayNetwork, storage: Sto
   };
   const { status, failure, refusal, room, playerId, answerBy } = state;
   return {
-    status, failure, refusal, room, playerId, answerBy, game: game?.view ?? null, play,
+    status, failure, refusal, room, playerId, answerBy, game: game?.view ?? null, board: game?.board ?? null, play,
     create, join, resume, start, leave,
   };
 }

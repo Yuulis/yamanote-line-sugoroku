@@ -1,0 +1,64 @@
+/* The other players on the map. White, so that no colour of a line runs into the signs. */
+.maplibregl-canvas-container:has(> .map-position-marker) {
+  isolation: isolate; /* The order below is among the things on the map only, not its buttons and popups. */
+}
+
+.maplibregl-canvas-container:has(> .map-position-marker) > .map-position-marker { z-index: 2; }
+.maplibregl-canvas-container:has(> .map-position-marker) > .map-heading-marker,
+.maplibregl-canvas-container:has(> .map-position-marker) > .map-adjustment-callout { z-index: 3; }
+
+.piece-tag {
+  position: relative;
+  display: flex;
+  min-height: 0;
+  align-items: flex-start;
+  gap: 5px;
+  padding: 5px 7px;
+  border: 2px solid var(--color-ink);
+  border-radius: 16px;
+  background: #ffffff;
+  color: var(--color-ink);
+  box-shadow: 0 1px 4px rgb(0 0 0 / 30%);
+}
+
+/* The tail, pointing at the station. */
+.piece-tag::before {
+  position: absolute;
+  bottom: -7px;
+  left: calc(50% - 5px);
+  width: 10px;
+  height: 10px;
+  border: solid var(--color-ink);
+  border-width: 0 2px 2px 0;
+  background: #ffffff;
+  content: "";
+  transform: rotate(45deg);
+}
+
+.piece-tag--below::before {
+  top: -7px;
+  bottom: auto;
+  border-width: 2px 0 0 2px;
+}
+
+/* Large enough for a finger. */
+.piece-tag::after {
+  position: absolute;
+  inset: -8px -6px;
+  content: "";
+}
+
+.piece-tag .player-mark { width: 19px; height: 19px; }
+
+.piece-tag__player {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.piece-tag--open { flex-direction: column; border-radius: 12px; }
+.piece-marker:has(.piece-tag--open) { z-index: 1; }

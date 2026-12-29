@@ -79,6 +79,11 @@ export class TestRoom {
     this.apply(expire(this.match, this.context));
   }
 
+  /** Whom the game waits for. */
+  get waiting(): readonly number[] {
+    return this.match.waiting;
+  }
+
   private get match(): Match {
     if (!this.record.match) throw new Error("the game has not started");
     return this.record.match;

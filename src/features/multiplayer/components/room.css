@@ -160,7 +160,7 @@ label.room-field {
 .room-player__state > span + span::before { content: "・"; }
 
 .player-mark { flex: 0 0 auto; width: 26px; height: 26px; stroke: var(--color-ink); stroke-width: 2; stroke-linejoin: round; }
-.player-mark--0 { fill: #d9502f; }
+.player-mark--0 { fill: #0b8f7f; }
 .player-mark--1 { fill: #1f5fa8; }
 .player-mark--2 { fill: #7a3f9d; }
 .player-mark--3 { fill: #e3a008; }

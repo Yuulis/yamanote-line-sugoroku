@@ -1,3 +1,4 @@
+import type { Map as MapLibreMap } from "maplibre-gl";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { RailwayData } from "../data/loaders";
 import { buildGeometryIndex } from "../features/game/animation/movePath";
@@ -58,6 +59,7 @@ type PendingConfirm = { kind: "new-game"; message: string } | { kind: "delete-sa
 
 const NO_SAVE_KEYS: readonly string[] = [];
 const NO_LINES: readonly LineMetadata[] = [];
+const NO_STATIONS: readonly string[] = [];
 
 /** Title, play and clear screens over one persistent map. */
 export function GameApp({ data, network, edition, picker, turnMomentBoundary, initialTitleFocus }: GameAppProps): React.JSX.Element {
@@ -93,6 +95,7 @@ export function GameApp({ data, network, edition, picker, turnMomentBoundary, in
   const [titleTicket, setTitleTicket] = useState<HTMLElement | null>(null);
   const [ticketTearing, setTicketTearing] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
+  const [sharedMap, setSharedMap] = useState<MapLibreMap | null>(null);
 
   const geometry = useMemo(
     () => buildGeometryIndex(data.geometry.ok ? data.geometry.value : undefined),
@@ -174,6 +177,9 @@ export function GameApp({ data, network, edition, picker, turnMomentBoundary, in
     confirmOpen, ticketTearing, turnMomentBoundary,
   });
   const { turnDisplay, resetNoticeAnnouncement } = screen;
+  const { goalStationId, adjustmentCandidates } = screen.map;
+  const bubbleStationIds = useMemo(() => adjustmentCandidates?.length ? adjustmentCandidates.map(({ stationId }) => stationId)
+    : goalStationId ? [goalStationId] : NO_STATIONS, [adjustmentCandidates, goalStationId]);
   const showClear = screen.showClear && !racing;
   const leaveRoom = useCallback(() => {
     setConfirm(null);
@@ -284,6 +290,23 @@ export function GameApp({ data, network, edition, picker, turnMomentBoundary, in
         onShowTitle={racing ? requestLeaveRoom : showTitle}
       />
       {multiplayer.module && racing && <multiplayer.module.LineNotice reconnecting={room.status !== "online"} />}
+      {multiplayer.module && racing && room.board && room.room && room.playerId !== null && (
+        <multiplayer.module.RivalPieces
+          map={sharedMap}
+          board={room.board}
+          ownId={room.playerId}
+          players={room.room.players}
+          own={{
+            ...screen.movement,
+            stationId: screen.movement.riding ? null : turnDisplay?.progress.stationId ?? null,
+            position: turnDisplay?.progress.position ?? null,
+          }}
+          network={network}
+          geometry={geometry}
+          stationName={(stationId) => stationName(network, stationId, presentation)}
+          bubbleStationIds={bubbleStationIds}
+        />
+      )}
       {multiplayer.module && raceOver && room.game && room.room && (
         <multiplayer.module.RaceOverDialog game={room.game} room={room.room} ownId={room.playerId} onClose={leaveRoom} />
       )}
@@ -348,6 +371,7 @@ export function GameApp({ data, network, edition, picker, turnMomentBoundary, in
         titleTicket={titleTicket}
         presentation={presentation}
         {...screen.map}
+        onSharedMap={racing ? setSharedMap : undefined}
         inert={!shownSession || showClear}
         clearRoute={publishedClear?.result.route ?? null}
         clearRouteKey={publishedClear?.generation}

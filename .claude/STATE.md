@@ -112,3 +112,15 @@ Rolling progress summary (latest 5 checkpoints): [PROGRESS.md](../PROGRESS.md)
 - Key files: `src/app/useMultiplayer.tsx`, `src/features/multiplayer/components/`, `tests/e2e/rooms.spec.ts`, `tests/e2e/support/rooms.ts`, `docs/manual/development/multiplayer-client.md`.
 - Branch `feature/multiplayer-lobby-224`, stacked on `feature/multiplayer-client-223`; open its PR after that one is merged, after v2.0.0.
 - Not included: other players' pieces (#225), ranking and time left (#226), result screen (#227), deployment (#229), so the button stays hidden in the public app.
+
+---
+
+## Current Feature: Other players on the map (Issue #225)
+<!-- orchestra:block-id: multiplayer-pieces-issue-225 -->
+
+### Context
+
+- Goal: show the other players of a race on the map (design C, one tag per station) and move them together with the own piece.
+- Key files: `src/features/multiplayer/pieces.ts`, `src/features/multiplayer/components/RivalPieces.tsx`, `tests/unit/multiplayer-pieces.test.ts`, `tests/e2e/room-pieces.spec.ts`, `docs/manual/development/multiplayer-client.md`.
+- Branch `feature/multiplayer-pieces-225`, stacked on `feature/multiplayer-lobby-224`; open its PR after that one is merged, after v2.0.0.
+- Not included: the list of players, ranking, time left and moving the map to a player (#226, through `onSharedMap`). Smoothness on a real phone is still to be checked by the user.
