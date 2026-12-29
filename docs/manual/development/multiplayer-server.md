@@ -2,7 +2,7 @@
 
 マルチプレイの部屋を受け持つサーバーの、手元での動かし方と仕組みです。コードは `server/` にあり、Cloudflare Workers と Durable Objects で動きます。
 
-今できるのは、部屋の作成・参加・再接続・開始までです。ターンの進行は [Issue #222](https://github.com/Yuulis/yamanote-line-sugoroku/issues/222)、画面は [#223](https://github.com/Yuulis/yamanote-line-sugoroku/issues/223) と [#224](https://github.com/Yuulis/yamanote-line-sugoroku/issues/224)、公開の手順は [#229](https://github.com/Yuulis/yamanote-line-sugoroku/issues/229) で作ります。
+部屋の作成から、ゲームの進行と順位付けまでを受け持ちます。画面は [#223](https://github.com/Yuulis/yamanote-line-sugoroku/issues/223) と [#224](https://github.com/Yuulis/yamanote-line-sugoroku/issues/224)、公開の手順は [#229](https://github.com/Yuulis/yamanote-line-sugoroku/issues/229) で作ります。
 
 ## 手元で動かす
 
@@ -30,10 +30,28 @@ npm test            # 実際の Workers の実行環境を手元で起動して�
 | 開始する・抜ける | `start`、`leave` を送る |
 | 状況が変わる | 全員に `room`（部屋の様子）が届く |
 
-- メッセージの型と検証関数は `src/features/multiplayer/protocol.ts` にあり、アプリとサーバーの両方が使います。
+- メッセージの型と検証関数は `src/features/multiplayer/` の `protocol.ts`（部屋）と `gameProtocol.ts`（ゲーム）にあり、アプリとサーバーの両方が使います。
 - 参加を断るときは、`error` を送ってから番号 `4000` で切断します。`4000` で切れたら、自動でつなぎ直してはいけません。
-- 名前の間違いと、開始できないときの `error` では切断しません。
+- 名前の間違い、開始できないとき、選択を受け付けられないときの `error` では切断しません。
 - 形式の版（`PROTOCOL_VERSION`）、ルール、`dataVersion` のどれかが違うと、`version-mismatch` を返します。画面では再読み込みを案内します。
+
+## ゲームの進行
+
+1ターンは `choose`（使う券を選ぶ）、`adjust`（出目を変える）、`discard`（捨てる券を選ぶ）の順に進み、クリアした人が出ると `over` になります。`adjust` と `discard` は、選べる人がいるときだけ止まります。ルールは[マルチプレイのルール](../multiplayer/rules.md)にあります。
+
+| 届くメッセージ | いつ | 内容 |
+| --- | --- | --- |
+| `game` | 開始時と、戻ったとき | 今の状況と、自分の踏破した区間・これまでの全記録 |
+| `step` | 進んだとき | 今の状況、見せる移動の記録（`records`）、捨てた券（`discarded`） |
+| `waiting` | 誰かが選んだとき | まだ選んでいない人 |
+
+- 選択は、`turn` を付けて `choose`・`adjust`・`discard` で送ります。遅れて届いたものと2回目のものには `stale-decision`、使えない券などには `illegal-decision` を返します。
+- `records` の移動は1回だけ届きます。戻ったときの `game` に含まれる記録は、演出では見せません。
+- `step` には、自分が踏破した区間の一覧は入りません。`game` で受け取った一覧に、`records` の `traversedSegmentIds` を足していきます。
+- 残り時間は、時刻ではなく送った時点の残りミリ秒（`remainingMs`）で送ります。端末の時計のずれに影響されません。
+- シードと乱数の状態は送りません。送ると次の出目を計算できてしまいます。`match.ts` の `publicPlayer` は項目を1つずつ選んで送るので、項目を足すときもこの形を保ちます。
+
+移動・抽選・券の判定はすべて `src/features/game/engine/` が行います。`server/src/match.ts` が決めるのは、誰を待つかと、いつ動かすかだけです。
 
 ## 部屋の決まり
 
@@ -56,12 +74,12 @@ npm test            # 実際の Workers の実行環境を手元で起動して�
 | メッセージ | 1つの接続から10秒に20通、1通2048文字 |
 | 参加前の接続 | 1つの部屋に8本。超えると古いものから切る |
 
-IP アドレスごとの上限は、`wrangler.jsonc` の `ratelimits` で決めています。接続先の Cloudflare の拠点ごとに数えるため、おおよその値です。1つのアドレスだけでは無料枠の書き込み（1日10万行）を使い切れない値にしていますが、多数のアドレスからの攻撃は防げません。
+IP アドレスごとの上限は、`wrangler.jsonc` の `ratelimits` で決めています。接続先の Cloudflare の拠点ごとに数えるため、おおよその値です。無料枠の書き込み（1日10万行）を使い切ろうとする人を遅らせるためのもので、完全には防げません。
 
 ## 変更するときの注意
 
 - 部屋のオブジェクトは、メッセージがない間は休止してメモリを失います。あとで使う値は、保存するか接続に付けます。
-- `setTimeout` と `setInterval` は休止を妨げ、無料枠を消費するので使いません。時間の管理には Alarm を使います。Alarm は1つの部屋に1つだけです。
+- `setTimeout` と `setInterval` は休止を妨げ、無料枠を消費するので使いません。時間の管理には Alarm を使います。Alarm は1つの部屋に1つだけなので、ターンの制限時間と部屋の削除で共用しています。
 - 無料枠でいちばん厳しいのは、書き込みの行数（1日10万行）です。保存と Alarm の設定は、それぞれ1行に数えます。
 - 保存する形を変えたら `ROOM_SCHEMA` を、メッセージの形を変えたら `PROTOCOL_VERSION` を上げます。
 - 保存の形、形式の版、ルール、`dataVersion` のどれかが変わった版を公開すると、それまでの部屋は続けられなくなります。

@@ -6,9 +6,10 @@ import {
   MAX_PLAYERS, MIN_PLAYERS, normalizePlayerName, sameVersions,
   type RoomError, type RoomPhase, type RoomView, type Versions,
 } from "../../src/features/multiplayer/protocol";
+import type { Match } from "./match";
 
 /** Raise when the stored shape changes; older rooms are then treated as gone. */
-export const ROOM_SCHEMA = 1;
+export const ROOM_SCHEMA = 2;
 
 export interface Player {
   id: number;
@@ -26,6 +27,8 @@ export interface RoomRecord {
   nextPlayerId: number;
   /** In the order they joined. */
   players: Player[];
+  /** Set from the start on, and kept for the result once the game is over. */
+  match: Match | null;
 }
 
 export type Connected = ReadonlySet<number>;
@@ -36,7 +39,7 @@ function refuse(error: RoomError): { ok: false; error: RoomError } {
 }
 
 export function createRoom(code: string, now: number, versions: Versions): RoomRecord {
-  return { schema: ROOM_SCHEMA, versions, code, createdAt: now, phase: "lobby", nextPlayerId: 1, players: [] };
+  return { schema: ROOM_SCHEMA, versions, code, createdAt: now, phase: "lobby", nextPlayerId: 1, players: [], match: null };
 }
 
 /**

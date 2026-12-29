@@ -72,3 +72,19 @@ Rolling progress summary (latest 5 checkpoints): [PROGRESS.md](../PROGRESS.md)
 ### Decisions
 
 - Not deployed yet. #229 confirms the rate limit binding on the Free plan and chooses the `workers.dev` name.
+
+---
+
+## Current Feature: Multiplayer turns (Issue #222)
+<!-- orchestra:block-id: multiplayer-turns-issue-222 -->
+
+### Context
+
+- Goal: simultaneous turns, time limits and ranking on the room server.
+- Key files: `server/src/match.ts`, `server/src/room.ts`, `src/features/multiplayer/gameProtocol.ts`, `docs/manual/multiplayer/rules.md`.
+- Branch `feature/multiplayer-turns-222` is stacked on PR #264 (#221); open its PR to `develop` after that merge, which waits for v2.0.0.
+- Complexity: COMPLEX
+
+### Decisions
+
+- See DESIGN.md of 2026-12-29. Leaving a running game and automatic play for idle players are #228.

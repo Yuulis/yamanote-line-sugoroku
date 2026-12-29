@@ -8,4 +8,8 @@ export interface Env {
   ALLOWED_ORIGINS: string;
   ROOM_EMPTY_MS: number;
   ROOM_MAX_AGE_MS: number;
+  CHOOSE_MS: number;
+  ADJUST_MS: number;
+  DISCARD_MS: number;
+  DISPLAY_MS: number;
 }

@@ -1,0 +1,274 @@
+/**
+ * The turns of a running game, as pure functions over the stored match. Every
+ * move and draw comes from the single-player engine; this module only decides
+ * who still has to answer and when everybody moves.
+ */
+import {
+  beginItemTurn, createItemGame, finishItemTurn, isGameEngineError, resolveItemDiscard, targetSegmentIds,
+  type ItemGameState, type ItemTurnCommand, type ItemTurnRecord, type RailwayNetwork,
+} from "../../src/features/game/engine";
+import { ITEM_GAME_CONFIG } from "../../src/features/game/gameConfig";
+import { hasRollDecision } from "../../src/features/game/itemRollAdjust";
+import type {
+  Decision, GameStepName, GameView, PlayerDiscard, PlayerRecord, PublicPlayer, RankedPlayer,
+} from "../../src/features/multiplayer/gameProtocol";
+import type { RoomError } from "../../src/features/multiplayer/protocol";
+import type { ItemRollDecision } from "../../src/types/network";
+import { rankPlayers } from "./ranking";
+
+export interface Limits {
+  choose: number;
+  adjust: number;
+  discard: number;
+  /** Added to the first limit after a move, while the move is being shown. */
+  display: number;
+}
+
+export interface MatchPlayer {
+  id: number;
+  /** The history only holds the turn in progress; finished turns are in the log. */
+  state: ItemGameState;
+  command: ItemTurnCommand;
+  rollDecision: ItemRollDecision | null;
+}
+
+export interface Match {
+  /** The turn being played, from 1. */
+  turn: number;
+  step: GameStepName;
+  /** Null when the game is over, or paused because nobody is connected. */
+  deadline: number | null;
+  /** Players who still have to answer. */
+  waiting: number[];
+  players: MatchPlayer[];
+  ranking: RankedPlayer[] | null;
+}
+
+export interface Context {
+  now: number;
+  limits: Limits;
+  network: RailwayNetwork;
+  connected: ReadonlySet<number>;
+}
+
+/** What happened since the last message, and what has to be stored. */
+export interface Progress {
+  match: Match;
+  /** False when somebody answered but others are still thinking. */
+  stepped: boolean;
+  records: PlayerRecord[];
+  discarded: PlayerDiscard[];
+  finishedTurn: { turn: number; records: PlayerRecord[] } | null;
+}
+
+const NO_ITEMS: ItemTurnCommand = { items: [] };
+
+function awaitChoices(players: MatchPlayer[]): Pick<Match, "step" | "waiting" | "players"> {
+  return {
+    step: "choose", waiting: players.map((player) => player.id),
+    players: players.map((player) => ({ ...player, command: NO_ITEMS, rollDecision: null })),
+  };
+}
+
+/** Each player gets an own generator, so nobody's luck depends on another's choices. */
+export function createMatch(playerIds: readonly number[], seed: string, context: Context): Match {
+  const players = playerIds.map((id) => ({
+    id, state: createItemGame(ITEM_GAME_CONFIG, `${seed}:${id}`, context.network), command: NO_ITEMS, rollDecision: null,
+  }));
+  return { turn: 1, ...awaitChoices(players), deadline: context.now + context.limits.choose, ranking: null };
+}
+
+function withPlayer(match: Match, id: number, change: (player: MatchPlayer) => MatchPlayer): Match {
+  return { ...match, players: match.players.map((player) => player.id === id ? change(player) : player) };
+}
+
+/** Apply an answer. The engine throws a GameEngineError when it is illegal. */
+function answer(match: Match, id: number, decision: Decision, network: RailwayNetwork): Match {
+  return withPlayer(match, id, (player) => {
+    if (decision.type === "choose") {
+      beginItemTurn(player.state, decision.command, network);
+      return { ...player, command: decision.command };
+    }
+    if (decision.type === "adjust") {
+      finishItemTurn(player.state, decision.decision, network);
+      return { ...player, rollDecision: decision.decision };
+    }
+    return { ...player, state: resolveItemDiscard(player.state, decision.instanceId).state };
+  });
+}
+
+function discardPickup(player: MatchPlayer): MatchPlayer {
+  const { pending } = player.state;
+  return pending?.kind === "discard" ? { ...player, state: resolveItemDiscard(player.state, pending.item.id).state } : player;
+}
+
+/** Those who did not answer use no ticket, keep the die, or give up the new ticket. */
+function applyDefaults(match: Match): Match {
+  // Commands and roll decisions are already "none" until somebody answers.
+  return {
+    ...match, waiting: [],
+    players: match.step === "discard"
+      ? match.players.map((player) => match.waiting.includes(player.id) ? discardPickup(player) : player) : match.players,
+  };
+}
+
+function currentRecord({ id, state }: MatchPlayer): PlayerRecord {
+  const record = state.pending?.kind === "discard" ? state.pending.record as ItemTurnRecord : state.movementHistory.at(-1);
+  if (!record) throw new Error("a resolved turn must have a record");
+  return { playerId: id, record };
+}
+
+function coveredSections(state: Pick<ItemGameState, "config" | "completedSegmentIds">, network: RailwayNetwork): number {
+  const completed = new Set(state.completedSegmentIds);
+  return targetSegmentIds(state.config, network).filter((id) => completed.has(id)).length;
+}
+
+/** Collects one or more steps into a single message. */
+class Run {
+  private readonly records: PlayerRecord[] = [];
+  private readonly discarded: PlayerDiscard[] = [];
+  private finishedTurn: Progress["finishedTurn"] = null;
+  private stepped = false;
+
+  constructor(private match: Match, private readonly context: Context) {}
+
+  /** Move on for as long as no connected player has to answer. */
+  settle(): Progress {
+    const { connected, now, limits } = this.context;
+    while (connected.size > 0 && this.match.step !== "over" && !this.match.waiting.some((id) => connected.has(id))) this.next();
+    if (this.stepped) {
+      const { step } = this.match;
+      const deadline = step === "over" ? null : now + limits[step] + (this.records.length > 0 ? limits.display : 0);
+      this.match = { ...this.match, deadline };
+    }
+    return {
+      match: this.match, stepped: this.stepped, records: this.records, discarded: this.discarded, finishedTurn: this.finishedTurn,
+    };
+  }
+
+  /** Close the current step; whoever has not answered gets the default. */
+  next(): void {
+    this.match = applyDefaults(this.match);
+    this.stepped = true;
+    if (this.match.step === "choose") this.reveal();
+    else if (this.match.step === "adjust") this.move();
+    else this.finishTurn();
+  }
+
+  private reveal(): void {
+    const { network } = this.context;
+    const players = this.match.players.map((player) => {
+      const { state } = beginItemTurn(player.state, player.command, network);
+      // A ticket without a die has already moved here. Keep it back: everybody moves together.
+      return state.pending?.kind === "roll" ? { ...player, state } : player;
+    });
+    const deciding = players.filter((player) => hasRollDecision(player.state)).map((player) => player.id);
+    this.match = { ...this.match, step: "adjust", waiting: deciding, players };
+    if (deciding.length === 0) this.move();
+  }
+
+  private move(): void {
+    const { network } = this.context;
+    let players = this.match.players.map((player) => ({
+      ...player, state: (player.state.pending?.kind === "roll"
+        ? finishItemTurn(player.state, player.rollDecision, network) : beginItemTurn(player.state, player.command, network)).state,
+    }));
+    this.records.push(...players.map(currentRecord));
+    // The last turn needs no more answers: a ticket no longer matters.
+    if (players.some(({ state }) => state.status === "completed")) players = players.map(discardPickup);
+    const discarding = players.filter(({ state }) => state.pending?.kind === "discard").map((player) => player.id);
+    this.match = { ...this.match, step: "discard", waiting: discarding, players };
+    if (discarding.length === 0) this.finishTurn();
+  }
+
+  private finishTurn(): void {
+    const { match, context: { network } } = this;
+    const records = match.players.map(currentRecord);
+    this.discarded.push(...records.flatMap(({ playerId, record }) =>
+      record.discardedInstanceId === null ? [] : [{ playerId, instanceId: record.discardedInstanceId }]));
+    this.finishedTurn = { turn: match.turn, records };
+    const players = match.players.map((player) => ({ ...player, state: { ...player.state, movementHistory: [] } }));
+    if (players.some(({ state }) => state.status === "completed")) {
+      const ranking = rankPlayers(players.map(({ id, state }) => ({
+        playerId: id, cleared: state.status === "completed", coveredSections: coveredSections(state, network),
+      })));
+      this.match = { ...match, step: "over", waiting: [], players, ranking };
+    } else this.match = { ...match, turn: match.turn + 1, ...awaitChoices(players) };
+  }
+}
+
+/** Take one player's answer; everybody moves once no connected player is left to wait for. */
+export function submit(
+  match: Match, playerId: number, decision: Decision, context: Context,
+): ({ ok: true } & Progress) | { ok: false; error: RoomError } {
+  // Also covers a second answer and one that crossed the time limit on its way.
+  if (decision.type !== match.step || decision.turn !== match.turn || !match.waiting.includes(playerId)) {
+    return { ok: false, error: "stale-decision" };
+  }
+  let answered: Match;
+  try {
+    answered = answer(match, playerId, decision, context.network);
+  } catch (error) {
+    if (isGameEngineError(error)) return { ok: false, error: "illegal-decision" };
+    throw error;
+  }
+  return { ok: true, ...new Run({ ...answered, waiting: match.waiting.filter((id) => id !== playerId) }, context).settle() };
+}
+
+/** The time limit has passed: close the step for everybody. */
+export function expire(match: Match, context: Context): Progress {
+  const run = new Run(match, context);
+  if (match.step !== "over") run.next();
+  return run.settle();
+}
+
+/** Somebody disconnected or returned: go on if only absent players are missing. */
+export function settleAbsent(match: Match, context: Context): Progress {
+  return new Run(match, context).settle();
+}
+
+export function pause(match: Match): Match {
+  return { ...match, deadline: null };
+}
+
+/** Give the step its full time again. */
+export function unpause(match: Match, { now, limits }: Context): Match {
+  return match.step === "over" ? match : { ...match, deadline: now + limits[match.step] };
+}
+
+/** Built field by field, so that generator states cannot slip through. */
+function publicPlayer({ id, state }: MatchPlayer, network: RailwayNetwork): PublicPlayer {
+  const { pending } = state;
+  const at = pending?.kind === "discard" ? pending.position : state;
+  return {
+    id, stationId: at.currentStationId, serviceId: at.currentServiceId, direction: at.direction,
+    inventory: at.inventory.map(({ id: itemId, kind }) => ({ id: itemId, kind })),
+    effects: {
+      delayDueTurns: at.effects.delayDueTurns, suspensions: at.effects.suspensions,
+      detourPending: at.effects.detourPending, oversleepPending: at.effects.oversleepPending,
+    },
+    coveredSections: coveredSections({ config: state.config, completedSegmentIds: [...at.completedSegmentIds] }, network),
+    roll: pending?.kind === "roll" ? {
+      command: pending.command, rawRoll: pending.rawRoll,
+      ride: { serviceId: pending.resolvedRide.serviceId, direction: pending.resolvedRide.direction },
+    } : null,
+    overflow: pending?.kind === "discard" ? { id: pending.item.id, kind: pending.item.kind } : null,
+  };
+}
+
+export function viewMatch(match: Match, { now, network }: Context): GameView {
+  return {
+    turn: match.turn, step: match.step, remainingMs: match.deadline === null ? null : Math.max(0, match.deadline - now),
+    waiting: match.waiting, players: match.players.map((player) => publicPlayer(player, network)), ranking: match.ranking,
+  };
+}
+
+/** What only this player receives; `log` holds their records of finished turns. */
+export function ownProgress(match: Match, playerId: number, log: readonly ItemTurnRecord[]) {
+  const player = match.players.find(({ id }) => id === playerId);
+  if (!player) throw new Error("not a player of this game");
+  const { pending, movementHistory, completedSegmentIds } = player.state;
+  return pending?.kind === "discard"
+    ? { completedSegmentIds: [...pending.position.completedSegmentIds], history: [...log, pending.record as ItemTurnRecord] }
+    : { completedSegmentIds, history: [...log, ...movementHistory] };
+}

@@ -17,6 +17,8 @@ type NodeWebSocket = new (url: string, options: { headers: Record<string, string
 export class Client {
   /** Everything received and not yet taken by `next`. */
   readonly inbox: ServerMessage[] = [];
+  /** Everything received, as sent. */
+  readonly transcript: string[] = [];
   readonly closed: Promise<{ code: number; reason: string }>;
   private readonly socket: WebSocket;
   private wake: () => void = () => {};
@@ -30,6 +32,7 @@ export class Client {
     this.socket.onmessage = (event) => {
       const message = parseServerMessage(String(event.data));
       if (!message) throw new Error(`unreadable message: ${String(event.data)}`);
+      this.transcript.push(String(event.data));
       this.inbox.push(message);
       this.wake();
     };
@@ -83,6 +86,14 @@ export class Client {
     const message = await this.next();
     if (message.type !== "room") throw new Error(`expected a room, got ${JSON.stringify(message)}`);
     return message.room;
+  }
+
+  /** The next message of this type; earlier ones of other types are skipped. */
+  async take<T extends ServerMessage["type"]>(type: T): Promise<Extract<ServerMessage, { type: T }>> {
+    for (;;) {
+      const message = await this.next();
+      if (message.type === type) return message as Extract<ServerMessage, { type: T }>;
+    }
   }
 
   /** Join or resume, and return the reply. */

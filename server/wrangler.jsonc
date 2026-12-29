@@ -5,9 +5,8 @@
   "compatibility_date": "2026-12-17",
   "durable_objects": { "bindings": [{ "name": "ROOMS", "class_name": "Room" }] },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Room"] }],
-  // Per IP address and per Cloudflare location; see src/clientKey.ts. One address
-  // writes at most two rows per connection, so 20 a minute (57,600 rows a day)
-  // keeps it below the 100,000 rows a day of the Free plan.
+  // Per IP address and per Cloudflare location; see src/clientKey.ts. They slow
+  // down whoever tries to use up the rows of the Free plan, but cannot stop them.
   "ratelimits": [
     { "name": "CREATE_LIMIT", "namespace_id": "2211", "simple": { "limit": 3, "period": 60 } },
     { "name": "CONNECT_LIMIT", "namespace_id": "2212", "simple": { "limit": 20, "period": 60 } }
@@ -18,6 +17,12 @@
     // A room nobody is connected to is deleted after half to all of this time.
     "ROOM_EMPTY_MS": 1800000,
     // A room is deleted this long after it was created, whoever is in it.
-    "ROOM_MAX_AGE_MS": 21600000
+    "ROOM_MAX_AGE_MS": 21600000,
+    // Time limits of a turn; docs/manual/multiplayer/rules.md.
+    "CHOOSE_MS": 20000,
+    "ADJUST_MS": 10000,
+    "DISCARD_MS": 10000,
+    // Extra time after a move, while the app shows it (at most 6 s plus the lottery).
+    "DISPLAY_MS": 8000
   }
 }
