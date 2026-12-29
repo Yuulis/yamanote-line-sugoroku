@@ -111,13 +111,15 @@ describe("a connection to a room", () => {
     expect(server.sockets).toHaveLength(1);
   });
 
-  it("waits and returns when too many people share an address", async () => {
-    connect();
+  it("waits out the limit when too many people share an address", async () => {
+    const connection = connect();
     await later();
     server.refuse("too-many-requests");
-    await later(7000);
+    await later(30_000);
+    connection.check();
+    await later(29_000);
     expect(server.sockets).toHaveLength(1);
-    await later(8000);
+    await later(31_000);
     expect(report.at(-1)).toBe("joined");
   });
 
@@ -146,6 +148,26 @@ describe("a connection to a room", () => {
     await later(60_000);
     expect(report.at(-1)).toBe("end left");
     expect(server.sockets).toHaveLength(sockets);
+  });
+
+  it("leaves in time although a late pong arrives and the line then falls silent", async () => {
+    const connection = connect();
+    await later();
+    server.handle = () => {};
+    connection.leave();
+    server.socket.onmessage!({ data: "pong" });
+    await later(3000);
+    expect(report.at(-1)).toBe("end left");
+  });
+
+  it("leaves a running game, which keeps the seat on the server", async () => {
+    const connection = connect();
+    await later();
+    connection.send({ type: "start" });
+    connection.leave();
+    await later();
+    expect(report.at(-1)).toBe("end left");
+    expect(server.socket.readyState).toBe(WebSocket.CLOSED);
   });
 
   it("says nothing more once disposed", async () => {
@@ -194,10 +216,21 @@ describe("the stored seat", () => {
   it("comes back after a reload and is forgotten only by its owner", () => {
     const storage = memoryStorage();
     const seat = { code: ROOM_CODE, key: SEAT_KEY };
-    writeSeat(storage, seat);
-    expect(readSeat(storage)).toEqual(seat);
-    forgetSeat(storage, { ...seat, key: "of another tab" });
-    expect(readSeat(storage)).toEqual(seat);
+    writeSeat(storage, seat, "tab-1");
+    expect(readSeat(storage)).toEqual({ ...seat, owner: "tab-1" });
+    forgetSeat(storage, { ...seat, key: "another" });
+    expect(readSeat(storage)).toMatchObject(seat);
+    forgetSeat(storage, seat, "tab-1");
+    expect(readSeat(storage)).toBeNull();
+  });
+
+  it("stays when a tab leaves that another one has replaced, unless the seat is gone", () => {
+    const storage = memoryStorage();
+    const seat = { code: ROOM_CODE, key: SEAT_KEY };
+    writeSeat(storage, seat, "tab-1");
+    writeSeat(storage, seat, "tab-2");
+    forgetSeat(storage, seat, "tab-1");
+    expect(readSeat(storage)).toMatchObject(seat);
     forgetSeat(storage, seat);
     expect(readSeat(storage)).toBeNull();
   });

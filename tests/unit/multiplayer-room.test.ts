@@ -9,6 +9,7 @@ import { loadRailwayData } from "../../src/data/loaders";
 import { EDITIONS } from "../../src/features/editions/registry";
 import { buildGeometryIndex } from "../../src/features/game/animation/movePath";
 import { createItemGame, serializeGame } from "../../src/features/game/engine";
+import { ITEM_DESCRIPTIONS } from "../../src/features/game/itemPresentation";
 import { createGoalModel } from "../../src/features/game/goalModel";
 import { networkFromData } from "../../src/features/game/networkFromData";
 import { createPresentationResolver } from "../../src/features/game/presentationResolver";
@@ -180,6 +181,65 @@ describe("playing in a room", () => {
     expect(dice()).toBe(true);
   }, TEST_TIMEOUT_MS);
 
+  it("shows the dice of a turn that starts together with the return", async () => {
+    await startGame();
+    // A paused game goes on at once when its last player is back: both messages arrive in one go.
+    act(() => {
+      server.sendsGameAgain();
+      server.timeLimitPasses();
+    });
+    await wait(100);
+    expect(dice()).toBe(true);
+    expect(screen.turnDisplay).toMatchObject({ phase: "pre-move", progress: { stationId: "shimbashi" } });
+  }, TEST_TIMEOUT_MS);
+
+  it("lets a move end when the others only gave up a ticket meanwhile", async () => {
+    await startGame();
+    const playTurn = () => act(() => {
+      const { turn } = server.match!;
+      while (server.match!.turn === turn && server.match!.step !== "discard") server.timeLimitPasses();
+    });
+    // Until only the other player has a ticket to give up.
+    for (;;) {
+      playTurn();
+      if (server.match!.step === "discard" && !server.match!.waiting.includes(1)) break;
+      act(() => { while (server.match!.step === "discard") server.timeLimitPasses(); });
+      await settle();
+    }
+    await wait(100);
+    const own = server.match!.players[0]!.state;
+    act(() => server.rivalAnswers());
+    expect(server.match!.step).toBe("choose");
+    await wait(100);
+    expect(room.play.session!.phase).toBe("animating");
+    const shown = new Set<string>();
+    for (let passed = 0; passed < 20_000 && screen.turnDisplay!.phase !== "published"; passed += 50) {
+      await wait(50);
+      shown.add(screen.turnDisplay!.phase);
+    }
+    expect(shown).toContain("moving");
+    expect(screen.turnDisplay).toMatchObject({ canRoll: true, progress: { stationId: own.currentStationId } });
+  }, TEST_TIMEOUT_MS);
+
+  it("closes the choice of a ticket when the time limit plays the turn", async () => {
+    await startGame();
+    const { container } = mounted!;
+    const choosable = () => room.play.itemView!.usableItems.some(({ kind, usable }) => usable && kind === "route-ticket");
+    while (server.match!.step !== "choose" || !choosable()) {
+      act(() => server.timeLimitPasses());
+      await settle();
+    }
+    const slot = [...container.querySelectorAll(".item-slot")]
+      .find((entry) => entry.querySelector("h3")?.textContent === ITEM_DESCRIPTIONS["route-ticket"].name)!;
+    act(() => slot.querySelector("button")!.click());
+    act(() => container.querySelector<HTMLButtonElement>(".item-card__action")!.click());
+    expect(container.querySelector(".item-dialog")).not.toBeNull();
+    act(() => server.timeLimitPasses());
+    await wait(100);
+    expect(container.querySelector(".item-dialog")).toBeNull();
+    expect(room.play.itemView!.draft.items).toEqual([]);
+  }, TEST_TIMEOUT_MS);
+
   it("neither reads nor writes the save of the single-player game", async () => {
     const saved = serializeGame(createItemGame(edition.config, "single-player", network));
     localStorage.setItem(edition.saveKey, saved);
@@ -191,7 +251,7 @@ describe("playing in a room", () => {
       act(() => server.timeLimitPasses());
       await settle();
     }
-    expect(JSON.parse(localStorage.getItem(SEAT_STORAGE_KEY)!)).toEqual({ code: ROOM_CODE, key: SEAT_KEY });
+    expect(JSON.parse(localStorage.getItem(SEAT_STORAGE_KEY)!)).toEqual({ code: ROOM_CODE, key: SEAT_KEY, owner: expect.any(String) });
     act(() => room.leave());
     await wait();
     expect(room).toMatchObject({ status: "idle", failure: null, room: null, game: null });

@@ -39,8 +39,8 @@ const NO_ROOM: RoomState = {
   status: "idle", failure: null, refusal: null, room: null, playerId: null, game: null, answerBy: null, lastSessionId: 0,
 };
 
-/** The seat behind these is gone for good, so there is nothing to return to. */
-const SEAT_GONE: ReadonlySet<RoomFailure> = new Set(["seat-lost", "room-not-found", "room-closed"]);
+/** The seat behind these is gone for good. A game that started without the player answers `already-started`. */
+const SEAT_GONE: ReadonlySet<string> = new Set(["seat-lost", "already-started", "room-not-found", "room-closed"]);
 
 export function roomVersions(network: RailwayNetwork): Versions {
   return { protocol: PROTOCOL_VERSION, ruleset: ITEM_GAME_CONFIG.rulesetVersion, dataVersion: network.dataVersion };
@@ -116,6 +116,8 @@ export function useRoom(serverUrl: string, network: RailwayNetwork, storage: Sto
 
   const enter = useCallback((code: string, entry: { name: string } | { key: string }): void => {
     abandon();
+    // Only has to differ between tabs; it is no secret.
+    const owner = Math.random().toString(36).slice(2);
     let seat: Seat | null = "key" in entry ? { code, key: entry.key } : null;
     dispatch({ type: "entering", status: "connecting" });
     connection.current = new RoomConnection({
@@ -124,13 +126,14 @@ export function useRoom(serverUrl: string, network: RailwayNetwork, storage: Sto
       onMessage: (message) => {
         if (message.type === "joined") {
           seat = { code, key: message.key };
-          writeSeat(storage, seat);
+          writeSeat(storage, seat, owner);
         }
         dispatch({ type: "received", message, at: performance.now() });
       },
       onEnd: (reason) => {
         connection.current = null;
-        if (seat && (reason === "left" || SEAT_GONE.has(reason))) forgetSeat(storage, seat);
+        if (seat && SEAT_GONE.has(reason)) forgetSeat(storage, seat);
+        else if (seat && reason === "left") forgetSeat(storage, seat, owner);
         dispatch({ type: "ended", failure: reason === "left" ? null : reason });
       },
     });
@@ -186,7 +189,7 @@ export function useRoom(serverUrl: string, network: RailwayNetwork, storage: Sto
   const session = game?.session ?? null;
   const itemView = useMemo(() => session ? itemSessionView(session, network) : null, [session, network]);
   const play: GamePlay = {
-    session, itemView, startedTurn: game?.startedTurn ?? 0, saveStatus: null, saveAttempt: null,
+    session, itemView, startedTurn: !game || game.startedTurn === game.enteredTurn ? null : game.startedTurn, saveStatus: null, saveAttempt: null,
     roll, editItemDraft, adjustItemRoll, discardItem, finishAnimation,
   };
   const { status, failure, refusal, room, playerId, answerBy } = state;

@@ -15,11 +15,12 @@ export interface GamePlay {
   /** Answer the turn with the chosen ticket, if any. */
   readonly roll: () => void;
   /**
-   * The latest turn whose die is ready to be shown, for a game whose results
-   * arrive some time after `roll`, or without it. Undefined when `roll` itself
-   * decides the turn: its presentation then starts with the press.
+   * The latest turn whose die became ready to be shown in this session, or
+   * null before the first one, for a game whose results arrive some time after
+   * `roll`, or without it. Undefined when `roll` itself decides the turn: its
+   * presentation then starts with the press.
    */
-  readonly startedTurn?: number;
+  readonly startedTurn?: number | null;
   readonly editItemDraft: (command: ItemTurnCommand) => void;
   readonly adjustItemRoll: (decision: ItemRollDecision | null) => void;
   readonly discardItem: (instanceId: string) => void;

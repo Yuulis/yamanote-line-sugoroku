@@ -34,11 +34,11 @@ function answerOf(client: ServerGame, decision: Decision): Decision | null {
   return decisionFor(reduceServerGame(client, { type: "draft", command: decision.command }, network), decision);
 }
 
-const PHASES = { choose: "idle", adjust: "awaiting-adjust", discard: "awaiting-discard", over: "idle" } as const;
+const PHASES = { choose: "idle", adjust: "awaiting-adjust", discard: "awaiting-discard" } as const;
 
 function expectSame(client: ServerGame, match: Match, id: number, log: readonly ItemTurnRecord[]): void {
-  const waiting = match.step === "over" || match.waiting.includes(id);
-  expect(client.session.phase).toBe(waiting ? PHASES[match.step] : "waiting");
+  const waiting = match.waiting.includes(id);
+  expect(client.session.phase).toBe(match.step !== "over" && waiting ? PHASES[match.step] : "waiting");
   const expected = serverState(match, id, log);
   // A die nobody can change is shown together with its move.
   const hidden = expected.pending?.kind === "roll" && !waiting;

@@ -21,6 +21,8 @@ export interface RoomConnectionOptions {
 }
 
 const RETRY_DELAYS_MS = [500, 1000, 2000, 4000, 8000, 15_000] as const;
+/** The server counts connections per minute; trying within it would only prolong the refusals. */
+const LIMITED_DELAY_MS = 60_000;
 const OPEN_TIMEOUT_MS = 10_000;
 const PING_INTERVAL_MS = 20_000;
 const PONG_TIMEOUT_MS = 8000;
@@ -34,6 +36,8 @@ export class RoomConnection {
   private leaving = false;
   /** Failed attempts since the line last proved to be stable. */
   private failures = 0;
+  /** The server asked for a pause, so not even a device waking up may cut the wait short. */
+  private limited = false;
   private retryTimer: ReturnType<typeof setTimeout> | undefined;
   /** Guards whatever the socket has to do next: open, answer a ping, or say goodbye. */
   private watchdog: ReturnType<typeof setTimeout> | undefined;
@@ -55,14 +59,17 @@ export class RoomConnection {
   /** Give up the seat. Offline, the server cannot be told, and it keeps the seat empty. */
   leave(): void {
     if (this.ended || this.leaving) return;
-    if (!this.send({ type: "leave" })) return this.end("left");
+    const { socket } = this;
+    if (!this.online || socket?.readyState !== WebSocket.OPEN) return this.end("left");
     this.leaving = true;
+    clearTimeout(this.pingTimer);
     this.watch(LEAVE_TIMEOUT_MS, () => this.end("left"));
+    socket.send(JSON.stringify({ type: "leave" } satisfies ClientMessage));
   }
 
   /** The device woke up or is back online: do not wait for the timers to notice. */
   check(): void {
-    if (this.ended || this.leaving) return;
+    if (this.ended || this.leaving || this.limited) return;
     if (this.socket === null) {
       clearTimeout(this.retryTimer);
       this.open();
@@ -77,6 +84,7 @@ export class RoomConnection {
   }
 
   private open(): void {
+    this.limited = false;
     let socket: WebSocket;
     try {
       socket = new WebSocket(roomSocketUrl(this.options.serverUrl, this.options.code));
@@ -99,10 +107,13 @@ export class RoomConnection {
 
   private receive(data: string): void {
     if (data === PONG) {
+      if (this.leaving) return;
       this.failures = 0;
       return this.scheduleNextPing();
     }
     const message = parseServerMessage(data);
+    // A running game gives no seat back (Issue #228), but this player is gone all the same.
+    if (this.leaving && message?.type === "error") return this.end("left");
     // Versions were compared on entering, so this is an app older than the server.
     if (!message) return this.end("version-mismatch");
     if (message.type === "joined") {
@@ -124,7 +135,7 @@ export class RoomConnection {
     const error: RoomError = ROOM_ERRORS.find((known) => known === reason) ?? "unavailable";
     // Too many people behind one address: that passes, so keep the seat.
     if (error !== "too-many-requests" || this.key === null) return this.end(error);
-    this.failures = RETRY_DELAYS_MS.length;
+    this.limited = true;
     this.lost();
   }
 
@@ -147,10 +158,11 @@ export class RoomConnection {
     // Joining again could take a second seat, so the player decides.
     if (this.key === null) return this.end("unreachable");
     this.options.onStatus("reconnecting");
-    const longest = RETRY_DELAYS_MS[Math.min(this.failures, RETRY_DELAYS_MS.length - 1)]!;
+    const step = RETRY_DELAYS_MS[Math.min(this.failures, RETRY_DELAYS_MS.length - 1)]!;
     this.failures += 1;
     // Spread out: everybody in the room usually loses the line together.
-    this.retryTimer = setTimeout(() => this.open(), longest * (0.5 + Math.random() / 2));
+    const delay = this.limited ? LIMITED_DELAY_MS * (1 + Math.random() / 2) : step * (0.5 + Math.random() / 2);
+    this.retryTimer = setTimeout(() => this.open(), delay);
   }
 
   private end(reason: RoomFailure | "left"): void {

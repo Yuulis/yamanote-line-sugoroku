@@ -46,7 +46,10 @@ export class FakeRoomServer {
       this.match = createMatch([OWN_ID, RIVAL_ID], this.seed, this.context);
       socket.deliver({ type: "room", room: this.room });
       this.sendGame();
-    } else if (message.type === "leave") socket.drop(1000, "left");
+    } else if (message.type === "leave") {
+      if (this.match) socket.deliver({ type: "error", error: "already-started" });
+      else socket.drop(1000, "left");
+    }
     else this.answer(OWN_ID, message);
   }
 
@@ -59,6 +62,11 @@ export class FakeRoomServer {
     this.answer(RIVAL_ID, step === "choose" ? { type: "choose", turn, command: { items: [] } }
       : step === "adjust" ? { type: "adjust", turn, decision: null }
         : { type: "discard", turn, instanceId: pending?.kind === "discard" ? pending.item.id : "" });
+  }
+
+  /** The game as a returning player gets it, without a new connection. */
+  sendsGameAgain(): void {
+    this.sendGame();
   }
 
   timeLimitPasses(): void {

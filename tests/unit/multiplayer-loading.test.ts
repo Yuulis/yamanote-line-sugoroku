@@ -2,9 +2,10 @@
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { expect, it } from "vitest";
-import ts from "typescript";
 
 const DOOR = "src/features/multiplayer/loadMultiplayer.ts";
+/** `import … from`, `export … from` and `import "…"` at the start of a line, unless the whole statement is type-only. */
+const STATIC_IMPORT = /^(?:(?:import|export)\s+(?!type\b)[^;"]*?\bfrom\s*"([^"]+)"|import\s*"([^"]+)")/gm;
 const LAZY_ENTRY = "src/features/multiplayer/index.ts";
 
 function resolveModule(from: string, specifier: string): string | null {
@@ -21,13 +22,8 @@ function loadedWith(entry: string): Set<string> {
   for (let file = queue.pop(); file !== undefined; file = queue.pop()) {
     if (loaded.has(file)) continue;
     loaded.add(file);
-    const { outputText } = ts.transpileModule(readFileSync(file, "utf8"), {
-      compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX, verbatimModuleSyntax: true } });
-    const source = ts.createSourceFile("module.js", outputText, ts.ScriptTarget.ES2022);
-    for (const statement of source.statements) {
-      if (!ts.isImportDeclaration(statement) && !ts.isExportDeclaration(statement)) continue;
-      const { moduleSpecifier } = statement;
-      const target = moduleSpecifier && ts.isStringLiteral(moduleSpecifier) ? resolveModule(file, moduleSpecifier.text) : null;
+    for (const [, from, sideEffect] of readFileSync(file, "utf8").matchAll(STATIC_IMPORT)) {
+      const target = resolveModule(file, (from ?? sideEffect)!);
       if (target) queue.push(target);
     }
   }

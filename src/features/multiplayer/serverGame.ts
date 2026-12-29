@@ -20,13 +20,16 @@ export interface ServerGame {
   readonly playerId: number;
   readonly view: GameView;
   readonly session: GameSession;
-  /** See `GamePlay.startedTurn`. */
+  /** The latest turn whose die has been shown or is about to be. */
   readonly startedTurn: number;
+  /** `startedTurn` when the session was entered: that die is shown as it lies. */
+  readonly enteredTurn: number;
   /** The answer on its way; the server says when it counts. */
   readonly sent: { readonly turn: number; readonly step: GameStepName } | null;
   /**
    * A step that has arrived but is not on screen yet. The screen first renders
-   * the state before it, from which the turn's presentation starts.
+   * the state before it, from which the turn's presentation starts. A step
+   * without news for this player also waits here for the move on screen to end.
    */
   readonly next: StepMessage | null;
 }
@@ -119,7 +122,6 @@ function restoreGame(
 
 /** What the player can do once nothing moves any more. */
 function restingPhase({ view, playerId, sent }: ServerGame, game: ItemGameState): SessionPhase {
-  if (view.step === "over") return "idle";
   const answered = !view.waiting.includes(playerId) || (sent?.turn === view.turn && sent.step === view.step);
   if (answered) return "waiting";
   if (view.step === "choose") return "idle";
@@ -152,11 +154,9 @@ export function enterServerGame(
   const game = restoreGame(message, ownPlayer(view, playerId), network);
   const undecided = game.pending?.kind === "roll" && !hasRollDecision(game) ? { ...game, pending: null } : game;
   const session = createItemSession(ITEM_GAME_CONFIG, NO_SEED, network, sessionId, undecided);
-  return rest({
-    playerId, view, session, sent: null, next: null,
-    // A die that is already on the table has been shown; the rest of the turn has not.
-    startedTurn: undecided.pending?.kind === "roll" ? view.turn : view.turn - 1,
-  });
+  // A die that is already on the table has been shown; the rest of the turn has not.
+  const startedTurn = undecided.pending?.kind === "roll" ? view.turn : view.turn - 1;
+  return rest({ playerId, view, session, sent: null, next: null, startedTurn, enteredTurn: startedTurn });
 }
 
 function finishAnimation(state: ServerGame, animation: MoveAnimation, network: RailwayNetwork): ServerGame {
@@ -166,15 +166,18 @@ function finishAnimation(state: ServerGame, animation: MoveAnimation, network: R
 
 /** The turn has been played out by the server: end what is still on screen from before. */
 function catchUp(state: ServerGame, network: RailwayNetwork): ServerGame {
-  const shown = state.next ? showNext(state, network) : state;
+  const still = state.session.animation ? finishAnimation(state, state.session.animation, network) : state;
+  const shown = showNext(still, network);
   return shown.session.animation ? finishAnimation(shown, shown.session.animation, network) : shown;
 }
 
 function receiveStep(current: ServerGame, message: StepMessage, network: RailwayNetwork): ServerGame {
-  const state = catchUp(current, network);
-  const player = ownPlayer(message.game, state.playerId);
-  const record = message.records.find(({ playerId }) => playerId === state.playerId)?.record;
+  const player = ownPlayer(message.game, current.playerId);
+  const record = message.records.find(({ playerId }) => playerId === current.playerId)?.record;
   const starting = record?.turn ?? (pendingRoll(message.game, player) ? message.game.turn : null);
+  // Nothing of the own game starts: the move on screen may end in peace.
+  if (starting === null && current.session.animation && !current.next) return { ...current, view: message.game, sent: null, next: message };
+  const state = catchUp(current, network);
   const command = record?.command ?? player.roll?.command;
   const { session } = state;
   return {
@@ -195,7 +198,7 @@ function settleDiscard(session: GameSession, instanceId: string, network: Railwa
 
 function showNext(state: ServerGame, network: RailwayNetwork): ServerGame {
   const { next, playerId } = state;
-  if (!next) return state;
+  if (!next || state.session.animation) return state;
   const player = ownPlayer(next.game, playerId);
   const record = next.records.find((entry) => entry.playerId === playerId)?.record;
   const given = next.discarded.find((entry) => entry.playerId === playerId)?.instanceId;
@@ -232,7 +235,7 @@ export function reduceServerGame(state: ServerGame, action: ServerGameAction, ne
       : withSession(state, bump({ ...state.session, item: { ...state.session.item!, draft: action.command } }));
     case "sent": return rest({ ...state, sent: { turn: action.decision.turn, step: action.decision.type } });
     case "refused": return rest({ ...state, sent: null });
-    case "animation-finished": return rest(finishAnimation(state, action.animation, network));
+    case "animation-finished": return rest(showNext(finishAnimation(state, action.animation, network), network));
   }
 }
 

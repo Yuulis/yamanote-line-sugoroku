@@ -285,8 +285,8 @@ export function usePlayScreen({
   }, [finishAnimation, skipTurnMoment]);
 
   // A game resumed at its pending adjustment never tumbles: the restored attempt keeps the saved die as published.
-  // Results from elsewhere start their own attempt; the turn a session was entered with has nothing left to start.
-  const presentedStart = useRef<{ sessionId: number; startedTurn: number | undefined } | null>(null);
+  // Results from elsewhere start their own attempt, once for each turn of a session.
+  const presentedStart = useRef<{ sessionId: number; startedTurn: number | null } | null>(null);
   const sessionId = session?.sessionId ?? null;
   const milestoneAnnouncementPublication = useRef<MilestoneAnnouncementLedger>({
     sessionId,
@@ -296,11 +296,11 @@ export function usePlayScreen({
   const enteredAwaitingAdjust = session?.phase === "awaiting-adjust";
   useEffect(() => {
     if (sessionId === null) return;
-    const presented = presentedStart.current;
-    presentedStart.current = { sessionId, startedTurn };
-    if (presented?.sessionId !== sessionId) {
-      if (enteredAwaitingAdjust) beginTurnMoment("restored-roll");
-    } else if (startedTurn !== presented.startedTurn) beginTurnMoment("click");
+    const entered = presentedStart.current?.sessionId !== sessionId;
+    const presentedTurn = entered ? null : presentedStart.current!.startedTurn;
+    presentedStart.current = { sessionId, startedTurn: startedTurn ?? null };
+    if (startedTurn != null && startedTurn !== presentedTurn) beginTurnMoment("click");
+    else if (entered && enteredAwaitingAdjust) beginTurnMoment("restored-roll");
   }, [sessionId, enteredAwaitingAdjust, startedTurn, beginTurnMoment]);
   const lotteryStage = turnDisplay?.phase === "lottery-flip" || turnDisplay?.phase === "lottery-settle" ? turnDisplay.phase : null;
   const lottery = lotteryStage && session?.lastMove?.landing ? {

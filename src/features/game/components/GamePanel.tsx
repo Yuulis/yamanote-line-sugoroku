@@ -603,6 +603,14 @@ export const GamePanel = memo(function GamePanel(props: GamePanelProps) {
     restoreItemDialogFocus();
   }, [props.onEditItemDraft, restoreItemDialogFocus]);
 
+  // A time limit can play the turn while the dialog is open; its choices belong to the station before the move.
+  const choosing = itemView?.phase === "idle";
+  useEffect(() => {
+    if (!itemDialog || choosing) return;
+    setItemDialog(null);
+    restoreItemDialogFocus();
+  }, [itemDialog, choosing, restoreItemDialogFocus]);
+
   // The presented decision (not the raw session decision) closes any open item card.
   useEffect(() => {
     if (!presentedDecision || !openCardId) return;
