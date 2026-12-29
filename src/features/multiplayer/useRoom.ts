@@ -10,7 +10,7 @@ import type { GameView } from "./gameProtocol";
 import { PROTOCOL_VERSION, type RoomError, type RoomView, type ServerMessage, type Versions } from "./protocol";
 import { RoomConnection, type ConnectionStatus } from "./roomConnection";
 import { createRoom, type RoomFailure } from "./roomServer";
-import { forgetSeat, type Seat, writeSeat } from "./seatStore";
+import { forgetSeat, readSeat, type Seat, writeSeat } from "./seatStore";
 import { decisionFor, enterServerGame, reduceServerGame, type ServerGame, type ServerGameAction } from "./serverGame";
 
 export interface RoomState {
@@ -102,28 +102,33 @@ export function useRoom(serverUrl: string, network: RailwayNetwork, storage: Sto
   const reducer = useCallback((state: RoomState, action: RoomAction) => reduceRoom(state, action, network), [network]);
   const [state, dispatch] = useReducer(reducer, NO_ROOM);
   const connection = useRef<RoomConnection | null>(null);
-  /** Tells a late answer to `create` that the player has moved on. */
+  /** Removes the seat of the current connection from the storage. */
+  const forgetOwnSeat = useRef<(() => void) | null>(null);
+  /** Tells late answers that the player has moved on. */
   const attempt = useRef(0);
   const versions = useMemo(() => roomVersions(network), [network]);
 
   const abandon = useCallback((): number => {
     connection.current?.dispose();
     connection.current = null;
+    forgetOwnSeat.current = null;
     attempt.current += 1;
     return attempt.current;
   }, []);
   useEffect(() => () => { abandon(); }, [abandon]);
 
   const enter = useCallback((code: string, entry: { name: string } | { key: string }): void => {
-    abandon();
+    const current = abandon();
     // Only has to differ between tabs; it is no secret.
     const owner = Math.random().toString(36).slice(2);
     let seat: Seat | null = "key" in entry ? { code, key: entry.key } : null;
     dispatch({ type: "entering", status: "connecting" });
+    forgetOwnSeat.current = () => { if (seat) forgetSeat(storage, seat, owner); };
     connection.current = new RoomConnection({
       serverUrl, code, versions, entry,
-      onStatus: (status) => dispatch({ type: "status", status }),
+      onStatus: (status) => { if (attempt.current === current) dispatch({ type: "status", status }); },
       onMessage: (message) => {
+        if (attempt.current !== current) return;
         if (message.type === "joined") {
           seat = { code, key: message.key };
           writeSeat(storage, seat, owner);
@@ -131,14 +136,20 @@ export function useRoom(serverUrl: string, network: RailwayNetwork, storage: Sto
         dispatch({ type: "received", message, at: performance.now() });
       },
       onEnd: (reason) => {
+        if (attempt.current !== current) return;
         connection.current = null;
+        forgetOwnSeat.current = null;
         if (seat && SEAT_GONE.has(reason)) forgetSeat(storage, seat);
         else if (seat && reason === "left") forgetSeat(storage, seat, owner);
         dispatch({ type: "ended", failure: reason === "left" ? null : reason });
       },
     });
   }, [serverUrl, versions, storage, abandon]);
-  const join = useCallback((code: string, name: string) => enter(code, { name }), [enter]);
+  // Another tab may have taken a seat in this room since the screen was drawn; a second one would stay empty.
+  const join = useCallback((code: string, name: string): void => {
+    const seat = readSeat(storage);
+    enter(code, seat?.code === code ? { key: seat.key } : { name });
+  }, [enter, storage]);
   const resume = useCallback(({ code, key }: Seat) => enter(code, { key }), [enter]);
   const create = useCallback((name: string): void => {
     const current = abandon();
@@ -151,8 +162,12 @@ export function useRoom(serverUrl: string, network: RailwayNetwork, storage: Sto
   }, [serverUrl, versions, abandon, enter]);
   const start = useCallback((): void => { connection.current?.send({ type: "start" }); }, []);
   const leave = useCallback((): void => {
-    if (connection.current) return connection.current.leave();
+    // For the player it is over now; the connection says goodbye by itself.
+    const parting = connection.current;
+    forgetOwnSeat.current?.();
+    connection.current = null;
     abandon();
+    parting?.leave();
     dispatch({ type: "ended", failure: null });
   }, [abandon]);
 

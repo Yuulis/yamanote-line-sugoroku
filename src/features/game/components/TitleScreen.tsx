@@ -23,7 +23,7 @@ import { isAnalyticsOptedOut, setAnalyticsOptOut } from "../../analytics/analyti
 type TitleView = "title" | "credits" | "rules" | "records" | "releases";
 
 /** The buttons that every form of the title has, from loading to failed. */
-export type TitleTrigger = "rules-trigger" | "credits-trigger" | "releases-trigger";
+export type TitleTrigger = "rules-trigger" | "credits-trigger" | "releases-trigger" | "together-trigger";
 
 /** The title button in focus, to hand over when the title is mounted anew. */
 export function focusedTitleTrigger(): TitleTrigger | undefined {
@@ -70,6 +70,14 @@ interface TitleScreenProps {
   /** Focus the heading when returning from a game. */
   focusOnMount?: boolean;
   onNewGame: () => void;
+  /** Playing with others; absent in a build without a room server. */
+  together?: {
+    /** This browser still has a seat in a room. */
+    seated: boolean;
+    /** Its code is being fetched. */
+    opening: boolean;
+    onOpen: () => void;
+  };
   onResume: (game: GameState) => void;
   onDeleteSave: () => void;
 }
@@ -80,7 +88,7 @@ const PRIVACY_POLICY_URL = `${import.meta.env.BASE_URL}privacy.html`;
 const FONT_LICENSE_URL = `${REPOSITORY_URL}/blob/master/brand/OFL.txt`;
 const NO_GOAL: GoalProgress = { requiredCount: 0, completedCount: () => 0 };
 const RULES_ID_PREFIX = "title-rules";
-const RULES_TITLE_ID = "rules-title";
+export const RULES_TITLE_ID = "rules-title";
 const MAIN_LABEL_ID: Readonly<Record<TitleView, string>> = {
   title: "game-title",
   credits: "credits-title",
@@ -195,14 +203,14 @@ function Credits({ manifest, onBack, onOpenReleases }: { manifest: Manifest | nu
 }
 
 /** Rules sub-screen: the host owns the h1 and the scroll container; the body is shared with the in-game dialog. */
-function TitleRules({ model, onBack }: { model: RulesGuideModel; onBack: () => void }): React.JSX.Element {
+export function TitleRules({ model, onBack, backLabel = "タイトルへ戻る" }: { model: RulesGuideModel; onBack: () => void; backLabel?: string }): React.JSX.Element {
   const headingRef = useRef<HTMLHeadingElement>(null);
   useLayoutEffect(() => { headingRef.current?.focus({ preventScroll: true }); }, []);
   return (
     <section className="title-screen__rules-screen" aria-labelledby={RULES_TITLE_ID}>
       <header className="title-screen__guide-header">
         <h1 ref={headingRef} id={RULES_TITLE_ID} tabIndex={-1}>遊び方</h1>
-        <button type="button" onClick={onBack}>タイトルへ戻る</button>
+        <button type="button" onClick={onBack}>{backLabel}</button>
       </header>
       <div className="title-screen__rules-body" tabIndex={0}>
         <RulesGuide model={model} idPrefix={RULES_ID_PREFIX} />
@@ -213,13 +221,14 @@ function TitleRules({ model, onBack }: { model: RulesGuideModel; onBack: () => v
 
 /** Start screen (spec 6.1): a ticket over the live map with start / resume, rules, credits. */
 export function TitleScreen(props: TitleScreenProps): React.JSX.Element {
-  const { network, presentation, saveLookup, unavailableReason, notice } = props;
+  const { network, presentation, saveLookup, unavailableReason, notice, together } = props;
   const headingRef = useRef<HTMLHeadingElement>(null);
   const [view, setView] = useState<TitleView>("title");
   const creditsButtonRef = useRef<HTMLButtonElement>(null);
   const rulesButtonRef = useRef<HTMLButtonElement>(null);
   const recordsButtonRef = useRef<HTMLButtonElement>(null);
   const releasesButtonRef = useRef<HTMLButtonElement>(null);
+  const togetherButtonRef = useRef<HTMLButtonElement>(null);
   /** The title button that led to 更新情報: the credits open it too, and short landscape hides its own button. */
   const releasesOpenerRef = useRef(releasesButtonRef);
   const initialTitleFocusApplied = useRef(false);
@@ -246,7 +255,7 @@ export function TitleScreen(props: TitleScreenProps): React.JSX.Element {
   useLayoutEffect(() => {
     if (props.initialTitleFocus && !initialTitleFocusApplied.current) {
       initialTitleFocusApplied.current = true;
-      const trigger = { "rules-trigger": rulesButtonRef, "credits-trigger": creditsButtonRef, "releases-trigger": releasesButtonRef }[props.initialTitleFocus];
+      const trigger = { "rules-trigger": rulesButtonRef, "credits-trigger": creditsButtonRef, "releases-trigger": releasesButtonRef, "together-trigger": togetherButtonRef }[props.initialTitleFocus];
       trigger.current?.focus({ preventScroll: true });
       props.onInitialTitleFocusApplied?.();
       return;
@@ -322,14 +331,24 @@ export function TitleScreen(props: TitleScreenProps): React.JSX.Element {
             {!props.loading && <>
               {network && <SaveProblem saveLookup={saveLookup} onDeleteSave={props.onDeleteSave} />}
               {savedGame && resume && <ResumeButton resume={resume} onClick={() => props.onResume(savedGame)} />}
-              <button
-                type="button"
-                className={`title-ticket__new-game${resume ? "" : " button-primary"}`}
-                onClick={props.onNewGame}
-                disabled={!network}
-              >
-                はじめから
-              </button>
+              <div className={`title-ticket__starts${resume ? " title-ticket__starts--resumable" : ""}`}>
+                <button
+                  type="button"
+                  className={`title-ticket__new-game${resume ? "" : " button-primary"}`}
+                  onClick={props.onNewGame}
+                  disabled={!network}
+                >
+                  はじめから
+                </button>
+                {together && (
+                  <button ref={togetherButtonRef} data-title-trigger="together-trigger" type="button"
+                    className="title-ticket__together" aria-disabled={together.opening}
+                    onClick={together.opening ? undefined : together.onOpen}>
+                    {together.opening ? "準備中…" : together.seated ? "部屋に戻る" : "みんなで遊ぶ"}
+                    {!together.opening && !together.seated && <span> 2〜4人</span>}
+                  </button>
+                )}
+              </div>
             </>}
             <div className="title-ticket__guides">
               {props.rulesModel && <button ref={rulesButtonRef} data-title-trigger="rules-trigger" type="button" onClick={openRules}>遊び方</button>}

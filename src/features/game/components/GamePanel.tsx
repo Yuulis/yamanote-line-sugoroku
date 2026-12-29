@@ -111,7 +111,8 @@ export interface GamePanelProps {
   onToggleFollow: () => void;
   onSelectSpeed: (speedId: AnimationSpeedId) => void;
   onSelectPresentation: (level: PresentationLevel) => void;
-  onNewGame: () => void;
+  /** Absent in a game with others: nobody starts it over alone, and nothing of it is saved here. */
+  onNewGame?: () => void;
   onShowTitle: () => void;
   onEditItemDraft?: (command: ItemTurnCommand) => void;
   onAdjustItemRoll?: (decision: ItemRollDecision | null) => void;
@@ -725,7 +726,7 @@ export const GamePanel = memo(function GamePanel(props: GamePanelProps) {
       parentTriggerRef={phoneTriggerRef}
       expanded={isCompact ? phoneSettingsOpen : activeSurface === "menu"}
       onExpandedChange={isCompact ? setPhoneMenuExpanded : setMenuExpanded}
-      saveStatus={<SaveStatusLine status={saveStatus} message={saveStatusMessage(saveStatus)} />}
+      saveStatus={props.onNewGame && <SaveStatusLine status={saveStatus} message={saveStatusMessage(saveStatus)} />}
       saveStatusFirst={isSaveWarning(saveStatus)}
       follow={follow}
       reducedMotion={reducedMotion}

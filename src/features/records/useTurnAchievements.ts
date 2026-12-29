@@ -10,7 +10,8 @@ const NO_TOASTS: readonly ToastInput[] = [];
 export interface TurnAchievementsOptions {
   readonly sessionId: number | null;
   readonly game: SavedGameState | null;
-  readonly records: PlayerRecords;
+  /** Null for a game that is not on record. */
+  readonly records: PlayerRecords | null;
   /** The latest turn's result is on screen. */
   readonly published: boolean;
   /** Turn the session was entered with; it was announced when it was played. */
@@ -25,7 +26,7 @@ export function useTurnAchievements({
 }: TurnAchievementsOptions): readonly ToastInput[] {
   return useMemo(() => {
     // While an item waits to be discarded, the turn on screen is not part of the history yet.
-    if (sessionId === null || !game || !published || game.status !== "playing" || game.turn <= entryTurn
+    if (sessionId === null || !game || !records || !published || game.status !== "playing" || game.turn <= entryTurn
       || (isItemSave(game) && game.pending?.kind === "discard")) return NO_TOASTS;
     const achieved = achievedByLatestTurn(game, cumulativeRecords(records), network, presentation);
     return achieved.length === 0 ? NO_TOASTS : achievementToasts(sessionId, game.turn, achieved);

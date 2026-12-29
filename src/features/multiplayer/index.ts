@@ -1,5 +1,8 @@
 /** Everything multiplayer needs at run time. The app reaches it through `loadMultiplayer` only. */
 export type { RoomFailure } from "./roomServer";
-export { isRoomCode, normalizePlayerName, normalizeRoomCode } from "./protocol";
 export { readSeat, type Seat } from "./seatStore";
-export { type RoomControls, useRoom } from "./useRoom";
+export type { RoomControls } from "./useRoom";
+export { RoomHost } from "./components/RoomHost";
+export { LineNotice } from "./components/LineNotice";
+export { RoomScreen } from "./components/RoomScreen";
+export { RaceOverDialog } from "./components/RaceOverDialog";

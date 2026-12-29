@@ -1,11 +1,11 @@
 // @vitest-environment jsdom
-import { act, createElement } from "react";
+import { act, createElement, type ComponentProps } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { TitleScreen, formatAppVersion } from "../../src/features/game/components/TitleScreen";
 import { FIXTURE_EDITIONS } from "./fixtures/editions";
 import { dispatchReactEvent, mountReact } from "./helpers/reactDom";
 
-function titleScreen() {
+function titleScreen(overrides: Partial<ComponentProps<typeof TitleScreen>> = {}) {
   return createElement(TitleScreen, {
     manifest: null,
     network: null,
@@ -16,6 +16,7 @@ function titleScreen() {
     onNewGame: vi.fn(),
     onResume: vi.fn(),
     onDeleteSave: vi.fn(),
+    ...overrides,
   });
 }
 
@@ -49,5 +50,33 @@ describe("TitleScreen credits", () => {
     ]);
     expect(formatAppVersion("0.9.0", "abc1234")).toEqual(["アプリ v0.9.0（abc1234）"]);
     mounted.cleanup();
+  });
+});
+
+describe("TitleScreen playing together", () => {
+  function togetherButton(together: ComponentProps<typeof TitleScreen>["together"]) {
+    const mounted = mountReact(titleScreen({ together }));
+    const button = mounted.container.querySelector<HTMLButtonElement>(".title-ticket__together");
+    button?.click();
+    const text = button?.textContent ?? null;
+    mounted.cleanup();
+    return text;
+  }
+
+  it("is not offered in a build without a room server", () => {
+    expect(togetherButton(undefined)).toBeNull();
+  });
+
+  it("opens the rooms, or leads back to the seat this browser has", () => {
+    const onOpen = vi.fn();
+    expect(togetherButton({ seated: false, opening: false, onOpen })).toBe("みんなで遊ぶ 2〜4人");
+    expect(togetherButton({ seated: true, opening: false, onOpen })).toBe("部屋に戻る");
+    expect(onOpen).toHaveBeenCalledTimes(2);
+  });
+
+  it("does nothing more while its code is on the way", () => {
+    const onOpen = vi.fn();
+    expect(togetherButton({ seated: false, opening: true, onOpen })).toBe("準備中…");
+    expect(onOpen).not.toHaveBeenCalled();
   });
 });

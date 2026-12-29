@@ -75,7 +75,8 @@ export interface PlayScreenOptions {
   readonly settings: ReturnType<typeof useGameSettings>;
   readonly reducedMotion: boolean;
   readonly storage: StorageLike | null;
-  readonly records: PlayerRecords;
+  /** Null for a game that is not on record. */
+  readonly records: PlayerRecords | null;
   readonly confirmOpen: boolean;
   /** The torn title ticket still covers the screen. */
   readonly ticketTearing: boolean;

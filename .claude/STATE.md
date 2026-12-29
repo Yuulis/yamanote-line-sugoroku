@@ -100,3 +100,15 @@ Rolling progress summary (latest 5 checkpoints): [PROGRESS.md](../PROGRESS.md)
 - Key files: `src/features/multiplayer/`, `src/features/game/gamePlay.ts`, `src/app/usePlayScreen.ts`, `docs/manual/development/multiplayer-client.md`.
 - Two branches: `feature/game-source-223` (draft PR #265 to `develop`, refactoring only) and `feature/multiplayer-client-223`, stacked on `feature/multiplayer-turns-222` plus #265. Open the PR of the second one after #264, #222 and #265 are merged; all of them wait for v2.0.0.
 - `VITE_ROOM_SERVER_URL` is not set anywhere yet; deployment is #229.
+
+---
+
+## Current Feature: Multiplayer room screens (Issue #224)
+<!-- orchestra:block-id: multiplayer-lobby-issue-224 -->
+
+### Context
+
+- Goal: open, share, enter, start and leave a room from the title (design direction A, the title ticket becomes the lobby).
+- Key files: `src/app/useMultiplayer.tsx`, `src/features/multiplayer/components/`, `tests/e2e/rooms.spec.ts`, `tests/e2e/support/rooms.ts`, `docs/manual/development/multiplayer-client.md`.
+- Branch `feature/multiplayer-lobby-224`, stacked on `feature/multiplayer-client-223`; open its PR after that one is merged, after v2.0.0.
+- Not included: other players' pieces (#225), ranking and time left (#226), result screen (#227), deployment (#229), so the button stays hidden in the public app.

@@ -2,7 +2,7 @@
 
 マルチプレイの部屋を受け持つサーバーの、手元での動かし方と仕組みです。コードは `server/` にあり、Cloudflare Workers と Durable Objects で動きます。
 
-部屋の作成から、ゲームの進行と順位付けまでを受け持ちます。アプリ側の接続は[マルチプレイのアプリ側](multiplayer-client.md)にあります。画面は [#224](https://github.com/Yuulis/yamanote-line-sugoroku/issues/224)、公開の手順は [#229](https://github.com/Yuulis/yamanote-line-sugoroku/issues/229) で作ります。
+部屋の作成から、ゲームの進行と順位付けまでを受け持ちます。アプリ側の接続は[マルチプレイのアプリ側](multiplayer-client.md)にあります。公開の手順は [#229](https://github.com/Yuulis/yamanote-line-sugoroku/issues/229) で作ります。
 
 ## 手元で動かす
 

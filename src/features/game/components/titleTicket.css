@@ -279,6 +279,26 @@
 
 .title-ticket__new-game:not(.button-primary, :disabled) { border: 2px solid var(--color-ink); }
 
+/* 「はじめから」 and 「みんなで遊ぶ」; beside a save they share one row where height is scarce. */
+.title-ticket__starts {
+  display: flex;
+  flex-direction: column;
+  gap: inherit;
+}
+
+.title-ticket__starts--resumable { flex-direction: row; gap: 8px; }
+.title-ticket__starts--resumable > button { flex: 1 1 0; padding-inline: 4px; }
+.title-ticket__starts--resumable > .title-ticket__together > span { display: none; }
+
+.title-ticket__gate .title-ticket__together {
+  min-height: 48px;
+  border: 2px solid var(--color-ink);
+  font-size: 16px;
+  white-space: nowrap;
+}
+
+.title-ticket__together > span { font-size: 13px; }
+
 .title-ticket__guides {
   display: flex;
   gap: 8px;
@@ -356,6 +376,10 @@
 /* The goal and the trip say the same on a short phone. */
 @media (max-height: 600px) and (orientation: portrait) {
   .title-ticket__invitation { display: none; }
+  /* A row less leaves the map the height for the whole loop. */
+  .title-ticket__starts { flex-direction: row; gap: 8px; }
+  .title-ticket__starts > button { flex: 1 1 0; padding-inline: 4px; }
+  .title-ticket__together > span { display: none; }
 }
 
 /* Side by side: every landscape window wide enough for both halves. */
@@ -431,7 +455,10 @@
     .title-ticket__gate { gap: 12px; padding: 32px 26px; }
     .title-ticket__gate .title-ticket__resume,
     .title-ticket__gate .title-ticket__new-game.button-primary { min-height: 72px; font-size: 23px; }
-    .title-ticket__gate .title-ticket__new-game { min-height: 54px; font-size: 18px; }
+    .title-ticket__gate :is(.title-ticket__new-game, .title-ticket__together) { min-height: 54px; font-size: 18px; }
+    .title-ticket__starts--resumable { flex-direction: column; gap: inherit; }
+    .title-ticket__starts--resumable > button { flex: 0 0 auto; }
+    .title-ticket__starts--resumable > .title-ticket__together > span { display: inline; }
     .title-ticket__guides button,
     .title-ticket__delete { min-height: 48px; }
     .title-ticket__resume { padding-inline: 16px; }
