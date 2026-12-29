@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  beginItemTurn, createItemGame, isGameEngineError, playItemTurn, type ItemGameState, type ItemTurnCommand, type PreRollItemCommand,
+  beginItemTurn, createItemGame, isGameEngineError, playItemTurn, resolveItemDiscard, type ItemGameState, type ItemTurnCommand, type PreRollItemCommand,
 } from "../../src/features/game/engine";
 import { ITEM_GAME_CONFIG } from "../../src/features/game/gameConfig";
 import { rollDecisionOptions } from "../../src/features/game/itemRollAdjust";
@@ -90,16 +90,24 @@ function matchWith(inventories: Record<number, ItemInstance[]>, ids = [1, 2]): M
 }
 
 describe("a whole game", () => {
-  it.each([1, 2, 3, 4, 5, 6])("gives the results of the single-player engine (game %i)", (game) => {
+  let chosenDiscards = 0;
+
+  it.each(Array.from({ length: 12 }, (_, index) => index + 1))("gives the results of the single-player engine (game %i)", (game) => {
     const solo = new Map(IDS.map((id) => [id, createItemGame(ITEM_GAME_CONFIG, `game-${game}:${id}`, network)]));
-    const answers = new Map<number, { command?: ItemTurnCommand; adjustment?: ItemRollDecision | null }>();
-    const over = play(createMatch(IDS, `game-${game}`, contextOf()), randomFrom(game), ({ finishedTurn }, id, decision) => {
+    const answers = new Map<number, { command?: ItemTurnCommand; adjustment?: ItemRollDecision | null; discardedInstanceId?: string }>();
+    const over = play(createMatch(IDS, `game-${game}`, contextOf()), randomFrom(game), ({ finishedTurn, match: progressed }, id, decision) => {
       if (decision.type === "choose") answers.set(id, { command: decision.command });
       if (decision.type === "adjust") answers.set(id, { ...answers.get(id), adjustment: decision.decision });
+      if (decision.type === "discard") answers.set(id, { ...answers.get(id), discardedInstanceId: decision.instanceId });
       if (!finishedTurn) return;
+      const isLast = progressed.step === "over";
       for (const { playerId, record } of finishedTurn.records) {
-        const discardedInstanceId = record.discardedInstanceId ?? undefined;
-        solo.set(playerId, playItemTurn(solo.get(playerId)!, { ...answers.get(playerId), ...(discardedInstanceId && { discardedInstanceId }) }, network).state);
+        const answered = answers.get(playerId)!;
+        if (answered.discardedInstanceId !== undefined) chosenDiscards += 1;
+        // Only the last turn gives up the new ticket without asking.
+        let next = playItemTurn(solo.get(playerId)!, answered, network).state;
+        if (isLast && next.pending?.kind === "discard") next = resolveItemDiscard(next, next.pending.item.id).state;
+        solo.set(playerId, next);
         expect(record).toEqual(solo.get(playerId)!.movementHistory.at(-1));
       }
       answers.clear();
@@ -107,6 +115,10 @@ describe("a whole game", () => {
     for (const { id, state } of over.players) expect({ ...state, movementHistory: [] }).toEqual({ ...solo.get(id)!, movementHistory: [] });
     expect(over.ranking!.some((entry) => entry.cleared)).toBe(true);
     expect(over.deadline).toBeNull();
+  });
+
+  it("covered chosen discards in those games", () => {
+    expect(chosenDiscards).toBeGreaterThan(20);
   });
 
   it("sends every move once and never a seed or a generator state", () => {
@@ -180,7 +192,24 @@ describe("answers", () => {
   });
 });
 
+it("shows nobody a discarded ticket before everybody has chosen", () => {
+  const full: ItemInstance[] = [{ id: "a", kind: "delay-certificate" }, { id: "b", kind: "delay-certificate" }, { id: "c", kind: "delay-certificate" }];
+  let match = matchWith({ 1: full, 2: full });
+  while (!(match.step === "discard" && match.waiting.length === 2)) match = expire(match, contextOf([1, 2])).match;
+  const before = viewMatch(match, contextOf()).players;
+  const { match: half } = answer(match, 1, { type: "discard", turn: match.turn, instanceId: "a" }, contextOf([1, 2]));
+  expect(viewMatch(half, contextOf()).players).toEqual(before);
+  const { discarded } = answer(half, 2, { type: "discard", turn: match.turn, instanceId: "b" }, contextOf([1, 2]));
+  expect(discarded).toEqual([{ playerId: 1, instanceId: "a" }, { playerId: 2, instanceId: "b" }]);
+});
+
 describe("time limits", () => {
+  it("refuses an answer from the deadline on", () => {
+    const match = createMatch([1, 2], "seed", contextOf([1, 2]));
+    expect(submit(match, 1, none(match), contextOf([1, 2], LIMITS.choose - 1)).ok).toBe(true);
+    expect(submit(match, 1, none(match), contextOf([1, 2], LIMITS.choose))).toEqual({ ok: false, error: "stale-decision" });
+  });
+
   it("rolls without a ticket and adds time to watch the move", () => {
     const match = matchWith({ 1: [{ id: "item-1", kind: "double" }] });
     const progress = expire(match, contextOf([1, 2], 20_000));

@@ -5,7 +5,7 @@ import {
 } from "../../src/features/multiplayer/protocol";
 import type { Env } from "./env";
 import {
-  createMatch, expire, ownProgress, pause, settleAbsent, submit, unpause, viewMatch,
+  createMatch, expire, isOverdue, ownProgress, pause, settleAbsent, submit, unpause, viewMatch,
   type Context, type Match, type Progress,
 } from "./match";
 import { gameNetwork } from "./network";
@@ -98,13 +98,13 @@ export class Room extends DurableObject<Env> {
     const record = this.liveRecord();
     if (!record) return this.destroy();
     const { match } = record;
-    const running = match !== null && match.deadline !== null;
     if (this.connected().size === 0) {
       // A turn limit passed before the last disconnect was noticed: the game waits.
-      if (!running) return this.destroy();
+      if (!match || match.deadline === null) return this.destroy();
       return this.pauseWhenEmpty();
     }
-    if (running && Date.now() >= match.deadline!) await this.apply(record, expire(match, this.context()));
+    const context = this.context();
+    if (match && isOverdue(match, context.now)) await this.apply(record, expire(match, context));
     else await this.schedule(record);
   }
 
@@ -172,8 +172,10 @@ export class Room extends DurableObject<Env> {
 
   private async decide(record: RoomRecord, socket: WebSocket, playerId: number, decision: Decision): Promise<void> {
     if (!record.match) return sendMessage(socket, { type: "error", error: "stale-decision" });
-    const submitted = submit(record.match, playerId, decision, this.context());
+    const context = this.context();
+    const submitted = submit(record.match, playerId, decision, context);
     if (this.report(socket, submitted)) await this.apply(record, submitted);
+    else if (isOverdue(record.match, context.now)) await this.apply(record, expire(record.match, context));
   }
 
   /** Bring a returning player up to date; a paused game goes on. */

@@ -7,7 +7,7 @@ const lasting = createServer();
 /** Time limits drive whole games here within seconds, even unlucky ones. */
 const quick = createServer({ CHOOSE_MS: 10, ADJUST_MS: 5, DISCARD_MS: 5, DISPLAY_MS: 5 });
 /** Slow enough to connect within a turn, short enough to wait for several. */
-const brisk = createServer({ CHOOSE_MS: 300, ADJUST_MS: 300, DISCARD_MS: 300, DISPLAY_MS: 0 });
+const brisk = createServer({ CHOOSE_MS: 1000, ADJUST_MS: 1000, DISCARD_MS: 1000, DISPLAY_MS: 0 });
 let lastingUrl: URL;
 let quickUrl: URL;
 let briskUrl: URL;
@@ -59,6 +59,39 @@ describe("playing", () => {
     expect(steps[0]!.game.remainingMs).toBeGreaterThan(20_000);
   });
 
+  it("keeps a chosen ticket through hibernation", async () => {
+    const { code, clients, games } = await startedGame(["A", "B", "C", "D"]);
+    const direct = ["double", "local", "deadhead", "transfer-guide"] as const;
+    let { game } = games[0]!;
+    // Play without tickets until somebody holds one that can always be used.
+    for (;;) {
+      const { turn, step } = game;
+      const owner = step !== "choose" ? undefined : game.players.find((player) =>
+        !player.effects.oversleepPending && !player.effects.delayDueTurns.includes(turn) &&
+        player.inventory.some((item) => direct.some((kind) => kind === item.kind)));
+      if (owner) {
+        const { id: instanceId, kind } = owner.inventory.find((item) => direct.some((known) => known === item.kind))!;
+        const command = { items: [{ kind, instanceId }] };
+        clients[owner.id - 1]!.send({ type: "choose", turn, command });
+        expect((await clients[0]!.take("waiting")).waiting).not.toContain(owner.id);
+        await hibernate(lasting, code);
+        for (const id of game.waiting) if (id !== owner.id) clients[id - 1]!.send(choose(turn));
+        let step = await clients[0]!.take("step");
+        if (step.game.step === "adjust") {
+          for (const id of step.game.waiting) clients[id - 1]!.send({ type: "adjust", turn, decision: null });
+          step = await clients[0]!.take("step");
+        }
+        expect(step.records.find(({ playerId }) => playerId === owner.id)!.record.command).toEqual(command);
+        return;
+      }
+      for (const id of game.waiting) {
+        clients[id - 1]!.send(step === "choose" ? choose(turn) : step === "adjust" ? { type: "adjust", turn, decision: null }
+          : { type: "discard", turn, instanceId: game.players[id - 1]!.overflow!.id });
+      }
+      ({ game } = await clients[0]!.take("step"));
+    }
+  });
+
   it("refuses a second answer and foreign tickets without dropping the player", async () => {
     const { clients: [host] } = await startedGame();
     host!.send({ type: "choose", turn: 1, command: { items: [{ kind: "double", instanceId: "item-1" }] } });
@@ -96,12 +129,12 @@ describe("playing", () => {
       await client.closed;
       return game;
     };
-    const { turn } = await look();
+    const { turn, step } = await look();
     await pause(2500);
     const later = await look();
-    // Eight limits passed; only the moments with a connection may have counted.
-    expect(later.turn - turn).toBeLessThan(3);
-    expect(later.remainingMs).toBeGreaterThan(0);
+    // Two limits passed, but the game is exactly where it was, with its full time.
+    expect(later).toMatchObject({ turn, step });
+    expect(later.remainingMs).toBeGreaterThan(900);
   });
 
   it("plays to the end on time limits alone and keeps the result", async () => {

@@ -30,6 +30,8 @@ export interface MatchPlayer {
   state: ItemGameState;
   command: ItemTurnCommand;
   rollDecision: ItemRollDecision | null;
+  /** Kept apart from the state until everybody has chosen, so that nobody sees it early. */
+  discardId: string | null;
 }
 
 export interface Match {
@@ -66,14 +68,14 @@ const NO_ITEMS: ItemTurnCommand = { items: [] };
 function awaitChoices(players: MatchPlayer[]): Pick<Match, "step" | "waiting" | "players"> {
   return {
     step: "choose", waiting: players.map((player) => player.id),
-    players: players.map((player) => ({ ...player, command: NO_ITEMS, rollDecision: null })),
+    players: players.map((player) => ({ ...player, command: NO_ITEMS, rollDecision: null, discardId: null })),
   };
 }
 
 /** Each player gets an own generator, so nobody's luck depends on another's choices. */
 export function createMatch(playerIds: readonly number[], seed: string, context: Context): Match {
   const players = playerIds.map((id) => ({
-    id, state: createItemGame(ITEM_GAME_CONFIG, `${seed}:${id}`, context.network), command: NO_ITEMS, rollDecision: null,
+    id, state: createItemGame(ITEM_GAME_CONFIG, `${seed}:${id}`, context.network), command: NO_ITEMS, rollDecision: null, discardId: null,
   }));
   return { turn: 1, ...awaitChoices(players), deadline: context.now + context.limits.choose, ranking: null };
 }
@@ -93,23 +95,16 @@ function answer(match: Match, id: number, decision: Decision, network: RailwayNe
       finishItemTurn(player.state, decision.decision, network);
       return { ...player, rollDecision: decision.decision };
     }
-    return { ...player, state: resolveItemDiscard(player.state, decision.instanceId).state };
+    resolveItemDiscard(player.state, decision.instanceId);
+    return { ...player, discardId: decision.instanceId };
   });
 }
 
-function discardPickup(player: MatchPlayer): MatchPlayer {
+/** Give up the chosen ticket, or the new one when the player did not choose. */
+function settleDiscard(player: MatchPlayer): MatchPlayer {
   const { pending } = player.state;
-  return pending?.kind === "discard" ? { ...player, state: resolveItemDiscard(player.state, pending.item.id).state } : player;
-}
-
-/** Those who did not answer use no ticket, keep the die, or give up the new ticket. */
-function applyDefaults(match: Match): Match {
-  // Commands and roll decisions are already "none" until somebody answers.
-  return {
-    ...match, waiting: [],
-    players: match.step === "discard"
-      ? match.players.map((player) => match.waiting.includes(player.id) ? discardPickup(player) : player) : match.players,
-  };
+  if (pending?.kind !== "discard") return player;
+  return { ...player, state: resolveItemDiscard(player.state, player.discardId ?? pending.item.id).state };
 }
 
 function currentRecord({ id, state }: MatchPlayer): PlayerRecord {
@@ -146,9 +141,11 @@ class Run {
     };
   }
 
-  /** Close the current step; whoever has not answered gets the default. */
+  /**
+   * Close the current step. Whoever has not answered uses no ticket, keeps the
+   * die, or gives up the new ticket: the values a player starts a turn with.
+   */
   next(): void {
-    this.match = applyDefaults(this.match);
     this.stepped = true;
     if (this.match.step === "choose") this.reveal();
     else if (this.match.step === "adjust") this.move();
@@ -175,14 +172,15 @@ class Run {
     }));
     this.records.push(...players.map(currentRecord));
     // The last turn needs no more answers: a ticket no longer matters.
-    if (players.some(({ state }) => state.status === "completed")) players = players.map(discardPickup);
+    if (players.some(({ state }) => state.status === "completed")) players = players.map(settleDiscard);
     const discarding = players.filter(({ state }) => state.pending?.kind === "discard").map((player) => player.id);
     this.match = { ...this.match, step: "discard", waiting: discarding, players };
     if (discarding.length === 0) this.finishTurn();
   }
 
   private finishTurn(): void {
-    const { match, context: { network } } = this;
+    const { network } = this.context;
+    const match = { ...this.match, players: this.match.players.map(settleDiscard) };
     const records = match.players.map(currentRecord);
     this.discarded.push(...records.flatMap(({ playerId, record }) =>
       record.discardedInstanceId === null ? [] : [{ playerId, instanceId: record.discardedInstanceId }]));
@@ -197,12 +195,17 @@ class Run {
   }
 }
 
+/** The time limit has passed, even if the alarm for it is still to come. */
+export function isOverdue(match: Match, now: number): boolean {
+  return match.deadline !== null && now >= match.deadline;
+}
+
 /** Take one player's answer; everybody moves once no connected player is left to wait for. */
 export function submit(
   match: Match, playerId: number, decision: Decision, context: Context,
 ): ({ ok: true } & Progress) | { ok: false; error: RoomError } {
   // Also covers a second answer and one that crossed the time limit on its way.
-  if (decision.type !== match.step || decision.turn !== match.turn || !match.waiting.includes(playerId)) {
+  if (isOverdue(match, context.now) || decision.type !== match.step || decision.turn !== match.turn || !match.waiting.includes(playerId)) {
     return { ok: false, error: "stale-decision" };
   }
   let answered: Match;
