@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { act, createElement, StrictMode } from "react";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { PlayScreen } from "../../src/app/PlayScreen";
-import { type PlayScreenModel, usePlayScreen } from "../../src/app/usePlayScreen";
+import { type PlayScreenModel, type PlayScreenOptions, usePlayScreen } from "../../src/app/usePlayScreen";
 import { loadRailwayData } from "../../src/data/loaders";
 import { EDITIONS } from "../../src/features/editions/registry";
 import { buildGeometryIndex } from "../../src/features/game/animation/movePath";
@@ -16,8 +16,9 @@ import { createPresentationResolver } from "../../src/features/game/presentation
 import { buildRulesGuide } from "../../src/features/game/rulesGuide";
 import { useGameSettings } from "../../src/features/game/useGameSettings";
 import { REDUCED_MOTION_QUERY, usePrefersReducedMotion } from "../../src/features/game/usePrefersReducedMotion";
+import { newsToasts } from "../../src/features/multiplayer/standings";
 import { SEAT_STORAGE_KEY } from "../../src/features/multiplayer/loadMultiplayer";
-import { type RoomControls, useRoom } from "../../src/features/multiplayer/useRoom";
+import { MOVE_DISPLAY_MS, type RoomControls, useRoom } from "../../src/features/multiplayer/useRoom";
 import { EMPTY_RECORDS } from "../../src/features/records/playerRecords";
 import { FakeRoomServer, ROOM_CODE, SEAT_KEY } from "./helpers/fakeRoomServer";
 import { seedFirstPlayGuide, seedFirstTurnNotice } from "./helpers/notices";
@@ -37,15 +38,17 @@ const rulesModel = buildRulesGuide(edition.config);
 let server: FakeRoomServer;
 let room: RoomControls;
 let screen: PlayScreenModel;
+let settings: ReturnType<typeof useGameSettings>;
 let mounted: MountedReact | undefined;
+let news: PlayScreenOptions["news"];
 
 function Harness(): React.JSX.Element {
-  const settings = useGameSettings(localStorage);
+  settings = useGameSettings(localStorage);
   const reducedMotion = usePrefersReducedMotion();
   room = useRoom("https://rooms.example", network, localStorage);
   screen = usePlayScreen({
     play: room.play, network, geometry, goal, presentation, settings, reducedMotion, storage: localStorage,
-    records: EMPTY_RECORDS, confirmOpen: false, ticketTearing: false,
+    records: EMPTY_RECORDS, confirmOpen: false, ticketTearing: false, news,
   });
   return createElement(PlayScreen, {
     play: room.play, screen, network, presentation, display: edition.display, lines: [], requiredCount: goal.requiredCount,
@@ -68,6 +71,7 @@ beforeEach(() => {
 afterEach(() => {
   mounted?.cleanup();
   mounted = undefined;
+  news = undefined;
   vi.useRealTimers();
   vi.unstubAllGlobals();
 });
@@ -238,6 +242,40 @@ describe("playing in a room", () => {
     await wait(100);
     expect(container.querySelector(".item-dialog")).toBeNull();
     expect(room.play.itemView!.draft.items).toEqual([]);
+  }, TEST_TIMEOUT_MS);
+
+  it.each(["slow", "normal"] as const)("shows every turn within the time the server adds for it, at the speed %s", async (speedId) => {
+    await startGame();
+    act(() => settings.selectSpeed(speedId));
+    let hurried = 0;
+    for (let turn = 0; turn < 12; turn += 1) {
+      act(() => { const { turn: before } = server.match!; while (server.match!.turn === before) server.timeLimitPasses(); });
+      await wait(200);
+      expect(screen.turnShown).toBe(false);
+      if (screen.movement.maxMs! < 5400) hurried += 1;
+      // The parts of a presentation start from renders, so allow a few of these steps.
+      for (let passed = 200; passed < MOVE_DISPLAY_MS + 800 && !screen.turnShown; passed += 200) await wait(200);
+      expect(screen.turnShown).toBe(true);
+    }
+    expect(hurried).toBeGreaterThan(0);
+  }, TEST_TIMEOUT_MS);
+
+  it("tells the news of others after the own turn, and only once it has been shown", async () => {
+    await startGame();
+    const { sessionId } = room.play.session!;
+    act(() => server.timeLimitPasses());
+    news = newsToasts([{ key: "2:deadhead", order: 2, turn: 1, text: "Bさんが回送で品川へ" }], sessionId);
+    await wait(100);
+    const NEWS = "Bさんが回送で品川へ";
+    const told = () => mounted!.container.querySelector(".toast-host")?.textContent ?? "";
+    expect(screen.turnShown).toBe(false);
+    expect(told()).not.toContain(NEWS);
+    for (let passed = 0; passed < MOVE_DISPLAY_MS && !screen.turnShown; passed += 200) {
+      expect(told()).not.toContain(NEWS);
+      await wait(200);
+    }
+    await wait(1000);
+    expect(told()).toContain(NEWS);
   }, TEST_TIMEOUT_MS);
 
   it("is over for the player who leaves, whatever the server still says", async () => {

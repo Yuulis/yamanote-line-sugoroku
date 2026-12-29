@@ -4,7 +4,7 @@ import type { Decision } from "../../../src/features/multiplayer/gameProtocol";
 import {
   CLOSE_LEFT, CLOSE_REFUSED, PING, PONG, type ClientMessage, type RoomError, type ServerMessage, type Versions,
 } from "../../../src/features/multiplayer/protocol";
-import type { ItemTurnRecord } from "../../../src/types/network";
+import type { ItemKind, ItemTurnRecord } from "../../../src/types/network";
 import { createMatch, expire, ownProgress, submit, viewMatch, type Context, type Match, type Progress } from "../../../server/src/match";
 import { createRoom, joinRoom, leaveRoom, resumeSeat, startGame, viewRoom, type RoomRecord } from "../../../server/src/roomState";
 import { E2E_ROOM_SERVER_URL } from "./roomServerUrl";
@@ -29,7 +29,7 @@ export class TestRoom {
   private readonly lines = new Map<number, { send: Reply; close: (code: number, reason: string) => void }>();
   private readonly log: { playerId: number; record: ItemTurnRecord }[] = [];
 
-  constructor(private readonly network: RailwayNetwork, private readonly options: { startAtLastTurn?: boolean } = {}) {}
+  constructor(private readonly network: RailwayNetwork, private readonly options: { startAtLastTurn?: boolean; seed?: string } = {}) {}
 
   get playerNames(): string[] {
     return this.record.players.map(({ name }) => name);
@@ -84,6 +84,20 @@ export class TestRoom {
     return this.match.waiting;
   }
 
+  get step(): Match["step"] {
+    return this.match.step;
+  }
+
+  holds(playerId: number, kind: ItemKind): boolean {
+    return this.match.players.find(({ id }) => id === playerId)!.state.inventory.some((item) => item.kind === kind);
+  }
+
+  /** Time limits pass until the game stands as asked. */
+  playUntil(reached: () => boolean): void {
+    for (let step = 0; step < MAX_STEPS && !reached(); step += 1) this.timeLimitPasses();
+    if (!reached()) throw new Error("the game never stood like that");
+  }
+
   private get match(): Match {
     if (!this.record.match) throw new Error("the game has not started");
     return this.record.match;
@@ -128,7 +142,7 @@ export class TestRoom {
     if (message.type === "start") {
       const started = startGame(this.record, playerId, this.connected);
       if (!started.ok) return line.send({ type: "error", error: started.error });
-      const match = createMatch(started.record.players.map(({ id }) => id), MATCH_SEED, this.context);
+      const match = createMatch(started.record.players.map(({ id }) => id), this.options.seed ?? MATCH_SEED, this.context);
       this.record = { ...started.record, match: this.options.startAtLastTurn ? this.playToLastTurn(match) : match };
       this.broadcast();
       for (const id of this.lines.keys()) this.sendGame(id);

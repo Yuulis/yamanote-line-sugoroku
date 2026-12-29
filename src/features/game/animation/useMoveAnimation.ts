@@ -21,6 +21,8 @@ export interface MoveAnimationState {
 
 export interface MoveAnimationOptions {
   startAllowed?: boolean;
+  /** Read when the move starts, as `stepMs`; the animation's own limit applies as well. */
+  maxDurationMs?: number;
 }
 
 /** True when `frame` shows nothing new for the panel: same move, same hops finished. */
@@ -50,9 +52,11 @@ export function useMoveAnimation(
 ): MoveAnimationState {
   const [frameState, setFrameState] = useState<FrameState | null>(null);
   const stepMsRef = useRef(stepMs);
+  const maxDurationRef = useRef(options.maxDurationMs);
   const onFinishedRef = useRef(onFinished);
   useEffect(() => {
     stepMsRef.current = stepMs;
+    maxDurationRef.current = options.maxDurationMs;
     onFinishedRef.current = onFinished;
   });
 
@@ -82,7 +86,7 @@ export function useMoveAnimation(
         setFrameState((previous) => (isSameStep(previous, animation, frame) ? previous : { animation, frame }));
       },
       () => onFinishedRef.current(animation),
-      animation.maxDurationMs,
+      Math.min(animation.maxDurationMs ?? Infinity, maxDurationRef.current ?? Infinity),
     );
   }, [animation, steps, instant, livePosition, startAllowed]);
 

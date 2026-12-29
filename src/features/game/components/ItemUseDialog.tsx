@@ -1,4 +1,4 @@
-import { useId, useLayoutEffect, useRef, useState, type CSSProperties, type RefObject, type SyntheticEvent } from "react";
+import { useId, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject, type SyntheticEvent } from "react";
 import type { Direction, ItemKind, PreRollItemCommand } from "../../../types/network";
 import type { ItemSessionView } from "../itemSession";
 import type { RailwayNetwork } from "../engine";
@@ -21,6 +21,8 @@ interface ItemUseDialogProps {
   onChoose: (command: PreRollItemCommand) => void;
   onClose: () => void;
   goalCopy?: GoalCopy;
+  /** The time left to decide, in a game with others. */
+  timeLimit?: ReactNode;
 }
 
 type DirectionHint = ItemSessionView["hints"]["direction"];
@@ -90,7 +92,7 @@ function DirectionRow({ hint, option, label, nextStation, showDistance, copy }: 
 }
 
 export function ItemUseDialog({
-  kind, instanceId, view, network, presentation, onChoose, onClose, goalCopy = LOOP_GOAL_COPY,
+  kind, instanceId, view, network, presentation, onChoose, onClose, timeLimit, goalCopy = LOOP_GOAL_COPY,
 }: ItemUseDialogProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const titleId = useId();
@@ -138,6 +140,7 @@ export function ItemUseDialog({
     >
       <div className="dialog__body">
         <header className="item-dialog__header">
+          {timeLimit}
           <h2 id={titleId} className="dialog__title">{isRoute ? "乗る路線を選ぶ" : "進む向きを選ぶ"}</h2>
           {!isRoute && <p className="item-dialog__line"><LineBadge model={currentBadge} size="lg" /></p>}
           <p className="item-dialog__hint"><PhraseText text={isRoute ? `進む向きは抽選です。${goalCopy.distanceHint}` : goalCopy.distanceHint} /></p>

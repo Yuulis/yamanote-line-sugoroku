@@ -6,7 +6,7 @@ import { hopDurationMs, MAX_MOVE_DURATION_MS } from "../game/animation/timeline"
 import { platformPosition, type RailwayNetwork } from "../game/engine";
 import type { GameView, PlayerRecord, PublicPlayer } from "./gameProtocol";
 
-type Place = Pick<PublicPlayer, "id" | "stationId" | "serviceId">;
+type Place = Pick<PublicPlayer, "id" | "stationId" | "serviceId" | "coveredSections">;
 
 /** The pieces as the screen is to show them, with the moves that led there. */
 export interface Board {
@@ -17,7 +17,7 @@ export interface Board {
   readonly moves: readonly PlayerRecord[];
 }
 
-const placesOf = ({ players }: GameView): Place[] => players.map(({ id, stationId, serviceId }) => ({ id, stationId, serviceId }));
+const placesOf = ({ players }: GameView): Place[] => players.map(({ id, stationId, serviceId, coveredSections }) => ({ id, stationId, serviceId, coveredSections }));
 
 export function restingBoard(view: GameView): Board {
   const players = placesOf(view);
@@ -50,10 +50,10 @@ export function ridePath(record: ItemTurnRecord, network: RailwayNetwork, geomet
 }
 
 /** How long the others may take while the own piece rides `ownPath`. */
-export function companionDurationMs(ownPath: readonly StepPath[], stepMs: number): number {
+export function companionDurationMs(ownPath: readonly StepPath[], stepMs: number, ownMaxMs = MAX_MOVE_DURATION_MS): number {
   if (ownPath.length === 0) return UNACCOMPANIED_MS;
   const own = ownPath.reduce((sum, step) => sum + hopDurationMs(step, stepMs), 0);
-  return Math.min(own, MAX_MOVE_DURATION_MS) * SHARE_OF_OWN_MOVE;
+  return Math.min(own, MAX_MOVE_DURATION_MS, ownMaxMs) * SHARE_OF_OWN_MOVE;
 }
 
 export interface Piece {

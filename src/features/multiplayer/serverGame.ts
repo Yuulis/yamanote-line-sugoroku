@@ -123,10 +123,14 @@ function restoreGame(
   };
 }
 
+export function hasAnswered({ view, playerId, sent }: ServerGame): boolean {
+  return !view.waiting.includes(playerId) || (sent?.turn === view.turn && sent.step === view.step);
+}
+
 /** What the player can do once nothing moves any more. */
-function restingPhase({ view, playerId, sent }: ServerGame, game: ItemGameState): SessionPhase {
-  const answered = !view.waiting.includes(playerId) || (sent?.turn === view.turn && sent.step === view.step);
-  if (answered) return "waiting";
+function restingPhase(state: ServerGame, game: ItemGameState): SessionPhase {
+  if (hasAnswered(state)) return "waiting";
+  const { view } = state;
   if (view.step === "choose") return "idle";
   if (view.step === "adjust") return game.pending?.kind === "roll" ? "awaiting-adjust" : "waiting";
   return game.pending?.kind === "discard" ? "awaiting-discard" : "waiting";

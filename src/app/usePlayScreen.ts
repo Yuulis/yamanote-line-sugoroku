@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { displayedProgress, sessionProgress } from "../features/game/animation/displayedProgress";
 import type { buildGeometryIndex } from "../features/game/animation/movePath";
-import type { RollAttempt, TurnMomentObservation, TurnOrigin } from "../features/game/animation/turnMoments";
+import { movementBudgetMs, type RollAttempt, type TurnMomentObservation, type TurnOrigin } from "../features/game/animation/turnMoments";
 import { useMoveAnimation } from "../features/game/animation/useMoveAnimation";
 import { attemptOwnsAnimation, useTurnMoments } from "../features/game/animation/useTurnMoments";
 import type { PanelOpenRules } from "../features/game/components/GamePanel";
@@ -81,6 +81,8 @@ export interface PlayScreenOptions {
   /** The torn title ticket still covers the screen. */
   readonly ticketTearing: boolean;
   readonly turnMomentBoundary?: TurnMomentBoundary;
+  /** What others did in the latest turn; shown after everything about the own turn. */
+  readonly news?: readonly ToastInput[];
 }
 
 /**
@@ -88,7 +90,7 @@ export interface PlayScreenOptions {
  * map. It only reads `play`, so it works for any source of results.
  */
 export function usePlayScreen({
-  play, network, geometry, goal, presentation, reducedMotion, storage, records, confirmOpen, ticketTearing, turnMomentBoundary,
+  play, network, geometry, goal, presentation, reducedMotion, storage, records, confirmOpen, ticketTearing, turnMomentBoundary, news = NO_TOAST_INPUTS,
   settings: { settings: { speedId, follow, presentationLevel }, stopFollowing, resumeFollowing, beginAdjustmentPreview, endAdjustmentPreview },
 }: PlayScreenOptions) {
   const { session } = play;
@@ -175,13 +177,15 @@ export function usePlayScreen({
   const stepMs = reducedMotion || (ownsAnimation && moments.attemptMotionReduced) ? 0
     : ownsAnimation && liveAttempt ? liveAttempt.policy.timing.stepMs : speed?.stepMs ?? 0;
   const movementStartAllowed = !ownsAnimation || moments.movementStartAllowed;
+  const movementLimitMs = play.presentationLimitMs !== undefined && acceptedRecord && liveAttempt
+    ? movementBudgetMs(play.presentationLimitMs, acceptedRecord, liveAttempt.newlyCompletedTargetSegmentIds, liveAttempt.policy) : undefined;
   const { view, livePosition } = useMoveAnimation(
     animation,
     network,
     geometry,
     stepMs,
     play.finishAnimation,
-    { startAllowed: movementStartAllowed },
+    { startAllowed: movementStartAllowed, maxDurationMs: movementLimitMs },
   );
   const shown = useMemo(
     () => (presentationGame ? displayedProgress(presentationGame, network, view) : null),
@@ -296,14 +300,18 @@ export function usePlayScreen({
     held: null,
   });
   const enteredAwaitingAdjust = session?.phase === "awaiting-adjust";
+  const playedTurns = game?.turn ?? 0;
   useEffect(() => {
     if (sessionId === null) return;
     const entered = presentedStart.current?.sessionId !== sessionId;
     const presentedTurn = entered ? null : presentedStart.current!.startedTurn;
     presentedStart.current = { sessionId, startedTurn: startedTurn ?? null };
-    if (startedTurn != null && startedTurn !== presentedTurn) beginTurnMoment("click");
+    if (startedTurn != null && startedTurn !== presentedTurn) {
+      // Steps that arrive together can end the turn before it was drawn: there is nothing left to wait for.
+      if (startedTurn > playedTurns) beginTurnMoment("click");
+    }
     else if (entered && enteredAwaitingAdjust) beginTurnMoment("restored-roll");
-  }, [sessionId, enteredAwaitingAdjust, startedTurn, beginTurnMoment]);
+  }, [sessionId, enteredAwaitingAdjust, startedTurn, playedTurns, beginTurnMoment]);
   const lotteryStage = turnDisplay?.phase === "lottery-flip" || turnDisplay?.phase === "lottery-settle" ? turnDisplay.phase : null;
   const lottery = lotteryStage && session?.lastMove?.landing ? {
     landing: session.lastMove.landing, stage: lotteryStage,
@@ -383,7 +391,12 @@ export function usePlayScreen({
       setFirstTurnNoticeAnnouncement({ key: displayed.key, text: displayed.text });
     }
   }, [firstTurnNotice.notice, firstTurnNotice.onNoticeShown]);
-  const toastInputs = turnDisplay?.toastInputs ?? NO_TOAST_INPUTS;
+  /** Everything about the latest turn is on screen. */
+  const turnShown = turnDisplay?.phase === "published" && animation === null;
+  const ownToastInputs = turnDisplay?.toastInputs ?? NO_TOAST_INPUTS;
+  // The own turn goes first: the queue takes nothing older than what it has seen.
+  const newsDue = turnShown && !(game && "pending" in game && game.pending);
+  const toastInputs = useMemo(() => newsDue && news.length > 0 ? [...ownToastInputs, ...news] : ownToastInputs, [newsDue, news, ownToastInputs]);
   const [toastBaseline, setToastBaseline] = useState<ToastBaseline>(NO_TOAST_BASELINE);
   if (toastBaseline.sessionId !== sessionId) {
     setToastBaseline({ sessionId, keys: new Set(toastInputs.map((input) => input.key)) });
@@ -463,7 +476,9 @@ export function usePlayScreen({
       held: animation !== null && !movementStartAllowed,
       riding: animation !== null && movementStartAllowed,
       stepMs,
+      maxMs: movementLimitMs,
     },
+    turnShown,
     map: {
       progress,
       markerBearing: turnDisplay?.markerBearing ?? null,

@@ -1,4 +1,4 @@
-import type { RankedPlayer } from "../../src/features/multiplayer/gameProtocol";
+import type { RankedPlayer } from "./gameProtocol";
 
 /**
  * Finishers come first, the others follow by covered sections. Equal results

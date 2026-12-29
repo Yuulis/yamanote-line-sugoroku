@@ -1,4 +1,4 @@
-import { useId, useLayoutEffect, useRef, useState, type SyntheticEvent } from "react";
+import { useId, useLayoutEffect, useRef, useState, type ReactNode, type SyntheticEvent } from "react";
 import { ITEM_DESCRIPTIONS } from "../itemPresentation";
 import type { GoalCopy } from "../goalCopy";
 import type { ItemSessionView } from "../itemSession";
@@ -6,12 +6,14 @@ import { ItemCard } from "./ItemCard";
 
 export interface DiscardChoiceProps {
   announcement?: string;
+  /** The time left to decide, in a game with others. */
+  timeLimit?: ReactNode;
   decision: Extract<NonNullable<ItemSessionView["decision"]>, { kind: "discard" }>;
   onDiscard: (instanceId: string) => void;
   goalCopy?: GoalCopy;
 }
 
-export function DiscardChoice({ decision, onDiscard, announcement, goalCopy }: DiscardChoiceProps): React.JSX.Element {
+export function DiscardChoice({ decision, onDiscard, announcement, timeLimit, goalCopy }: DiscardChoiceProps): React.JSX.Element {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
   const baseId = useId();
@@ -52,6 +54,7 @@ export function DiscardChoice({ decision, onDiscard, announcement, goalCopy }: D
     <dialog ref={dialogRef} className="dialog item-dialog item-discard" aria-labelledby={titleId} onCancel={preventClose} onClose={reopenUnlessReleased}>
       <div className="dialog__body">
         {announcement !== undefined && <p className="visually-hidden" role="status" aria-live="polite" aria-atomic="true">{announcement}</p>}
+        {timeLimit}
         <h2 id={titleId} ref={headingRef} className="dialog__title" tabIndex={-1}>捨てるアイテムを選ぶ</h2>
         <p className="item-dialog__hint">持ち物がいっぱいです。1つ選んで捨てます。</p>
         <ul className="item-discard__list" role="radiogroup" aria-labelledby={titleId}>

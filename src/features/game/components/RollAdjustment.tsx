@@ -1,4 +1,4 @@
-import { useId, useLayoutEffect, useRef, useState } from "react";
+import { useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import type { ItemRollDecision, RollAdjustDelta } from "../../../types/network";
 import type { ItemSessionView } from "../itemSession";
 import { adjustedPips } from "../itemPresentation";
@@ -8,6 +8,8 @@ import { PhraseText } from "./PhraseText";
 
 export interface RollAdjustmentProps {
   announcement?: string;
+  /** The time left to decide, in a game with others. */
+  timeLimit?: ReactNode;
   decision: Extract<NonNullable<ItemSessionView["decision"]>, { kind: "adjust" }>;
   /** Exact landing of each legal choice, matched to the radios by `delta`; a missing entry omits the station. */
   landings?: readonly AdjustmentLanding[];
@@ -41,7 +43,7 @@ function dialogWording(canAdjust: boolean, canReroll: boolean): DialogWording {
     : { title: "振り直しますか？", legend: "振り直すかどうかを選ぶ", ticketHint: rerollHint };
 }
 
-export function RollAdjustment({ decision, onContinue, announcement, onSkip, canSkip = false, landings = [] }: RollAdjustmentProps) {
+export function RollAdjustment({ decision, onContinue, announcement, timeLimit, onSkip, canSkip = false, landings = [] }: RollAdjustmentProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
   const titleId = useId();
@@ -98,6 +100,7 @@ export function RollAdjustment({ decision, onContinue, announcement, onSkip, can
     <dialog ref={dialogRef} className="dialog item-dialog item-adjustment" aria-labelledby={titleId}>
       <div className="dialog__body">
         {announcement !== undefined && <p className="visually-hidden" role="status" aria-live="polite" aria-atomic="true">{announcement}</p>}
+        {timeLimit}
         <div className="item-adjustment__header">
           <DiceFaceIcon face={decision.rawRoll} size={34} />
           <h2 id={titleId} aria-describedby={rollId} ref={headingRef} className="dialog__title" tabIndex={-1}>{wording.title}</h2>

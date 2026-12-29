@@ -13,8 +13,8 @@ import type {
   Decision, GameStepName, GameView, PlayerDiscard, PlayerRecord, PublicPlayer, RankedPlayer,
 } from "../../src/features/multiplayer/gameProtocol";
 import type { RoomError } from "../../src/features/multiplayer/protocol";
+import { rankPlayers } from "../../src/features/multiplayer/ranking";
 import type { ItemRollDecision } from "../../src/types/network";
-import { rankPlayers } from "./ranking";
 
 export interface Limits {
   choose: number;

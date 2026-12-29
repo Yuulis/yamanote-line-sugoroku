@@ -12,7 +12,7 @@ import { PROTOCOL_VERSION, type RoomError, type RoomView, type ServerMessage, ty
 import { RoomConnection, type ConnectionStatus } from "./roomConnection";
 import { createRoom, type RoomFailure } from "./roomServer";
 import { forgetSeat, readSeat, type Seat, writeSeat } from "./seatStore";
-import { decisionFor, enterServerGame, reduceServerGame, type ServerGame, type ServerGameAction } from "./serverGame";
+import { decisionFor, enterServerGame, hasAnswered, reduceServerGame, type ServerGame, type ServerGameAction } from "./serverGame";
 
 export interface RoomState {
   /** `idle`: in no room. */
@@ -28,6 +28,9 @@ export interface RoomState {
   readonly answerBy: number | null;
   readonly lastSessionId: number;
 }
+
+/** What the server adds to a time limit for showing the move before it: `DISPLAY_MS` in server/wrangler.jsonc. */
+export const MOVE_DISPLAY_MS = 8000;
 
 type RoomAction =
   | { type: "entering"; status: "creating" | "connecting" }
@@ -87,6 +90,10 @@ export interface RoomControls extends Omit<RoomState, "game" | "lastSessionId"> 
   readonly game: GameView | null;
   /** Where everybody is; null in the lobby. */
   readonly board: Board | null;
+  /** `game` is a step ahead of `board` and `play`, which first show the state before it. */
+  readonly stepDue: boolean;
+  /** The own answer to the current step has been sent. */
+  readonly answered: boolean;
   /** The own game, ready for the play screen. */
   readonly play: GamePlay;
   /** Open a room and take the first seat in it. */
@@ -208,11 +215,12 @@ export function useRoom(serverUrl: string, network: RailwayNetwork, storage: Sto
   const itemView = useMemo(() => session ? itemSessionView(session, network) : null, [session, network]);
   const play: GamePlay = {
     session, itemView, startedTurn: !game || game.startedTurn === game.enteredTurn ? null : game.startedTurn, saveStatus: null, saveAttempt: null,
+    presentationLimitMs: MOVE_DISPLAY_MS,
     roll, editItemDraft, adjustItemRoll, discardItem, finishAnimation,
   };
   const { status, failure, refusal, room, playerId, answerBy } = state;
   return {
-    status, failure, refusal, room, playerId, answerBy, game: game?.view ?? null, board: game?.board ?? null, play,
+    status, failure, refusal, room, playerId, answerBy, game: game?.view ?? null, board: game?.board ?? null, stepDue: next != null, answered: game !== null && hasAnswered(game), play,
     create, join, resume, start, leave,
   };
 }

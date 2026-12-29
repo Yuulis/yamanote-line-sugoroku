@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import type { GuideAcknowledgement, GuideCandidate } from "../firstPlayGuide";
-import { HUD_FLOATS_LAYOUT_EVENT, HUD_FLOATS_SELECTOR } from "../hudFloats";
+import { HUD_FLOATS_LAYOUT_EVENT, HUD_FLOATS_SELECTOR, MAP_TOP_COVER_SELECTOR } from "../hudFloats";
 import { PhraseText } from "./PhraseText";
 import { isFocusRestorable } from "./RulesDialog";
 
@@ -39,6 +39,7 @@ const HINT_MAX_WIDTH_PX = 360;
 const HINT_OBSTACLE_SELECTOR = [
   ".game-panel",
   HUD_FLOATS_SELECTOR,
+  MAP_TOP_COVER_SELECTOR,
   ".map-overview",
   ".maplibregl-ctrl",
 ].join(", ");
