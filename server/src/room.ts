@@ -1,7 +1,7 @@
 import { DurableObject } from "cloudflare:workers";
 import type { Decision, PlayerRecord } from "../../src/features/multiplayer/gameProtocol";
 import {
-  CLOSE_LEFT, parseClientMessage, type ClientMessage, type RoomError, type ServerMessage,
+  CLOSE_LEFT, parseClientMessage, PING, PONG, type ClientMessage, type RoomError, type ServerMessage,
 } from "../../src/features/multiplayer/protocol";
 import type { Env } from "./env";
 import {
@@ -41,6 +41,8 @@ export class Room extends DurableObject<Env> {
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
     this.record = readRoom(ctx.storage.kv.get(RECORD_KEY), SERVER_VERSIONS);
+    // Lets a client notice a dead line. The runtime answers without waking the room, at no charge.
+    ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair(PING, PONG));
   }
 
   /** Create the room, or return false when the code is taken. */

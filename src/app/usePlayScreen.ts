@@ -254,12 +254,14 @@ export function usePlayScreen({
   // Callbacks passed to the memoised panel keep their identity between turns.
   const { finishAnimation, roll, editItemDraft, adjustItemRoll, discardItem } = play;
   const { begin: beginTurnMoment, skip: skipTurnMoment } = moments;
+  const { startedTurn } = play;
+  const startsOnRoll = startedTurn === undefined;
   // One accepted handler begins the presentation attempt (capturing timing and movement speed) and commits the roll.
   const guardedRoll = useCallback(() => {
     if (!turnDisplayRef.current?.canRoll) return;
-    beginTurnMoment("click");
+    if (startsOnRoll) beginTurnMoment("click");
     roll();
-  }, [roll, beginTurnMoment]);
+  }, [roll, startsOnRoll, beginTurnMoment]);
   const guardedEditItemDraft = useCallback((command: ItemTurnCommand) => {
     const presented = turnDisplayRef.current;
     if (presented && !presented.itemUseLocked) editItemDraft(command);
@@ -283,7 +285,8 @@ export function usePlayScreen({
   }, [finishAnimation, skipTurnMoment]);
 
   // A game resumed at its pending adjustment never tumbles: the restored attempt keeps the saved die as published.
-  const restoredRollSession = useRef<number | null>(null);
+  // Results from elsewhere start their own attempt; the turn a session was entered with has nothing left to start.
+  const presentedStart = useRef<{ sessionId: number; startedTurn: number | undefined } | null>(null);
   const sessionId = session?.sessionId ?? null;
   const milestoneAnnouncementPublication = useRef<MilestoneAnnouncementLedger>({
     sessionId,
@@ -292,10 +295,13 @@ export function usePlayScreen({
   });
   const enteredAwaitingAdjust = session?.phase === "awaiting-adjust";
   useEffect(() => {
-    if (sessionId === null || restoredRollSession.current === sessionId) return;
-    restoredRollSession.current = sessionId;
-    if (enteredAwaitingAdjust) beginTurnMoment("restored-roll");
-  }, [sessionId, enteredAwaitingAdjust, beginTurnMoment]);
+    if (sessionId === null) return;
+    const presented = presentedStart.current;
+    presentedStart.current = { sessionId, startedTurn };
+    if (presented?.sessionId !== sessionId) {
+      if (enteredAwaitingAdjust) beginTurnMoment("restored-roll");
+    } else if (startedTurn !== presented.startedTurn) beginTurnMoment("click");
+  }, [sessionId, enteredAwaitingAdjust, startedTurn, beginTurnMoment]);
   const lotteryStage = turnDisplay?.phase === "lottery-flip" || turnDisplay?.phase === "lottery-settle" ? turnDisplay.phase : null;
   const lottery = lotteryStage && session?.lastMove?.landing ? {
     landing: session.lastMove.landing, stage: lotteryStage,

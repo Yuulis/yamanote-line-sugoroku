@@ -22,6 +22,9 @@ export const MAX_CLIENT_MESSAGE_LENGTH = 2048;
 export const CLOSE_REFUSED = 4000;
 /** The player left on purpose. */
 export const CLOSE_LEFT = 1000;
+/** Plain text, not JSON: the runtime answers it for the room, so it must match exactly. */
+export const PING = "ping";
+export const PONG = "pong";
 
 /** Bounds the combining marks a single visible character can carry. */
 const MAX_NAME_CODE_UNITS = 64;

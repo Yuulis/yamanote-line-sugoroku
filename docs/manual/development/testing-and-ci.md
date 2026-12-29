@@ -10,7 +10,7 @@
 | 単体テスト（Vitest） | `npm test` |
 | 本番ビルド | `npm run build` |
 | E2E テスト（Playwright） | `npm run test:e2e` |
-| マルチプレイのサーバー | `server/` で `npm run typecheck` と `npm test`（[説明](multiplayer-server.md)） |
+| マルチプレイのサーバー | `server/` で `npm run typecheck` と `npm test`（[説明](multiplayer-server.md)）。アプリ側の接続コードも、ここで実際のサーバーにつないで確かめる |
 | ゲームバランスのシミュレーション | `npm run sim`（[説明](../../../tests/simulation/README.md)） |
 | データ生成側の lint と format | `uv run ruff check . && uv run ruff format --check .` |
 | データ生成側の型チェック | `uv run ty check scripts/` |

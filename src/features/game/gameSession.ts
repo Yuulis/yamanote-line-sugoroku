@@ -22,7 +22,8 @@ import {
 import { createItemSession, reduceItemSession, type ItemSessionAction, type ItemSessionState } from "./itemSession";
 import { endpointKindAt, unusedPipsOf } from "./gameSummary";
 
-export type SessionPhase = "idle" | "committing" | "awaiting-adjust" | "resolving" | "animating" | "awaiting-discard";
+/** `waiting`: the other players have to answer first. A game that this device decides never enters it. */
+export type SessionPhase = "idle" | "committing" | "awaiting-adjust" | "resolving" | "animating" | "awaiting-discard" | "waiting";
 
 /** The move being shown; item mode also identifies the decision revision. */
 export interface MoveAnimation {
