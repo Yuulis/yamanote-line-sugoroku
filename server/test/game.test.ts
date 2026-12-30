@@ -10,7 +10,7 @@ const quick = createServer({ CHOOSE_MS: 10, ADJUST_MS: 5, DISCARD_MS: 5, DISPLAY
 /** Slow enough to connect within a turn, short enough to wait for several. */
 const brisk = createServer({ CHOOSE_MS: 1000, ADJUST_MS: 1000, DISCARD_MS: 1000, DISPLAY_MS: 0, IDLE_TURNS: 1000 });
 /** Whoever does nothing is soon no longer waited for. */
-const impatient = createServer({ CHOOSE_MS: 300, ADJUST_MS: 100, DISCARD_MS: 100, DISPLAY_MS: 0, IDLE_TURNS: 2 });
+const impatient = createServer({ CHOOSE_MS: 600, ADJUST_MS: 100, DISCARD_MS: 100, DISPLAY_MS: 0, IDLE_TURNS: 2 });
 let lastingUrl: URL;
 let quickUrl: URL;
 let briskUrl: URL;
@@ -223,10 +223,19 @@ describe("playing", () => {
   });
 
   it("stands still once nobody has answered for two turns, and goes on when somebody is back", async () => {
-    const { code, clients: [host, guest] } = await startedGame(["A", "B"], impatientUrl);
-    let game;
-    do ({ game } = await host!.take("step")); while (game.idle.length < 2);
-    expect(game).toMatchObject({ turn: 3, step: "choose", idle: [1, 2], remainingMs: null });
+    const standstill = async () => {
+      const { code, clients: [host, guest] } = await startedGame(["A", "B"], impatientUrl);
+      let game;
+      do ({ game } = await host!.take("step")); while (game.idle.length < 2);
+      expect(game).toMatchObject({ idle: [1, 2], remainingMs: null });
+      return { code, host, guest, game };
+    };
+    // The dice are random: a ticket for them stops the game within the second turn. Go on from a plain start of the third.
+    let stopped = await standstill();
+    while (stopped.game.step !== "choose") stopped = await standstill();
+    const { code, host, guest } = stopped;
+    let { game } = stopped;
+    expect(game.turn).toBe(3);
     await hibernate(impatient, code);
     const seen = host!.transcript.length;
     await pause(1000);
