@@ -4,5 +4,6 @@ export { readSeat, type Seat } from "./seatStore";
 export type { RoomControls } from "./useRoom";
 export { RoomHost } from "./components/RoomHost";
 export { LineNotice } from "./components/LineNotice";
+export { RivalPieces } from "./components/RivalPieces";
 export { RoomScreen } from "./components/RoomScreen";
 export { RaceOverDialog } from "./components/RaceOverDialog";

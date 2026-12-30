@@ -12,6 +12,7 @@ import { ITEM_GAME_CONFIG } from "../game/gameConfig";
 import type { GameSession, MoveAnimation, SessionPhase } from "../game/gameSession";
 import { hasRollDecision } from "../game/itemRollAdjust";
 import { createItemSession, itemLastMove, reduceItemSession, stageResolution } from "../game/itemSession";
+import { type Board, movedBoard, restingBoard } from "./pieces";
 import type { Decision, GameMessage, GameStepName, GameView, PublicPlayer } from "./gameProtocol";
 
 type StepMessage = Extract<GameMessage, { type: "step" }>;
@@ -32,6 +33,8 @@ export interface ServerGame {
    * without news for this player also waits here for the move on screen to end.
    */
   readonly next: StepMessage | null;
+  /** Everybody's place as of the last step on screen. */
+  readonly board: Board;
 }
 
 export type ServerGameAction =
@@ -156,7 +159,7 @@ export function enterServerGame(
   const session = createItemSession(ITEM_GAME_CONFIG, NO_SEED, network, sessionId, undecided);
   // A die that is already on the table has been shown; the rest of the turn has not.
   const startedTurn = undecided.pending?.kind === "roll" ? view.turn : view.turn - 1;
-  return rest({ playerId, view, session, sent: null, next: null, startedTurn, enteredTurn: startedTurn });
+  return rest({ playerId, view, session, sent: null, next: null, startedTurn, enteredTurn: startedTurn, board: restingBoard(view) });
 }
 
 function finishAnimation(state: ServerGame, animation: MoveAnimation, network: RailwayNetwork): ServerGame {
@@ -218,7 +221,7 @@ function showNext(state: ServerGame, network: RailwayNetwork): ServerGame {
     const game = { ...gameOf(session), pending: pendingRoll(next.game, player) };
     if (game.pending && hasRollDecision(game)) session = { ...session, game };
   }
-  return rest({ ...state, next: null, session });
+  return rest({ ...state, next: null, session, board: next.records.length > 0 ? movedBoard(state.board, next.game, next.records) : state.board });
 }
 
 export function reduceServerGame(state: ServerGame, action: ServerGameAction, network: RailwayNetwork): ServerGame {

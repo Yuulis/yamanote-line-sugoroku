@@ -81,7 +81,7 @@ import type { ClearReplayStore } from "../game/clearReplayStore";
 import { useClearRouteMap } from "./useClearRouteMap";
 import { useClearReplayCamera } from "./useClearReplayCamera";
 import { useClearMapInteraction } from "./useClearMapInteraction";
-import { shouldShowGameplayPosition } from "./clearReplayMarker";
+import { createPositionMarker, type ReplayMarkerController, shouldShowGameplayPosition } from "./clearReplayMarker";
 import { useSegmentFlash } from "./useSegmentFlash";
 import { useTitleMap } from "./useTitleMap";
 import { useLotteryCandidateOverlay } from "./useLotteryCandidateOverlay";
@@ -150,6 +150,8 @@ interface RailwayMapProps {
   /** The title ticket, so the loop is framed in the map area it leaves open; null while rules or credits show. */
   titleTicket?: HTMLElement | null;
   minZoom?: number;
+  /** Other pieces are put on the map: it is handed over as soon as it has its layers, and the own piece lies above them. */
+  onSharedMap?: (map: MapLibreMap | null) => void;
 }
 
 export type RailwayMapMode = "title" | "game" | "clear";
@@ -222,7 +224,7 @@ function navigationControlsContainFocus(mapContainer: HTMLElement | null): boole
 
 const NO_ADJUSTMENT_CANDIDATES: readonly AdjustmentCandidate[] = [];
 
-export function RailwayMap({ data, mode = "game", presentation, progress, markerBearing: displayedBearing, goalStationId = null, adjustmentCandidates = NO_ADJUSTMENT_CANDIDATES, lotteryCandidateServiceIds, segmentFlash = null, livePosition = NO_LIVE_POSITION, follow, panelKey, overviewKey, inert = false, clearRoute = null, clearRouteKey, clearCardRef, clearReplayStore, targetServiceId = DEFAULT_GAME_CONFIG.targetServiceId, goalTrack = targetServiceId, goalBadge, startStationId = DEFAULT_GAME_CONFIG.startStationId, titleTicket = null, minZoom = MAP_MIN_ZOOM }: RailwayMapProps) {
+export function RailwayMap({ data, mode = "game", presentation, progress, markerBearing: displayedBearing, goalStationId = null, adjustmentCandidates = NO_ADJUSTMENT_CANDIDATES, lotteryCandidateServiceIds, segmentFlash = null, livePosition = NO_LIVE_POSITION, follow, panelKey, overviewKey, inert = false, clearRoute = null, clearRouteKey, clearCardRef, clearReplayStore, targetServiceId = DEFAULT_GAME_CONFIG.targetServiceId, goalTrack = targetServiceId, goalBadge, startStationId = DEFAULT_GAME_CONFIG.startStationId, titleTicket = null, minZoom = MAP_MIN_ZOOM, onSharedMap }: RailwayMapProps) {
   const services = data.services.ok ? data.services.value.services : [];
   const lines = data.services.ok ? data.services.value.lines : [];
   const segments = data.segments.ok ? data.segments.value : [];
@@ -267,6 +269,7 @@ export function RailwayMap({ data, mode = "game", presentation, progress, marker
   const stationPopupRef = useRef<Popup | null>(null);
   modeRef.current = mode;
   const headingMarkerRef = useRef<HeadingMarkerController | null>(null);
+  const positionMarkerRef = useRef<ReplayMarkerController | null>(null);
   // Bumped when a replaced style forced the layers to be re-added, so the
   // progress and visibility effects below apply their state to them again.
   const [layersRevision, setLayersRevision] = useState(0);
@@ -553,6 +556,17 @@ export function RailwayMap({ data, mode = "game", presentation, progress, marker
       if (headingMarkerRef.current === headingMarker) headingMarkerRef.current = null;
     };
   }, [loadedMap]);
+  useEffect(() => {
+    if (!loadedMap || !onSharedMap) return;
+    const positionMarker = createPositionMarker(loadedMap, "map-position-marker");
+    positionMarkerRef.current = positionMarker;
+    onSharedMap(loadedMap);
+    return () => {
+      onSharedMap(null);
+      positionMarker.remove();
+      positionMarkerRef.current = null;
+    };
+  }, [loadedMap, onSharedMap]);
   // Keyed by content: the parent rebuilds the array on every render.
   const candidatesRef = useRef(adjustmentCandidates);
   candidatesRef.current = adjustmentCandidates;
@@ -584,9 +598,10 @@ export function RailwayMap({ data, mode = "game", presentation, progress, marker
   useEffect(() => {
     if (!loadedMap) return;
     const displayedPosition = hideGameplayPosition ? null : position;
-    updateCurrentPosition(loadedMap, displayedPosition);
+    updateCurrentPosition(loadedMap, onSharedMap ? null : displayedPosition);
+    positionMarkerRef.current?.update(displayedPosition);
     headingMarkerRef.current?.update(displayedPosition, hideGameplayPosition ? null : markerBearing);
-  }, [loadedMap, layersRevision, position, markerBearing, hideGameplayPosition]);
+  }, [loadedMap, layersRevision, position, markerBearing, hideGameplayPosition, onSharedMap]);
   useEffect(() => {
     if (loadedMap) updateGoalStation(loadedMap, goalStationId);
   }, [loadedMap, layersRevision, goalStationId]);

@@ -26,11 +26,11 @@ export interface ReplayMarkerController {
   remove(): void;
 }
 
-function createReplayMarkerElement(): HTMLElement {
+function createPositionElement(className: string): HTMLElement {
   const element = document.createElement("div");
-  element.className = "clear-replay-marker";
+  element.className = className;
   element.setAttribute("aria-hidden", "true");
-  element.setAttribute("data-clear-replay-marker", "");
+  element.setAttribute(`data-${className}`, "");
   Object.assign(element.style, {
     width: `${REPLAY_MARKER_SIZE}px`,
     height: `${REPLAY_MARKER_SIZE}px`,
@@ -50,7 +50,12 @@ function createReplayMarkerElement(): HTMLElement {
  * around the centre, while a DOM marker is placed in the same frame as the camera.
  */
 export function createReplayMarker(map: MapLibreMap): ReplayMarkerController {
-  const element = createReplayMarkerElement();
+  return createPositionMarker(map, "clear-replay-marker");
+}
+
+/** The current position as an element, which can lie above other elements on the map; a circle layer cannot. */
+export function createPositionMarker(map: MapLibreMap, className: string): ReplayMarkerController {
+  const element = createPositionElement(className);
   const marker = new Marker({ element, anchor: "center" }).setLngLat(map.getCenter()).addTo(map);
   return {
     update(position) {

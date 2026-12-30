@@ -1,6 +1,7 @@
 /** The app's copy of a game against the server's: they must agree after every message. */
 import { describe, expect, it } from "vitest";
 import type { ItemGameState } from "../../src/features/game/engine";
+import { restingBoard, ridePath } from "../../src/features/multiplayer/pieces";
 import { decisionFor, enterServerGame, reduceServerGame, type ServerGame } from "../../src/features/multiplayer/serverGame";
 import type { Decision } from "../../src/features/multiplayer/gameProtocol";
 import type { ItemTurnRecord } from "../../src/types/network";
@@ -76,6 +77,7 @@ describe("the app's copy of a server game", () => {
         if (message.type === "step") {
           // The screen first shows where the player was.
           expect(next.session).toMatchObject({ phase: "waiting", game: before.game });
+          expect(next.board).toBe(client.board);
           next = reduceServerGame(next, { type: "show-next" }, network);
         }
         const { animation } = next.session;
@@ -83,9 +85,14 @@ describe("the app's copy of a server game", () => {
           animations += 1;
           const { record } = progress.records.find(({ playerId }) => playerId === index + 1)!;
           expect(animation.events.flatMap((event) => event.type === "segment-traversed" ? [event.segmentId] : [])).toEqual(record.traversedSegmentIds);
+          // What the others see of this move.
+          expect(ridePath(record, network, new Map()).map(({ segmentId, fromStationId, toStationId }) => [segmentId, fromStationId, toStationId]))
+            .toEqual(animation.events.flatMap((event) => event.type === "segment-traversed" ? [[event.segmentId, event.fromStationId, event.toStationId]] : []));
           next = reduceServerGame(next, { type: "animation-finished", animation }, network);
         }
         expectSame(next, match, index + 1, logs.get(index + 1)!);
+        expect(next.board.players).toEqual(restingBoard(viewMatch(match, context)).players);
+        if (progress.records.length > 0) expect(next.board).toMatchObject({ before: client.board.players, moves: progress.records });
         return next;
       });
       for (const [index, client] of clients.entries()) {
