@@ -241,6 +241,11 @@ label.room-field {
 @media (max-height: 600px) and (orientation: portrait) {
   .room-ticket--lobby .room-ticket__note { display: none; }
   .room-ticket--lobby .room-player { min-height: 42px; }
+  /* Room for one more line: some fonts need three for the hint below the name. */
+  .room-ticket--invited .room-code { font-size: 32px; }
+  .room-ticket--invited .title-ticket__gate { gap: 6px; }
+  .room-ticket--invited .room-main { min-height: 48px; }
+  .room-ticket--invited .room-line { min-height: 44px; }
 }
 
 @media (min-width: 540px) and (orientation: landscape) {
