@@ -17,10 +17,10 @@ const PLAYERS = [{ id: 1, name: "あおい" }, { id: 2, name: "けんた" }, { i
 const NAMES: Record<string, string> = { a: "新橋", b: "品川", c: "渋谷" };
 const stationName = (id: string) => NAMES[id]!;
 const REQUIRED = 30;
-type Spot = [stationId: string, coveredSections: number];
+type Spot = [stationId: string, coveredSections: number, transfers?: number];
 const record = (kind: string, toStationId: string) => ({ kind, turn: 7, toStationId }) as unknown as ItemTurnRecord;
 const placesOf = (spots: Record<number, Spot>): Board["players"] =>
-  Object.entries(spots).map(([id, [stationId, coveredSections]]) => ({ id: Number(id), stationId, serviceId: "s", coveredSections }));
+  Object.entries(spots).map(([id, [stationId, coveredSections, transfers = 0]]) => ({ id: Number(id), stationId, serviceId: "s", coveredSections, transfers }));
 const boardOf = (before: Record<number, Spot>, after = before, moves: Record<number, ItemTurnRecord> = {}): Board => ({
   before: placesOf(before), players: placesOf(after), moves: Object.entries(moves).map(([id, move]) => ({ playerId: Number(id), record: move })),
 });
@@ -31,6 +31,11 @@ describe("the standings", () => {
     const standings = standingsOf(boardOf({ 1: ["a", 4], 2: ["b", 9], 3: ["c", 4] }), PLAYERS, null);
     expect(standings.map(({ name, rank, coveredSections }) => [name, rank, coveredSections])).toEqual([["けんた", 1, 9], ["あおい", 2, 4], ["ミナ", 2, 4]]);
     expect(standings.map(({ index }) => index)).toEqual([1, 0, 2]);
+  });
+
+  it("puts fewer transfers first at the same number of sections", () => {
+    const standings = standingsOf(boardOf({ 1: ["a", 9, 5], 2: ["b", 9, 3], 3: ["c", 4, 0] }), PLAYERS, null);
+    expect(standings.map(({ name, rank, transfers }) => [name, rank, transfers])).toEqual([["けんた", 1, 3], ["あおい", 2, 5], ["ミナ", 3, 0]]);
   });
 
   it("takes the final ranking of the server", () => {
@@ -136,9 +141,9 @@ describe("on screen", () => {
   it("lists everybody, says who has chosen and what happens without an answer", () => {
     show({ game: game({ waiting: [1, 3] }) });
     expect(labels()).toEqual([
-      "1位、けんたさん、品川、30区間のうち5区間、選んだ、地図で見る",
-      "2位、あおいさん（あなた）、新橋、30区間のうち3区間、選択中、地図で見る",
-      "3位、ミナさん、新橋、30区間のうち0区間、選択中、地図で見る",
+      "1位、けんたさん、品川、30区間のうち5区間、乗換0回、選んだ、地図で見る",
+      "2位、あおいさん（あなた）、新橋、30区間のうち3区間、乗換0回、選択中、地図で見る",
+      "3位、ミナさん、新橋、30区間のうち0区間、乗換0回、選択中、地図で見る",
     ]);
     expect(note()).toBe(timeoutText("choose"));
     // The own answer counts at once, before the server confirms it.

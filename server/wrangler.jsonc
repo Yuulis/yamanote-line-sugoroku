@@ -16,7 +16,7 @@
     "ALLOWED_ORIGINS": "https://yamanote-line-sugoroku.vercel.app",
     // A room nobody is connected to is deleted after half to all of this time.
     "ROOM_EMPTY_MS": 1800000,
-    // A room is deleted this long after it was created, whoever is in it.
+    // A room is deleted this long after it was created, or after the last return to its lobby, whoever is in it.
     "ROOM_MAX_AGE_MS": 21600000,
     // Time limits of a turn; docs/manual/multiplayer/rules.md.
     "CHOOSE_MS": 20000,

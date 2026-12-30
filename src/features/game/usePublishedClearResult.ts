@@ -5,6 +5,7 @@ import type { EditionDisplay } from "../editions/types";
 import type { GeometryIndex } from "./animation/movePath";
 import type { RailwayNetwork } from "./engine";
 import { deriveClearResult, type ClearResult } from "./clearResult";
+import type { ResultCopy } from "./resultCopy";
 import type { PresentationResolver } from "./presentationResolver";
 import { createGoalModel } from "./goalModel";
 import { buildHistoryRows, type HistoryRow } from "./historyRows";
@@ -35,6 +36,8 @@ export interface PublishedClearInput {
   readonly display: EditionDisplay;
   readonly railwayCredit?: RouteImageRailwayCredit | null;
   readonly reducedMotion?: boolean;
+  /** Set for a result that is not a lone player's clear. Keep its identity: a new one draws the picture again. */
+  readonly copy?: ResultCopy | null;
 }
 
 interface PublicationTracker {
@@ -51,7 +54,7 @@ const NOT_PUBLISHED: PublicationTracker = { sessionId: null, generation: 0 };
  * page and disclosure state survive it.
  */
 export function usePublishedClearResult(input: PublishedClearInput): PublishedClear | null {
-  const { sessionId, game, network, geometry, presentation, display, railwayCredit = null, reducedMotion = false } = input;
+  const { sessionId, game, network, geometry, presentation, display, railwayCredit = null, reducedMotion = false, copy = null } = input;
   const publishedSessionId = game === null ? null : sessionId;
   const [tracker, setTracker] = useState(NOT_PUBLISHED);
   let current = tracker;
@@ -62,10 +65,11 @@ export function usePublishedClearResult(input: PublishedClearInput): PublishedCl
     };
     setTracker(current);
   }
-  const result = useMemo(
-    () => game === null ? null : deriveClearResult({ game, network, geometry, presentation, display }),
-    [game, network, geometry, presentation, display],
-  );
+  const result = useMemo(() => {
+    if (game === null) return null;
+    const derived = deriveClearResult({ game, network, geometry, presentation, display });
+    return copy ? { ...derived, shareText: copy.shareText(derived.summary) } : derived;
+  }, [game, network, geometry, presentation, display, copy]);
   const replayStore = useMemo(() => createClearReplayStore({ route: null, reducedMotion }), [current.generation]);
   const historyRows = useMemo(
     () => game === null ? [] : buildHistoryRows(game.movementHistory, network, presentation,
@@ -74,8 +78,8 @@ export function usePublishedClearResult(input: PublishedClearInput): PublishedCl
   );
   const routeImageInput = useMemo<RouteImageInput | null>(() => {
     if (game === null || result === null || !railwayCredit) return null;
-    return buildRouteImageInput({ game, result, network, presentation, display, railwayCredit });
-  }, [game, result, network, presentation, display, railwayCredit]);
+    return buildRouteImageInput({ game, result, network, presentation, display, railwayCredit, copy });
+  }, [game, result, network, presentation, display, railwayCredit, copy]);
   const routeImage = useClearRouteImage(routeImageInput, current.generation);
   useEffect(() => { exposeRouteImageForE2E(routeImageInput, routeImage.state); }, [routeImageInput, routeImage.state]);
   useEffect(() => {

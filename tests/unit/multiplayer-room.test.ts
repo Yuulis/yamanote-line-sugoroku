@@ -41,6 +41,7 @@ let screen: PlayScreenModel;
 let settings: ReturnType<typeof useGameSettings>;
 let mounted: MountedReact | undefined;
 let news: PlayScreenOptions["news"];
+let gameOver = false;
 
 function Harness(): React.JSX.Element {
   settings = useGameSettings(localStorage);
@@ -48,7 +49,7 @@ function Harness(): React.JSX.Element {
   room = useRoom("https://rooms.example", network, localStorage);
   screen = usePlayScreen({
     play: room.play, network, geometry, goal, presentation, settings, reducedMotion, storage: localStorage,
-    records: EMPTY_RECORDS, confirmOpen: false, ticketTearing: false, news,
+    records: EMPTY_RECORDS, confirmOpen: false, ticketTearing: false, news, gameOver,
   });
   return createElement(PlayScreen, {
     play: room.play, screen, network, presentation, display: edition.display, lines: [], requiredCount: goal.requiredCount,
@@ -72,6 +73,7 @@ afterEach(() => {
   mounted?.cleanup();
   mounted = undefined;
   news = undefined;
+  gameOver = false;
   vi.useRealTimers();
   vi.unstubAllGlobals();
 });
@@ -198,7 +200,8 @@ describe("playing in a room", () => {
   }, TEST_TIMEOUT_MS);
 
   it("lets a move end when the others only gave up a ticket meanwhile", async () => {
-    await startGame();
+    // With this seed the case comes up in the fourth turn.
+    await startGame("game-7");
     const playTurn = () => act(() => {
       const { turn } = server.match!;
       while (server.match!.turn === turn && server.match!.step !== "discard") server.timeLimitPasses();
@@ -349,4 +352,53 @@ describe("playing in a room", () => {
     expect(room.play.session!.game).toMatchObject({ status: own.status, turn: own.turn, currentStationId: own.currentStationId });
     expect(screen.showClear).toBe(own.status === "completed");
   }, TEST_TIMEOUT_MS);
+
+  describe("after the end", () => {
+    async function playToTheEnd(): Promise<void> {
+      reduceMotion();
+      await startGame("game-1");
+      act(() => { while (server.match!.step !== "over") server.timeLimitPasses(); });
+      await settle();
+    }
+
+    it("shows the result to everybody, also to whoever did not finish", async () => {
+      gameOver = false;
+      await playToTheEnd();
+      expect(server.match!.players.map(({ state }) => state.status).sort()).toEqual(["completed", "playing"]);
+      // Without the word of the shell the panel of an unfinished game would stay.
+      const finished = server.match!.players[0]!.state.status === "completed";
+      expect(screen.showClear).toBe(finished);
+      gameOver = true;
+      act(() => mounted!.root.render(createElement(StrictMode, null, createElement(Harness))));
+      expect(screen).toMatchObject({ showClear: true, panelShown: false });
+    }, TEST_TIMEOUT_MS);
+
+    it("keeps the result while another goes back to the lobby, and starts anew in the same seat", async () => {
+      await playToTheEnd();
+      const { session } = room.play;
+      act(() => server.rivalReturns());
+      expect(room.room).toMatchObject({ phase: "lobby", players: [{ atResult: true }, { atResult: false }] });
+      expect(room.play.session).toBe(session);
+      act(() => room.again());
+      expect(room).toMatchObject({ status: "online", game: null, board: null, racers: [], room: { phase: "lobby", code: ROOM_CODE } });
+      expect(room.play.session).toBeNull();
+      act(() => room.start());
+      await wait();
+      expect(room.game).toMatchObject({ turn: 1, step: "choose", ranking: null });
+      expect(room.play.session!.game).toMatchObject({ turn: 0, movementHistory: [] });
+      expect(room.play.session!.sessionId).toBeGreaterThan(session!.sessionId);
+      expect(screen.turnDisplay).toMatchObject({ canRoll: true });
+    }, TEST_TIMEOUT_MS);
+
+    it("keeps the result when the room goes on without the player, and says so", async () => {
+      await playToTheEnd();
+      const { session } = room.play;
+      act(() => server.refuse("already-started"));
+      expect(room).toMatchObject({ status: "idle", failure: "already-started", game: { step: "over" }, room: { code: ROOM_CODE } });
+      expect(room.play.session).toBe(session);
+      expect(localStorage.getItem(SEAT_STORAGE_KEY)).toBeNull();
+      act(() => room.leave());
+      expect(room).toMatchObject({ failure: null, room: null, game: null });
+    }, TEST_TIMEOUT_MS);
+  });
 });

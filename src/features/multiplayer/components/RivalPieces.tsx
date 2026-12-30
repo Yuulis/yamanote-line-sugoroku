@@ -6,7 +6,7 @@ import type { GeometryIndex } from "../../game/animation/movePath";
 import { browserFrameScheduler, runMoveAnimation } from "../../game/animation/runner";
 import type { RailwayNetwork } from "../../game/engine";
 import { type Board, companionDurationMs, groupPieces, placePieces, ridePath } from "../pieces";
-import type { RoomView } from "../protocol";
+import type { Racer } from "../standings";
 import { PlayerMark } from "./PlayerMark";
 import "./pieces.css";
 
@@ -33,7 +33,7 @@ interface RivalPiecesProps {
   readonly map: MapLibreMap | null;
   readonly board: Board;
   readonly ownId: number;
-  readonly players: RoomView["players"];
+  readonly players: readonly Racer[];
   readonly own: OwnMovement;
   readonly network: RailwayNetwork;
   readonly geometry: GeometryIndex;

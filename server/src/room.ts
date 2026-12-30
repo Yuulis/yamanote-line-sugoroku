@@ -8,10 +8,10 @@ import {
   createMatch, expire, isOverdue, ownProgress, pause, settleAbsent, submit, unpause, viewMatch,
   type Context, type Match, type Progress,
 } from "./match";
-import { gameNetwork } from "./network";
+import { gameLineGroups, gameNetwork } from "./network";
 import { dismiss, refuseSocket, sendMessage } from "./refuse";
 import {
-  createRoom, joinRoom, leaveRoom, readRoom, resumeSeat, startGame, viewRoom,
+  createRoom, endGame, joinRoom, leaveRoom, readRoom, resumeSeat, returnToLobby, startGame, viewRoom,
   type Player, type Result, type RoomRecord,
 } from "./roomState";
 import { SERVER_VERSIONS } from "./versions";
@@ -138,7 +138,8 @@ export class Room extends DurableObject<Env> {
         if ("playerId" in open.attachment && open.attachment.playerId === resumed.player.id) dismiss(open.socket, "replaced");
       }
       this.seat(record, socket, resumed.player);
-      if (record.match) await this.returnTo(record, record.match, socket, resumed.player.id);
+      // Whoever is back in the lobby is done with the last game.
+      if (record.match && (record.phase === "playing" || resumed.player.atResult)) await this.returnTo(record, record.match, socket, resumed.player.id);
     } else dismiss(socket, "bad-message");
   }
 
@@ -154,11 +155,24 @@ export class Room extends DurableObject<Env> {
       const started = startGame(record, playerId, this.connected());
       if (!this.report(socket, started)) return;
       const context = this.context();
-      const match = createMatch(started.record.players.map((player) => player.id), crypto.randomUUID(), context);
+      const match = createMatch(started.record.players, crypto.randomUUID(), context);
       const playing = { ...started.record, match };
-      this.commit(playing);
+      for (const [key] of this.ctx.storage.kv.list({ prefix: TURN_KEY_PREFIX })) this.ctx.storage.kv.delete(key);
+      this.save(playing);
+      // They still look at the last result, and keep it: the app only learns that the seat is gone.
+      for (const open of this.openSockets()) {
+        const { attachment } = open;
+        if ("playerId" in attachment && !playing.players.some(({ id }) => id === attachment.playerId)) dismiss(open.socket, "already-started");
+      }
+      this.broadcast(playing);
       this.sendToPlayers((id) => ({ type: "game", game: viewMatch(match, context), ...ownProgress(match, id, []) }));
       await this.schedule(playing);
+    } else if (message.type === "again") {
+      const returned = returnToLobby(record, playerId, Date.now());
+      if (!this.report(socket, returned) || returned.record === record) return;
+      this.commit(returned.record);
+      // The room's time has started anew, and nothing else is due.
+      if (record.phase === "over") await this.schedule(returned.record);
     } else if (message.type === "leave") {
       const left = leaveRoom(record, playerId);
       if (!this.report(socket, left)) return;
@@ -200,7 +214,7 @@ export class Room extends DurableObject<Env> {
   private async apply(record: RoomRecord, progress: Progress): Promise<void> {
     const { match, records, discarded, finishedTurn } = progress;
     if (finishedTurn) this.ctx.storage.kv.put(turnKey(finishedTurn.turn), finishedTurn.records);
-    const next: RoomRecord = { ...record, match, phase: match.step === "over" ? "over" : record.phase };
+    const next: RoomRecord = match.step === "over" ? endGame(record, match) : { ...record, match };
     this.save(next);
     if (!progress.stepped) {
       const { turn, step, waiting } = match;
@@ -221,7 +235,7 @@ export class Room extends DurableObject<Env> {
   private context(): Context {
     const { CHOOSE_MS, ADJUST_MS, DISCARD_MS, DISPLAY_MS } = this.env;
     return {
-      now: Date.now(), network: gameNetwork(), connected: this.connected(),
+      now: Date.now(), network: gameNetwork(), lineGroups: gameLineGroups(), connected: this.connected(),
       limits: { choose: CHOOSE_MS, adjust: ADJUST_MS, discard: DISCARD_MS, display: DISPLAY_MS },
     };
   }

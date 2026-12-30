@@ -120,7 +120,7 @@ test("the board tells whom the game waits for, and the dice say so too", async (
   await startGameOfFour(page, server);
   await expect(clock(board(page))).toHaveText(/^残り\d+秒$/);
   await expect(board(page).getByText("時間切れ：券を使わずに振る", { exact: true })).toBeVisible();
-  await expect(row(page, "あおい")).toHaveAccessibleName("1位、あおいさん（あなた）、新橋、30区間のうち0区間、選択中、地図で見る");
+  await expect(row(page, "あおい")).toHaveAccessibleName("1位、あおいさん（あなた）、新橋、30区間のうち0区間、乗換0回、選択中、地図で見る");
   await diceReady(page).click();
   await expect(gamePanel(page).getByRole("button", { name: "ほかの人待ち…" })).toBeVisible();
   await expect(board(page).getByText("3人を待っています")).toBeVisible();

@@ -100,6 +100,18 @@
   font-size: 15px;
 }
 
+/* A game with others: the rank in the band, the ranking under it, the own route after that. */
+.clear-screen__detail { margin: 0 0 0 auto; font-size: 14px; font-weight: 700; white-space: nowrap; }
+.clear-screen--shared .clear-screen__title { white-space: nowrap; }
+.clear-screen--shared .clear-screen__summary { margin-right: 0; }
+.clear-screen__own { margin-bottom: 14px; border-top: 1px solid var(--color-rule); }
+.clear-screen__own > h2 { margin-top: 10px; }
+.clear-screen__own-stats { display: flex; justify-content: space-between; gap: 12px; margin: 6px 0 0; }
+.clear-screen__own-stats dt { color: var(--color-text-muted); font-size: 12px; line-height: 1.3; }
+.clear-screen__own-stats dd { margin: 0; font-size: 20px; font-weight: 800; line-height: 1.25; font-variant-numeric: tabular-nums; }
+.clear-screen__again-note { margin: 6px 0 0; font-size: 13px; line-height: 1.4; }
+.clear-screen__again-note:empty { display: none; }
+
 /* The turn count leads; the four smaller numbers stand in two columns beside it. */
 .clear-screen__stats {
   display: grid;
@@ -680,6 +692,11 @@
     padding-bottom: 8px;
   }
 
+  /* The own row of the ranking has the same numbers. */
+  .clear-screen__own { display: none; }
+  .clear-screen__detail { font-size: 12px; }
+  .clear-screen .race-standings { margin-bottom: 8px; }
+
   .clear-screen__band { height: 42px; gap: 10px; }
   .clear-screen__band .hud-strip__code { min-width: 40px; height: 28px; font-size: 15px; }
   .clear-screen__title { font-size: 20px; }
@@ -769,6 +786,7 @@
 
 /* The narrowest phones: 結果 shares the head while paused, so the dice speak for themselves. */
 @media (max-width: 360px) {
+  .clear-screen__detail > span { display: none; }
   .clear-replay-caption__roll .clear-replay-caption__label,
   .clear-replay-caption__turn-unit { display: none; }
 }

@@ -1,6 +1,6 @@
 import { Map as MapLibreMap, type MapOptions } from "maplibre-gl";
 import type { ClearRoute } from "../game/clearResult";
-import { buildClearRouteGeoJson } from "../game/clearRoute";
+import { buildClearRouteGeoJson, clearRouteFinish } from "../game/clearRoute";
 import { applyClearRouteLayers } from "./clearRouteLayers";
 import { CC_BY_LICENSE_NAME, CC_BY_URL } from "./attribution";
 import { applyQuietBasemap } from "./basemapStyle";
@@ -116,10 +116,10 @@ function turnStops(route: ClearRoute): readonly (readonly [number, number])[] {
 function composeImage(context: CanvasRenderingContext2D, input: RouteImageInput, project: (position: readonly [number, number]) => Point, logo: CanvasImageSource | null): void {
   drawStops(context, turnStops(input.route).map(project));
   const start = input.route.steps[0]?.points[0];
-  const finish = input.route.steps.at(-1)?.points.at(-1);
-  if (input.finishName !== null && finish) drawGoal(context, project([finish[0], finish[1]]), `クリア：${input.finishName}`);
+  const finish = clearRouteFinish(input.route);
+  if (input.finishName !== null && finish) drawGoal(context, project([finish[0], finish[1]]), input.finishName, ROUTE_IMAGE_WIDTH);
   if (start) {
-    drawGoal(context, project([start[0], start[1]]), input.finishName === null ? input.goalName : `出発：${input.goalName}`);
+    drawGoal(context, project([start[0], start[1]]), input.finishName === null ? input.goalName : `出発：${input.goalName}`, ROUTE_IMAGE_WIDTH);
   }
   drawCredits(context, creditLines(input), { width: ROUTE_IMAGE_WIDTH, height: ROUTE_IMAGE_HEIGHT });
   drawResultCard(context, input, logo);

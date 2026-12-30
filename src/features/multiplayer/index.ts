@@ -9,4 +9,5 @@ export { RaceBoard } from "./components/RaceBoard";
 export { newsToasts, rivalNews } from "./standings";
 export { RivalPieces } from "./components/RivalPieces";
 export { RoomScreen } from "./components/RoomScreen";
-export { RaceOverDialog } from "./components/RaceOverDialog";
+export { RaceStandings } from "./components/RaceStandings";
+export { againNote, raceResult } from "./raceResult";

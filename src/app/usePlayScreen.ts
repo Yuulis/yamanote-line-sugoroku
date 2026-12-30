@@ -49,6 +49,7 @@ interface RulesRequest {
 
 const NO_PROGRESS: MapProgress = { completedFeatureIds: [], currentPosition: null };
 const NO_MOVE_EVENTS: TurnMomentObservation["movementEvents"] = [];
+const NO_TOASTS: ReturnType<typeof useToastQueue> = [];
 const NO_TOAST_INPUTS: readonly ToastInput[] = [];
 const NO_GUIDE_CANDIDATES: readonly GuideCandidate[] = [];
 /** Phases in which `lastMove` still describes the previous turn: the current record is not yet save-attempted. */
@@ -80,6 +81,8 @@ export interface PlayScreenOptions {
   readonly confirmOpen: boolean;
   /** The torn title ticket still covers the screen. */
   readonly ticketTearing: boolean;
+  /** The game has ended, whether this player finished or not; the result follows the last turn. */
+  readonly gameOver?: boolean;
   readonly turnMomentBoundary?: TurnMomentBoundary;
   /** What others did in the latest turn; shown after everything about the own turn. */
   readonly news?: readonly ToastInput[];
@@ -90,7 +93,7 @@ export interface PlayScreenOptions {
  * map. It only reads `play`, so it works for any source of results.
  */
 export function usePlayScreen({
-  play, network, geometry, goal, presentation, reducedMotion, storage, records, confirmOpen, ticketTearing, turnMomentBoundary, news = NO_TOAST_INPUTS,
+  play, network, geometry, goal, presentation, reducedMotion, storage, records, confirmOpen, ticketTearing, gameOver = false, turnMomentBoundary, news = NO_TOAST_INPUTS,
   settings: { settings: { speedId, follow, presentationLevel }, stopFollowing, resumeFollowing, beginAdjustmentPreview, endAdjustmentPreview },
 }: PlayScreenOptions) {
   const { session } = play;
@@ -337,7 +340,7 @@ export function usePlayScreen({
     deriveRouteRail({ ...turnDisplay.ride, stationId: turnDisplay.progress.stationId }, network),
     lineBadgeFor(turnDisplay.ride.serviceId, presentation, network.servicesById.get(turnDisplay.ride.serviceId)?.color).color) : null;
 
-  const showClear = turnDisplay?.showClear ?? false;
+  const showClear = turnDisplay?.showClear === true || (gameOver && turnDisplay?.phase === "published" && animation === null);
 
   const panelShown = Boolean(session && shown && turnDisplay && !showClear);
   // The one source for every rules suspension; the rules live only beside a mounted panel.
@@ -410,7 +413,7 @@ export function usePlayScreen({
     setItemDialogOpen(false);
   }, [sessionId]);
   const toastObscured = rulesOpen || confirmOpen || itemDialogOpen || turnDisplay?.decision != null;
-  const visibleToasts = useToastQueue({
+  const queuedToasts = useToastQueue({
     sessionId,
     inputs: acceptedToastInputs,
     saveFailed: play.saveStatus === "failed",
@@ -419,6 +422,8 @@ export function usePlayScreen({
     announceable: panelShown && !toastObscured,
     onNoticeShown: handleNoticeShown,
   });
+  // The result of a game with others has the last word, and the news of the last turn would lie over it.
+  const visibleToasts = gameOver && showClear ? NO_TOASTS : queuedToasts;
   const firstPlayGuide = useFirstPlayGuide({
     sessionId,
     candidates: turnDisplay?.guideCandidates ?? NO_GUIDE_CANDIDATES,

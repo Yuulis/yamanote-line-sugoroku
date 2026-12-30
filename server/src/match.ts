@@ -8,12 +8,14 @@ import {
   type ItemGameState, type ItemTurnCommand, type ItemTurnRecord, type RailwayNetwork,
 } from "../../src/features/game/engine";
 import { ITEM_GAME_CONFIG } from "../../src/features/game/gameConfig";
+import { transfersOfTurn } from "../../src/features/game/gameSummary";
 import { hasRollDecision } from "../../src/features/game/itemRollAdjust";
 import type {
   Decision, GameStepName, GameView, PlayerDiscard, PlayerRecord, PublicPlayer, RankedPlayer,
 } from "../../src/features/multiplayer/gameProtocol";
 import type { RoomError } from "../../src/features/multiplayer/protocol";
 import { rankPlayers } from "../../src/features/multiplayer/ranking";
+import type { PresentationResolver } from "../../src/features/game/presentationResolver";
 import type { ItemRollDecision } from "../../src/types/network";
 
 export interface Limits {
@@ -26,6 +28,9 @@ export interface Limits {
 
 export interface MatchPlayer {
   id: number;
+  name: string;
+  /** Up to the last move. */
+  transfers: number;
   /** The history only holds the turn in progress; finished turns are in the log. */
   state: ItemGameState;
   command: ItemTurnCommand;
@@ -35,6 +40,7 @@ export interface MatchPlayer {
 }
 
 export interface Match {
+  startedAt: number;
   /** The turn being played, from 1. */
   turn: number;
   step: GameStepName;
@@ -50,6 +56,7 @@ export interface Context {
   now: number;
   limits: Limits;
   network: RailwayNetwork;
+  lineGroups: Pick<PresentationResolver, "sameLineGroup">;
   connected: ReadonlySet<number>;
 }
 
@@ -73,11 +80,11 @@ function awaitChoices(players: MatchPlayer[]): Pick<Match, "step" | "waiting" | 
 }
 
 /** Each player gets an own generator, so nobody's luck depends on another's choices. */
-export function createMatch(playerIds: readonly number[], seed: string, context: Context): Match {
-  const players = playerIds.map((id) => ({
-    id, state: createItemGame(ITEM_GAME_CONFIG, `${seed}:${id}`, context.network), command: NO_ITEMS, rollDecision: null, discardId: null,
+export function createMatch(seats: readonly { id: number; name: string }[], seed: string, context: Context): Match {
+  const players = seats.map(({ id, name }) => ({
+    id, name, transfers: 0, state: createItemGame(ITEM_GAME_CONFIG, `${seed}:${id}`, context.network), command: NO_ITEMS, rollDecision: null, discardId: null,
   }));
-  return { turn: 1, ...awaitChoices(players), deadline: context.now + context.limits.choose, ranking: null };
+  return { startedAt: context.now, turn: 1, ...awaitChoices(players), deadline: context.now + context.limits.choose, ranking: null };
 }
 
 function withPlayer(match: Match, id: number, change: (player: MatchPlayer) => MatchPlayer): Match {
@@ -165,11 +172,13 @@ class Run {
   }
 
   private move(): void {
-    const { network } = this.context;
-    let players = this.match.players.map((player) => ({
-      ...player, state: (player.state.pending?.kind === "roll"
-        ? finishItemTurn(player.state, player.rollDecision, network) : beginItemTurn(player.state, player.command, network)).state,
-    }));
+    const { network, lineGroups } = this.context;
+    let players = this.match.players.map((player) => {
+      const moved = { ...player, state: (player.state.pending?.kind === "roll"
+        ? finishItemTurn(player.state, player.rollDecision, network) : beginItemTurn(player.state, player.command, network)).state };
+      const { transfers } = transfersOfTurn(currentRecord(moved).record, player.state.currentServiceId, lineGroups);
+      return { ...moved, transfers: player.transfers + transfers };
+    });
     this.records.push(...players.map(currentRecord));
     // The last turn needs no more answers: a ticket no longer matters.
     if (players.some(({ state }) => state.status === "completed")) players = players.map(settleDiscard);
@@ -187,8 +196,8 @@ class Run {
     this.finishedTurn = { turn: match.turn, records };
     const players = match.players.map((player) => ({ ...player, state: { ...player.state, movementHistory: [] } }));
     if (players.some(({ state }) => state.status === "completed")) {
-      const ranking = rankPlayers(players.map(({ id, state }) => ({
-        playerId: id, cleared: state.status === "completed", coveredSections: coveredSections(state, network),
+      const ranking = rankPlayers(players.map(({ id, state, transfers }) => ({
+        playerId: id, cleared: state.status === "completed", coveredSections: coveredSections(state, network), transfers,
       })));
       this.match = { ...match, step: "over", waiting: [], players, ranking };
     } else this.match = { ...match, turn: match.turn + 1, ...awaitChoices(players) };
@@ -240,11 +249,11 @@ export function unpause(match: Match, { now, limits }: Context): Match {
 }
 
 /** Built field by field, so that generator states cannot slip through. */
-function publicPlayer({ id, state }: MatchPlayer, network: RailwayNetwork): PublicPlayer {
+function publicPlayer({ id, name, transfers, state }: MatchPlayer, network: RailwayNetwork): PublicPlayer {
   const { pending } = state;
   const at = pending?.kind === "discard" ? pending.position : state;
   return {
-    id, stationId: at.currentStationId, serviceId: at.currentServiceId, direction: at.direction,
+    id, name, transfers, stationId: at.currentStationId, serviceId: at.currentServiceId, direction: at.direction,
     inventory: at.inventory.map(({ id: itemId, kind }) => ({ id: itemId, kind })),
     effects: {
       delayDueTurns: at.effects.delayDueTurns, suspensions: at.effects.suspensions,
@@ -261,7 +270,7 @@ function publicPlayer({ id, state }: MatchPlayer, network: RailwayNetwork): Publ
 
 export function viewMatch(match: Match, { now, network }: Context): GameView {
   return {
-    turn: match.turn, step: match.step, remainingMs: match.deadline === null ? null : Math.max(0, match.deadline - now),
+    startedAt: match.startedAt, turn: match.turn, step: match.step, remainingMs: match.deadline === null ? null : Math.max(0, match.deadline - now),
     waiting: match.waiting, players: match.players.map((player) => publicPlayer(player, network)), ranking: match.ranking,
   };
 }

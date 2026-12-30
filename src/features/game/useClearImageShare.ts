@@ -35,6 +35,8 @@ export interface ClearImageShareOptions {
   readonly onMessage: (text: string | null) => void;
   /** Keeps the object URL alive for the browser download that this click starts. */
   readonly onDownloadStarted: () => void;
+  /** Games with others are not measured. */
+  readonly measured?: boolean;
 }
 
 export interface ClearImageShareHandlers {
@@ -48,7 +50,7 @@ export interface ClearImageShareHandlers {
  * afterwards, and each accepted action emits exactly one analytics event even when the screen is already gone.
  */
 export function useClearImageShare(options: ClearImageShareOptions): ClearImageShareHandlers {
-  const { image, shareText, actions, finishReplay, onMessage, onDownloadStarted } = options;
+  const { image, shareText, actions, finishReplay, onMessage, onDownloadStarted, measured = true } = options;
   const mountedRef = useRef(false);
   const shareInFlightRef = useRef(false);
   useEffect(() => {
@@ -59,6 +61,8 @@ export function useClearImageShare(options: ClearImageShareOptions): ClearImageS
     if (mountedRef.current) onMessage(text);
   }, [onMessage]);
 
+  const track = useCallback((...event: Parameters<typeof trackEvent>): void => { if (measured) trackEvent(...event); }, [measured]);
+
   const shareToX = useCallback((): void => {
     if (image.kind !== "ready" || shareInFlightRef.current) return;
     const { file, blob } = image.image;
@@ -67,7 +71,7 @@ export function useClearImageShare(options: ClearImageShareOptions): ClearImageS
     if (actions.canShareFile(file)) {
       const settle = (outcome: ShareOutcome): void => {
         shareInFlightRef.current = false;
-        trackEvent("result_share", { method: "x", outcome });
+        track("result_share", { method: "x", outcome });
         if (outcome === "failed") say(MESSAGE_FILE_SHARE_FAILED);
       };
       actions.shareFile(file, shareText).then(settle, () => settle("failed"));
@@ -77,25 +81,25 @@ export function useClearImageShare(options: ClearImageShareOptions): ClearImageS
     const settle = (clipboard: ClipboardImageResult): void => {
       shareInFlightRef.current = false;
       const succeeded = clipboard === "copied" && attempt.navigation === "started";
-      trackEvent("result_share", { method: "x", outcome: succeeded ? "success" : "failed" });
+      track("result_share", { method: "x", outcome: succeeded ? "success" : "failed" });
       say(desktopXMessage(clipboard, attempt.navigation));
     };
     attempt.clipboard.then(settle, () => settle("rejected"));
-  }, [actions, finishReplay, image, say, shareText]);
+  }, [actions, finishReplay, image, say, shareText, track]);
 
   const saveImage = useCallback((): void => {
     if (image.kind !== "ready") return;
     finishReplay();
     onDownloadStarted();
     const result = actions.saveImage(image.image.url, image.image.filename);
-    trackEvent("result_share", { method: "save", outcome: result === "dispatched" ? "success" : "failed" });
+    track("result_share", { method: "save", outcome: result === "dispatched" ? "success" : "failed" });
     say(result === "dispatched" ? MESSAGE_SAVE_STARTED : MESSAGE_SAVE_FAILED);
-  }, [actions, finishReplay, image, onDownloadStarted, say]);
+  }, [actions, finishReplay, image, onDownloadStarted, say, track]);
 
   const handOffTextToX = useCallback((): void => {
     finishReplay();
-    trackEvent("result_share", { method: "x", outcome: "success" });
-  }, [finishReplay]);
+    track("result_share", { method: "x", outcome: "success" });
+  }, [finishReplay, track]);
 
   return { shareToX, saveImage, handOffTextToX };
 }

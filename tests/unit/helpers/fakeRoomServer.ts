@@ -11,6 +11,10 @@ export const ROOM_CODE = "B2C3D4";
 export const SEAT_KEY = "seat-of-player-1";
 const OWN_ID = 1;
 const RIVAL_ID = 2;
+const SEATS = [{ id: OWN_ID, name: "A" }, { id: RIVAL_ID, name: "B" }];
+
+/** Every service is a line of its own here. */
+const LINE_GROUPS = { sameLineGroup: (first: string, second: string) => first === second };
 
 /** Player 1 is the app under test; player 2 answers only when a test says so. */
 export class FakeRoomServer {
@@ -21,6 +25,8 @@ export class FakeRoomServer {
   answersPings = true;
   match: Match | null = null;
   private readonly log: ItemTurnRecord[] = [];
+  /** Those who came back from the result. */
+  private readonly inLobby = new Set<number>();
 
   constructor(private readonly network: RailwayNetwork, private readonly seed = "fake") {}
 
@@ -32,22 +38,34 @@ export class FakeRoomServer {
   }
 
   get room(): RoomView {
-    const phase = this.match === null ? "lobby" : this.match.step === "over" ? "over" : "playing";
-    return { code: ROOM_CODE, phase, hostId: OWN_ID, players: [
-      { id: OWN_ID, name: "A", connected: true }, { id: RIVAL_ID, name: "B", connected: true }] };
+    const over = this.match?.step === "over";
+    const phase = this.match === null || this.inLobby.size > 0 ? "lobby" : over ? "over" : "playing";
+    return { code: ROOM_CODE, phase, hostId: OWN_ID,
+      players: SEATS.map((seat) => ({ ...seat, connected: true, atResult: over && !this.inLobby.has(seat.id) })) };
+  }
+
+  /** The other player goes back to the lobby. */
+  rivalReturns(): void {
+    this.inLobby.add(RIVAL_ID);
+    this.socket.deliver({ type: "room", room: this.room });
   }
 
   handle(socket: FakeSocket, message: ClientMessage): void {
     this.received.push(message);
     if (message.type === "join" || message.type === "resume") {
       socket.deliver({ type: "joined", playerId: OWN_ID, key: SEAT_KEY, room: this.room });
-      if (this.match) this.sendGame();
+      if (this.match && !this.inLobby.has(OWN_ID)) this.sendGame();
+    } else if (message.type === "again") {
+      this.inLobby.add(OWN_ID);
+      socket.deliver({ type: "room", room: this.room });
     } else if (message.type === "start") {
-      this.match = createMatch([OWN_ID, RIVAL_ID], this.seed, this.context);
+      this.inLobby.clear();
+      this.log.length = 0;
+      this.match = createMatch(SEATS, this.seed, this.context);
       socket.deliver({ type: "room", room: this.room });
       this.sendGame();
     } else if (message.type === "leave") {
-      if (this.match) socket.deliver({ type: "error", error: "already-started" });
+      if (this.match && this.match.step !== "over") socket.deliver({ type: "error", error: "already-started" });
       else socket.drop(1000, "left");
     }
     else this.answer(OWN_ID, message);
@@ -80,7 +98,7 @@ export class FakeRoomServer {
 
   private get context(): Context {
     return { now: 0, limits: { choose: 20_000, adjust: 10_000, discard: 10_000, display: 8000 },
-      network: this.network, connected: new Set([OWN_ID, RIVAL_ID]) };
+      network: this.network, lineGroups: LINE_GROUPS, connected: new Set([OWN_ID, RIVAL_ID]) };
   }
 
   private answer(id: number, decision: Decision): void {

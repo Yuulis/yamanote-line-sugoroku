@@ -5,8 +5,8 @@ import { readPlayerName, writePlayerName } from "../../src/features/multiplayer/
 import { ROOM_ERRORS, type RoomView } from "../../src/features/multiplayer/protocol";
 import { lobbyNews, problemText, spacedCode } from "../../src/features/multiplayer/roomText";
 
-const AOI = { id: 1, name: "あおい", connected: true };
-const KENTA = { id: 2, name: "けんた", connected: true };
+const AOI = { id: 1, name: "あおい", connected: true, atResult: false };
+const KENTA = { id: 2, name: "けんた", connected: true, atResult: false };
 
 function lobby(players: RoomView["players"], hostId = 1): RoomView {
   return { code: "K7M4QX", phase: "lobby", hostId, players };
@@ -29,6 +29,7 @@ describe("lobbyNews", () => {
     ["a player who left", [AOI, KENTA], [AOI], "けんたさんが抜けました。参加者は1人です。"],
     ["a lost connection", [AOI, KENTA], [AOI, { ...KENTA, connected: false }], "けんたさんの接続が切れました。参加者は2人です。"],
     ["a player who came back", [AOI, { ...KENTA, connected: false }], [AOI, KENTA], "けんたさんが戻りました。参加者は2人です。"],
+    ["a player who is done with the result", [AOI, { ...KENTA, atResult: true }], [AOI, KENTA], "けんたさんが待合室に戻りました。参加者は2人です。"],
     ["nothing", [AOI, KENTA], [AOI, KENTA], ""],
   ])("tells of %s", (_what, before, now, text) => {
     expect(lobbyNews(lobby(before), lobby(now), 1)).toBe(text);

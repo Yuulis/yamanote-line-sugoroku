@@ -273,7 +273,7 @@ test("a broken invitation says so", async ({ page }) => {
   expect(new URL(page.url()).hash).toBe("");
 });
 
-test("leaving a running game asks first; the end of one names the winner", async ({ page, railwayBundle }) => {
+test("leaving a running game asks first; leaving its result does not", async ({ page, railwayBundle }) => {
   const server = new TestRoom(railwayBundle.network, { startAtLastTurn: true });
   await server.serve(page);
   await openRoom(page);
@@ -287,14 +287,12 @@ test("leaving a running game asks first; the end of one names the winner", async
   await button(page, "キャンセル").click();
   await expect(gamePanel(page)).toBeVisible();
 
-  const over = page.getByRole("dialog", { name: /^(あなた|ミナさん|あなたとミナさん|ミナさんとあなた)が一周しました$/ });
-  await expect(async () => {
-    if (!await over.isVisible()) server.timeLimitPasses();
-    await expect(over).toBeVisible({ timeout: 1000 });
-  }).toPass();
-  await expect(over).toContainText(/あなたは[12]位です。/);
+  server.playUntil(() => server.step === "over");
+  const over = page.getByRole("region", { name: /^[12]位/ });
+  await expect(over).toBeVisible();
   await over.getByRole("button", { name: "タイトルへ" }).click();
-  await expect(button(page, /みんなで遊ぶ/)).toBeVisible();
+  await expect(button(page, /みんなで遊ぶ/)).toBeFocused();
+  expect(server.playerNames).toEqual(["ミナ"]);
   // Nothing of it counts as a game played alone.
   expect(await page.evaluate(() => Object.keys(localStorage).filter((key) => /save|records/.test(key)))).toEqual([]);
 });

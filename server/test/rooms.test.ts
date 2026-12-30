@@ -64,7 +64,7 @@ describe("joining", () => {
     const joined = await guest.enter({ type: "join", name: " 太郎 " });
     const room = {
       code, phase: "lobby", hostId: 1,
-      players: [{ id: 1, name: "花子", connected: true }, { id: 2, name: "太郎", connected: true }],
+      players: [{ id: 1, name: "花子", connected: true, atResult: false }, { id: 2, name: "太郎", connected: true, atResult: false }],
     };
     expect(joined).toMatchObject({ playerId: 2, room });
     expect(await host!.nextRoom()).toEqual(room);

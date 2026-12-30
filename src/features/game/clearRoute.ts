@@ -210,7 +210,19 @@ export function buildClearRoute(
     previous = current;
   }
 
-  return { steps, legs, turnSpans, bounds: calculateBounds(steps) };
+  const route = { steps, legs, turnSpans, bounds: calculateBounds(steps) };
+  // A game that others ended can stop with a relocation, beyond everything that is drawn.
+  const finish = clearRouteFinish(route);
+  if (!finish) return route;
+  const [[west, south], [east, north]] = route.bounds;
+  return { ...route, bounds: [[Math.min(west, finish[0]), Math.min(south, finish[1])], [Math.max(east, finish[0]), Math.max(north, finish[1])]] };
+}
+
+/** Where the last turn ended. */
+export function clearRouteFinish(route: Pick<ClearRoute, "steps" | "turnSpans">): Position | null {
+  const last = route.turnSpans.at(-1);
+  if (last && last.firstStepIndex === last.endStepIndexExclusive && last.destination) return last.destination;
+  return route.steps.at(-1)?.points.at(-1) ?? null;
 }
 
 export interface ClearRouteFeatureProperties {

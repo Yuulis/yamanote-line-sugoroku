@@ -6,7 +6,7 @@ import { hopDurationMs, MAX_MOVE_DURATION_MS } from "../game/animation/timeline"
 import { platformPosition, type RailwayNetwork } from "../game/engine";
 import type { GameView, PlayerRecord, PublicPlayer } from "./gameProtocol";
 
-type Place = Pick<PublicPlayer, "id" | "stationId" | "serviceId" | "coveredSections">;
+type Place = Pick<PublicPlayer, "id" | "stationId" | "serviceId" | "coveredSections" | "transfers">;
 
 /** The pieces as the screen is to show them, with the moves that led there. */
 export interface Board {
@@ -17,7 +17,7 @@ export interface Board {
   readonly moves: readonly PlayerRecord[];
 }
 
-const placesOf = ({ players }: GameView): Place[] => players.map(({ id, stationId, serviceId, coveredSections }) => ({ id, stationId, serviceId, coveredSections }));
+const placesOf = ({ players }: GameView): Place[] => players.map(({ id, stationId, serviceId, coveredSections, transfers }) => ({ id, stationId, serviceId, coveredSections, transfers }));
 
 export function restingBoard(view: GameView): Board {
   const players = placesOf(view);

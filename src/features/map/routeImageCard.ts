@@ -14,15 +14,17 @@ export interface RouteImageCardInput {
   readonly collection: CollectionProgress;
   /** The line the game was about; it colours the head of the card. */
   readonly targetLine: LineBadgeModel;
-  /** Name of a goal that is not one line, written above 「クリア！」. */
+  /** Written above the outcome: the name of a goal that is not one line, or the number of players. */
   readonly headline: string | null;
-  /** 「全30区間」 on the head mark. */
-  readonly clearMark: string;
+  /** 「クリア！」, or the rank among several players. */
+  readonly outcome: string;
+  /** The two lines of the head mark, such as 「全30区間」 and 「踏破」. */
+  readonly mark: { readonly label: string; readonly value: string };
   /** Ridden lines in the order of their first ride. */
   readonly riddenLines: readonly LineBadgeModel[];
   /** Where the game started, and ended unless `finishName` says otherwise. */
   readonly goalName: string;
-  /** Where the last section was covered, for a goal without a return. */
+  /** 「クリア：」 or 「到着：」 and the last station, unless the game ended where it started. */
   readonly finishName: string | null;
   readonly siteLabel: string;
 }
@@ -37,6 +39,8 @@ export const ROUTE_IMAGE_CARD = { left: 20, top: 20, width: 372, height: 635 } a
 const CARD_PADDING = 24;
 const CARD_RADIUS = 16;
 const HEAD_HEIGHT = 76;
+/** From the line code to the head mark. */
+const OUTCOME_WIDTH = 146;
 const LEFT = ROUTE_IMAGE_CARD.left + CARD_PADDING;
 const RIGHT = ROUTE_IMAGE_CARD.left + ROUTE_IMAGE_CARD.width - CARD_PADDING;
 const BOTTOM = ROUTE_IMAGE_CARD.top + ROUTE_IMAGE_CARD.height;
@@ -96,7 +100,7 @@ function rule(context: CanvasRenderingContext2D, y: number): void {
   context.fillRect(LEFT, y, RIGHT - LEFT, 1);
 }
 
-function drawHead(context: CanvasRenderingContext2D, { targetLine, headline }: RouteImageCardInput): void {
+function drawHead(context: CanvasRenderingContext2D, { targetLine, headline, outcome }: RouteImageCardInput): void {
   const { left, top, width } = ROUTE_IMAGE_CARD;
   context.fillStyle = targetLine.color ?? COLORS.ink;
   context.fillRect(left, top, width, HEAD_HEIGHT);
@@ -113,14 +117,14 @@ function drawHead(context: CanvasRenderingContext2D, { targetLine, headline }: R
   const color = targetLine.textColor ?? COLORS.white;
   if (headline !== null) {
     text(context, headline, x, top + 27, { size: 17, weight: 700, color, maxWidth: 210 });
-    text(context, "クリア！", x, top + 62, { size: 30, weight: 800, color });
+    text(context, outcome, x, top + 62, { size: 30, weight: 800, color, maxWidth: OUTCOME_WIDTH });
     return;
   }
-  text(context, "クリア！", x, top + 51, { size: 36, weight: 800, color });
+  text(context, outcome, x, top + 51, { size: 36, weight: 800, color, maxWidth: OUTCOME_WIDTH });
 }
 
 /** The same commemorative head mark as on the clear screen. */
-function drawHeadMark(context: CanvasRenderingContext2D, clearMark: string): void {
+function drawHeadMark(context: CanvasRenderingContext2D, { label, value }: RouteImageCardInput["mark"]): void {
   const center = { x: RIGHT - 46, y: ROUTE_IMAGE_CARD.top + 66 };
   context.save();
   context.shadowColor = "rgb(0 0 0 / 30%)";
@@ -137,8 +141,8 @@ function drawHeadMark(context: CanvasRenderingContext2D, clearMark: string): voi
   context.lineWidth = 1.2;
   circle(context, center, 43);
   context.stroke();
-  text(context, clearMark, center.x, center.y - 10, { size: 13, weight: 700, color: COLORS.brand, align: "center" });
-  text(context, "踏破", center.x, center.y + 19, { size: 30, weight: 800, color: COLORS.brand, align: "center" });
+  text(context, label, center.x, center.y - 10, { size: 13, weight: 700, color: COLORS.brand, align: "center" });
+  text(context, value, center.x, center.y + 19, { size: 30, weight: 800, color: COLORS.brand, align: "center", maxWidth: 74 });
 }
 
 function drawTitle(context: CanvasRenderingContext2D, input: RouteImageCardInput, logo: CanvasImageSource | null): void {
@@ -216,7 +220,7 @@ export function drawResultCard(context: CanvasRenderingContext2D, input: RouteIm
   drawHead(context, input);
   context.restore();
   drawTitle(context, input, logo);
-  drawHeadMark(context, input.clearMark);
+  drawHeadMark(context, input.mark);
   drawStats(context, input);
   drawLineBadges(context, input.riddenLines);
   text(context, input.siteLabel, LEFT, BOTTOM - 20, { size: 14, weight: 700, color: COLORS.muted, maxWidth: RIGHT - LEFT });
@@ -234,8 +238,8 @@ export function drawStops(context: CanvasRenderingContext2D, stops: readonly Poi
   }
 }
 
-/** The start and goal station: the position marker of the game with a name label right of it. */
-export function drawGoal(context: CanvasRenderingContext2D, point: Point, name: string): void {
+/** The start and goal station: the position marker of the game with a name label right of it, or left at the edge. */
+export function drawGoal(context: CanvasRenderingContext2D, point: Point, name: string, canvasWidth: number): void {
   circle(context, point, 11);
   context.fillStyle = COLORS.white;
   context.fill();
@@ -244,7 +248,7 @@ export function drawGoal(context: CanvasRenderingContext2D, point: Point, name: 
   context.fill();
   context.font = font(800, 16);
   const width = context.measureText(name).width + 20;
-  const x = point.x + 18;
+  const x = point.x + 18 + width <= canvasWidth ? point.x + 18 : point.x - 18 - width;
   const y = point.y - 15;
   roundedRect(context, x, y, width, 30, 10);
   context.fillStyle = COLORS.cream;

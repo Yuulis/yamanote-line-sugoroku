@@ -3,19 +3,21 @@ import {
   createItemGame, playItemTurn, resolveItemDiscard, type ItemTurnCommand, type PreRollItemCommand,
 } from "../../src/features/game/engine";
 import { ITEM_GAME_CONFIG } from "../../src/features/game/gameConfig";
+import { summarizeGame } from "../../src/features/game/gameSummary";
 import type { Decision } from "../../src/features/multiplayer/gameProtocol";
 import type { ItemInstance, ItemRollDecision } from "../../src/types/network";
 import {
   createMatch, expire, ownProgress, pause, settleAbsent, submit, unpause, viewMatch, type Context, type Match, type Progress,
 } from "../src/match";
-import { gameNetwork } from "../src/network";
+import { gameLineGroups, gameNetwork } from "../src/network";
 import { rankPlayers } from "../../src/features/multiplayer/ranking";
 import { randomDecision, randomFrom } from "./randomPlay";
 
 const network = gameNetwork();
 const LIMITS = { choose: 20_000, adjust: 10_000, discard: 10_000, display: 8_000 };
 const IDS = [1, 2, 3, 4];
-const contextOf = (connected: readonly number[] = IDS, now = 0): Context => ({ now, limits: LIMITS, network, connected: new Set(connected) });
+const contextOf = (connected: readonly number[] = IDS, now = 0): Context => ({ now, limits: LIMITS, network, lineGroups: gameLineGroups(), connected: new Set(connected) });
+const seats = (ids: readonly number[]) => ids.map((id) => ({ id, name: `P${id}` }));
 
 function answer(match: Match, id: number, decision: Decision, context = contextOf()): Progress {
   const result = submit(match, id, decision, context);
@@ -40,7 +42,7 @@ const none = (match: Match): Decision => ({ type: "choose", turn: match.turn, co
 
 /** A match whose players hold the given tickets. */
 function matchWith(inventories: Record<number, ItemInstance[]>, ids = [1, 2]): Match {
-  const match = createMatch(ids, "seed", contextOf(ids));
+  const match = createMatch(seats(ids), "seed", contextOf(ids));
   return { ...match, players: match.players.map((player) => ({ ...player, state: { ...player.state, inventory: inventories[player.id] ?? [] } })) };
 }
 
@@ -50,7 +52,7 @@ describe("a whole game", () => {
   it.each(Array.from({ length: 12 }, (_, index) => index + 1))("gives the results of the single-player engine (game %i)", (game) => {
     const solo = new Map(IDS.map((id) => [id, createItemGame(ITEM_GAME_CONFIG, `game-${game}:${id}`, network)]));
     const answers = new Map<number, { command?: ItemTurnCommand; adjustment?: ItemRollDecision | null; discardedInstanceId?: string }>();
-    const over = play(createMatch(IDS, `game-${game}`, contextOf()), randomFrom(game), ({ finishedTurn, match: progressed }, id, decision) => {
+    const over = play(createMatch(seats(IDS), `game-${game}`, contextOf()), randomFrom(game), ({ finishedTurn, match: progressed }, id, decision) => {
       if (decision.type === "choose") answers.set(id, { command: decision.command });
       if (decision.type === "adjust") answers.set(id, { ...answers.get(id), adjustment: decision.decision });
       if (decision.type === "discard") answers.set(id, { ...answers.get(id), discardedInstanceId: decision.instanceId });
@@ -68,6 +70,10 @@ describe("a whole game", () => {
       answers.clear();
     });
     for (const { id, state } of over.players) expect({ ...state, movementHistory: [] }).toEqual({ ...solo.get(id)!, movementHistory: [] });
+    // The clear screen counts the same transfers.
+    const transfers = IDS.map((id) => [id, summarizeGame(solo.get(id)!, gameLineGroups()).transfers]);
+    expect(viewMatch(over, contextOf()).players.map((player) => [player.id, player.transfers])).toEqual(transfers);
+    expect(Object.fromEntries(over.ranking!.map((entry) => [entry.playerId, entry.transfers]))).toEqual(Object.fromEntries(transfers));
     expect(over.ranking!.some((entry) => entry.cleared)).toBe(true);
     expect(over.deadline).toBeNull();
   });
@@ -90,7 +96,7 @@ describe("a whole game", () => {
       }
       sent.push(JSON.stringify([viewMatch(match, contextOf()), ...match.players.map(({ id }) => ownProgress(match, id, []))]));
     };
-    const match = createMatch(IDS, "secret-seed", contextOf());
+    const match = createMatch(seats(IDS), "secret-seed", contextOf());
     keep(match);
     const over = play(match, randomFrom(9), (progress) => {
       keep(progress.match);
@@ -107,7 +113,7 @@ describe("a whole game", () => {
 
 describe("answers", () => {
   it("moves nobody until everybody has answered", () => {
-    const match = createMatch([1, 2], "seed", contextOf([1, 2]));
+    const match = createMatch(seats([1, 2]), "seed", contextOf([1, 2]));
     const first = answer(match, 1, none(match), contextOf([1, 2]));
     expect(first).toMatchObject({ stepped: false, records: [], match: { turn: 1, step: "choose", waiting: [2] } });
     const second = answer(first.match, 2, none(match), contextOf([1, 2]));
@@ -116,7 +122,7 @@ describe("answers", () => {
   });
 
   it("refuses a second answer, an old turn and another step", () => {
-    const match = createMatch([1, 2], "seed", contextOf([1, 2]));
+    const match = createMatch(seats([1, 2]), "seed", contextOf([1, 2]));
     const { match: waiting } = answer(match, 1, none(match), contextOf([1, 2]));
     const refused = { ok: false, error: "stale-decision" };
     expect(submit(waiting, 1, none(match), contextOf([1, 2]))).toEqual(refused);
@@ -160,7 +166,7 @@ it("shows nobody a discarded ticket before everybody has chosen", () => {
 
 describe("time limits", () => {
   it("refuses an answer from the deadline on", () => {
-    const match = createMatch([1, 2], "seed", contextOf([1, 2]));
+    const match = createMatch(seats([1, 2]), "seed", contextOf([1, 2]));
     expect(submit(match, 1, none(match), contextOf([1, 2], LIMITS.choose - 1)).ok).toBe(true);
     expect(submit(match, 1, none(match), contextOf([1, 2], LIMITS.choose))).toEqual({ ok: false, error: "stale-decision" });
   });
@@ -197,7 +203,7 @@ describe("time limits", () => {
 
 describe("absent players", () => {
   it("does not wait for them", () => {
-    const match = createMatch([1, 2, 3], "seed", contextOf([1, 2]));
+    const match = createMatch(seats([1, 2, 3]), "seed", contextOf([1, 2]));
     const first = answer(match, 1, none(match), contextOf([1, 2]));
     expect(first.stepped).toBe(false);
     expect(answer(first.match, 2, none(match), contextOf([1, 2])).records).toHaveLength(3);
@@ -213,7 +219,7 @@ describe("absent players", () => {
   });
 
   it("stands still while nobody is connected, then gives the full time again", () => {
-    const match = createMatch([1, 2], "seed", contextOf([1, 2]));
+    const match = createMatch(seats([1, 2]), "seed", contextOf([1, 2]));
     expect(settleAbsent(match, contextOf([])).stepped).toBe(false);
     const paused = pause(match);
     expect(viewMatch(paused, contextOf()).remainingMs).toBeNull();
@@ -234,7 +240,7 @@ it("ends without asking for a discard in the last turn", () => {
   const full: ItemInstance[] = [{ id: "a", kind: "delay-certificate" }, { id: "b", kind: "double" }, { id: "c", kind: "double" }];
   let discards = 0;
   for (let game = 0; game < 30; game += 1) {
-    const match = { ...nearGoal(createMatch([1, 2], `end-${game}`, contextOf([1, 2]))) };
+    const match = { ...nearGoal(createMatch(seats([1, 2]), `end-${game}`, contextOf([1, 2]))) };
     match.players = match.players.map((player) => player.id === 2 ? { ...player, state: { ...player.state, inventory: full } } : player);
     const progress = expire(match, contextOf([1, 2]));
     expect(progress.match).toMatchObject({ step: "over", waiting: [], deadline: null });
@@ -245,7 +251,7 @@ it("ends without asking for a discard in the last turn", () => {
 });
 
 describe("rankPlayers", () => {
-  const result = (playerId: number, coveredSections: number, cleared = false) => ({ playerId, coveredSections, cleared });
+  const result = (playerId: number, coveredSections: number, cleared = false, transfers = 0) => ({ playerId, coveredSections, cleared, transfers });
 
   it("shares ranks and skips the places of a tie", () => {
     expect(rankPlayers([result(1, 5), result(2, 12), result(3, 30, true), result(4, 12)]).map(({ playerId, rank }) => [playerId, rank]))
@@ -255,5 +261,11 @@ describe("rankPlayers", () => {
   it("puts everybody who finished in the last turn first, and full coverage without a finish below", () => {
     expect(rankPlayers([result(1, 30), result(2, 30, true), result(3, 30, true)]).map(({ playerId, rank }) => [playerId, rank]))
       .toEqual([[2, 1], [3, 1], [1, 3]]);
+  });
+
+  it("lets fewer transfers win a draw, and only a draw", () => {
+    const ranks = (...results: ReturnType<typeof result>[]) => rankPlayers(results).map(({ playerId, rank }) => [playerId, rank]);
+    expect(ranks(result(1, 30, true, 11), result(2, 30, true, 9))).toEqual([[2, 1], [1, 2]]);
+    expect(ranks(result(1, 12, false, 4), result(2, 12, false, 3), result(3, 12, false, 4), result(4, 11, false, 0))).toEqual([[2, 1], [1, 2], [3, 2], [4, 4]]);
   });
 });
