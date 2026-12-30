@@ -65,8 +65,9 @@
 
 @container (width < 430px) {
   .race-row__who { flex-direction: column; align-items: stretch; gap: 0; }
-  .race-row__name, .race-row__station { flex: none; line-height: 1.35; }
-  .race-row__station { font-size: 12px; }
+  /* Whole pixels: Safari cuts the fractions of the rows off at the foot of the list. */
+  .race-row__name, .race-row__station { flex: none; line-height: 19px; }
+  .race-row__station { font-size: 12px; line-height: 16px; }
 }
 
 .race-board__note { display: block; overflow: hidden; margin: 0; padding: 3px 14px 6px; font-size: 12px; font-weight: 700; line-height: 1.4; text-overflow: ellipsis; white-space: nowrap; }
