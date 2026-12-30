@@ -2,7 +2,8 @@ import { ANIMATION_SPEEDS } from "../game/gameConfig";
 import { LOOP_GOAL_ID } from "../editions/goalIds";
 import { OPERATOR_GOALS } from "../editions/operatorGoals";
 import { PRESENTATION_LEVELS } from "../game/gameSettings";
-import { SEGMENT_PROGRESS_THRESHOLDS, TURN_PROGRESS_THRESHOLDS } from "./gameAnalytics";
+import { COMPACT_HUD_MEDIA_QUERY } from "../map/mapConfig";
+import { COVERAGE_PROGRESS_THRESHOLDS, SEGMENT_PROGRESS_THRESHOLDS, TURN_PROGRESS_THRESHOLDS } from "./gameAnalytics";
 
 export const ANALYTICS_OPT_OUT_KEY = "yamanote-line-sugoroku:analytics-opt-out";
 const GA_SCRIPT_BASE_URL = "https://www.googletagmanager.com/gtag/js?id=";
@@ -19,6 +20,8 @@ type Gtag = (...args: unknown[]) => void;
 interface AnalyticsConfig {
   measurementId?: string;
   production: boolean;
+  /** App version, sent as `release` with every event: GA4 keeps `app_version` for mobile apps. */
+  release: string;
   window: Window;
   document: Document;
   storage?: Pick<Storage, "getItem" | "setItem" | "removeItem">;
@@ -48,6 +51,7 @@ const EVENT_VALUES: Record<string, readonly string[]> = {
   milestone: [
     ...TURN_PROGRESS_THRESHOLDS.map((threshold) => `turn_${threshold}`),
     ...SEGMENT_PROGRESS_THRESHOLDS.map((threshold) => `segments_${threshold}`),
+    ...COVERAGE_PROGRESS_THRESHOLDS.map((threshold) => `coverage_${threshold}`),
   ],
   method: ["copy", "share", "x", "save"],
   outcome: ["success", "failed", "cancelled"],
@@ -65,8 +69,16 @@ function safeParams(name: EventName, params: EventParams): EventParams | null {
   return { ...params };
 }
 
+/** The arrangement the app starts in; a small window on a PC counts as `phone` too. */
+function startLayout(browserWindow: Window): "phone" | "tablet" | "desktop" {
+  const matches = (query: string): boolean =>
+    typeof browserWindow.matchMedia === "function" && browserWindow.matchMedia(query).matches;
+  if (matches(COMPACT_HUD_MEDIA_QUERY)) return "phone";
+  return matches("(pointer: coarse)") ? "tablet" : "desktop";
+}
+
 export function createAnalytics(config: AnalyticsConfig): Analytics {
-  const { measurementId, production, window: browserWindow, document: browserDocument } = config;
+  const { measurementId, production, release, window: browserWindow, document: browserDocument } = config;
   const storage = config.storage;
   const enabled = Boolean(production && measurementId && MEASUREMENT_ID_PATTERN.test(measurementId));
   let optedOut = false;
@@ -108,8 +120,12 @@ export function createAnalytics(config: AnalyticsConfig): Analytics {
     (browserWindow as Window & { gtag?: Gtag }).gtag = gtag;
     gtag("js", new Date());
     gtag("config", measurementId, {
-      allow_google_signals: false,
+      // Age, gender and interests of people who allow it in their Google account.
+      // Collected only while the GA4 property has Google signals on as well.
+      allow_google_signals: true,
       allow_ad_personalization_signals: false,
+      release,
+      layout: startLayout(browserWindow),
       page_location: `${browserWindow.location.origin}${browserWindow.location.pathname}`,
     });
     const scriptUrl = `${GA_SCRIPT_BASE_URL}${measurementId}`;
@@ -165,6 +181,7 @@ function createBrowserAnalytics(): Analytics | null {
   return createAnalytics({
     measurementId: import.meta.env.VITE_GA_MEASUREMENT_ID,
     production: import.meta.env.PROD,
+    release: __APP_VERSION__,
     window,
     document,
     storage,
