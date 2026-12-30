@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useMemo, useReducer, useRef } from "react";
+import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
 import type { ItemRollDecision, ItemTurnCommand } from "../../types/network";
+import { trackEvent } from "../analytics/analytics";
 import type { RailwayNetwork } from "../game/engine";
 import { ITEM_GAME_CONFIG } from "../game/gameConfig";
 import type { GamePlay } from "../game/gamePlay";
@@ -11,6 +12,7 @@ import type { Board } from "./pieces";
 import { presenceOf, type PresenceNews, type Racer } from "./presence";
 import { PROTOCOL_VERSION, type RoomError, type RoomView, type ServerMessage, type Versions } from "./protocol";
 import { RoomConnection, type ConnectionStatus } from "./roomConnection";
+import { RoomMeter, type WayIn } from "./roomMeter";
 import { createRoom, type RoomFailure } from "./roomServer";
 import { forgetSeat, isSeatTaken, readSeat, type Seat, writeSeat } from "./seatStore";
 import { decisionFor, enterServerGame, hasAnswered, isOver, reduceServerGame, type ServerGame, type ServerGameAction } from "./serverGame";
@@ -116,7 +118,8 @@ export interface RoomControls extends Omit<RoomState, "game" | "lastSessionId"> 
   readonly presenceNews: readonly PresenceNews[];
   /** Open a room and take the first seat in it. */
   readonly create: (name: string) => void;
-  readonly join: (code: string, name: string) => void;
+  /** `way`: whether the code was typed in or came with an invitation. */
+  readonly join: (code: string, name: string, way: Exclude<WayIn, "create">) => void;
   readonly resume: (seat: Seat) => void;
   readonly start: () => void;
   /** Back to the lobby from the result. */
@@ -140,6 +143,7 @@ export function useRoom(serverUrl: string, network: RailwayNetwork, storage: Sto
   const forgetOwnSeat = useRef<(() => boolean) | null>(null);
   /** Tells late answers that the player has moved on. */
   const attempt = useRef(0);
+  const [meter] = useState(() => new RoomMeter(trackEvent));
   const versions = useMemo(() => roomVersions(network), [network]);
 
   const abandon = useCallback((): number => {
@@ -172,6 +176,7 @@ export function useRoom(serverUrl: string, network: RailwayNetwork, storage: Sto
           seat = { code, key: message.key };
           writeSeat(storage, seat, owner);
         }
+        meter.received(message);
         dispatch({ type: "received", message, at: performance.now() });
       },
       onEnd: (reason) => {
@@ -180,25 +185,36 @@ export function useRoom(serverUrl: string, network: RailwayNetwork, storage: Sto
         forgetOwnSeat.current = null;
         if (seat && SEAT_GONE.has(reason)) forgetSeat(storage, seat);
         else if (seat && reason === "left") forgetSeat(storage, seat, owner);
+        if (reason === "left") meter.left();
+        else meter.ended(reason);
         dispatch({ type: "ended", failure: reason === "left" ? null : reason });
       },
     });
-  }, [serverUrl, versions, storage, abandon]);
+  }, [serverUrl, versions, storage, abandon, meter]);
   // Another tab may have taken a seat in this room since the screen was drawn; a second one would stay empty.
-  const join = useCallback((code: string, name: string): void => {
+  const join = useCallback((code: string, name: string, way: Exclude<WayIn, "create">): void => {
     const seat = readSeat(storage);
-    enter(code, seat?.code === code ? { key: seat.key } : { name });
-  }, [enter, storage]);
-  const resume = useCallback(({ code, key }: Seat) => enter(code, { key }), [enter]);
+    const returns = seat?.code === code;
+    meter.entering(returns ? null : way);
+    enter(code, returns ? { key: seat.key } : { name });
+  }, [enter, storage, meter]);
+  const resume = useCallback(({ code, key }: Seat): void => {
+    meter.entering(null);
+    enter(code, { key });
+  }, [enter, meter]);
   const create = useCallback((name: string): void => {
     const current = abandon();
+    meter.entering("create");
     dispatch({ type: "entering", status: "creating" });
     void createRoom(serverUrl, versions).then((created) => {
       if (attempt.current !== current) return;
       if (created.ok) enter(created.code, { name });
-      else dispatch({ type: "ended", failure: created.error });
+      else {
+        meter.ended(created.error);
+        dispatch({ type: "ended", failure: created.error });
+      }
     });
-  }, [serverUrl, versions, abandon, enter]);
+  }, [serverUrl, versions, abandon, enter, meter]);
   const start = useCallback((): void => { connection.current?.send({ type: "start" }); }, []);
   const again = useCallback((): void => { connection.current?.send({ type: "again" }); }, []);
   const back = useCallback((): void => { connection.current?.send({ type: "back" }); }, []);
@@ -210,8 +226,9 @@ export function useRoom(serverUrl: string, network: RailwayNetwork, storage: Sto
     connection.current = null;
     abandon();
     parting?.leave(ownsSeat);
+    meter.left();
     dispatch({ type: "ended", failure: null });
-  }, [abandon]);
+  }, [abandon, meter]);
 
   // Timers run late in a page that was hidden, so look at the line right away.
   useEffect(() => {
@@ -233,8 +250,10 @@ export function useRoom(serverUrl: string, network: RailwayNetwork, storage: Sto
 
   const answer = useCallback((given: Parameters<typeof decisionFor>[1]): void => {
     const decision = game && decisionFor(game, given);
-    if (decision && connection.current?.send(decision)) dispatch({ type: "game", action: { type: "sent", decision } });
-  }, [game]);
+    if (!decision || !connection.current?.send(decision)) return;
+    meter.answered(decision);
+    dispatch({ type: "game", action: { type: "sent", decision } });
+  }, [game, meter]);
   const roll = useCallback(() => answer({ type: "choose" }), [answer]);
   const adjustItemRoll = useCallback((decision: ItemRollDecision | null) => answer({ type: "adjust", decision }), [answer]);
   const discardItem = useCallback((instanceId: string) => answer({ type: "discard", instanceId }), [answer]);

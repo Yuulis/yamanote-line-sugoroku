@@ -53,6 +53,10 @@
 
 制限時間などの数字は `server/wrangler.jsonc` と同じ値を文章に書いていて、単体テストが照らし合わせます。
 
+### 計測
+
+`roomMeter.ts` の `RoomMeter` が、`useRoom` の受け取ったメッセージから GA4 のイベントを作ります。送る項目と見方は[みんなで遊んだ記録を GA4 で見る](../public-launch/race-analytics.md)にあります。項目を増やすときは、`analytics.ts` の許可リストと `public/privacy.html` も直します。
+
 ## ほかの人の駒
 
 地図の上に、駅ごとに1枚の札を出します（`src/features/multiplayer/components/RivalPieces.tsx`）。札には、その駅にいる人の印を並べます。押すと名前が出ます。

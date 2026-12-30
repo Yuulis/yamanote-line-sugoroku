@@ -43,5 +43,5 @@ Rolling progress summary (latest 5 checkpoints): [PROGRESS.md](../PROGRESS.md)
 ### Next
 
 - #229: done on `develop` (deployment, two-browser test `tests/e2e-rooms/`). Tried on staging: the rate limit works on the Free plan but only approximately, closing new rooms and rolling back work. The first deployment of production happens with the release PR.
-- #230: first PR = privacy policy, guide section, hint below the name (branch `feature/multiplayer-guide-230`); second PR = analytics of races (variant B). It must be public no later than the entrance. On release day also change the description of the GitHub repository ("1人用").
+- #230: first PR = privacy policy, guide section, hint below the name (PR #285); second PR = analytics of races (branch `feature/multiplayer-analytics-230`, `roomMeter.ts`). After the release, register the new GA4 dimensions (`docs/manual/public-launch/race-analytics.md`). It must be public no later than the entrance. On release day also change the description of the GitHub repository ("1人用").
 - #231: playtest with real phones (smoothness of the pieces, switching apps), then the release. #232 (sabotage items) is the second stage.
