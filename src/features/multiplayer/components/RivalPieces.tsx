@@ -21,6 +21,8 @@ export interface OwnMovement {
   readonly riding: boolean;
   /** Zero moves everybody at once. */
   readonly stepMs: number;
+  /** The longest the own ride may take. */
+  readonly maxMs?: number;
   /** Null while riding. */
   readonly stationId: string | null;
   readonly position: Position | null;
@@ -58,8 +60,8 @@ export function RivalPieces({ map, board, ownId, players, own, network, geometry
   const markers = useRef(new Map<string, Marker>());
   const ridingAt = useRef(new Map<number, Position>());
   const { held, stepMs } = own;
-  const stepMsRef = useRef(stepMs);
-  stepMsRef.current = stepMs;
+  const timing = useRef(own);
+  timing.current = own;
   // The own ride ends early when it is skipped, and nobody keeps moving after that.
   const settled = arrived.all || board.moves.length === 0 || (!held && (stepMs <= 0 || (!own.riding && ownPath.length > 0)));
   // For good: a later change of the speed or the next die must not send anybody on their way again.
@@ -67,9 +69,9 @@ export function RivalPieces({ map, board, ownId, players, own, network, geometry
 
   useEffect(() => {
     if (held || settled) return;
-    const speed = stepMsRef.current;
+    const { stepMs: speed, maxMs } = timing.current;
     const positions = ridingAt.current;
-    const duration = companionDurationMs(paths.get(ownId) ?? [], speed);
+    const duration = companionDurationMs(paths.get(ownId) ?? [], speed, maxMs);
     const stops = board.moves.flatMap(({ playerId }) => {
       const path = paths.get(playerId) ?? [];
       if (playerId === ownId || path.length === 0) return [];

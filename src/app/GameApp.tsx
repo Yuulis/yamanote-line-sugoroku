@@ -6,7 +6,7 @@ import { ClearScreen } from "../features/game/components/ClearScreen";
 import { ConfirmDialog } from "../features/game/components/ConfirmDialog";
 import { tearTicket } from "../features/game/components/ticketTear";
 import { TitleScreen, type TitleTrigger } from "../features/game/components/TitleScreen";
-import { type RailwayNetwork, isItemSave } from "../features/game/engine";
+import { type RailwayNetwork, isItemSave, platformPosition } from "../features/game/engine";
 import { createGoalModel, goalMapBadge } from "../features/game/goalModel";
 import { LOOP_GOAL_ID, recordsIdForGoal } from "../features/editions/goalIds";
 import { loopServiceId } from "../features/editions/registry";
@@ -26,6 +26,7 @@ import { createPresentationResolver } from "../features/game/presentationResolve
 import { directionLabel, serviceName, stationName } from "../features/game/presentation";
 import { buildRulesGuide } from "../features/game/rulesGuide";
 import { type RailwayMapMode, RailwayMap } from "../features/map/RailwayMap";
+import { recentre } from "../features/map/railwayMapCamera";
 import { CC_BY_LICENSE_NAME, CC_BY_URL } from "../features/map/attribution";
 import type { GameState, LineMetadata } from "../types/network";
 import type { SaveLookup } from "../features/game/store/persistence";
@@ -171,7 +172,18 @@ export function GameApp({ data, network, edition, picker, turnMomentBoundary, in
   const shownSession = racing ? room.play.session : session;
   const play: GamePlay = racing ? room.play : { ...app, session };
   const confirmOpen = confirm !== null;
+  const goalStationName = stationName(network, config.startStationId, presentation);
+  const stationLabel = useCallback((stationId: string) => stationName(network, stationId, presentation), [network, presentation]);
+  const race = racing && multiplayer.module && room.board && room.game && room.room && room.playerId !== null
+    ? { module: multiplayer.module, board: room.board, game: room.game, players: room.room.players, ownId: room.playerId } : null;
+  const sessionId = shownSession?.sessionId ?? null;
+  const news = useMemo(() => {
+    if (!race || sessionId === null) return undefined;
+    const { module, board, players, ownId } = race;
+    return module.newsToasts(module.rivalNews(board, { players, ownId, requiredCount: goal.requiredCount, goalStationName, stationName: stationLabel }), sessionId);
+  }, [race?.module, race?.board, race?.players, race?.ownId, sessionId, goal, goalStationName, stationLabel]);
   const screen = usePlayScreen({
+    news,
     play, network, geometry, goal, presentation, settings, reducedMotion, storage,
     records: racing ? null : playerRecords.records,
     confirmOpen, ticketTearing, turnMomentBoundary,
@@ -180,6 +192,25 @@ export function GameApp({ data, network, edition, picker, turnMomentBoundary, in
   const { goalStationId, adjustmentCandidates } = screen.map;
   const bubbleStationIds = useMemo(() => adjustmentCandidates?.length ? adjustmentCandidates.map(({ stationId }) => stationId)
     : goalStationId ? [goalStationId] : NO_STATIONS, [adjustmentCandidates, goalStationId]);
+  const raceModule = race?.module;
+  const raceStep = race?.game.step;
+  const answerBy = room?.answerBy ?? null;
+  const timeLimit = useMemo(() => raceModule && raceStep && <raceModule.DecisionClock answerBy={answerBy} step={raceStep} />,
+    [raceModule, raceStep, answerBy]);
+  const { stopFollowing, resumeFollowing } = settings;
+  const ownId = race?.ownId;
+  const ownPosition = useRef<[number, number] | null>(null);
+  const { livePosition, progress } = screen.map;
+  useEffect(() => { ownPosition.current = progress.currentPosition ?? null; });
+  const locate = useCallback(({ playerId, stationId, serviceId }: { playerId: number; stationId: string; serviceId: string }) => {
+    // The board may still hold the station from before the turn on screen.
+    const own = playerId === ownId ? livePosition.get() ?? ownPosition.current : null;
+    const position = own ?? platformPosition(network, serviceId, stationId) ?? network.stationsById.get(stationId)?.coordinates;
+    if (!sharedMap || !position) return;
+    if (playerId === ownId) resumeFollowing();
+    else stopFollowing();
+    recentre(sharedMap, position, reducedMotion, true);
+  }, [network, sharedMap, ownId, livePosition, reducedMotion, resumeFollowing, stopFollowing]);
   const showClear = screen.showClear && !racing;
   const leaveRoom = useCallback(() => {
     setConfirm(null);
@@ -286,16 +317,33 @@ export function GameApp({ data, network, edition, picker, turnMomentBoundary, in
         reducedMotion={reducedMotion}
         confirmOpen={confirmOpen}
         rulesModel={rulesModel}
+        timeLimit={timeLimit}
         onNewGame={racing ? undefined : requestNewGame}
         onShowTitle={racing ? requestLeaveRoom : showTitle}
       />
       {multiplayer.module && racing && <multiplayer.module.LineNotice reconnecting={room.status !== "online"} />}
-      {multiplayer.module && racing && room.board && room.room && room.playerId !== null && (
-        <multiplayer.module.RivalPieces
+      {race && room && (
+        <race.module.RaceBoard
+          key={sessionId}
+          game={race.game}
+          board={race.board}
+          players={race.players}
+          ownId={race.ownId}
+          answered={room.answered}
+          answerBy={room.answerBy}
+          turnShown={screen.turnShown && !room.stepDue}
+          requiredCount={goal.requiredCount}
+          goalStationName={goalStationName}
+          stationName={stationLabel}
+          onLocate={locate}
+        />
+      )}
+      {race && (
+        <race.module.RivalPieces
           map={sharedMap}
-          board={room.board}
-          ownId={room.playerId}
-          players={room.room.players}
+          board={race.board}
+          ownId={race.ownId}
+          players={race.players}
           own={{
             ...screen.movement,
             stationId: screen.movement.riding ? null : turnDisplay?.progress.stationId ?? null,
@@ -303,7 +351,7 @@ export function GameApp({ data, network, edition, picker, turnMomentBoundary, in
           }}
           network={network}
           geometry={geometry}
-          stationName={(stationId) => stationName(network, stationId, presentation)}
+          stationName={stationLabel}
           bubbleStationIds={bubbleStationIds}
         />
       )}

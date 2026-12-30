@@ -16,12 +16,13 @@ interface PlayScreenProps extends Pick<PanelProps,
   readonly settings: ReturnType<typeof useGameSettings>;
   readonly reducedMotion: boolean;
   readonly confirmOpen: boolean;
+  readonly timeLimit?: React.ReactNode;
   readonly rulesModel: React.ComponentProps<typeof RulesDialog>["model"];
 }
 
 /** The panel, the staged moments over the map, the toasts and the rules of a running game. */
 export function PlayScreen({
-  play, screen, network, presentation, display, lines, requiredCount, reducedMotion, confirmOpen, rulesModel, onNewGame, onShowTitle,
+  play, screen, network, presentation, display, lines, requiredCount, reducedMotion, confirmOpen, rulesModel, timeLimit, onNewGame, onShowTitle,
   settings: { settings: { speedId, follow, presentationLevel }, selectSpeed, selectPresentation, toggleFollow },
 }: PlayScreenProps): React.JSX.Element {
   const {
@@ -73,6 +74,7 @@ export function PlayScreen({
           onNewGame={onNewGame}
           onShowTitle={onShowTitle}
           onItemDialogOpenChange={setItemDialogOpen}
+          timeLimit={timeLimit}
         />
       )}
       {session && turnDisplay && panelShown && (diceModel || arrivalModel || lottery || pickup) && (

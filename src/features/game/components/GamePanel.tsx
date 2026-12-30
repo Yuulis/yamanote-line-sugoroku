@@ -118,6 +118,8 @@ export interface GamePanelProps {
   onAdjustItemRoll?: (decision: ItemRollDecision | null) => void;
   onDiscardItem?: (instanceId: string) => void;
   onItemDialogOpenChange?: (open: boolean) => void;
+  /** The time left to decide, for the dialogs that cover the rest. Absent without others. */
+  timeLimit?: React.ReactNode;
   /** Optional animation target refs for the turn moments; absent = today's markup. */
   turnMomentTargets?: TurnMomentTargets;
 }
@@ -795,6 +797,7 @@ export const GamePanel = memo(function GamePanel(props: GamePanelProps) {
         canRoll={canRoll}
         animating={animating}
         drawing={turnDisplay.phase === "lottery-flip" || turnDisplay.phase === "lottery-settle"}
+        awaitingOthers={session.phase === "waiting" && turnDisplay.phase === "published"}
         draftSelected={Boolean(draftItem)}
         draftSkipsDie={draftItem?.kind === "local" || draftItem?.kind === "deadhead"}
         rollButtonRef={rollButtonRef}
@@ -824,6 +827,7 @@ export const GamePanel = memo(function GamePanel(props: GamePanelProps) {
           network={network}
           presentation={presentation}
           onChoose={chooseItemDialogCommand}
+          timeLimit={props.timeLimit}
           goalCopy={goal.copy}
           onClose={() => { setItemDialog(null); restoreItemDialogFocus(); }}
         />
@@ -831,6 +835,7 @@ export const GamePanel = memo(function GamePanel(props: GamePanelProps) {
       {discardDecision && <DiscardChoice
         announcement={statusText}
         decision={discardDecision}
+        timeLimit={props.timeLimit}
         onDiscard={(instanceId) => props.onDiscardItem?.(instanceId)}
         goalCopy={goal.copy}
       />}
@@ -839,6 +844,7 @@ export const GamePanel = memo(function GamePanel(props: GamePanelProps) {
     {adjustmentDecision && <RollAdjustment
       announcement={statusText}
       decision={adjustmentDecision}
+      timeLimit={props.timeLimit}
       landings={turnDisplay.adjustmentLandings}
       onContinue={(decision) => props.onAdjustItemRoll?.(decision)}
       onSkip={props.onSkip}

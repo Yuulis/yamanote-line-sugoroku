@@ -15,3 +15,6 @@ export function useHudFloatsLayoutEvent(panelRef: RefObject<HTMLElement | null>)
     return () => observer.disconnect();
   }, [panelRef]);
 }
+
+/** Marks what covers the top of the map for a whole game; staged cards and hints keep clear of it. */
+export const MAP_TOP_COVER_SELECTOR = "[data-map-top-cover]";

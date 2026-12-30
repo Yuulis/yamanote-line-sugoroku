@@ -9,7 +9,7 @@ import {
   createMatch, expire, ownProgress, pause, settleAbsent, submit, unpause, viewMatch, type Context, type Match, type Progress,
 } from "../src/match";
 import { gameNetwork } from "../src/network";
-import { rankPlayers } from "../src/ranking";
+import { rankPlayers } from "../../src/features/multiplayer/ranking";
 import { randomDecision, randomFrom } from "./randomPlay";
 
 const network = gameNetwork();

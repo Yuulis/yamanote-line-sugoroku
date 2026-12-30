@@ -124,3 +124,15 @@ Rolling progress summary (latest 5 checkpoints): [PROGRESS.md](../PROGRESS.md)
 - Key files: `src/features/multiplayer/pieces.ts`, `src/features/multiplayer/components/RivalPieces.tsx`, `tests/unit/multiplayer-pieces.test.ts`, `tests/e2e/room-pieces.spec.ts`, `docs/manual/development/multiplayer-client.md`.
 - Branch `feature/multiplayer-pieces-225`, stacked on `feature/multiplayer-lobby-224`; open its PR after that one is merged, after v2.0.0.
 - Not included: the list of players, ranking, time left and moving the map to a player (#226, through `onSharedMap`). Smoothness on a real phone is still to be checked by the user.
+
+---
+
+## Current Feature: Ranking and time left (Issue #226)
+<!-- orchestra:block-id: multiplayer-hud-issue-226 -->
+
+### Context
+
+- Goal: show rank, players and the time left during a race (design A, a departure board over the map; one line on phones).
+- Key files: `src/features/multiplayer/components/RaceBoard.tsx`, `AnswerClock.tsx`, `race.css`, `src/features/multiplayer/standings.ts`, `ranking.ts`, `tests/unit/multiplayer-race.test.ts`, `tests/e2e/race-board.spec.ts`, `docs/manual/development/multiplayer-client.md`.
+- Branch `feature/multiplayer-hud-226`, stacked on `feature/multiplayer-pieces-225`; open its PR after that one is merged, after v2.0.0.
+- Not included: stamps (only if the playtest asks for them), result screen (#227), players who are away (#228).

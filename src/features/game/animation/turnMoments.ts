@@ -156,6 +156,22 @@ export function buildTurnRevealStages(facts: TurnRevealFacts, policy: TurnPresen
   return stages;
 }
 
+/** However little time is left, a move must be seen. */
+const MIN_MOVE_BUDGET_MS = 800;
+/** Every stage starts from a render, up to a frame after the one before it. */
+const STAGE_START_MARGIN_MS = 300;
+
+/** What a move may take when its whole turn has to be shown within `limitMs`. */
+export function movementBudgetMs(
+  limitMs: number, record: DeepReadonly<ItemTurnRecord>, newlyCompletedTargetSegmentIds: readonly SegmentId[], policy: TurnPresentationPolicy,
+): number {
+  const before = (policy.showTumble ? policy.timing.tumbleMs : 0) + (policy.showStamps ? policy.timing.stampsMs : 0);
+  const after = buildTurnRevealStages({
+    record, restored: false, newlyCompletedTargetSegmentIds, hasRenderableNewTargetSegments: true, omitted: false,
+  }, policy).reduce((sum, { durationMs }) => sum + durationMs, 0);
+  return Math.max(MIN_MOVE_BUDGET_MS, limitMs - STAGE_START_MARGIN_MS - before - after);
+}
+
 export const INITIAL_TURN_MOMENTS_STATE: TurnMomentsState = { sessionId: null, attempt: null };
 
 export function turnMomentsReducer(state: TurnMomentsState, action: TurnMomentsAction): TurnMomentsState {

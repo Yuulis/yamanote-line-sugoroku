@@ -21,6 +21,8 @@ export interface GamePlay {
    * presentation then starts with the press.
    */
   readonly startedTurn?: number | null;
+  /** The others wait for this long while a turn is shown; a longer ride is sped up to fit. Absent without others. */
+  readonly presentationLimitMs?: number;
   readonly editItemDraft: (command: ItemTurnCommand) => void;
   readonly adjustItemRoll: (decision: ItemRollDecision | null) => void;
   readonly discardItem: (instanceId: string) => void;

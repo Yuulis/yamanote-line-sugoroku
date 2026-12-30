@@ -1,31 +1,11 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
 import { diceReady, gamePanel, openTitle, panelStat, startNewGame } from "./support/app";
+import { OTHERS, rollWithEverybody, startGameOfFour } from "./support/raceGame";
 import { TestRoom } from "./support/rooms";
 
-const OTHERS = ["けんた", "ミナ", "そら"];
 const tags = (page: Page) => page.locator(".piece-tag");
 const ownPiece = (page: Page) => page.locator("[data-map-position-marker]");
-
-/** A game of four in which only this page answers by itself. */
-async function startGameOfFour(page: Page, server: TestRoom): Promise<void> {
-  await server.serve(page);
-  await openTitle(page);
-  await page.getByRole("button", { name: /みんなで遊ぶ/ }).click();
-  await page.getByRole("textbox", { name: /^名前/ }).fill("あおい");
-  await page.getByRole("button", { name: "部屋を立てる" }).click();
-  await expect(page.getByRole("heading", { name: "参加者 1 / 4人" })).toBeVisible();
-  for (const name of OTHERS) server.addPlayer(name);
-  await page.getByRole("button", { name: "4人で出発" }).click();
-  await expect(gamePanel(page)).toBeVisible();
-  await expect(tags(page)).toHaveCount(1);
-}
-
-async function rollWithEverybody(page: Page, server: TestRoom): Promise<void> {
-  await diceReady(page).click();
-  await expect.poll(() => server.waiting.length).toBe(OTHERS.length);
-  server.timeLimitPasses();
-}
 
 test("four at one station stay apart, and a press tells the names", { tag: "@layout" }, async ({ page, railwayBundle }) => {
   await startGameOfFour(page, new TestRoom(railwayBundle.network));
