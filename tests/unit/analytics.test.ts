@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ANALYTICS_OPT_OUT_KEY, createAnalytics } from "../../src/features/analytics/analytics";
 
 declare global {
@@ -20,6 +20,7 @@ function analytics(options: { measurementId?: string; production?: boolean; opte
     instance: createAnalytics({
       measurementId: options.measurementId,
       production: options.production ?? true,
+      release: "9.8.7",
       window,
       document,
       storage,
@@ -38,6 +39,8 @@ beforeEach(() => {
   delete (window as Window & { dataLayer?: unknown[] }).dataLayer;
   delete (window as Window & { gtag?: (...args: unknown[]) => void }).gtag;
 });
+
+afterEach(() => vi.unstubAllGlobals());
 
 describe("analytics safeguards", () => {
   it("does not load or emit without a valid production measurement ID or when opted out", () => {
@@ -64,10 +67,22 @@ describe("analytics safeguards", () => {
     // gtag.js ignores queued arrays; only `arguments` objects are processed.
     expect((window.dataLayer ?? []).every((entry) => Object.prototype.toString.call(entry) === "[object Arguments]")).toBe(true);
     expect(queued()).toContainEqual(["config", "G-ABCD1234", {
-      allow_google_signals: false,
+      allow_google_signals: true,
       allow_ad_personalization_signals: false,
+      release: "9.8.7",
+      layout: "desktop",
       page_location: `${window.location.origin}/play`,
     }]);
+  });
+
+  it.each([
+    { layout: "phone", matching: ["(max-width: 600px), (max-height: 500px)", "(pointer: coarse)"] },
+    { layout: "tablet", matching: ["(pointer: coarse)"] },
+    { layout: "desktop", matching: [] },
+  ])("names the $layout layout the app starts in", ({ layout, matching }) => {
+    vi.stubGlobal("matchMedia", (query: string) => ({ matches: matching.includes(query) }));
+    analytics({ measurementId: "G-ABCD1234" }).instance.initAnalytics();
+    expect(queued()).toContainEqual(["config", "G-ABCD1234", expect.objectContaining({ layout })]);
   });
 
   it("persists opt-out and only sends the allowed event keys and values", () => {
@@ -103,6 +118,7 @@ describe("analytics safeguards", () => {
     const { instance } = analytics({ measurementId: "G-ABCD1234" });
     instance.initAnalytics();
     instance.trackEvent("game_progress", { milestone: "turn_10" });
+    instance.trackEvent("game_progress", { goal: "tokyo-metro", milestone: "coverage_75" });
     instance.trackEvent("game_start", {
       mode: "resume",
       speed: "very-fast",
@@ -112,6 +128,7 @@ describe("analytics safeguards", () => {
     });
 
     expect(queued()).toContainEqual(["event", "game_progress", { milestone: "turn_10" }]);
+    expect(queued()).toContainEqual(["event", "game_progress", { goal: "tokyo-metro", milestone: "coverage_75" }]);
     expect(queued()).toContainEqual(["event", "game_start", {
       mode: "resume",
       speed: "very-fast",

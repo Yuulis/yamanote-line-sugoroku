@@ -197,6 +197,15 @@ describe("privacy policy", () => {
     expect(privacy).toContain("新規開始・再開の別と速度・追従・演出の設定値を計測します");
     expect(privacy).toContain("速度・追従・演出の設定値はゲーム開始時の計測に含まれます");
     expect(privacy).toContain("共有する文面、画像、セーブデータ、乱数の種、経路、移動履歴は送信しません");
-    expect(privacy).toContain("改定日: 2026-12-30");
+    expect(privacy).toContain("改定日: 2026-12-31");
+  });
+
+  it("discloses the goal steps, the version, the layout and the use of Google signals", () => {
+    const privacy = readFileSync(`${PUBLIC_DIR}/privacy.html`, "utf8");
+    expect(privacy).toContain("踏破した区間の割合の段階（25/50/75%）");
+    expect(privacy).toContain("アプリのバージョンと画面の配置（スマートフォン、タブレット、PC）");
+    expect(privacy).toContain("<h2>Google シグナル</h2>");
+    expect(privacy).toContain("広告の表示や配信、広告のカスタマイズには使用しません");
+    expect(privacy).not.toContain("Google シグナルは無効です");
   });
 });

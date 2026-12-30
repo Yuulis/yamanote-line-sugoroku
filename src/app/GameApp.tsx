@@ -250,7 +250,7 @@ export function GameApp({ data, network, edition, picker, turnMomentBoundary, in
     showTitleScreen();
   }, [showTitleScreen, resetNoticeAnnouncement]);
 
-  useGameAnalytics({ session, completedCount: loopCompletedCount, goalId: edition.goalId, clearVisible: showClear && !racing, presentation });
+  useGameAnalytics({ session, goal, goalId: edition.goalId, clearVisible: showClear && !racing, presentation });
   const railwayCredit = useMemo(() => {
     if (!data.manifest.ok) return null;
     const { attribution, license } = data.manifest.value.source;

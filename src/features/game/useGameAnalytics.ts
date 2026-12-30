@@ -1,27 +1,33 @@
 import { useEffect, useRef } from "react";
-import { clearParams, goalParams, progressMilestonesBetween } from "../analytics/gameAnalytics";
+import { clearParams, goalParams, progressMilestonesBetween, type ProgressPoint } from "../analytics/gameAnalytics";
 import { trackEvent } from "../analytics/analytics";
 import type { GameSession } from "./gameSession";
-import type { GoalProgress } from "./goalModel";
+import type { GoalModel } from "./goalModel";
 import { summarizeGame } from "./gameSummary";
 import type { PresentationResolver } from "./presentationResolver";
 
 export interface UseGameAnalyticsInput {
   readonly session: GameSession | null;
-  /** Only for the loop: its thresholds mean nothing on other goals. */
-  readonly completedCount?: GoalProgress["completedCount"];
+  readonly goal?: Pick<GoalModel, "kind" | "requiredCount" | "completedCount">;
   readonly goalId?: string;
   readonly clearVisible: boolean;
   readonly presentation: PresentationResolver | undefined;
 }
 
-interface ProgressMaximum {
+interface ProgressMaximum extends ProgressPoint {
   readonly sessionId: number;
-  readonly turn: number;
-  readonly segments: number;
 }
 
-export function useGameAnalytics({ session, completedCount, goalId, clearVisible, presentation }: UseGameAnalyticsInput): void {
+function progressPoint({ game }: GameSession, goal: UseGameAnalyticsInput["goal"]): ProgressPoint {
+  const completed = goal?.completedCount(game.completedSegmentIds) ?? 0;
+  return {
+    turn: game.turn,
+    segments: goal?.kind === "loop" ? completed : 0,
+    coverage: goal?.kind === "coverage" ? (completed / goal.requiredCount) * 100 : 0,
+  };
+}
+
+export function useGameAnalytics({ session, goal, goalId, clearVisible, presentation }: UseGameAnalyticsInput): void {
   const progressMaximum = useRef<ProgressMaximum | null>(null);
   const playedSession = useRef(-1);
   const reportedClear = useRef(-1);
@@ -29,11 +35,7 @@ export function useGameAnalytics({ session, completedCount, goalId, clearVisible
   useEffect(() => {
     if (!session) return;
 
-    const observed = {
-      sessionId: session.sessionId,
-      turn: session.game.turn,
-      segments: completedCount?.(session.game.completedSegmentIds) ?? 0,
-    };
+    const observed = { sessionId: session.sessionId, ...progressPoint(session, goal) };
     const previous = progressMaximum.current;
     if (!previous || previous.sessionId !== observed.sessionId) {
       progressMaximum.current = observed;
@@ -44,12 +46,13 @@ export function useGameAnalytics({ session, completedCount, goalId, clearVisible
       sessionId: observed.sessionId,
       turn: Math.max(previous.turn, observed.turn),
       segments: Math.max(previous.segments, observed.segments),
+      coverage: Math.max(previous.coverage, observed.coverage),
     };
     progressMaximum.current = maximum;
     for (const milestone of progressMilestonesBetween(previous, maximum)) {
       trackEvent("game_progress", { ...goalParams(goalId), milestone });
     }
-  }, [session, completedCount, goalId]);
+  }, [session, goal, goalId]);
 
   useEffect(() => {
     if (!session) return;
