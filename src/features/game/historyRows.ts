@@ -1,5 +1,6 @@
 // Presentation-only formatter: one structured row per saved turn. The clear screen's history dialog renders it
 // and the replay captions reuse the same typed rows. It reads saved records only and never re-resolves a turn.
+import { LOOP_GOAL_COPY } from "./goalCopy";
 import type { Direction, GameState, ItemGameState, ItemKind } from "../../types/network";
 import { endpointKindAt, endpointKindLabel } from "./gameSummary";
 import { itemLastMove } from "./itemSession";
@@ -25,7 +26,7 @@ export interface HistoryNote {
 }
 
 export interface HistoryRow {
-  readonly kind: "ride" | "item-ride" | "deadhead";
+  readonly kind: "ride" | "item-ride" | "local" | "deadhead";
   /** Index in the saved movement history; captions and map turn spans use the same index. */
   readonly recordIndex: number;
   /** Saved turn number; unique within one history. */
@@ -59,12 +60,11 @@ export interface HistoryRow {
   readonly notes: readonly HistoryNote[];
 }
 
-/** Items the caption already words: ×2, 快速 and the deadhead train. */
-const ROLL_EFFECT_KINDS: ReadonlySet<ItemKind> = new Set(["double", "rapid", "deadhead"]);
+/** Items the caption already words: ×2, 快速, 振り直し and the deadhead train. */
+const ROLL_EFFECT_KINDS: ReadonlySet<ItemKind> = new Set(["double", "rapid", "reroll", "deadhead"]);
 const ITEM_LABEL = "アイテム";
 const TRUNCATION_LABEL = "途中停止";
 const LANDING_LABEL = "到着";
-const GOAL_TEXT = "ゴールに到着しました";
 const SUSPENSION_IGNORED_TEXT = "この駅では候補がすべて運休のため、運休を無視して抽選しました";
 
 function endpointNames(
@@ -87,12 +87,14 @@ function shortRollText(
   adjusted: boolean, effects: readonly ItemKind[],
 ): string {
   if (kind === "deadhead") return "回送";
+  if (kind === "local") return ITEM_SHORT_NAMES.local;
+  const rerolled = effects.includes("reroll");
   const roll = rawRoll === null || effectiveRoll === null
     ? "—"
-    : effectiveRoll !== rawRoll ? `出目${rawRoll}→${effectiveRoll}` : `出目${rawRoll}`;
+    : rerolled || effectiveRoll !== rawRoll ? `出目${rawRoll}→${effectiveRoll}` : `出目${rawRoll}`;
   const names = effects.filter((effect) => !isRollAdjustKind(effect)).map((effect) => ITEM_SHORT_NAMES[effect]);
-  // Only an adjustment ticket or a due delay changes the face.
-  const delayed = effectiveRoll !== rawRoll && !adjusted;
+  // Only an adjustment ticket, a second die or a due delay changes the face.
+  const delayed = effectiveRoll !== rawRoll && !adjusted && !rerolled;
   return [roll, ...(delayed ? ["遅延"] : []), ...names].join("・");
 }
 
@@ -155,7 +157,7 @@ function classicRow(
 
 function itemRow(
   record: Extract<HistoryRecord, { kind: string }>, recordIndex: number,
-  network: RailwayNetwork, presentation: PresentationResolver,
+  network: RailwayNetwork, presentation: PresentationResolver, reachedText: string,
 ): HistoryRow {
   const move = itemLastMove(record, network);
   if (move === null) throw new Error(`Saved item record for turn ${record.turn} has no movement`);
@@ -174,7 +176,7 @@ function itemRow(
       endpointKind === null ? null : endpointKindLabel(endpointKind));
     if (truncation !== null) notes.push({ kind: "truncation", label: TRUNCATION_LABEL, text: truncation });
   }
-  if (!record.landing && record.stopReason === "goal") notes.push({ kind: "goal", label: null, text: GOAL_TEXT });
+  if (!record.landing && record.stopReason === "goal") notes.push({ kind: "goal", label: null, text: reachedText });
   for (const text of itemEventTexts(record.itemEvents, record.turn, network, presentation)) {
     notes.push({ kind: "item", label: ITEM_LABEL, text });
   }
@@ -183,13 +185,12 @@ function itemRow(
   }
   const line = isDeadhead ? null : lineFields(network, move.serviceId, move.direction, presentation);
   const fromStationName = presentation.serviceStationName(move.serviceId, record.fromStationId);
-  const rawRoll = isDeadhead ? null : record.rawRoll;
-  const effectiveRoll = isDeadhead ? null : record.effectiveFace;
-  const adjusted = !isDeadhead && record.adjustment !== null;
+  const { rawRoll, effectiveFace: effectiveRoll } = record;
+  const adjusted = record.adjustment !== null;
   const namedEffects = effectKinds.filter((effect) => !isRollAdjustKind(effect));
   const effectText = namedEffects.map((effect) => ITEM_SHORT_NAMES[effect]).join("・");
   return {
-    kind: isDeadhead ? "deadhead" : "item-ride",
+    kind: record.kind,
     recordIndex,
     turn: record.turn,
     turnText: `${record.turn}ターン目`,
@@ -206,7 +207,7 @@ function itemRow(
     lineName: line?.lineName ?? null,
     directionText: line?.directionText ?? null,
     lineBadge: isDeadhead ? null : lineBadgeFor(move.serviceId, presentation, network.servicesById.get(move.serviceId)?.color),
-    rollText: shortRollText(isDeadhead ? "deadhead" : "item-ride", rawRoll, effectiveRoll, adjusted, effectKinds),
+    rollText: shortRollText(record.kind, rawRoll, effectiveRoll, adjusted, effectKinds),
     moveText: `${endpointNames(move.serviceId, record.fromStationId, record.toStationId, presentation)}（${record.traversedSegmentIds.length}駅）`,
     lineText: line?.lineText ?? null,
     notes,
@@ -216,15 +217,16 @@ function itemRow(
 /** Build the structured row for one saved turn (classic and item saves). */
 export function buildHistoryRow(
   record: HistoryRecord, network: RailwayNetwork, presentation: PresentationResolver, recordIndex = 0,
+  reachedText: string = LOOP_GOAL_COPY.reached,
 ): HistoryRow {
   return "kind" in record
-    ? itemRow(record, recordIndex, network, presentation)
+    ? itemRow(record, recordIndex, network, presentation, reachedText)
     : classicRow(record, recordIndex, network, presentation);
 }
 
 /** One row per saved turn, in saved order. */
 export function buildHistoryRows(
-  records: readonly HistoryRecord[], network: RailwayNetwork, presentation: PresentationResolver,
+  records: readonly HistoryRecord[], network: RailwayNetwork, presentation: PresentationResolver, reachedText?: string,
 ): HistoryRow[] {
-  return records.map((record, recordIndex) => buildHistoryRow(record, network, presentation, recordIndex));
+  return records.map((record, recordIndex) => buildHistoryRow(record, network, presentation, recordIndex, reachedText));
 }

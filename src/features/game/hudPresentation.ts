@@ -43,6 +43,7 @@ export function compactRollFor(lastMove: LastMove | null): CompactRollModel {
 
   const record = lastMove.itemRecord;
   if (record?.kind === "item-ride") return compactItemRoll(record);
+  if (record?.kind === "local") return { face: null, label: "各停（サイコロなし）", modifier: null };
 
   const face: number | null = lastMove.roll;
   return { face, label: face === null ? "—" : `${face}マス`, modifier: null };
@@ -66,6 +67,7 @@ export function itemRideModifierWording(record: DeepReadonly<ItemRideRecord>): s
     const sign = record.adjustment.delta > 0 ? "+" : "-";
     return `調整${sign}${Math.abs(record.adjustment.delta)}`;
   }
+  if (record.reroll !== null) return "振り直し";
   if (record.command.items.some((item) => item.kind === "double")) return "×2";
   // A due delay forces the effective face to 1 without an adjustment ticket.
   if (record.effectiveFace !== record.rawRoll) return "遅延";

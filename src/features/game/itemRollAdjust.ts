@@ -17,6 +17,11 @@ export function isRollAdjustKind(kind: ItemKind): kind is RollAdjustKind {
   return Object.prototype.hasOwnProperty.call(ROLL_ADJUST_MAGNITUDE, kind);
 }
 
+/** Items used after seeing the die: the adjustment tickets and the reroll. */
+export function isAfterRollKind(kind: ItemKind): kind is RollAdjustKind | "reroll" {
+  return kind === "reroll" || isRollAdjustKind(kind);
+}
+
 export function isRollAdjustDeltaForKind(kind: ItemKind, delta: unknown): delta is RollAdjustDelta {
   if (!isRollAdjustKind(kind)) return false;
   const magnitude = ROLL_ADJUST_MAGNITUDE[kind];

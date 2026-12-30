@@ -44,11 +44,11 @@ export interface TurnMomentsState {
 export interface TurnMomentObservation {
   decision: ItemSessionView["decision"];
   record: ItemTurnRecord | null;
+  /** The accepted move's events that newly completed a goal section (see `newGoalSegmentEvents`). */
   movementEvents: readonly MoveEvent[];
   /** Movement identity accompanies events so stale events cannot attach to this attempt. */
   movementSessionId?: number;
   movementTurn?: number;
-  targetServiceId: string;
   reducedMotion?: boolean;
 }
 
@@ -72,12 +72,12 @@ export type TurnMomentsAction =
 
 /** Normalizes externally observed facts; turn/session ownership is checked by the reducer. */
 export function observeTurnFacts(observation: TurnMomentObservation): AcceptedTurnFacts {
-  const { decision, record, movementEvents, movementSessionId, movementTurn, targetServiceId } = observation;
+  const { decision, record, movementEvents, movementSessionId, movementTurn } = observation;
   const acceptedMovement = record !== null && movementSessionId !== undefined && movementTurn === record.turn
     ? movementEvents : [];
   const completed = new Set<SegmentId>();
   for (const event of acceptedMovement) {
-    if (event.type === "segment-traversed" && event.newlyCompleted && event.serviceId === targetServiceId) {
+    if (event.type === "segment-traversed" && event.newlyCompleted) {
       completed.add(event.segmentId);
     }
   }
@@ -91,7 +91,8 @@ export function observeTurnFacts(observation: TurnMomentObservation): AcceptedTu
     source: record !== null ? "click" : decision?.kind === "adjust" ? "click" : null,
     delayActivated,
     // 寝過ごし is a stamp (user decision 2026-11-03) even though the compact roll shows it as the label.
-    stampsRequired: modifierWording || delayActivated || ride?.movementMode === "oversleep",
+    // After a reroll the second die itself shows the change.
+    stampsRequired: (modifierWording && ride.reroll === null) || delayActivated || ride?.movementMode === "oversleep",
     newlyCompletedTargetSegmentIds: [...completed],
   };
 }
@@ -138,7 +139,7 @@ export function buildTurnRevealStages(facts: TurnRevealFacts, policy: TurnPresen
   else if (policy.showImportantMoments && facts.newlyCompletedTargetSegmentIds.length > 0 && facts.hasRenderableNewTargetSegments) {
     stages.push({ key: "segment-flash", durationMs: timing.flashMs });
   }
-  if (!policy.showImportantMoments || record.kind !== "item-ride" || record.stopReason === "goal") return stages;
+  if (!policy.showImportantMoments || record.kind === "deadhead" || record.stopReason === "goal") return stages;
   if (record.landing) {
     const services = record.landingSnapshot?.services ?? [];
     const selected = services.find((service) => service.serviceId === record.landing?.serviceId);
@@ -217,19 +218,23 @@ function observeAttempt(state: TurnMomentsState, attempt: RollAttempt, observati
   const segmentIds = [...new Set([...attempt.newlyCompletedTargetSegmentIds, ...segments])];
   const recordAccepted = attempt.recordAccepted || recordMatches;
   const deadhead = recordMatches && observation.record?.kind === "deadhead";
-  const rawRoll = recordMatches ? (observation.record?.kind === "item-ride" ? observation.record.rawRoll : null)
+  const local = recordMatches && observation.record?.kind === "local";
+  const secondRoll = recordMatches && observation.record?.kind === "item-ride" ? observation.record.reroll?.roll ?? null : null;
+  const rawRoll = recordMatches ? secondRoll ?? (observation.record?.kind === "item-ride" ? observation.record.rawRoll : null)
     : decisionMatches ? observation.decision?.kind === "adjust" ? observation.decision.rawRoll : attempt.rawRoll
       : attempt.rawRoll;
   const stampsRequired = recordMatches ? facts.stampsRequired : attempt.stampsRequired;
   const omitted = attempt.motionOmitted || Boolean(observation.reducedMotion) || deadhead;
   const adjustObserved = attempt.adjustObserved || decisionMatches;
   let stage = attempt.stage;
-  if (deadhead && attempt.stage !== "released") stage = "released";
+  if ((deadhead || local) && attempt.stage !== "released") stage = "released";
   else if (omitted || attempt.skipRequested) {
     if (recordAccepted && attempt.stage !== "released") stage = "released";
     else if (decisionMatches && !attempt.policy.showTumble) stage = "awaiting-adjust";
   } else if (!attempt.policy.showTumble && decisionMatches && !recordAccepted) stage = "awaiting-adjust";
   else if (attempt.stage === "waiting-roll" && (decisionMatches || (recordMatches && rawRoll !== null))) stage = "tumble";
+  // The second die of a reroll tumbles like the first; the advance after it finds the accepted record.
+  else if (attempt.stage === "awaiting-adjust" && recordAccepted && secondRoll !== null && attempt.policy.showTumble) stage = "tumble";
   else if (attempt.stage === "awaiting-adjust" && recordAccepted) stage = nextRecordedStage(stampsRequired && attempt.policy.showStamps);
   else if (attempt.stage === "waiting-record" && recordAccepted) stage = nextRecordedStage(stampsRequired && attempt.policy.showStamps);
   const nextAttempt: RollAttempt = {

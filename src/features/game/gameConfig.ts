@@ -1,5 +1,5 @@
-import type { GameConfig, ItemPolicy, ServiceId } from "../../types/network";
-import { BENEFICIAL_ITEM_KINDS, HARMFUL_ITEM_KINDS } from "../../types/network";
+import type { BeneficialItemKind, GameConfig, ItemPolicy, ServiceId } from "../../types/network";
+import { HARMFUL_ITEM_KINDS } from "../../types/network";
 
 /** The Yamanote line has exactly 30 stations and 30 outer-loop segments. */
 export const EXPECTED_STATION_COUNTS: Readonly<Partial<Record<ServiceId, number>>> = {
@@ -25,17 +25,22 @@ export const CLASSIC_GAME_CONFIG: GameConfig = {
   directionLottery: { towardTargetWeight: 2 },
 };
 
+const PRODUCT_BENEFICIAL_KINDS: readonly BeneficialItemKind[] = [
+  "route-ticket", "direction-ticket", "roll-adjust", "double", "rapid", "deadhead", "delay-certificate",
+  "roll-adjust-2", "roll-adjust-3", "reroll", "transfer-guide", "local",
+];
+
 const ITEM_POLICY: ItemPolicy = {
-  dropChancePerMille: 300,
+  dropChancePerMille: 600,
   harmfulChancePercent: 30,
   inventoryCapacity: 3,
   maxActiveItemsPerTurn: 1,
   delayTurns: 3,
   suspensionTurns: 5,
   fullInventoryPolicy: "player-chooses-discard",
-  // Six ordinary beneficial kinds keep weight 6; the three adjust tickets use 3/2/1.
-  beneficialKinds: [...BENEFICIAL_ITEM_KINDS],
-  beneficialWeights: [6, 6, 3, 6, 6, 6, 6, 2, 1],
+  // Ordinary beneficial kinds have weight 6; the three adjust tickets use 3/2/1.
+  beneficialKinds: [...PRODUCT_BENEFICIAL_KINDS],
+  beneficialWeights: [6, 6, 3, 6, 6, 6, 6, 2, 1, 6, 6, 6],
   // Spike names are already product ids: delay, suspension, detour, oversleep.
   harmfulKinds: [...HARMFUL_ITEM_KINDS],
 };
@@ -43,7 +48,7 @@ const ITEM_POLICY: ItemPolicy = {
 /** The sole playable Tokyo suburban ruleset. */
 export const ITEM_GAME_CONFIG: GameConfig = {
   ...CLASSIC_GAME_CONFIG,
-  rulesetVersion: "tokyo-suburban-items-3",
+  rulesetVersion: "tokyo-suburban-items-4",
   serviceLottery: {
     kindWeights: { local: 1, rapid: 1 },
     target: { kind: "share", numerator: 1, denominator: 2 },

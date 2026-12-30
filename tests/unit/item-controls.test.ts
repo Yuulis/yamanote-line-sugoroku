@@ -56,7 +56,7 @@ function itemView(overrides: Partial<ItemSessionView> = {}): ItemSessionView {
     hints: {
       routes: [],
       direction: { directions: [], closerDirection: null },
-      rapidHeadsTowardYamanote: false,
+      rapidHeadsTowardTarget: false,
       deadheadDestination: { fromStationId: "station-a", toStationId: "station-y", serviceId: "yamanote", direction: 1, distance: 2 },
       deadheadRecommended: true,
       suspensionIgnored: false,
@@ -258,7 +258,7 @@ describe("item controls", () => {
         { instanceId: "adjust-1", kind: "roll-adjust", usable: false, reason: "forced-turn", selected: false, recommended: true },
         { instanceId: "certificate-1", kind: "delay-certificate", usable: false, reason: "passive", selected: false, recommended: true },
       ],
-      hints: { ...itemView().hints, rapidHeadsTowardYamanote: false },
+      hints: { ...itemView().hints, rapidHeadsTowardTarget: false },
     });
     const mount = mountInventory({ view, onSelect: vi.fn() });
     const textFor = (name: string): string => {

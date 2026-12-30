@@ -21,7 +21,7 @@ import type { RailwayNetwork } from "./network";
 import { type DieFace, rollDie, seedRng } from "./rng";
 import type { MoveEvent, MoveResult } from "./types";
 
-export const SAVE_VERSION = 5;
+export const SAVE_VERSION = 6;
 const MIN_ROLL = 1;
 const MAX_ROLL = 6;
 
@@ -126,7 +126,9 @@ export function computeTurn(
       invalidState("A move that clears the game has no landing");
     }
   } else {
-    const options = landingOptions({ ...state, currentStationId: moved.stationId }, network);
+    const options = landingOptions({
+      ...state, currentStationId: moved.stationId, completedSegmentIds: moved.completedSegmentIds,
+    }, network);
     let choice: LandingChoice | undefined;
     if (source.kind === "seeded") {
       const drawn = drawLanding(options, nextRngState);

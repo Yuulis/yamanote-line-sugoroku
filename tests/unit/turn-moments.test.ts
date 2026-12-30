@@ -22,9 +22,9 @@ const VIEW = {
   position: { currentStationId: "shimbashi", currentServiceId: "jr-yamanote", direction: 1 },
   draft: { items: [] }, usableItems: [],
   hints: { routes: [], direction: { directions: [{ direction: 1, nextStationId: "yoyogi", targetHops: 1 }], closerDirection: 1 },
-    rapidHeadsTowardYamanote: false,
+    rapidHeadsTowardTarget: false,
     deadheadDestination: { fromStationId: "shimbashi", toStationId: "yoyogi", serviceId: "jr-yamanote", direction: 1, distance: 1 },
-    deadheadRecommended: false, suspensionIgnored: false, suspendedServiceIds: [] },
+    deadheadRecommended: false, localStopId: "yoyogi", transferGuide: "reachable", suspensionIgnored: false, suspendedServiceIds: [] },
   decision: null, effects: { delayDueTurns: [], suspensions: [], detourPending: false, oversleepPending: false }, events: [],
 } satisfies ItemSessionView;
 const ORIGIN: TurnOrigin = {
@@ -40,7 +40,7 @@ function ride(overrides: Partial<ItemRideRecord> = {}): ItemRideRecord {
   return {
     kind: "item-ride", turn: 1, fromStationId: "shimbashi", toStationId: "yoyogi", command: { items: [] },
     traversedSegmentIds: [], landing: null, landingSnapshot: null, itemEvents: [], discardedInstanceId: null,
-    resolvedRide: { serviceId: "jr-yamanote", direction: 1 }, rawRoll: 1, effectiveFace: 1, adjustment: null,
+    resolvedRide: { serviceId: "jr-yamanote", direction: 1 }, rawRoll: 1, effectiveFace: 1, adjustment: null, reroll: null,
     movementMode: "normal", pips: 1, hopBudget: 1, physicalHops: 1, unusedPips: 0, stopReason: "roll", ...overrides,
   };
 }
@@ -63,7 +63,7 @@ function start(state: TurnMomentsState = INITIAL_TURN_MOMENTS_STATE,
 
 function observe(state: TurnMomentsState, changes: Partial<TurnMomentObservation> = {}, sessionId = 7): TurnMomentsState {
   return turnMomentsReducer(state, { type: "observe", sessionId, facts: {
-    decision: null, record: null, movementEvents: [], targetServiceId: "jr-yamanote", ...changes,
+    decision: null, record: null, movementEvents: [], ...changes,
   } });
 }
 
@@ -97,21 +97,21 @@ describe("accepted turn facts", () => {
     ["effective face modifier", ride({ rawRoll: 4, effectiveFace: 1 }), true],
     ["oversleep stamp without compact modifier", ride({ movementMode: "oversleep" }), true],
   ])("derives stamps for %s using compact-roll modifier rules", (_label, record, expected) => {
-    expect(observeTurnFacts({ decision: null, record, movementEvents: [], targetServiceId: "jr-yamanote" }).stampsRequired).toBe(expected);
+    expect(observeTurnFacts({ decision: null, record, movementEvents: [] }).stampsRequired).toBe(expected);
   });
 
   it("requires stamps when delay activates even when the raw face is already one", () => {
     const delayed = ride({ itemEvents: [{ type: "effect-activated", effect: "delay" }] });
-    expect(observeTurnFacts({ decision: null, record: delayed, movementEvents: [], targetServiceId: "jr-yamanote" }).stampsRequired).toBe(true);
+    expect(observeTurnFacts({ decision: null, record: delayed, movementEvents: [] }).stampsRequired).toBe(true);
   });
 
   it("reads only an acknowledged decision or accepted record and matching move segments", () => {
     const facts = observeTurnFacts({ decision: DECISION, record: ride(), movementEvents: [SEGMENT_EVENT],
-      movementSessionId: 7, movementTurn: 1, targetServiceId: "jr-yamanote" });
+      movementSessionId: 7, movementTurn: 1 });
     expect(facts.rawRoll).toBe(4);
     expect(facts.newlyCompletedTargetSegmentIds).toEqual(["target-segment"]);
     expect(observeTurnFacts({ decision: null, record: null, movementEvents: [SEGMENT_EVENT], movementSessionId: 7,
-      movementTurn: 1, targetServiceId: "jr-yamanote" }).newlyCompletedTargetSegmentIds).toEqual([]);
+      movementTurn: 1 }).newlyCompletedTargetSegmentIds).toEqual([]);
   });
 });
 
@@ -222,8 +222,7 @@ describe("turnMomentsReducer", () => {
 
   it("collects only new target segments from the matching movement", () => {
     const events: readonly MoveEvent[] = [SEGMENT_EVENT,
-      { ...SEGMENT_EVENT, segmentId: "already", newlyCompleted: false },
-      { ...SEGMENT_EVENT, segmentId: "other-line", serviceId: "jr-keihin-tohoku" }];
+      { ...SEGMENT_EVENT, segmentId: "already", newlyCompleted: false }];
     const state = observe(start(), recordWithMove(ride(), events));
     expect(state.attempt?.newlyCompletedTargetSegmentIds).toEqual(["target-segment"]);
   });

@@ -84,6 +84,10 @@ describe("analytics safeguards", () => {
     expect(queued()).not.toContainEqual(expect.arrayContaining(["event", "game_start"]));
     instance.trackEvent("game_clear", { turns: 15, moves: 10, transfers: 2 });
     expect(queued()).toContainEqual(["event", "game_clear", { turns: 15, moves: 10, transfers: 2 }]);
+    instance.trackEvent("game_clear", { turns: 16, turns_range: "0010-0019" });
+    expect(queued()).toContainEqual(["event", "game_clear", { turns: 16, turns_range: "0010-0019" }]);
+    instance.trackEvent("game_clear", { turns: 17, turns_range: "shimbashi" });
+    expect(queued()).not.toContainEqual(["event", "game_clear", expect.objectContaining({ turns: 17 })]);
   });
 
   it("allows the image share and save methods for result_share and nothing else", () => {

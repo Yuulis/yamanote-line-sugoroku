@@ -81,6 +81,84 @@
   color: var(--ticket-label);
 }
 
+/* The goal decides everything printed below it. */
+.goal-picker {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.goal-picker > label {
+  flex: 0 0 auto;
+  color: var(--ticket-label);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.goal-picker__field {
+  position: relative;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.goal-picker select {
+  appearance: none;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 44px;
+  padding: 4px 34px 4px 12px;
+  border: 2px solid var(--color-ink);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  /* Drawn by __value instead. */
+  color: transparent;
+  /* 16px or more keeps iOS from zooming in on focus. */
+  font: inherit;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.goal-picker option { color: var(--color-ink); }
+
+/* Wraps out of sight what does not fit beside the name. */
+.goal-picker__value {
+  position: absolute;
+  inset: 2px 34px 2px 14px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 10px;
+  overflow: hidden;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 40px;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.goal-picker__value > span + span { color: var(--ticket-label); font-size: 14px; }
+
+@media (forced-colors: active) {
+  .goal-picker__value { display: none; }
+  .goal-picker select { color: FieldText; }
+}
+
+.goal-picker select:focus-visible {
+  outline: 3px solid var(--color-focus-ring);
+  outline-offset: 2px;
+}
+
+/* Disabled only while the data loads: it keeps its look instead of flashing grey. */
+.goal-picker select:disabled { opacity: 1; }
+
+.goal-picker .chevron-icon {
+  position: absolute;
+  top: 50%;
+  right: 12px;
+  pointer-events: none;
+  transform: translateY(-50%);
+}
+
 .title-ticket__journey {
   display: flex;
   align-items: flex-end;
@@ -234,12 +312,21 @@
   height: 18px;
 }
 
-.title-ticket__version {
+/* Drawn as a line of small print; the tap area reaches into the gap above and the padding below. */
+.title-ticket__gate .title-ticket__version {
+  align-self: center;
+  min-height: 44px;
+  margin-block: -9px -12px;
+  padding: 0 14px;
+  border: 0;
+  background: transparent;
   color: var(--ticket-label);
-  font-size: 12px;
+  font-size: 13px;
+  font-weight: 700;
   line-height: 1;
-  text-align: center;
 }
+
+.title-ticket__version > span { text-decoration: underline; text-underline-offset: 3px; }
 
 .title-ticket__gate .title-screen__notice,
 .title-ticket__gate .title-screen__loading { margin: 0; }
@@ -264,6 +351,11 @@
 @media (min-width: 601px) and (min-height: 700px) {
   .title-screen--ticket { --ticket-bottom-gap: 40px; }
   .title-ticket { --ticket-pad: 36px; --ticket-notch: 14px; }
+}
+
+/* The goal and the trip say the same on a short phone. */
+@media (max-height: 600px) and (orientation: portrait) {
+  .title-ticket__invitation { display: none; }
 }
 
 /* Side by side: every landscape window wide enough for both halves. */
@@ -355,7 +447,12 @@
   .title-ticket__route { min-height: min(362px, 100vh - 28px); }
   .title-ticket__guides { gap: 4px; }
   .title-ticket__guides button { padding-inline: 2px; font-size: 13px; }
-  .title-ticket__version { display: none; }
+  .goal-picker { gap: 6px; }
+  .goal-picker > label { font-size: 12px; }
+  .goal-picker__value { inset-inline: 10px 28px; font-size: 14px; }
+  .goal-picker .chevron-icon { right: 8px; }
+  /* No height to spare: クレジット leads to 更新情報 here. */
+  .title-ticket__gate .title-ticket__version { display: none; }
 
   /* Keep the data failure on the printed half, off the message and buttons it belongs to. */
   #root:has(.title-ticket) .data-error-banner {
@@ -376,6 +473,10 @@
   }
 
   #root:has(.title-ticket) .maplibregl-ctrl-top-left > .maplibregl-ctrl-attrib { margin: 0 10px 10px 0; }
+}
+
+@media (max-height: 340px) and (orientation: landscape) {
+  .title-ticket__invitation > span + span { display: none; }
 }
 
 /* The start station's pin on the title loop: the ring sits on the track, the name beside it. */
@@ -417,9 +518,14 @@
   .map-title-pin__name { padding: 3px 9px; font-size: 13px; }
 }
 
+.map-title-pin--left .map-title-pin__name {
+  right: calc(100% + var(--title-pin-gap));
+  left: auto;
+}
+
 /* The strip beside the ticket is too narrow for a name on the outer side of the loop. */
 @media (min-width: 540px) and (max-width: 700px) and (orientation: landscape) {
-  .map-title-pin__name {
+  .map-title-pin:not(.map-title-pin--right) .map-title-pin__name {
     right: calc(100% + var(--title-pin-gap));
     left: auto;
   }

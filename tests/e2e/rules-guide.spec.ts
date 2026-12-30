@@ -8,10 +8,10 @@ import { itemScenario, type ItemScenario } from "./fixtures/itemScenarios";
 import type { RailwayBundle } from "./fixtures/bundle";
 import { expect, test } from "./fixtures";
 import {
-  diceButton, diceMoment, freezeClock, gamePanel, inventoryItem, openGameLog, openGameMenu, openTitle, readSave, readSaveText,
+  diceButton, diceMoment, freezeClock, gamePanel, inventoryItem, openGameLog, openGameMenu, openTitle, readSave, readSaveText, rollDecisionDialog,
   REQUIRED_SEGMENTS, startNewGame, titleScreen, useInventoryItem, writeSaveText,
 } from "./support/app";
-import { advanceTumble } from "./support/turnMoments";
+import { advanceToTurnEnd, advanceTumble } from "./support/turnMoments";
 
 const DESKTOP_VIEWPORT = { width: 1280, height: 800 };
 const NARROW_VIEWPORT = { width: 320, height: 568 };
@@ -268,14 +268,14 @@ test.describe("combined decision preservation", () => {
     if (possibleRoll?.pending?.kind === "roll") {
       await page.keyboard.press("Escape");
       await expect(rules).toHaveCount(0);
-      const pendingAdjustment = page.getByRole("dialog", { name: "出目を調整しますか？" });
+      const pendingAdjustment = rollDecisionDialog(page);
       await expect(pendingAdjustment).toBeVisible();
       await pendingAdjustment.getByRole("button", { name: "そのまま続ける" }).click();
       await menuRulesButton(page).click();
       await expect(rules).toBeVisible();
     }
 
-    await page.clock.runFor(30_000);
+    await advanceToTurnEnd(page);
     await expect.poll(async () => (await readSave(page))?.pending?.kind).toBe("discard");
     const pendingDiscard = await readSave(page);
     const discard = page.getByRole("dialog", { name: "捨てるアイテムを選ぶ" });

@@ -40,54 +40,54 @@ interface FixtureTrajectory {
   game: ItemGameState;
 }
 
+/** Turns of the pinned trajectory that must stay free of item events, so browser specs can watch a plain turn. */
+const EVENT_FREE_TURNS = 5;
+
 /**
- * Deterministic search: scan ascending integers, encode each as a 128-bit
- * lowercase hex seed, and keep the first trajectory with a turn-1 transfer,
- * turn-2 area boundary, turn-3 terminus, turn-5 direction draw, and completion.
- * The first match in this bounded search is 0x5ff (decimal 1535); browser specs
- * consume that seed.
+ * The pinned seed came from an ascending 128-bit hex search for a turn-1
+ * transfer, turn-2 area boundary, turn-3 terminus, turn-5 direction draw,
+ * event-free opening turns and completion. At the items-4 drop rate the match
+ * lies past a million candidates, so this proves the pinned seed only.
  */
-function findProductionFixtureTrajectory(lastCandidate: number): FixtureTrajectory {
-  for (let candidate = 0; candidate <= lastCandidate; candidate += 1) {
-    const seed = candidate.toString(16).padStart(32, "0");
-    const fresh = createGame(DEFAULT_GAME_CONFIG, seed, network);
-    const first = playTurn(fresh, network);
-    const firstLanding = first.events.find((event) => event.type === "landing-resolved");
-    if (first.roll !== 4 || firstLanding?.type !== "landing-resolved" || !firstLanding.changedService || firstLanding.serviceId !== "fixture-south") continue;
+function provenFixtureTrajectory(seed: string): FixtureTrajectory {
+  const mismatch = (): Error => new Error(`Seed ${seed} no longer has the pinned fixture trajectory`);
+  const fresh = createGame(DEFAULT_GAME_CONFIG, seed, network);
+  const first = playTurn(fresh, network);
+  const firstLanding = first.events.find((event) => event.type === "landing-resolved");
+  if (first.roll !== 4 || firstLanding?.type !== "landing-resolved" || !firstLanding.changedService || firstLanding.serviceId !== "fixture-south") throw mismatch();
 
-    const second = playTurn(first.state, network);
-    const secondRecord = second.state.movementHistory.at(-1);
-    if (second.roll !== 3 || second.stopReason !== "endpoint" || secondRecord?.toStationId !== "fixture-omori" || endpointKind(second) !== "area-boundary") continue;
+  const second = playTurn(first.state, network);
+  const secondRecord = second.state.movementHistory.at(-1);
+  if (second.roll !== 3 || second.stopReason !== "endpoint" || secondRecord?.toStationId !== "fixture-omori" || endpointKind(second) !== "area-boundary") throw mismatch();
 
-    const third = playTurn(second.state, network);
-    const thirdRecord = third.state.movementHistory.at(-1);
-    if (third.roll !== 3 || third.stopReason !== "endpoint" || thirdRecord?.toStationId !== "shinagawa" || endpointKind(third) !== "terminus") continue;
+  const third = playTurn(second.state, network);
+  const thirdRecord = third.state.movementHistory.at(-1);
+  if (third.roll !== 3 || third.stopReason !== "endpoint" || thirdRecord?.toStationId !== "shinagawa" || endpointKind(third) !== "terminus") throw mismatch();
 
-    const turns = [first, second, third];
-    let game = third.state;
-    while (game.status === "playing" && game.turn < 100) {
-      const result = playTurn(game, network);
-      turns.push(result);
-      game = result.state;
-    }
-    const direction = turns[FIXTURE_SCENARIO_TURNS.direction - 1]?.events.find(
-      (event) => event.type === "landing-resolved" && event.directionDrawRequired,
-    );
-    const targetIds = targetSegmentIds(DEFAULT_GAME_CONFIG, network);
-    const completedTarget = targetIds.every((id) => game.completedSegmentIds.includes(id));
-    if (
-      direction?.type !== "landing-resolved"
-      || direction.stationId !== "fixture-oimachi"
-      || direction.directionCandidates.join(",") !== "1,-1"
-      || direction.direction !== -1
-      || game.status !== "completed"
-      || game.currentStationId !== "shimbashi"
-      || !completedTarget
-    ) continue;
-
-    return { seed, fresh, turns, game };
+  const turns = [first, second, third];
+  let game = third.state;
+  while (game.status === "playing" && game.turn < 100) {
+    const result = playTurn(game, network);
+    turns.push(result);
+    game = result.state;
   }
-  throw new Error(`No production fixture trajectory found through candidate ${lastCandidate}`);
+  const direction = turns[FIXTURE_SCENARIO_TURNS.direction - 1]?.events.find(
+    (event) => event.type === "landing-resolved" && event.directionDrawRequired,
+  );
+  if (turns.slice(0, EVENT_FREE_TURNS).some((turn) => turn.record.itemEvents.length > 0)) throw mismatch();
+  const targetIds = targetSegmentIds(DEFAULT_GAME_CONFIG, network);
+  const completedTarget = targetIds.every((id) => game.completedSegmentIds.includes(id));
+  if (
+    direction?.type !== "landing-resolved"
+    || direction.stationId !== "fixture-oimachi"
+    || direction.directionCandidates.join(",") !== "1,-1"
+    || direction.direction !== -1
+    || game.status !== "completed"
+    || game.currentStationId !== "shimbashi"
+    || !completedTarget
+  ) throw mismatch();
+
+  return { seed, fresh, turns, game };
 }
 
 const legacyFresh = createClassicGame(LEGACY_CAPITAL_REGION_CONFIG, LEGACY_FIXTURE_GAME_SEED, network);
@@ -99,7 +99,7 @@ while (legacyGame.status === "playing" && legacyGame.turn < 30) {
   legacyGame = result.state;
 }
 
-const productionFixture = findProductionFixtureTrajectory(Number.parseInt(FIXTURE_GAME_SEED, 16));
+const productionFixture = provenFixtureTrajectory(FIXTURE_GAME_SEED);
 
 describe("pinned legacy browser-fixture trajectory", () => {
   it("starts with a real transfer, no initial lottery, and a 4-station roll", () => {
@@ -165,12 +165,12 @@ describe("pinned legacy browser-fixture trajectory", () => {
 describe("pinned production browser-fixture trajectory", () => {
   it("keeps the unit double scenario and phone double-adjust scenario pinned", () => {
     const unitScenario = itemScenario("double", network);
-    expect(unitScenario).toMatchObject({ turn: 2, rngSeed: "00000000000000000000000000000003", status: "playing", pending: null });
+    expect(unitScenario).toMatchObject({ turn: 2, rngSeed: "000000000000000000000000000023e8", status: "playing", pending: null });
     expect(unitScenario.inventory.some((item) => item.kind === "double")).toBe(true);
 
     for (const datasetNetwork of [network, realNetwork]) {
       const phoneScenario = itemScenario("double-adjust", datasetNetwork);
-      expect(phoneScenario).toMatchObject({ turn: 10, rngSeed: "0000000000000000000000000000006b", status: "playing", pending: null });
+      expect(phoneScenario).toMatchObject({ turn: 4, rngSeed: "00000000000000000000000000000004", status: "playing", pending: null });
       expect(phoneScenario.inventory.some((item) => item.kind === "double")).toBe(true);
       expect(phoneScenario.inventory.some((item) => item.kind === "roll-adjust")).toBe(true);
 
@@ -183,7 +183,7 @@ describe("pinned production browser-fixture trajectory", () => {
 
   it("pins the rapid animation scenario to a non-clearing rapid turn", () => {
     const before = itemScenario("rapid", network);
-    expect(before).toMatchObject({ turn: 2, rngSeed: "00000000000000000000000000000002", status: "playing", pending: null });
+    expect(before).toMatchObject({ turn: 2, rngSeed: "00000000000000000000000000000408", status: "playing", pending: null });
     const rapid = before.inventory.find((item) => item.kind === "rapid");
     expect(rapid).toBeDefined();
     expect(before.inventory.some((item) => item.kind === "roll-adjust")).toBe(false);
@@ -198,13 +198,13 @@ describe("pinned production browser-fixture trajectory", () => {
 
   it("pins the route arrival pickup to a retained rapid ticket", () => {
     const before = itemScenario("route-rapid-pickup", network);
-    expect(before).toMatchObject({ turn: 6, rngSeed: "0000000000000000000000000000000c", status: "playing", pending: null });
+    expect(before).toMatchObject({ turn: 2, rngSeed: "00000000000000000000000000029be1", status: "playing", pending: null });
     expect(before.inventory.length).toBeLessThan(3);
     expect(before.inventory.some((item) => item.kind === "roll-adjust")).toBe(false);
     expect(before.inventory.some((item) => item.kind === "rapid")).toBe(false);
 
     const result = playItemTurn(before, {}, network);
-    expect(result.state).toMatchObject({ turn: 7, status: "playing", pending: null });
+    expect(result.state).toMatchObject({ turn: 3, status: "playing", pending: null });
     expect(result.record).toMatchObject({ movementMode: "normal", unusedPips: 4, fromStationId: "shinagawa", toStationId: "fixture-omori",
       resolvedRide: { direction: 1 }, landing: { serviceId: "fixture-south", direction: -1 } });
     expect(result.record?.itemEvents).toContainEqual(expect.objectContaining({
@@ -218,8 +218,8 @@ describe("pinned production browser-fixture trajectory", () => {
       const result = playItemTurn(before, {}, network);
       before = result.state.pending?.kind === "discard" ? resolveItemDiscard(result.state, result.state.pending.item.id).state : result.state;
     }
-    expect(before).toMatchObject({ turn: 6, status: "playing", pending: null, effects: { oversleepPending: true } });
-    expect(before.inventory.map((item) => item.kind)).toEqual(["deadhead", "route-ticket", "rapid"]);
+    expect(before).toMatchObject({ turn: 7, status: "playing", pending: null, effects: { oversleepPending: true } });
+    expect(before.inventory.map((item) => item.kind)).toEqual(["transfer-guide", "double", "direction-ticket"]);
 
     const overflow = playItemTurn(before, {}, network).state;
     if (overflow.pending?.kind !== "discard") throw new Error("Expected a full-inventory pickup");
@@ -230,10 +230,10 @@ describe("pinned production browser-fixture trajectory", () => {
     expect(overflow.pending.record.landingSnapshot?.services.length).toBeGreaterThan(1);
 
     const afterDiscard = resolveItemDiscard(overflow, before.inventory[0]!.id).state;
-    expect(afterDiscard.inventory.map((item) => item.kind)).toEqual(["route-ticket", "rapid", "roll-adjust-2"]);
+    expect(afterDiscard.inventory.map((item) => item.kind)).toEqual(["double", "direction-ticket", "roll-adjust-2"]);
     const nextPending = beginItemTurn(afterDiscard, { items: [] }, network).state;
-    expect(nextPending.pending).toMatchObject({ kind: "roll", rawRoll: 3 });
-    expect(finishItemTurn(nextPending, null, network).state).toMatchObject({ turn: 8, status: "playing", pending: null });
+    expect(nextPending.pending).toMatchObject({ kind: "roll", rawRoll: 6 });
+    expect(finishItemTurn(nextPending, null, network).state).toMatchObject({ turn: 9, status: "playing", pending: null });
   });
 
   it("pins the real-data oversleep pickup and repeated-roll announcement trajectories", () => {
@@ -259,14 +259,14 @@ describe("pinned production browser-fixture trajectory", () => {
     expect(reverseRecord).toMatchObject({
       traversedSegmentIds: expect.arrayContaining(["jr-shonan-shinjuku-rapid-takasaki:yokohama:musashi-kosugi"]),
       resolvedRide: { serviceId: "jr-shonan-shinjuku-rapid-takasaki", direction: -1 },
-      landing: { serviceId: "metro-fukutoshin", direction: 1 },
+      landing: { serviceId: "metro-fukutoshin", direction: -1 },
     });
     expect(reverseRecord?.itemEvents.some((event) => event.type === "pickup-pending-discard")).toBe(false);
   });
 
   it("pins adjust-wide to three tickets, seven choices, and an untruncated +3 ride above six", () => {
     const before = itemScenario("adjust-wide", network);
-    expect(before).toMatchObject({ turn: 5, rngSeed: "0000000000000000000000000000560b" });
+    expect(before).toMatchObject({ turn: 4, rngSeed: "000000000000000000000000000001c1" });
     expect(new Set(before.inventory.map((item) => item.kind))).toEqual(new Set([
       "roll-adjust", "roll-adjust-2", "roll-adjust-3",
     ]));
@@ -284,9 +284,8 @@ describe("pinned production browser-fixture trajectory", () => {
     });
   });
 
-  it("selects the first ascending-search seed proved by the production engine", () => {
+  it("starts the pinned seed at Shimbashi on the Yamanote Line", () => {
     expect(productionFixture.seed).toBe(FIXTURE_GAME_SEED);
-    expect(FIXTURE_GAME_SEED).toBe("000000000000000000000000000005ff");
     expect(productionFixture.fresh).toMatchObject({ turn: 0, currentStationId: "shimbashi", currentServiceId: "jr-yamanote" });
   });
 
@@ -340,7 +339,7 @@ describe("pinned production browser-fixture trajectory", () => {
     expect(reduceGameSession(settled, { type: "animation-finished", sessionId: 1, turn: 1, decisionRevision: moving.item!.decisionRevision }, DEFAULT_GAME_CONFIG, network)).toBe(settled);
   });
 
-  it("completes at turn 14 after every target segment is covered", () => {
+  it("completes at turn 13 after every target segment is covered", () => {
     const targetIds = targetSegmentIds(DEFAULT_GAME_CONFIG, network);
     expect(targetIds).toHaveLength(30);
     expect(productionFixture.game).toMatchObject({

@@ -155,7 +155,11 @@ Both policies use seeds `s1m-20261012-${offset}..${offset+games-1}` and a
 20,000-turn cap. Random policy choices, including discards, use only
 `<seed>|policy`. Forced one-option choices consume no policy draw. Greedy
 uses the frozen round-3 priority and landing score, including rapid only on or
-toward Yamanote; discard ties remove the newest item. Random chooses uniformly
+toward Yamanote; discard ties remove the newest item. The three `tokyo-suburban-items-4`
+tickets have their own rules, which never fire in the legacy config: greedy uses
+`transfer-guide` when a certain Yamanote raises the mean landing score of the six
+faces by 1 (on Yamanote) or 0.6 (elsewhere), `local` when one stop beats that mean
+by 3, and `reroll` when the mean beats the revealed (or adjusted) face by 2. Random chooses uniformly
 among distinct usable held kinds, then a valid service/direction/adjustment.
 
 `ITEM_ENGINE_OUTPUT` defaults to `.claude/logs/item-engine/run-${offset}-${games}.json`
@@ -188,6 +192,10 @@ too: production never suspends the service the player rides next (class
 `suspension-target-eligibility`). Any new divergence class requires investigation before
 accepting distribution tolerance.
 
+A shard also expects a pending-discard sample among its first 20 random games. About
+85% of random games never fill the inventory, so roughly one shard in 25 has none and
+fails on that line after writing its output; its measurements are still valid.
+
 The full, unsharded 5,000-game run enforces the round-3 reference tolerances:
 median ≤ max(5, 10%), p90 ≤ max(10, 10%), p99 ≤ max(20, 10%), p99 <400,
 strict >500 ≤0.5%, no caps and complete games. Small runs and shards record
@@ -195,3 +203,19 @@ provisional verdicts but do not enforce population thresholds. Never average
 shard quantiles: concatenate raw turns and recompute nearest-rank statistics.
 See `.claude/docs/research/item-system-simulation.md`, Round 4, for the dated
 measurement, classic evidence limitation, divergence diagnosis and commands.
+
+## Operator-coverage goal lengths (Issue #239)
+
+`coverage-lengths.test.ts` plays coverage goals on the shipped network with the item
+policies above (`greedy` = skilled, `random` = casual). It is skipped unless
+`COVERAGE_GOAL` names a goal. Run one process per setting, several in parallel:
+
+```bash
+COVERAGE_GOAL=metro COVERAGE_POLICY=greedy COVERAGE_SHARE=3/4 \
+  npx vitest run --config vitest.simulation.config.ts coverage-lengths
+```
+
+`COVERAGE_GAMES` (300) and `COVERAGE_SECONDS` (45) bound a run, `COVERAGE_OFFSET`
+shifts its seeds, and each run appends its raw turns as one JSON line to
+`COVERAGE_OUTPUT` (`.claude/logs/coverage-lengths/turns.jsonl`). An unfinished game
+fails the run. The first game of a run also round-trips its save.

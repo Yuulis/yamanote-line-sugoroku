@@ -61,9 +61,9 @@ describe("records screen", () => {
     const items = [...container.querySelectorAll(".achievement")].map((item) => [...item.children].slice(1).map((part) => part.textContent));
     expect(container.querySelector("#records-achievements")?.textContent).toBe("実績2/23");
     expect(items).toHaveLength(23);
-    expect(items[0]).toEqual(["はじめての一周", "ゲームをクリアする", "達成日 2026/12/27"]);
-    expect(items[1]).toEqual(["一周の常連", "10回クリアする", "12/10"]);
-    expect(items[2]).toEqual(["急ぎ足の一周", "50ターン以内でクリアする", ""]);
+    expect(items[0]).toEqual(["はじめての一周", "山手線一周をクリアする", "達成日 2026/12/27"]);
+    expect(items[1]).toEqual(["一周の常連", "山手線一周を10回クリアする", "12/10"]);
+    expect(items[2]).toEqual(["急ぎ足の一周", "50ターン以内で山手線一周をクリアする", ""]);
     expect(items.slice(-2)).toEqual([
       ["踏んだり蹴ったり", "1回のゲームで遅延・運休・寄り道・寝過ごしをすべて受ける", "達成日 2027/01/04"],
       ["？？？", "達成するとわかります", ""],

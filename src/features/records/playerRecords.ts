@@ -1,7 +1,8 @@
 // Records that outlive a game. Only a cleared game changes them (Issue #236),
 // so everything here derives from the finished game, once per game.
 
-import type { RailwayNetwork, SavedGameState } from "../game/engine";
+import { isLoopRecordsId } from "../editions/goalIds";
+import { isCoverageGoal, type RailwayNetwork, type SavedGameState } from "../game/engine";
 import type { PresentationResolver } from "../game/presentationResolver";
 import { addRiddenSegments, type CumulativeRecords, metAchievementIds } from "./achievements";
 import { deriveCoverage } from "./coverage";
@@ -19,7 +20,7 @@ export interface ClearReceipt {
   readonly achievements: readonly string[];
 }
 
-/** Bests under one edition and ruleset; turns under other rules are not comparable. */
+/** Bests under one goal of an edition and ruleset; turns under other rules are not comparable. */
 export interface PersonalBest {
   readonly clears: number;
   /** Null after the records were erased, until the next clear. */
@@ -46,18 +47,22 @@ export interface ClearContext {
 export const EMPTY_PERSONAL_BEST: PersonalBest = { clears: 0, bestTurns: null, lastClear: null };
 export const EMPTY_RECORDS: PlayerRecords = { bests: {}, segmentIds: [], achievements: {} };
 
-export function personalBestKey(editionId: string, rulesetVersion: string): string {
-  return `${editionId}/${rulesetVersion}`;
+const RULESET_SEPARATOR = "/";
+
+export function personalBestKey(recordsId: string, rulesetVersion: string): string {
+  return `${recordsId}${RULESET_SEPARATOR}${rulesetVersion}`;
 }
 
 export function personalBest(records: PlayerRecords, key: string): PersonalBest {
   return Object.hasOwn(records.bests, key) ? records.bests[key]! : EMPTY_PERSONAL_BEST;
 }
 
-/** The records an achievement adds up over: every edition and ruleset together. */
+/** The records an achievement adds up over: every edition and ruleset together. Clears are laps only. */
 export function cumulativeRecords({ bests, segmentIds, achievements }: PlayerRecords): CumulativeRecords {
   return {
-    clears: Object.values(bests).reduce((sum, { clears }) => sum + clears, 0),
+    clears: Object.entries(bests)
+      .filter(([key]) => isLoopRecordsId(key.split(RULESET_SEPARATOR)[0]!))
+      .reduce((sum, [, { clears }]) => sum + clears, 0),
     segmentIds,
     achievedIds: new Set(Object.keys(achievements)),
   };
@@ -79,7 +84,7 @@ export function recordClear(
   const segmentIds = addRiddenSegments(records.segmentIds, game);
   const { clears, achievedIds } = cumulativeRecords(records);
   const achievements = metAchievementIds({
-    clears: clears + 1, network, game, coverage: deriveCoverage(segmentIds, network, presentation),
+    clears: clears + (isCoverageGoal(game.config) ? 0 : 1), network, game, coverage: deriveCoverage(segmentIds, network, presentation),
   }).filter((id) => !achievedIds.has(id));
   const next: PersonalBest = {
     clears: before.clears + 1,

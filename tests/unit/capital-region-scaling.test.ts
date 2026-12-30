@@ -190,7 +190,7 @@ describe("scaled map and presentation", () => {
       corridorGeometry,
       lines: services.lines,
       services: services.services,
-      targetServiceId: "custom-target",
+      goalTrack: "custom-target",
     });
     expect(sources[SOURCE_IDS.corridorSegments]?.data).toBe(corridorGeometry);
     expect(layers[LAYER_IDS.services]?.filter).toEqual(["!=", ["get", "serviceId"], "custom-target"]);
@@ -241,7 +241,7 @@ describe("scaled map and presentation", () => {
       geometry: data.geometry.ok ? data.geometry.value : undefined,
       lines: services.lines,
       services: services.services,
-      targetServiceId: "custom-target",
+      goalTrack: "custom-target",
       focusBackground: true,
     });
     expect(focusedLayers[LAYER_IDS.services]?.paint).toMatchObject({ "line-width": 2, "line-opacity": 0.40 });

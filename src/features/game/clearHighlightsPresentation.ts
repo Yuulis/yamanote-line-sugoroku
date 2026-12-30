@@ -21,7 +21,8 @@ export interface ClearHighlightContext {
   readonly network: RailwayNetwork;
   readonly presentation: PresentationResolver;
   readonly startStationId: string;
-  readonly targetServiceId: string;
+  /** The loop line, left out of the most used line; null when the goal has no such line. */
+  readonly targetServiceId: string | null;
 }
 
 const NO_ITEMS_TEXT = "なし";
@@ -69,7 +70,8 @@ export function buildClearHighlightRows(
   }
   if (mostUsedLine) {
     rows.push(lineRow(
-      { key: "most-used-line", label: `最も使った路線（${serviceName(network, context.targetServiceId, presentation)}以外）` },
+      { key: "most-used-line", label: context.targetServiceId === null ? "最も使った路線"
+        : `最も使った路線（${serviceName(network, context.targetServiceId, presentation)}以外）` },
       lineGroupBadge(mostUsedLine.groupId, context),
       `${mostUsedLine.count}区間`,
     ));

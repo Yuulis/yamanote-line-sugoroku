@@ -1,30 +1,22 @@
 {
   "metadata": {
-    "rulesetVersion": "tokyo-suburban-items-3",
-    "korakuenSeed": "00000000000000000000000000000003",
-    "composedSeed": "00000000000000000000000000000066"
+    "rulesetVersion": "tokyo-suburban-items-4",
+    "korakuenSeed": "00000000000000000000000000000004",
+    "composedSeed": "0000000000000000000000000000001f"
   },
   "korakuenTransfer": {
-    "turn": 155,
-    "fromStationId": "toei-uchisaiwaicho",
+    "turn": 217,
+    "fromStationId": "suidobashi",
     "toStationId": "metro-korakuen",
     "command": {
       "items": []
     },
-    "resolvedRide": {
-      "serviceId": "toei-mita",
-      "direction": 1
-    },
     "traversedSegmentIds": [
-      "toei-mita:toei-uchisaiwaicho:yurakucho",
-      "toei-mita:yurakucho:metro-otemachi",
-      "toei-mita:metro-otemachi:metro-jimbocho",
-      "toei-mita:metro-jimbocho:suidobashi",
       "toei-mita:suidobashi:metro-korakuen"
     ],
     "landing": {
-      "serviceId": "metro-marunouchi",
-      "direction": -1
+      "serviceId": "metro-namboku",
+      "direction": 1
     },
     "landingSnapshot": {
       "stationId": "metro-korakuen",
@@ -84,80 +76,43 @@
     "itemEvents": [],
     "discardedInstanceId": null,
     "kind": "item-ride",
-    "rawRoll": 5,
-    "effectiveFace": 5,
+    "resolvedRide": {
+      "serviceId": "toei-mita",
+      "direction": 1
+    },
+    "rawRoll": 1,
+    "effectiveFace": 1,
     "adjustment": null,
+    "reroll": null,
     "movementMode": "normal",
-    "pips": 5,
-    "hopBudget": 5,
-    "physicalHops": 5,
+    "pips": 1,
+    "hopBudget": 1,
+    "physicalHops": 1,
     "unusedPips": 0,
     "stopReason": "roll"
   },
   "korakuenNext": {
-    "turn": 156,
+    "turn": 218,
     "fromStationId": "metro-korakuen",
-    "toStationId": "metro-otemachi",
+    "toStationId": "metro-hon-komagome",
     "command": {
       "items": []
     },
-    "resolvedRide": {
-      "serviceId": "metro-marunouchi",
-      "direction": -1
-    },
     "traversedSegmentIds": [
-      "metro-marunouchi:metro-korakuen:metro-hongo-sanchome",
-      "metro-marunouchi:metro-hongo-sanchome:ochanomizu",
-      "metro-marunouchi:ochanomizu:metro-awajicho",
-      "metro-marunouchi:metro-awajicho:metro-otemachi"
+      "metro-namboku:metro-korakuen:metro-todaimae",
+      "metro-namboku:metro-todaimae:metro-hon-komagome"
     ],
     "landing": {
-      "serviceId": "toei-mita",
+      "serviceId": "metro-namboku",
       "direction": 1
     },
     "landingSnapshot": {
-      "stationId": "metro-otemachi",
+      "stationId": "metro-hon-komagome",
       "suspensionIgnored": false,
       "detourConsumed": false,
       "services": [
         {
-          "serviceId": "metro-marunouchi",
-          "weight": 1,
-          "directions": [
-            1,
-            -1
-          ],
-          "directionWeights": [
-            2,
-            3
-          ]
-        },
-        {
-          "serviceId": "metro-tozai",
-          "weight": 1,
-          "directions": [
-            1,
-            -1
-          ],
-          "directionWeights": [
-            1,
-            1
-          ]
-        },
-        {
-          "serviceId": "metro-chiyoda",
-          "weight": 1,
-          "directions": [
-            1,
-            -1
-          ],
-          "directionWeights": [
-            1,
-            1
-          ]
-        },
-        {
-          "serviceId": "metro-hanzomon",
+          "serviceId": "metro-namboku",
           "weight": 1,
           "directions": [
             1,
@@ -167,59 +122,92 @@
             3,
             2
           ]
-        },
-        {
-          "serviceId": "toei-mita",
-          "weight": 1,
-          "directions": [
-            1,
-            -1
-          ],
-          "directionWeights": [
-            2,
-            3
-          ]
         }
       ]
     },
-    "itemEvents": [],
-    "discardedInstanceId": null,
+    "itemEvents": [
+      {
+        "type": "pickup-pending-discard",
+        "item": {
+          "id": "item-218",
+          "kind": "roll-adjust"
+        },
+        "candidates": [
+          {
+            "id": "item-1",
+            "kind": "double"
+          },
+          {
+            "id": "item-2",
+            "kind": "direction-ticket"
+          },
+          {
+            "id": "item-4",
+            "kind": "roll-adjust"
+          },
+          {
+            "id": "item-218",
+            "kind": "roll-adjust"
+          }
+        ]
+      },
+      {
+        "type": "discarded",
+        "item": {
+          "id": "item-218",
+          "kind": "roll-adjust"
+        }
+      }
+    ],
+    "discardedInstanceId": "item-218",
     "kind": "item-ride",
-    "rawRoll": 4,
-    "effectiveFace": 4,
+    "resolvedRide": {
+      "serviceId": "metro-namboku",
+      "direction": 1
+    },
+    "rawRoll": 2,
+    "effectiveFace": 2,
     "adjustment": null,
+    "reroll": null,
     "movementMode": "normal",
-    "pips": 4,
-    "hopBudget": 4,
-    "physicalHops": 4,
+    "pips": 2,
+    "hopBudget": 2,
+    "physicalHops": 2,
     "unusedPips": 0,
     "stopReason": "roll"
   },
   "composedForward": {
-    "turn": 129,
+    "turn": 69,
     "fromStationId": "osaki",
-    "toStationId": "totsuka",
+    "toStationId": "ofuna",
     "command": {
       "items": []
-    },
-    "resolvedRide": {
-      "serviceId": "jr-shonan-shinjuku-rapid-takasaki",
-      "direction": 1
     },
     "traversedSegmentIds": [
       "jr-shonan-shinjuku-rapid-takasaki:osaki:musashi-kosugi",
       "jr-shonan-shinjuku-rapid-takasaki:musashi-kosugi:yokohama",
-      "jr-shonan-shinjuku-rapid-takasaki:yokohama:totsuka"
+      "jr-shonan-shinjuku-rapid-takasaki:yokohama:totsuka",
+      "jr-shonan-shinjuku-rapid-takasaki:totsuka:ofuna"
     ],
     "landing": {
-      "serviceId": "yokohama-blue",
+      "serviceId": "jr-keihin-tohoku",
       "direction": -1
     },
     "landingSnapshot": {
-      "stationId": "totsuka",
+      "stationId": "ofuna",
       "suspensionIgnored": false,
       "detourConsumed": false,
       "services": [
+        {
+          "serviceId": "jr-keihin-tohoku",
+          "weight": 1,
+          "directions": [
+            -1
+          ],
+          "directionWeights": [
+            1
+          ]
+        },
         {
           "serviceId": "jr-tokaido",
           "weight": 1,
@@ -240,8 +228,8 @@
             -1
           ],
           "directionWeights": [
-            1,
-            1
+            2,
+            3
           ]
         },
         {
@@ -252,8 +240,8 @@
             -1
           ],
           "directionWeights": [
-            1,
-            1
+            2,
+            3
           ]
         },
         {
@@ -267,49 +255,42 @@
             2,
             3
           ]
-        },
-        {
-          "serviceId": "yokohama-blue",
-          "weight": 1,
-          "directions": [
-            1,
-            -1
-          ],
-          "directionWeights": [
-            1,
-            1
-          ]
         }
       ]
     },
-    "itemEvents": [],
+    "itemEvents": [
+      {
+        "type": "harmful-scheduled",
+        "item": "delay",
+        "effect": "delay",
+        "dueTurn": 72
+      }
+    ],
     "discardedInstanceId": null,
     "kind": "item-ride",
-    "rawRoll": 3,
-    "effectiveFace": 3,
+    "resolvedRide": {
+      "serviceId": "jr-shonan-shinjuku-rapid-takasaki",
+      "direction": 1
+    },
+    "rawRoll": 4,
+    "effectiveFace": 4,
     "adjustment": null,
+    "reroll": null,
     "movementMode": "normal",
-    "pips": 3,
-    "hopBudget": 3,
-    "physicalHops": 3,
+    "pips": 4,
+    "hopBudget": 4,
+    "physicalHops": 4,
     "unusedPips": 0,
     "stopReason": "roll"
   },
   "composedReverse": {
-    "turn": 59,
-    "fromStationId": "fujisawa",
+    "turn": 145,
+    "fromStationId": "yokohama",
     "toStationId": "osaki",
     "command": {
       "items": []
     },
-    "resolvedRide": {
-      "serviceId": "jr-shonan-shinjuku-rapid-takasaki",
-      "direction": -1
-    },
     "traversedSegmentIds": [
-      "jr-shonan-shinjuku-rapid-takasaki:fujisawa:ofuna",
-      "jr-shonan-shinjuku-rapid-takasaki:ofuna:totsuka",
-      "jr-shonan-shinjuku-rapid-takasaki:totsuka:yokohama",
       "jr-shonan-shinjuku-rapid-takasaki:yokohama:musashi-kosugi",
       "jr-shonan-shinjuku-rapid-takasaki:musashi-kosugi:osaki"
     ],
@@ -383,13 +364,18 @@
     "itemEvents": [],
     "discardedInstanceId": null,
     "kind": "item-ride",
-    "rawRoll": 5,
-    "effectiveFace": 5,
+    "resolvedRide": {
+      "serviceId": "jr-shonan-shinjuku-rapid-takasaki",
+      "direction": -1
+    },
+    "rawRoll": 2,
+    "effectiveFace": 2,
     "adjustment": null,
+    "reroll": null,
     "movementMode": "normal",
-    "pips": 5,
-    "hopBudget": 5,
-    "physicalHops": 5,
+    "pips": 2,
+    "hopBudget": 2,
+    "physicalHops": 2,
     "unusedPips": 0,
     "stopReason": "roll"
   }

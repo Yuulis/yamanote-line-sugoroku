@@ -3,7 +3,7 @@ import { itemScenario } from "./fixtures/itemScenarios";
 import { createItemGame, playItemTurn, resolveItemDiscard, serializeGame } from "../../src/features/game/engine";
 import { ITEM_GAME_CONFIG } from "../../src/features/game/gameConfig";
 import type { ItemGameState } from "../../src/types/network";
-import { diceButton, freezeClock, gamePanel, inventoryItem, openGameLog, openGameMenu, readSaveText, revealUnadjustedRoll, setAttributionExpanded, writeSaveText } from "./support/app";
+import { diceButton, freezeClock, gamePanel, inventoryItem, openGameLog, openGameMenu, readSaveText, revealUnadjustedRoll, rollDecisionDialog, setAttributionExpanded, writeSaveText } from "./support/app";
 import type { RailwayBundle } from "./fixtures/bundle";
 import { COMPACT_PANEL_HEIGHT_PX, COMPACT_PANEL_HEIGHT_TOLERANCE_PX } from "./support/layout";
 
@@ -36,7 +36,9 @@ function populatedState(bundle: RailwayBundle): PopulatedState {
       if (state.inventory.length === 3 && state.pending === null) {
         // The measured HUD is the one after the failed-save roll, so judge that state, not the restored one.
         const next: ItemGameState = playItemTurn(state, {}, bundle.network).state;
-        const eligibleItem = next.inventory.find((item) => item.kind === "double" || item.kind === "rapid");
+        // A delay or oversleep that fires next turn blocks every ticket.
+        const blocked: boolean = next.effects.oversleepPending || next.effects.delayDueTurns.includes(next.turn + 1);
+        const eligibleItem = blocked ? undefined : next.inventory.find((item) => item.kind === "double" || item.kind === "rapid");
         const effects: number = next.effects.delayDueTurns.filter((dueTurn) => dueTurn > next.turn).length
           + next.effects.suspensions.filter((entry) => entry.expiresTurn > next.turn).length
           + (next.effects.detourPending ? 1 : 0) + (next.effects.oversleepPending ? 1 : 0);
@@ -77,7 +79,7 @@ async function buildPopulatedState(page: import("@playwright/test").Page, bundle
   });
   await diceButton(page).click();
   // A held 出目調整券±1 asks before the move finishes; keep the roll as it is.
-  const adjustment = page.getByRole("dialog", { name: "出目を調整しますか？" });
+  const adjustment = rollDecisionDialog(page);
   const save = gamePanel(page).locator(".game-panel__save");
   await expect.poll(async () => await adjustment.isVisible() || ((await save.textContent()) ?? "").includes("失敗")).toBe(true);
   if (await adjustment.isVisible()) await adjustment.getByRole("button", { name: "そのまま続ける" }).click();
@@ -181,22 +183,22 @@ test("reclicking the open slot closes it and switching slots opens the other car
   test.skip(Boolean(test.info().project.use.hasTouch), "pointer click contract runs on desktop projects");
   await scenario(page, "discard-adjust", railwayBundle);
   const slots = gamePanel(page).locator(".item-slot");
-  const first = inventoryItem(page, "方向指定券");
+  const first = inventoryItem(page, "回送列車");
   const firstOpener = first.getByRole("button");
   await firstOpener.click();
-  await expect(gamePanel(page).getByRole("dialog", { name: "方向指定券" })).toBeVisible();
+  await expect(gamePanel(page).getByRole("dialog", { name: "回送列車" })).toBeVisible();
   await firstOpener.click();
-  await expect(gamePanel(page).getByRole("dialog", { name: "方向指定券" })).toBeHidden();
+  await expect(gamePanel(page).getByRole("dialog", { name: "回送列車" })).toBeHidden();
   await expect(firstOpener).toHaveAttribute("aria-expanded", "false");
   await page.evaluate(() => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
-  await expect(gamePanel(page).getByRole("dialog", { name: "方向指定券" })).toBeHidden();
+  await expect(gamePanel(page).getByRole("dialog", { name: "回送列車" })).toBeHidden();
   const second = gamePanel(page).locator(".item-slot").filter({ has: page.getByRole("heading", { name: "出目調整券±1" }) });
   // Switching goes straight from an open card to the other slot's card.
   await firstOpener.click();
-  await expect(gamePanel(page).getByRole("dialog", { name: "方向指定券" })).toBeVisible();
+  await expect(gamePanel(page).getByRole("dialog", { name: "回送列車" })).toBeVisible();
   await second.getByRole("button").click();
   await expect(gamePanel(page).getByRole("dialog", { name: "出目調整券±1" })).toBeVisible();
-  await expect(gamePanel(page).getByRole("dialog", { name: "方向指定券" })).toBeHidden();
+  await expect(gamePanel(page).getByRole("dialog", { name: "回送列車" })).toBeHidden();
   await expect(firstOpener).toHaveAttribute("aria-expanded", "false");
   await expect(second.getByRole("button")).toHaveAttribute("aria-expanded", "true");
   await expect(slots).toHaveCount(3);
@@ -824,25 +826,45 @@ test.describe("S23 populated responsive HUD", { tag: "@layout" }, () => {
     }
   });
 
-  test("short landscape discard choices stay reachable inside the dialog scrollport", async ({ page, railwayBundle }) => {
+  test("short landscape shows all four discard choices at once beside the confirm button", async ({ page, railwayBundle }) => {
     await scenario(page, "discard", railwayBundle);
     await page.setViewportSize({ width: 667, height: 375 });
     await revealUnadjustedRoll(page);
     const dialog = page.getByRole("dialog", { name: "捨てるアイテムを選ぶ" });
     await expect(dialog).toBeVisible();
-    const choice = dialog.getByRole("radio").first();
-    await choice.scrollIntoViewIfNeeded();
-    await expect(choice).toBeVisible();
-    await choice.check();
-    const confirm = dialog.getByRole("button", { name: /を捨てる$/ });
-    await expect(confirm).toBeVisible();
-    const hit = await confirm.evaluate((element) => {
-      const box = element.getBoundingClientRect();
-      const dialogBox = element.closest("dialog")!.getBoundingClientRect();
-      return box.top >= dialogBox.top && box.bottom <= dialogBox.bottom
-        && document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2) === element;
-    });
-    expect(hit).toBe(true);
+    const confirm = dialog.locator(".item-discard__confirm");
+    for (const viewport of [{ width: 568, height: 320 }, { width: 640, height: 360 }, { width: 667, height: 375 }]) {
+      const label = `${viewport.width}x${viewport.height}`;
+      await page.setViewportSize(viewport);
+      await dialog.getByRole("radio").last().check();
+      await expect(confirm, label).toBeEnabled();
+      const layout = await dialog.evaluate((element) => {
+        const list = element.querySelector(".item-discard__list")!;
+        const port = list.getBoundingClientRect();
+        const dialogBox = element.getBoundingClientRect();
+        const button = element.querySelector(".item-discard__confirm")!;
+        const buttonBox = button.getBoundingClientRect();
+        const inside = (box: DOMRect, outer: DOMRect): boolean => box.top >= outer.top - 1 && box.bottom <= outer.bottom + 1
+          && box.left >= outer.left - 1 && box.right <= outer.right + 1;
+        const cards = [...element.querySelectorAll<HTMLElement>(".item-card")].map((card) => {
+          const box = card.getBoundingClientRect();
+          const parts = [".item-card__icon", ".item-card__name", ".item-card__effect"].map((selector) => card.querySelector(selector)!.getBoundingClientRect());
+          return { left: Math.round(box.left), top: Math.round(box.top), visible: inside(box, port), complete: parts.every((part) => part.height > 0 && inside(part, box)) };
+        });
+        return {
+          scrolls: list.scrollHeight > list.clientHeight || list.scrollWidth > list.clientWidth,
+          cards: cards.map(({ visible, complete }) => ({ visible, complete })),
+          columns: new Set(cards.map((card) => card.left)).size,
+          rows: new Set(cards.map((card) => card.top)).size,
+          dialogOnScreen: inside(dialogBox, new DOMRect(0, 0, innerWidth, innerHeight)),
+          confirmHit: inside(buttonBox, dialogBox)
+            && document.elementFromPoint(buttonBox.x + buttonBox.width / 2, buttonBox.y + buttonBox.height / 2) === button,
+        };
+      });
+      expect(layout, label).toEqual({
+        scrolls: false, cards: Array(4).fill({ visible: true, complete: true }), columns: 2, rows: 2, dialogOnScreen: true, confirmHit: true,
+      });
+    }
     await confirm.click();
     await expect(dialog).toBeHidden();
   });

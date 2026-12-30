@@ -12,7 +12,7 @@ import { deepFreeze } from "./fixtures/yamanote";
 const network = buildRailwayNetwork(kindInput());
 
 function optionsAt(stationId: string, serviceId: string, config: GameConfig = lotteryConfig()): LandingOptions {
-  return landingOptions({ config, currentStationId: stationId, currentServiceId: serviceId, direction: 1 }, network);
+  return landingOptions({ config, currentStationId: stationId, currentServiceId: serviceId, direction: 1, completedSegmentIds: [] }, network);
 }
 
 describe("service lottery policies", () => {
@@ -45,7 +45,7 @@ describe("service lottery policies", () => {
     const config = lotteryConfig();
     if (kind === "weight") config.serviceLottery.target = { kind: "weight", weight: 4 };
     const options = landingOptions({
-      config, currentStationId: "b", currentServiceId: M_LOOP, direction: 1,
+      config, currentStationId: "b", currentServiceId: M_LOOP, direction: 1, completedSegmentIds: [],
     }, buildRailwayNetwork(input));
     expect(options.services).toEqual(services);
     expect(options.serviceWeights).toEqual(weights);
@@ -89,7 +89,7 @@ describe("service lottery policies", () => {
     const input = proximityInput();
     input.services.find((service) => service.id === "branch")!.kind = "rapid";
     const options = landingOptions({
-      config: lotteryConfig(), currentStationId: "s1", currentServiceId: M_SPUR, direction: 1,
+      config: lotteryConfig(), currentStationId: "s1", currentServiceId: M_SPUR, direction: 1, completedSegmentIds: [],
     }, buildRailwayNetwork(input));
     expect(options.services).toEqual([M_SPUR, "branch"]);
     expect(options.serviceWeights).toEqual([2, 3]);
@@ -150,7 +150,7 @@ describe("proximity and direction policies", () => {
     const input = kindInput();
     input.services.find((service) => service.id === M_SPUR)!.stationIds.reverse();
     const net = buildRailwayNetwork(input);
-    const reversed = landingOptions({ config: lotteryConfig(), currentStationId: "s1", currentServiceId: M_SPUR, direction: 1 }, net);
+    const reversed = landingOptions({ config: lotteryConfig(), currentStationId: "s1", currentServiceId: M_SPUR, direction: 1, completedSegmentIds: [] }, net);
     expect(reversed.directionWeightsByService.get(M_SPUR)).toEqual([2, 1]);
   });
 
@@ -161,7 +161,7 @@ describe("proximity and direction policies", () => {
     const input = kindInput();
     input.services.find((service) => service.id === M_SPUR)!.stationIds.reverse();
     const reversed = landingOptions({
-      config, currentStationId: "s1", currentServiceId: M_SPUR, direction: 1,
+      config, currentStationId: "s1", currentServiceId: M_SPUR, direction: 1, completedSegmentIds: [],
     }, buildRailwayNetwork(input));
     expect(reversed.directionsByService.get(M_SPUR)).toEqual([1, -1]);
     expect(reversed.directionWeightsByService.get(M_SPUR)).toEqual([3, 2]);
@@ -173,20 +173,20 @@ describe("proximity and direction policies", () => {
       (segment.from !== "s1" && segment.to !== "s1"));
     const net = buildRailwayNetwork({ ...base, segments: disconnected });
     const config = lotteryConfig();
-    const opts = landingOptions({ config, currentStationId: "s1", currentServiceId: M_SPUR, direction: 1 }, net);
+    const opts = landingOptions({ config, currentStationId: "s1", currentServiceId: M_SPUR, direction: 1, completedSegmentIds: [] }, net);
     expect(opts.directionWeightsByService.get(M_SPUR)).toEqual([1, 2]);
     // At b the line's two off-target neighbors become unreachable without its segments.
     const lineIsolated = buildRailwayNetwork({ ...base, segments: base.segments.filter(
       (segment) => segment.serviceId === M_LOOP,
     ) });
-    const atB = landingOptions({ config, currentStationId: "b", currentServiceId: M_LOOP, direction: 1 }, lineIsolated);
+    const atB = landingOptions({ config, currentStationId: "b", currentServiceId: M_LOOP, direction: 1, completedSegmentIds: [] }, lineIsolated);
     expect(atB.directionWeightsByService.get(M_LINE)).toEqual([1, 1]);
   });
 
   it("uniform direction policy does not inspect the segment graph", () => {
     const net = buildRailwayNetwork(multiServiceInput());
     const withoutGraph = { ...net, get segmentsById(): never { throw new Error("BFS must be lazy"); } };
-    const options = landingOptions({ config: multiConfig(), currentStationId: "y", currentServiceId: M_LINE, direction: 1 }, withoutGraph);
+    const options = landingOptions({ config: multiConfig(), currentStationId: "y", currentServiceId: M_LINE, direction: 1, completedSegmentIds: [] }, withoutGraph);
     expect(options.directionWeightsByService.get(M_LINE)).toEqual([1, 1]);
   });
 
@@ -202,7 +202,7 @@ describe("uniform compatibility and forced choices", () => {
     const net = buildRailwayNetwork(multiServiceInput());
     const config = multiConfig();
     config.serviceLottery.target = { kind: "share", numerator: 5, denominator: 10 };
-    const options = landingOptions({ config, currentStationId: "d", currentServiceId: M_LOOP, direction: 1 }, net);
+    const options = landingOptions({ config, currentStationId: "d", currentServiceId: M_LOOP, direction: 1, completedSegmentIds: [] }, net);
     expect(options.serviceWeights).toEqual([5, 5]);
     const rngState = "sfc32-v1:ffffffff:00000000:00000000:00000000";
     const serviceDraw = drawIndex(rngState, 2);

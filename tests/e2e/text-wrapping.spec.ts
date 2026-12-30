@@ -11,7 +11,7 @@ import { longestRideState, longestDirectionState, longLineLotteryState } from ".
 import { createGame as createProductGame, playTurn as playProductTurn } from "./fixtures/productGame";
 import { itemScenario } from "./fixtures/itemScenarios";
 import { PRODUCT_HISTORY_GAME_SEED, PRODUCT_HISTORY_SCENARIO_TURNS } from "./fixtures/seeds";
-import { diceButton, gamePanel, openClearHistory, openGameLog, openTitle, panelStat, readSave, startNewGame, useInventoryItem, writeSaveText, rollOnce } from "./support/app";
+import { diceButton, gamePanel, openClearHistory, openGameLog, openTitle, panelStat, readSave, startNewGame, useInventoryItem, writeSaveText, rollDecisionDialog, rollOnce } from "./support/app";
 import { COMPACT_PANEL_HEIGHT_PX, COMPACT_PANEL_HEIGHT_TOLERANCE_PX, expectSingleLine, measureTextLayout } from "./support/layout";
 import { openPopulatedResult, populatedResultState } from "./support/turnResult";
 
@@ -67,9 +67,9 @@ const CLEAR_SCREEN_VIEWPORT = { width: 320, height: 568 } as const;
 const CLEAR_SCREEN_WIDE_VIEWPORT = { width: 1280, height: 800 } as const;
 const CLEAR_HISTORY_PAGE_COUNT = 5;
 const CLEAR_SCREEN_SUMMARY_TEXT = "山手線の外回り全30区間を踏破し、新橋に戻りました。";
-const CLEAR_SCREEN_GOAL_ANNOUNCEMENT = "83ターン目：出目4（4マス、1駅移動、残り3は使わず）、新橋に到着。ゴールに到着しました。踏破 30/30 はじめての記録です！実績を2個達成！";
+const CLEAR_SCREEN_GOAL_ANNOUNCEMENT = "87ターン目：出目4（4マス、1駅移動、残り3は使わず）、新橋に到着。ゴールに到着しました。踏破 30/30 はじめての記録です！実績を3個達成！";
 const CLEAR_SCREEN_GOAL_HISTORY = {
-  turn: "83ターン目",
+  turn: "87ターン目",
   roll: "出目4",
   move: "有楽町・日比谷 → 新橋（1駅）",
   line: "山手線・外回り",
@@ -591,21 +591,20 @@ async function expectRestoredTurnRoundTrip(page: Page, bundle: RailwayBundle, ga
   expect(await readSave(page)).toEqual(saved);
 }
 
-test("longest text", { tag: "@layout" }, async ({ page, railwayBundle }) => {
-  test.setTimeout(LONGEST_TEXT_TEST_TIMEOUT_MS);
-  const rideState = longestRideState(railwayBundle);
-  const directionState = longestDirectionState(railwayBundle);
-  const states = [rideState, directionState] as const;
-  const idlePositions: DiceLayoutPosition[] = [];
+// One test per state: together they restore eight games and ran up to the timeout on slow CI runners.
+for (const [name, stateFor] of [["ride", longestRideState], ["direction", longestDirectionState]] as const) {
+  test(`longest ${name} text`, { tag: "@layout" }, async ({ page, railwayBundle }) => {
+    test.setTimeout(LONGEST_TEXT_TEST_TIMEOUT_MS);
+    const state = stateFor(railwayBundle);
+    const idlePositions: DiceLayoutPosition[] = [];
 
-  await openTitle(page);
-  await startNewGame(page);
-  for (const viewport of LONGEST_TEXT_VIEWPORTS) {
-    await page.setViewportSize(viewport);
-    idlePositions.push(await measureDiceLayoutPosition(page));
-  }
+    await openTitle(page);
+    await startNewGame(page);
+    for (const viewport of LONGEST_TEXT_VIEWPORTS) {
+      await page.setViewportSize(viewport);
+      idlePositions.push(await measureDiceLayoutPosition(page));
+    }
 
-  for (const state of states) {
     for (let viewportIndex: number = 0; viewportIndex < LONGEST_TEXT_VIEWPORTS.length; viewportIndex += 1) {
       const viewport = LONGEST_TEXT_VIEWPORTS[viewportIndex]!;
       await page.setViewportSize(viewport);
@@ -625,8 +624,8 @@ test("longest text", { tag: "@layout" }, async ({ page, railwayBundle }) => {
     }
 
     await expectRestoredTurnRoundTrip(page, railwayBundle, state.game);
-  }
-});
+  });
+}
 
 test("fallback wrapping", { tag: "@layout" }, async ({ page, railwayBundle }, testInfo) => {
   const state = longestRideState(railwayBundle);
@@ -683,7 +682,7 @@ test("Step 7 visual evidence", { tag: "@layout" }, async ({ page, railwayBundle 
   await restoreGame(page, lotteryGame);
   await diceButton(page).click();
   const lotteryReveal: Locator = page.locator(".lottery-reveal");
-  const adjustmentDialog: Locator = page.getByRole("dialog", { name: "出目を調整しますか？" });
+  const adjustmentDialog: Locator = rollDecisionDialog(page);
   await expect(lotteryReveal.or(adjustmentDialog)).toBeVisible();
   if (await adjustmentDialog.isVisible()) {
     await adjustmentDialog.getByRole("button", { name: "そのまま続ける" }).click();
@@ -738,7 +737,7 @@ test("dialog wrapping", { tag: "@layout" }, async ({ page, railwayBundle }) => {
     await expect(routeDialog).toBeVisible();
     await expect(routeDialog.getByRole("heading")).toHaveAccessibleName("乗る路線を選ぶ");
     await expect(routeDialog.getByRole("radio").first()).toHaveAccessibleName(
-      "山手線 外回り：目黒、次の駅から山手線まで0駅。向きは固定です",
+      "山手線 外回り：品川、次の駅から山手線まで0駅。向きは固定です",
     );
     await expectButtonsSingleLine(routeDialog.locator(".dialog__actions button"));
     await expectNoHorizontalOverflow(routeDialog);

@@ -308,6 +308,50 @@ describe("readSave / writeSave / deleteSave", () => {
     expect(writeSave(storage, state)).toBe("failed");
   });
 
+  describe("when the saves of all goals together fill the storage", () => {
+    const [ownKey, finishedKey, playingKey, brokenKey] = ["own", "finished", "playing", "broken"]
+      .map((goal) => `${SAVE_STORAGE_KEY}:${goal}`) as [string, string, string, string];
+    const others = [playingKey, brokenKey, finishedKey];
+    const finished = JSON.stringify({ status: "completed", padding: "x".repeat(20_000) });
+    const playing = JSON.stringify({ status: "playing" });
+    /** A storage that holds `limit` characters in all, like a browser's quota. */
+    function limitedStorage(limit: number, initial: Record<string, string>) {
+      const storage = memoryStorage(initial);
+      const { setItem } = storage;
+      storage.setItem = (key, value) => {
+        const rest = [...storage.data].filter(([other]) => other !== key).reduce((sum, [, text]) => sum + text.length, 0);
+        if (rest + value.length > limit) throw new Error("QuotaExceededError");
+        setItem(key, value);
+      };
+      return storage;
+    }
+    const saves = { [finishedKey]: finished, [playingKey]: playing, [brokenKey]: "{oops" };
+
+    it("lets a finished game of another goal go, and no other", () => {
+      const storage = limitedStorage(20_500, saves);
+      expect(writeSave(storage, seededGame(2), ownKey)).toBe("failed");
+      expect(writeSave(storage, seededGame(2), ownKey, others)).toBe("saved");
+      expect([...storage.data.keys()].sort()).toEqual([brokenKey, ownKey, playingKey].sort());
+      expect(storage.data.get(playingKey)).toBe(playing);
+    });
+
+    it("keeps every save when that makes too little room", () => {
+      const storage = limitedStorage(20_100, saves);
+      storage.setItem = ((set) => (key: string, value: string) => {
+        if (key === ownKey) throw new Error("QuotaExceededError");
+        set(key, value);
+      })(storage.setItem);
+      expect(writeSave(storage, seededGame(2), ownKey, others)).toBe("failed");
+      expect(Object.fromEntries(storage.data)).toEqual(saves);
+    });
+
+    it("touches nothing while there is room", () => {
+      const storage = limitedStorage(100_000, saves);
+      expect(writeSave(storage, seededGame(2), ownKey, others)).toBe("saved");
+      expect(storage.data.size).toBe(4);
+    });
+  });
+
   it("parseSave maps unexpected errors to a corrupt save", () => {
     const brokenNetwork = { ...network, servicesById: undefined } as unknown as typeof network;
     const json = serializeGame(seededGame(1));

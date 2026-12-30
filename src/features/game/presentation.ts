@@ -5,6 +5,7 @@ import type { RailwayNetwork } from "./engine";
 import { endpointKindLabel } from "./gameSummary";
 import { itemLastMove, type ItemSessionView } from "./itemSession";
 import type { GameSession, LastMove } from "./gameSession";
+import { LOOP_GOAL_COPY } from "./goalCopy";
 import { ITEM_DESCRIPTIONS } from "./itemPresentation";
 import { compactRollFor, compactRollText } from "./hudPresentation";
 import type { PresentationResolver } from "./presentationResolver";
@@ -64,8 +65,9 @@ export function lastRollText(
   if (!lastMove) return "—";
   if (lastMove.stopReason === "relocation") return "回送（サイコロなし）";
   const record = lastMove.itemRecord;
+  if (record?.kind === "local") return "各停（サイコロなし）";
   if (record?.kind === "item-ride") {
-    const adjustment = record.adjustment ? ` → 調整後${record.effectiveFace}` : record.effectiveFace !== record.rawRoll ? ` → 適用${record.effectiveFace}` : "";
+    const adjustment = record.reroll ? ` → 振り直して${record.reroll.roll}` : record.adjustment ? ` → 調整後${record.effectiveFace}` : record.effectiveFace !== record.rawRoll ? ` → 適用${record.effectiveFace}` : "";
     const movement = record.movementMode === "oversleep" ? "寝過ごし" : `${record.pips}マス`;
     const unused = record.unusedPips > 0 ? `、残り${record.unusedPips}は使わず` : "";
     return `${record.rawRoll}${adjustment}（${movement}、${record.physicalHops}駅移動${unused}）`;
@@ -158,22 +160,23 @@ export function activeItemEffectTexts(
 
 export function arrivalLogText(
   turn: number, lastMove: LastMove, completedCount: number, requiredCount: number,
-  network: RailwayNetwork, presentation?: PresentationResolver,
+  network: RailwayNetwork, presentation?: PresentationResolver, reachedText: string = LOOP_GOAL_COPY.reached,
 ): string {
   const arrival: string = stationName(network, lastMove.stopStationId, presentation);
-  const goal: string = lastMove.stopReason === "goal" ? "。ゴールに到着しました" : "";
+  const goal: string = lastMove.stopReason === "goal" ? `。${reachedText}` : "";
   return `${turn}ターン目：${arrival}に到着${goal}。踏破 ${completedCount}/${requiredCount}`;
 }
 
 export function arrivalSummary(
   turn: number, lastMove: LastMove, completedCount: number, requiredCount: number,
-  network: RailwayNetwork, presentation?: PresentationResolver,
+  network: RailwayNetwork, presentation?: PresentationResolver, reachedText: string = LOOP_GOAL_COPY.reached,
 ): string {
   const arrival = stationName(network, lastMove.stopStationId, presentation);
   const movement = lastMove.stopReason === "relocation" ? `回送列車で${arrival}へ移りました（走行区間なし）`
-    : `出目${lastRollText(lastMove, network, presentation)}、${arrival}に到着`;
+    : lastMove.itemRecord?.kind === "local" ? `各停で1駅進み、${arrival}に到着`
+      : `出目${lastRollText(lastMove, network, presentation)}、${arrival}に到着`;
   const landing = lastMove.stopReason === "relocation" ? "" : lastMove.stopReason === "goal"
-    ? "。ゴールに到着しました" : lastMove.landing ? `。${landingText(lastMove, network, presentation)}` : "";
+    ? `。${reachedText}` : lastMove.landing ? `。${landingText(lastMove, network, presentation)}` : "";
   return `${turn}ターン目：${movement}${landing}。踏破 ${completedCount}/${requiredCount}`;
 }
 
@@ -181,27 +184,29 @@ export function arrivalSummary(
 export function itemTurnAnnouncement(
   session: GameSession, view: ItemSessionView, completedCount: number, requiredCount: number,
   network: RailwayNetwork, presentation?: PresentationResolver,
-  canRoll: boolean = session.phase === "idle",
+  canRoll: boolean = session.phase === "idle", reachedText: string = LOOP_GOAL_COPY.reached,
 ): string {
   const { phase, lastMove, game } = session;
   if (phase === "committing" || phase === "resolving") return "";
   if (view.decision?.kind === "adjust") {
-    return `出目は${view.decision.rawRoll}です。出目調整券で調整するか、そのまま続けるか選んでください。`;
+    const { rawRoll, choices, rerollInstanceId } = view.decision;
+    const options = [...(choices.length > 0 ? ["出目調整券で調整するか"] : []), ...(rerollInstanceId ? ["振り直すか"] : [])];
+    return `出目は${rawRoll}です。${options.join("、")}、そのまま続けるか選んでください。`;
   }
   const record = lastMove?.itemRecord;
   if (phase === "animating") {
     if (!record || !lastMove) return "移動中です。演出をスキップできます。";
     const activations = record.itemEvents.filter((event) => event.type === "consumed" || event.type === "effect-activated");
-    return [record.kind === "deadhead" ? "回送列車で移動します" : `出目は${lastRollText(lastMove, network, presentation)}です`,
+    return [record.kind === "deadhead" ? "回送列車で移動します" : record.kind === "local" ? "各停で1駅進みます" : `出目は${lastRollText(lastMove, network, presentation)}です`,
       ...itemEventTexts(activations, record.turn, network, presentation), "移動中です。演出をスキップできます。"].join("。");
   }
   const draft = view.draft.items[0];
-  if (draft) return `${ITEM_DESCRIPTIONS[draft.kind].name}を選択中。この内容で${draft.kind === "deadhead" ? "回送列車で移動できます" : "サイコロを振れます"}。`;
+  if (draft) return `${ITEM_DESCRIPTIONS[draft.kind].name}を選択中。この内容で${draft.kind === "deadhead" ? "回送列車で移動できます" : draft.kind === "local" ? "1駅進めます" : "サイコロを振れます"}。`;
   const outcomes = itemEventTexts(record?.itemEvents ?? [], record?.turn ?? game.turn, network, presentation);
   // Nothing runs on once the game is over, so a clear names no remaining effect.
   const effects = game.status === "completed" ? [] : activeItemEffectTexts(view.effects, record?.turn ?? game.turn, network, presentation)
     .filter((effect) => !outcomes.some((outcome) => outcome.startsWith(effect)));
-  const arrival = lastMove ? arrivalSummary(record?.turn ?? game.turn, lastMove, completedCount, requiredCount, network, presentation) : "";
+  const arrival = lastMove ? arrivalSummary(record?.turn ?? game.turn, lastMove, completedCount, requiredCount, network, presentation, reachedText) : "";
   const fallback = record?.landingSnapshot?.suspensionIgnored ? "この駅では候補がすべて運休のため、運休を無視して抽選しました" : "";
   const available = view.decision?.kind === "discard" ? "捨てるアイテムを1つ選んでください"
     : game.status === "playing" && canRoll ? "サイコロを振れます" : "";
@@ -220,6 +225,8 @@ export interface TurnMomentAnnouncementInput {
   requiredCount: number;
   network: RailwayNetwork;
   presentation?: PresentationResolver;
+  /** What the turn that clears the game says; the loop goal's words by default. */
+  reachedText?: string;
 }
 
 /** Stage-aware live copy; each branch reuses the canonical text for its published result. */
@@ -235,6 +242,7 @@ export function turnMomentAnnouncement(input: TurnMomentAnnouncementInput): stri
   if (stage === "stamps") return "移動の準備中です。";
   if (stage === "movement") {
     const roll = compactRollText(compactRollFor(session.lastMove));
+    if (session.lastMove?.itemRecord?.kind === "local") return "各停で移動中です。演出をスキップできます。";
     if (roll === "—" || roll === "回送（サイコロなし）") return "回送列車で移動中です。演出をスキップできます。";
     return `出目は${roll}です。移動中です。演出をスキップできます。`;
   }
@@ -242,7 +250,7 @@ export function turnMomentAnnouncement(input: TurnMomentAnnouncementInput): stri
     const move = session.lastMove;
     if (!move) return "到着しました。";
     const drawing = move.landing?.serviceDrawRequired || move.landing?.directionDrawRequired;
-    return `${arrivalLogText(move.itemRecord?.turn ?? session.game.turn, move, completedCount, requiredCount, network, presentation)}${drawing ? "。抽選結果を表示しています" : ""}`;
+    return `${arrivalLogText(move.itemRecord?.turn ?? session.game.turn, move, completedCount, requiredCount, network, presentation, input.reachedText)}${drawing ? "。抽選結果を表示しています" : ""}`;
   }
   if (!view) return "";
   if (stage === "lottery-done") return landingText(session.lastMove, network, presentation);
@@ -251,7 +259,7 @@ export function turnMomentAnnouncement(input: TurnMomentAnnouncementInput): stri
     if (view.decision?.kind === "adjust") return "";
     const phase = decision?.kind === "discard" ? "awaiting-discard" : "idle";
     return itemTurnAnnouncement({ ...session, phase }, { ...view, decision }, completedCount, requiredCount,
-      network, presentation, input.canRoll);
+      network, presentation, input.canRoll, input.reachedText);
   }
   return "";
 }
@@ -264,7 +272,7 @@ export function itemHistoryText(
   const from = presentation?.serviceStationName(move.serviceId, record.fromStationId) ?? stationName(network, record.fromStationId);
   const to = presentation?.serviceStationName(move.serviceId, record.toStationId) ?? stationName(network, record.toStationId);
   const movement = record.kind === "deadhead" ? landingText(move, network, presentation)
-    : `出目${lastRollText(move, network, presentation)}：${from} → ${to}（${serviceName(network, move.serviceId, presentation)}・${directionLabel(network, move.serviceId, move.direction)}）`;
+    : `${record.kind === "local" ? "各停" : `出目${lastRollText(move, network, presentation)}`}：${from} → ${to}（${serviceName(network, move.serviceId, presentation)}・${directionLabel(network, move.serviceId, move.direction)}）`;
   const landing = record.landing ? landingText(move, network, presentation)
     : record.stopReason === "goal" ? "ゴールに到着しました" : "";
   return [`${record.turn}ターン目 ${movement}`, landing, ...itemEventTexts(record.itemEvents, record.turn, network, presentation),

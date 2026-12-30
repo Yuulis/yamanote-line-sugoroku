@@ -1,4 +1,6 @@
 import { ANIMATION_SPEEDS } from "../game/gameConfig";
+import { LOOP_GOAL_ID } from "../editions/goalIds";
+import { OPERATOR_GOALS } from "../editions/operatorGoals";
 import { PRESENTATION_LEVELS } from "../game/gameSettings";
 import { SEGMENT_PROGRESS_THRESHOLDS, TURN_PROGRESS_THRESHOLDS } from "./gameAnalytics";
 
@@ -6,6 +8,9 @@ export const ANALYTICS_OPT_OUT_KEY = "yamanote-line-sugoroku:analytics-opt-out";
 const GA_SCRIPT_BASE_URL = "https://www.googletagmanager.com/gtag/js?id=";
 const MEASUREMENT_ID_PATTERN = /^G-[A-Z0-9]{4,}$/;
 const MAX_ERROR_NAME_LENGTH = 100;
+const COUNT_KEYS: readonly string[] = ["turns", "moves", "transfers"];
+const RANGE_KEYS: readonly string[] = ["turns_range", "moves_range", "transfers_range"];
+const RANGE_PATTERN = /^\d{4,}-\d{4,}$/;
 
 type EventName = "game_start" | "game_progress" | "game_clear" | "result_share";
 type EventParams = Record<string, string | number>;
@@ -28,13 +33,14 @@ interface Analytics {
 }
 
 const EVENT_KEYS: Record<EventName, readonly string[]> = {
-  game_start: ["mode", "speed", "follow", "presentation", "segments_bucket"],
-  game_progress: ["milestone"],
-  game_clear: ["turns", "moves", "transfers"],
+  game_start: ["mode", "goal", "speed", "follow", "presentation", "segments_bucket"],
+  game_progress: ["goal", "milestone"],
+  game_clear: ["goal", ...COUNT_KEYS, ...RANGE_KEYS],
   result_share: ["method", "outcome"],
 };
 const EVENT_VALUES: Record<string, readonly string[]> = {
   mode: ["new", "resume"],
+  goal: [LOOP_GOAL_ID, ...OPERATOR_GOALS.map(({ id }) => id)],
   speed: ANIMATION_SPEEDS.map((speed) => speed.id),
   follow: ["on", "off"],
   presentation: PRESENTATION_LEVELS.map((level) => level.id),
@@ -53,8 +59,8 @@ function safeParams(name: EventName, params: EventParams): EventParams | null {
   if (keys.some((key) => !allowed.includes(key))) return null;
   for (const [key, value] of Object.entries(params)) {
     if (EVENT_VALUES[key] && (typeof value !== "string" || !EVENT_VALUES[key]!.includes(value))) return null;
-    if ((key === "turns" || key === "moves" || key === "transfers") &&
-      (typeof value !== "number" || !Number.isInteger(value) || value < 0)) return null;
+    if (COUNT_KEYS.includes(key) && (typeof value !== "number" || !Number.isInteger(value) || value < 0)) return null;
+    if (RANGE_KEYS.includes(key) && (typeof value !== "string" || !RANGE_PATTERN.test(value))) return null;
   }
   return { ...params };
 }

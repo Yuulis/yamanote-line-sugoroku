@@ -87,10 +87,10 @@ const pendingPlusThree = (() => {
   return pending;
 })();
 
-describe("save v5 envelopes and item decision round trips", () => {
-  it("round trips classic under v5 and keeps its record shape", () => {
-    const state = playTurn(createGame(multiConfig(), "classic-v5", network), network).state;
-    expect(state.saveVersion).toBe(5);
+describe("save v6 envelopes and item decision round trips", () => {
+  it("round trips classic under v6 and keeps its record shape", () => {
+    const state = playTurn(createGame(multiConfig(), "classic-v6", network), network).state;
+    expect(state.saveVersion).toBe(6);
     expect(state.saveVersion).toBe(SAVE_VERSION);
     expect(state.movementHistory[0]).not.toHaveProperty("kind");
     expect(restoreGame(serializeGame(state), network, { requireSeededRolls: true })).toEqual(state);
@@ -206,7 +206,7 @@ describe("save v5 envelopes and item decision round trips", () => {
   });
 });
 
-describe("save v5 strict parsing and structural legality", () => {
+describe("save v6 strict parsing and structural legality", () => {
   it.each(["inventory", "effects", "itemRngState", "pending", "rngState", "movementHistory", "config"])("requires %s", (key) => {
     const raw = JSON.parse(serializeGame(firstDrop));
     delete raw[key];
@@ -295,7 +295,7 @@ describe("save v5 strict parsing and structural legality", () => {
   });
 });
 
-describe("save v5 seeded outcome and RNG verification", () => {
+describe("save v6 seeded outcome and RNG verification", () => {
   it("ties item games to both seeds even without the classic opt-in", () => {
     const state = createItemGame(config(), "initial", network);
     expect(() => restoreGame(edit(state, (copy) => { copy.itemRngState = seedRng("other"); }), network)).toThrowError(rngMismatch);
@@ -388,8 +388,8 @@ describe("save v5 seeded outcome and RNG verification", () => {
   });
 });
 
-describe("v4/v5 version rejection and byte-preserving persistence", () => {
-  it.each([1, 2, 3, 6])("rejects version %d before malformed data/config/history and preserves stored bytes", (saveVersion) => {
+describe("retired version rejection and byte-preserving persistence", () => {
+  it.each([1, 2, 3, 7])("rejects version %d before malformed data/config/history and preserves stored bytes", (saveVersion) => {
     const bytes = ` { "saveVersion": ${saveVersion}, "config": null, "movementHistory": "bad" }\n`;
     const values = new Map([[SAVE_STORAGE_KEY, bytes]]);
     const storage: StorageLike = { getItem: (key) => values.get(key) ?? null,
@@ -400,14 +400,14 @@ describe("v4/v5 version rejection and byte-preserving persistence", () => {
     expect(deleteSave(storage)).toBe(true);
     expect(readSave(storage, network, multiConfig())).toEqual({ kind: "none" });
   });
-  it("classifies a same-data v4 save as a rules change before parsing its old shape", () => {
-    const bytes = JSON.stringify({ saveVersion: 4, dataVersion: network.dataVersion, config: null, movementHistory: "old" });
+  it.each([4, 5])("classifies a same-data v%d save as a rules change before parsing its old shape", (saveVersion) => {
+    const bytes = JSON.stringify({ saveVersion, dataVersion: network.dataVersion, config: null, movementHistory: "old" });
     expect(() => restoreGame(bytes, network)).toThrowError(expect.objectContaining({ code: "RULES_VERSION_MISMATCH" }));
     const storage: StorageLike = { getItem: () => bytes, setItem: () => {}, removeItem: () => {} };
     expect(readSave(storage, network, multiConfig())).toEqual({ kind: "invalid", problem: "rules-changed" });
   });
-  it("keeps the historical v4 railway-data classification", () => {
-    const bytes = JSON.stringify({ saveVersion: 4, dataVersion: "historic-data", config: null, movementHistory: "old" });
+  it.each([4, 5])("keeps the historical v%d railway-data classification", (saveVersion) => {
+    const bytes = JSON.stringify({ saveVersion, dataVersion: "historic-data", config: null, movementHistory: "old" });
     expect(() => restoreGame(bytes, network)).toThrowError(expect.objectContaining({ code: "DATA_VERSION_MISMATCH" }));
     const storage: StorageLike = { getItem: () => bytes, setItem: () => {}, removeItem: () => {} };
     expect(readSave(storage, network, multiConfig())).toEqual({ kind: "invalid", problem: "data-version" });

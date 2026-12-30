@@ -583,7 +583,7 @@ describe("S14 lottery announcement boundaries", () => {
 
 describe("S15 pickup publication boundary", () => {
   it("publishes the landing ride before pickup while inventory, notice, toast and discard stay masked", () => {
-    let base = createItemGame(ITEM_GAME_CONFIG, "00000000000000000000000000000006", network);
+    let base = createItemGame(ITEM_GAME_CONFIG, "0000000000000000000000000000390f", network);
     while (base.turn < 4) {
       base = playItemTurn(base, {}, network).state;
       if (base.pending?.kind === "discard") base = resolveItemDiscard(base, base.pending.item.id).state;

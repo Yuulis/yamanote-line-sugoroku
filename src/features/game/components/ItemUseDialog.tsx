@@ -2,6 +2,7 @@ import { useId, useLayoutEffect, useRef, useState, type CSSProperties, type RefO
 import type { Direction, ItemKind, PreRollItemCommand } from "../../../types/network";
 import type { ItemSessionView } from "../itemSession";
 import type { RailwayNetwork } from "../engine";
+import { type GoalCopy, LOOP_GOAL_COPY } from "../goalCopy";
 import { splitLineName } from "../hudText";
 import { directionGuidance } from "../itemPresentation";
 import { lineBadgeFor, type LineBadgeModel } from "../lineBadge";
@@ -19,12 +20,11 @@ interface ItemUseDialogProps {
   presentation: PresentationResolver;
   onChoose: (command: PreRollItemCommand) => void;
   onClose: () => void;
+  goalCopy?: GoalCopy;
 }
 
 type DirectionHint = ItemSessionView["hints"]["direction"];
 type DirectionOption = DirectionHint["directions"][number];
-
-const DISTANCE_HINT = "数字は、次の駅から山手線までの駅数です。";
 
 function useOpenDialog(ref: RefObject<HTMLDialogElement | null>): void {
   useLayoutEffect(() => {
@@ -44,19 +44,14 @@ function handleCancel(event: SyntheticEvent, onClose: () => void): void {
 }
 
 /** The sentence assistive technology hears; sighted players read the same facts from the pill. */
-function guidanceText(hint: DirectionHint, option: DirectionOption): string {
-  if (hint.directions.length < 2) {
-    const distance = Number.isFinite(option.targetHops)
-      ? `次の駅から山手線まで${option.targetHops}駅`
-      : "次の駅から山手線へ到達できません";
-    return `${distance}。向きは固定です`;
-  }
-  return directionGuidance(option.targetHops, hint.closerDirection === option.direction, hint.closerDirection !== null);
+function guidanceText(hint: DirectionHint, option: DirectionOption, copy: GoalCopy): string {
+  if (hint.directions.length < 2) return `${copy.directionDistance(option.targetHops)}。向きは固定です`;
+  return directionGuidance(option.targetHops, hint.closerDirection === option.direction, hint.closerDirection !== null, copy);
 }
 
-function distanceText(targetHops: number): string {
-  if (!Number.isFinite(targetHops)) return "山手線へ行けません";
-  return targetHops === 0 ? "山手線の駅" : `${TARGET_PROXIMITY_COPY.countPrefix}${targetHops}${TARGET_PROXIMITY_COPY.stationSuffix}`;
+function distanceText(targetHops: number, copy: GoalCopy): string {
+  if (!Number.isFinite(targetHops)) return copy.noDistanceText;
+  return targetHops === 0 ? copy.atGoalText : `${TARGET_PROXIMITY_COPY.countPrefix}${targetHops}${TARGET_PROXIMITY_COPY.stationSuffix}`;
 }
 
 /** The fill alone tells nearer from farther, like the HUD pill; no fill when the directions do not differ. */
@@ -75,10 +70,11 @@ interface DirectionRowProps {
   label: string;
   nextStation: string;
   showDistance: boolean;
+  copy: GoalCopy;
 }
 
-/** One direction: arrow, terminus side, next stop, and the distance left to the Yamanote Line. */
-function DirectionRow({ hint, option, label, nextStation, showDistance }: DirectionRowProps): React.JSX.Element {
+/** One direction: arrow, terminus side, next stop, and the distance left to the goal. */
+function DirectionRow({ hint, option, label, nextStation, showDistance, copy }: DirectionRowProps): React.JSX.Element {
   return (
     <span className="item-direction">
       <svg className="item-direction__arrow" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
@@ -88,13 +84,13 @@ function DirectionRow({ hint, option, label, nextStation, showDistance }: Direct
         <span className="item-direction__label"><PhraseText text={label} /></span>
         <span className="item-direction__next">次は <PhraseText text={nextStation} /></span>
       </span>
-      {showDistance && <span className={pillClass(hint, option)}>{distanceText(option.targetHops)}</span>}
+      {showDistance && <span className={pillClass(hint, option)}>{distanceText(option.targetHops, copy)}</span>}
     </span>
   );
 }
 
 export function ItemUseDialog({
-  kind, instanceId, view, network, presentation, onChoose, onClose,
+  kind, instanceId, view, network, presentation, onChoose, onClose, goalCopy = LOOP_GOAL_COPY,
 }: ItemUseDialogProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const titleId = useId();
@@ -144,7 +140,7 @@ export function ItemUseDialog({
         <header className="item-dialog__header">
           <h2 id={titleId} className="dialog__title">{isRoute ? "乗る路線を選ぶ" : "進む向きを選ぶ"}</h2>
           {!isRoute && <p className="item-dialog__line"><LineBadge model={currentBadge} size="lg" /></p>}
-          <p className="item-dialog__hint"><PhraseText text={isRoute ? `進む向きは抽選です。${DISTANCE_HINT}` : DISTANCE_HINT} /></p>
+          <p className="item-dialog__hint"><PhraseText text={isRoute ? `進む向きは抽選です。${goalCopy.distanceHint}` : goalCopy.distanceHint} /></p>
         </header>
         <div className="item-dialog__scroll">
           {isRoute ? (
@@ -160,10 +156,10 @@ export function ItemUseDialog({
                   const badge = badgeFor(serviceId);
                   const rows = route.direction.directions.map((option) => ({ option, ...describe(serviceId, option) }));
                   const spoken = rows.map(({ option, label, nextStation }) =>
-                    `${label}：${nextStation}、${guidanceText(route.direction, option)}`).join("。 ");
+                    `${label}：${nextStation}、${guidanceText(route.direction, option, goalCopy)}`).join("。 ");
                   return <label
                     key={serviceId}
-                    className={`item-choice item-choice--line item-route-option${route.isYamanote ? " item-route-option--target" : ""}`}
+                    className={`item-choice item-choice--line item-route-option${route.isTarget ? " item-route-option--target" : ""}`}
                     style={lineColor(badge)}
                   >
                     <input
@@ -185,7 +181,7 @@ export function ItemUseDialog({
                     <span className="item-route-option__directions">
                       {rows.map(({ option, label, nextStation }) => <DirectionRow
                         key={option.direction} hint={route.direction} option={option} label={label} nextStation={nextStation}
-                        showDistance={!route.isYamanote}
+                        showDistance={goalCopy.distanceOnGoalLines || !route.isTarget} copy={goalCopy}
                       />)}
                     </span>
                   </label>;
@@ -209,11 +205,11 @@ export function ItemUseDialog({
                     type="radio"
                     name={groupId}
                     value={option.direction}
-                    aria-label={`${label} ${nextStation}。${guidanceText(directionHint, option)}`}
+                    aria-label={`${label} ${nextStation}。${guidanceText(directionHint, option, goalCopy)}`}
                     checked={selectedDirection === option.direction}
                     onChange={() => setSelectedDirection(option.direction)}
                   />
-                  <DirectionRow hint={directionHint} option={option} label={label} nextStation={nextStation} showDistance />
+                  <DirectionRow hint={directionHint} option={option} label={label} nextStation={nextStation} showDistance copy={goalCopy} />
                   <span className="item-choice__mark" aria-hidden="true" />
                 </label>;
               })}

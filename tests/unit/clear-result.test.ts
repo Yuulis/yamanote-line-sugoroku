@@ -70,7 +70,7 @@ function rideRecord(
   return {
     kind: "item-ride", turn: 1, fromStationId, toStationId, command: { items: [] }, traversedSegmentIds,
     landing: null, landingSnapshot: null, itemEvents: [], discardedInstanceId: null,
-    resolvedRide: { serviceId, direction }, rawRoll: 1, effectiveFace: 1, adjustment: null,
+    resolvedRide: { serviceId, direction }, rawRoll: 1, effectiveFace: 1, adjustment: null, reroll: null,
     movementMode: "normal", pips: traversedSegmentIds.length, hopBudget: traversedSegmentIds.length,
     physicalHops: traversedSegmentIds.length, unusedPips: 0, stopReason: "roll", ...options,
   };

@@ -1,15 +1,17 @@
 // Item candidates and graph-hop guidance. Queries never draw dice or lotteries.
 
-import type { Direction, GameState, ServiceId, StationId } from "../../../types/network";
+import type { Direction, ServiceId, StationId } from "../../../types/network";
+import { coverageOutlook, isCoverageGoal, openRideAt, rideHopsToOpenSection } from "./coverage";
 import { GameEngineError } from "./errors";
+import { hasFixedDirection } from "./goal";
 import {
   filterLandingOptions, landingOptions, type FilteredLandingOptions,
-  type LandingFilters, type LandingOptions,
+  type LandingFilters, type LandingOptions, type LandingPosition,
 } from "./landing";
 import { movableDirections, nextStationId, type RailwayNetwork } from "./network";
-import { nearestTargetStation, targetHopDistances } from "./proximity";
+import { nearestStation, nearestTargetStation, targetHopDistances } from "./proximity";
 
-export type ItemOptionPosition = Pick<GameState, "config" | "currentStationId" | "currentServiceId" | "direction">;
+export type ItemOptionPosition = LandingPosition;
 
 export interface RouteTicketOptions {
   options: LandingOptions;
@@ -18,6 +20,10 @@ export interface RouteTicketOptions {
 }
 
 export interface DirectionHint {
+  /**
+   * `targetHops`: hops from the next stop to the target service. Under a coverage
+   * goal: 0 when the next section is open, otherwise the hops to an open one.
+   */
   directions: readonly { direction: Direction; nextStationId: StationId; targetHops: number }[];
   /** Null on a tie (including two unreachable directions). */
   closerDirection: Direction | null;
@@ -52,7 +58,7 @@ export function routeTicketOptions(
   }, network);
   return {
     options,
-    candidates: options.services.map((serviceId) => ({ serviceId, isTarget: serviceId === position.config.targetServiceId })),
+    candidates: options.services.map((serviceId) => ({ serviceId, isTarget: options.goalServices.has(serviceId) })),
     suspensionIgnored,
   };
 }
@@ -63,29 +69,39 @@ export function directionHint(position: ItemOptionPosition, network: RailwayNetw
   if (!network.servicesById.get(serviceId)?.stationIds.includes(stationId)) {
     throw new GameEngineError("INVALID_STATE", `Service ${serviceId} does not stop at ${stationId}`);
   }
-  const distances = targetHopDistances(network, config.targetServiceId);
-  const legal = serviceId === config.targetServiceId ? [config.targetDirection] : movableDirections(network, serviceId, stationId);
+  const outlook = isCoverageGoal(config) ? coverageOutlook(position, network) : null;
+  const distances = outlook === null ? targetHopDistances(network, config.targetServiceId) : null;
+  const legal = hasFixedDirection(config, serviceId) ? [config.targetDirection] : movableDirections(network, serviceId, stationId);
   const directions = legal.map((direction) => {
     const next = nextStationId(network, serviceId, stationId, direction);
     if (next === undefined) throw new GameEngineError("INVALID_STATE", `Service ${serviceId} cannot leave ${stationId}`);
-    return { direction, nextStationId: next, targetHops: distances.get(next) ?? Infinity };
+    const targetHops = distances === null
+      ? rideHopsToOpenSection(outlook!, network, serviceId, stationId, direction)
+      : distances.get(next) ?? Infinity;
+    return { direction, nextStationId: next, targetHops };
   });
   const minimum = Math.min(...directions.map((option) => option.targetHops));
   const best = directions.filter((option) => option.targetHops === minimum);
   return { directions, closerDirection: Number.isFinite(minimum) && best.length === 1 ? best[0]!.direction : null };
 }
 
-/** Graph guidance only: on target, or the current next stop is nearer to it. */
+/** Graph guidance only: on target (or an open section), or the current next stop is nearer to it. */
 export function rapidHeadsTowardTarget(position: ItemOptionPosition, network: RailwayNetwork): boolean {
   const hint = directionHint(position, network);
+  if (isCoverageGoal(position.config)) {
+    const ride = hint.directions.find((option) => option.direction === position.direction);
+    const open = coverageOutlook(position, network).distances.get(position.currentStationId) ?? Infinity;
+    return ride !== undefined && Number.isFinite(ride.targetHops) && ride.targetHops <= open;
+  }
   if (position.currentServiceId === position.config.targetServiceId) return true;
   const next = hint.directions.find((option) => option.direction === position.direction);
   const here = targetHopDistances(network, position.config.targetServiceId).get(position.currentStationId) ?? Infinity;
   return next !== undefined && next.targetHops < here;
 }
 
-/** Preview the nearest target stop and fixed boarding direction, without moving. */
+/** Preview the nearest target stop, or stop on an open section, and the ride boarded there, without moving. */
 export function deadheadDestination(position: ItemOptionPosition, network: RailwayNetwork): RelocationOutcome {
+  if (isCoverageGoal(position.config)) return coverageDeadhead(position, network);
   const nearest = nearestTargetStation(network, position.config.targetServiceId, position.currentStationId);
   return {
     fromStationId: position.currentStationId,
@@ -94,4 +110,18 @@ export function deadheadDestination(position: ItemOptionPosition, network: Railw
     direction: position.config.targetDirection,
     distance: nearest.distance,
   };
+}
+
+function coverageDeadhead(position: ItemOptionPosition, network: RailwayNetwork): RelocationOutcome {
+  const outlook = coverageOutlook(position, network);
+  if (outlook.openSections.length === 0) {
+    // A cleared game has nowhere left to go; its preview stays where it is.
+    const { currentStationId, currentServiceId, direction } = position;
+    return { fromStationId: currentStationId, toStationId: currentStationId, serviceId: currentServiceId, direction, distance: 0 };
+  }
+  const stops = outlook.openSections.flatMap(({ from, to }) => [from, to]);
+  const nearest = nearestStation(network, stops, position.currentStationId);
+  const ride = openRideAt(outlook, position.config, network, nearest.stationId);
+  if (!ride) throw new GameEngineError("INVALID_STATE", `No open section leaves ${nearest.stationId}`);
+  return { fromStationId: position.currentStationId, toStationId: nearest.stationId, ...ride, distance: nearest.distance };
 }

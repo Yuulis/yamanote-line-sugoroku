@@ -12,6 +12,7 @@ export const FIXTURE_EDITION_A: Edition = {
   config: multiConfig(),
   expectedStationCounts: { [M_LOOP]: 6 },
   saveKey: saveKeyForEdition("fixture-a"),
+  goals: undefined,
   display: { ...base.display, title: "Fixture A", subtitle: "試験版A", documentTitle: "Fixture A", logoUrl: undefined },
 };
 

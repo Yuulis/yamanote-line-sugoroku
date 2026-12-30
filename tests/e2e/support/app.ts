@@ -1,6 +1,8 @@
 import { expect, type APIRequestContext, type Locator, type Page } from "@playwright/test";
 import type { ItemGameState, ItemTurnRecord } from "../../../src/types/network";
 import type { RailwayBundle } from "../fixtures/bundle";
+import { goalChoiceKey } from "../../../src/features/editions/goalChoice";
+import { OPERATOR_GOALS } from "../../../src/features/editions/operatorGoals";
 import { LAYER_IDS, SOURCE_IDS } from "../../../src/features/map/mapConfig";
 import { createItemGame, playItemTurn, resolveItemDiscard } from "../../../src/features/game/engine";
 import { ITEM_GAME_CONFIG } from "../../../src/features/game/gameConfig";
@@ -14,6 +16,11 @@ import { hopDurationMs, MAX_MOVE_DURATION_MS } from "../../../src/features/game/
 // the live map from the opt-in hook (src/features/map/e2eHook.ts).
 
 export const SAVE_STORAGE_KEY = "yamanote-line-sugoroku:save:v1";
+export const EDITION_ID = "tokyo-suburban";
+/** Spelled out like the lap's key: a changed key would lose the games people have saved. */
+export function operatorSaveKey(goalId: string): string {
+  return `${SAVE_STORAGE_KEY}:${EDITION_ID}%3A${goalId}`;
+}
 export const REQUIRED_SEGMENTS = 30;
 /**
  * How far ahead of the page clock `freezeClock` pauses. Generous on purpose:
@@ -97,7 +104,7 @@ export async function openClearHistory(clear: Locator): Promise<Locator> {
 }
 
 export function diceButton(page: Page): Locator {
-  return gamePanel(page).getByRole("button", { name: /サイコロを振る|移動中…|抽選中…/ });
+  return gamePanel(page).getByRole("button", { name: /サイコロを振る|移動する|移動中…|抽選中…/ });
 }
 
 /** `data-stat` marker for each panel stat label (the value element). */
@@ -298,7 +305,9 @@ export async function rollOnce(page: Page): Promise<void> {
 export function stampsExpected(record: SavedMove): boolean {
   if (record.kind !== "item-ride") return false;
   return record.movementMode !== "normal" || record.adjustment !== null
-    || record.command.items.some((item) => item.kind === "double") || record.effectiveFace !== record.rawRoll
+    || record.command.items.some((item) => item.kind === "double")
+    // A reroll shows no stamp: the move starts at once with the second die.
+    || (record.reroll === null && record.effectiveFace !== record.rawRoll)
     || record.itemEvents.some((event) => event.type === "effect-activated" && event.effect === "delay");
 }
 
@@ -319,6 +328,11 @@ export async function clickDice(page: Page): Promise<number> {
   return turnBefore;
 }
 
+/** The dialog that asks what to do with the rolled die; its title depends on the tickets held. */
+export function rollDecisionDialog(page: Page): Locator {
+  return page.getByRole("dialog", { name: /^(?:出目を調整しますか？|出目を変えますか？|振り直しますか？)$/ });
+}
+
 /**
  * Wait for the outcome of a dice click made at `turnBefore` and explicitly
  * decline adjustment; leave movement/discard visible.
@@ -329,7 +343,7 @@ export async function clickDice(page: Page): Promise<number> {
  * tumble is advanced (S11), which is why this wait is separate from the click.
  */
 export async function waitForRollOutcome(page: Page, turnBefore: number): Promise<void> {
-  const adjustment = page.getByRole("dialog", { name: "出目を調整しますか？" });
+  const adjustment = rollDecisionDialog(page);
   await expect.poll(async () => {
     const save = await readSave(page);
     if (save?.pending?.kind === "roll") return await adjustment.isVisible();
@@ -384,8 +398,13 @@ export async function freezeClock(page: Page): Promise<void> {
   await page.clock.pauseAt(pageNow + FREEZE_AHEAD_MS);
 }
 
+/** The save of the goal last chosen on the title screen; the lap's when none was. */
 export async function readSaveText(page: Page): Promise<string | null> {
-  return page.evaluate((key) => localStorage.getItem(key), SAVE_STORAGE_KEY);
+  return page.evaluate(({ choiceKey, keys, lapKey }) => localStorage.getItem(keys[localStorage.getItem(choiceKey) ?? ""] ?? lapKey), {
+    choiceKey: goalChoiceKey(EDITION_ID),
+    keys: Object.fromEntries(OPERATOR_GOALS.map(({ id }) => [id, operatorSaveKey(id)])),
+    lapKey: SAVE_STORAGE_KEY,
+  });
 }
 
 export async function readSave(page: Page): Promise<SavedGame | null> {
@@ -568,7 +587,7 @@ export function markerPosition(bundle: RailwayBundle, save: SavedGame): [number,
 
 /** Pinned engine replay: forced oversleep stamps, lottery and full-inventory pickup on turn 11. */
 export function combinedMomentGame(bundle: RailwayBundle): ItemGameState {
-  let game: ItemGameState = createItemGame(ITEM_GAME_CONFIG, "00000000000000000000000000001bdc", bundle.network);
+  let game: ItemGameState = createItemGame(ITEM_GAME_CONFIG, "000000000000000000000000000079a2", bundle.network);
   while (game.turn < 10) {
     game = playItemTurn(game, {}, bundle.network).state;
     if (game.pending?.kind === "discard") game = resolveItemDiscard(game, game.pending.item.id).state;

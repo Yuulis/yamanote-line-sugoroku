@@ -1,7 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { listFailures, loadRailwayData, type RailwayData } from "../data/loaders";
-import { type EditionId, type EditionRegistry, type Edition } from "../features/editions/types";
-import { TitleScreen } from "../features/game/components/TitleScreen";
+import { readGoalChoice, writeGoalChoice } from "../features/editions/goalChoice";
+import { editionForGoal, selectedGoal } from "../features/editions/registry";
+import type { Edition, EditionId, EditionRegistry, GoalId } from "../features/editions/types";
+import { getBrowserStorage } from "../features/game/store/browserStorage";
+import { focusedTitleTrigger, TitleScreen, type TitleTrigger } from "../features/game/components/TitleScreen";
 import { reloadPage } from "./reloadPage";
 import { networkFromData } from "../features/game/networkFromData";
 import { buildRulesGuide } from "../features/game/rulesGuide";
@@ -25,17 +28,24 @@ const LOAD_TIMEOUT_MS = 20_000;
 const LOAD_TIMEOUT_REASON = "データの読み込みがタイムアウトしました";
 
 export function EditionApp({
-  edition,
+  edition: baseEdition,
   editions,
   onEditionChange,
   focusPicker,
   onPickerFocusRestored,
 }: EditionAppProps): React.JSX.Element {
+  const [goalId, setGoalId] = useState<GoalId | null>(() => readGoalChoice(getBrowserStorage(), baseEdition.id));
+  const goal = selectedGoal(baseEdition, goalId);
+  const edition = useMemo(() => editionForGoal(baseEdition, goal), [baseEdition, goal]);
+  const changeGoal = useCallback((id: GoalId): void => {
+    setGoalId(id);
+    writeGoalChoice(getBrowserStorage(), baseEdition.id, id);
+  }, [baseEdition.id]);
   const [data, setData] = useState<RailwayData | null>(null);
   const [slowLoading, setSlowLoading] = useState(false);
   const [timedOut, setTimedOut] = useState(false);
   const [loadingRulesOpen, setLoadingRulesOpen] = useState(false);
-  const [initialTitleFocus, setInitialTitleFocus] = useState<"rules-trigger" | undefined>();
+  const [initialTitleFocus, setInitialTitleFocus] = useState<TitleTrigger | undefined>();
   const [titleTicket, setTitleTicket] = useState<HTMLElement | null>(null);
   const reportedFailures = useRef<string>("");
   useEffect(() => {
@@ -50,6 +60,8 @@ export function EditionApp({
       window.clearTimeout(slowTimer);
       window.clearTimeout(timeoutTimer);
       controller.abort();
+      // The loaded or failed title replaces this one, and focus would go with it.
+      setInitialTitleFocus(focusedTitleTrigger());
       setTimedOut(true);
     }, LOAD_TIMEOUT_MS);
     setData(null);
@@ -62,6 +74,7 @@ export function EditionApp({
       finished = true;
       window.clearTimeout(slowTimer);
       window.clearTimeout(timeoutTimer);
+      setInitialTitleFocus(focusedTitleTrigger());
       setData(loaded);
     });
     return () => {
@@ -70,7 +83,8 @@ export function EditionApp({
       window.clearTimeout(timeoutTimer);
       controller.abort();
     };
-  }, [edition]);
+    // Every goal of an edition plays on the same data, so choosing one loads nothing.
+  }, [baseEdition]);
 
   useEffect(() => {
     if (!data) return;
@@ -90,7 +104,7 @@ export function EditionApp({
   // Without a loaded network there is no target count or display names; the model keeps its generic wording.
   const rulesModel = useMemo(() => buildRulesGuide(edition.config), [edition.config]);
   const onLoadingRulesViewChange = useCallback((open: boolean): void => {
-    if (!open && loadingRulesOpen && (networkResult?.ok || timedOut)) setInitialTitleFocus("rules-trigger");
+    if (!open && loadingRulesOpen && (networkResult || timedOut)) setInitialTitleFocus("rules-trigger");
     setLoadingRulesOpen(open);
   }, [loadingRulesOpen, networkResult, timedOut]);
   const onInitialTitleFocusApplied = useCallback((): void => {
@@ -102,6 +116,9 @@ export function EditionApp({
     onEditionChange,
     focusPicker,
     onPickerFocusRestored,
+    goals: baseEdition.goals,
+    goalId: edition.goalId,
+    onGoalChange: changeGoal,
   };
 
   if (timedOut && !(editions.length === 1 && loadingRulesOpen)) {
@@ -163,6 +180,8 @@ export function EditionApp({
         onReload={reloadPage}
         notice={null}
         rulesModel={rulesModel}
+        initialTitleFocus={initialTitleFocus}
+        onInitialTitleFocusApplied={onInitialTitleFocusApplied}
         onTicketChange={setTitleTicket}
         {...pickerProps}
         onNewGame={noop}

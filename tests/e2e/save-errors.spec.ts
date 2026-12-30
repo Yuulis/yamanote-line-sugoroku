@@ -69,7 +69,7 @@ const CASES: InvalidSaveCase[] = [
   {
     name: "unknown saveVersion",
     message: "このバージョンでは読み込めない形式のセーブデータです。",
-    tamper: (valid) => withField(valid, "saveVersion", 6),
+    tamper: (valid) => withField(valid, "saveVersion", 7),
   },
   {
     name: "historical v3 saveVersion",
@@ -215,7 +215,7 @@ test.describe("fixture save discard cancellation", () => {
   test.use({ dataset: "fixture" });
 
   test("[8.3-4] cancelling the discard keeps the invalid save untouched", async ({ page }) => {
-    const tampered = await storeTamperedSave(page, (valid) => withField(valid, "saveVersion", 6));
+    const tampered = await storeTamperedSave(page, (valid) => withField(valid, "saveVersion", 7));
 
     await page.getByRole("button", { name: "セーブデータを破棄" }).click();
     const dialog = page.getByRole("alertdialog", { name: "セーブデータの削除" });

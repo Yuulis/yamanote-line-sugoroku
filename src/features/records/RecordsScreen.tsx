@@ -8,19 +8,31 @@ import type { PlayerRecordsControls } from "./usePlayerRecords";
 
 export const RECORDS_TITLE_ID = "records-title";
 
+interface GoalRecord {
+  readonly label: string;
+  readonly bestKey: string;
+}
+
 export interface RecordsScreenProps extends Pick<CoverageSectionProps, "network" | "presentation"> {
   readonly controls: PlayerRecordsControls;
-  /** Which edition and ruleset the bests are for. */
+  /** Which goal and ruleset the bests are for. */
   readonly bestKey: string;
+  /** Every goal, to list the others that were cleared; absent while there is only one. */
+  readonly goals?: readonly GoalRecord[];
   readonly onBack: () => void;
 }
 
 const NO_VALUE = "—";
+const NO_GOALS: readonly GoalRecord[] = [];
 
-function Bests({ best }: { best: PersonalBest }): React.JSX.Element {
+function Bests({ best, goalLabel, others }: {
+  best: PersonalBest;
+  goalLabel: string | undefined;
+  others: readonly (GoalRecord & { best: PersonalBest })[];
+}): React.JSX.Element {
   return (
     <section className="records-screen__section" aria-labelledby="records-bests">
-      <h2 id="records-bests">自己記録</h2>
+      <h2 id="records-bests">自己記録{goalLabel && <span className="records-screen__goal">{goalLabel}</span>}</h2>
       <dl className="records-screen__bests">
         <div>
           <dt>最短ターン数</dt>
@@ -31,12 +43,22 @@ function Bests({ best }: { best: PersonalBest }): React.JSX.Element {
           <dd>{best.clears.toLocaleString("ja-JP")}<span>回</span></dd>
         </div>
       </dl>
+      {others.length > 0 && (
+        <ul className="records-screen__other-goals" aria-label="ほかの目標の自己記録">
+          {others.map(({ label, bestKey, best: { bestTurns, clears } }) => (
+            <li key={bestKey}>
+              <span>{label}</span>
+              <span>最短{bestTurns?.toLocaleString("ja-JP") ?? NO_VALUE}ターン・{clears.toLocaleString("ja-JP")}回</span>
+            </li>
+          ))}
+        </ul>
+      )}
     </section>
   );
 }
 
 /** Title sub-screen: what the player has achieved over all cleared games. */
-export function RecordsScreen({ controls, bestKey, network, presentation, onBack }: RecordsScreenProps): React.JSX.Element {
+export function RecordsScreen({ controls, bestKey, goals = NO_GOALS, network, presentation, onBack }: RecordsScreenProps): React.JSX.Element {
   const { records, kept, erase } = controls;
   const headingRef = useRef<HTMLHeadingElement>(null);
   const [confirming, setConfirming] = useState(false);
@@ -57,7 +79,12 @@ export function RecordsScreen({ controls, bestKey, network, presentation, onBack
         {!kept && (
           <p className="title-screen__notice" role="status">この環境では記録を保存できません。ページを閉じると消えます。</p>
         )}
-        <Bests best={personalBest(records, bestKey)} />
+        <Bests
+          best={personalBest(records, bestKey)}
+          goalLabel={goals.find((goal) => goal.bestKey === bestKey)?.label}
+          others={goals.map((goal) => ({ ...goal, best: personalBest(records, goal.bestKey) }))
+            .filter((goal) => goal.bestKey !== bestKey && goal.best.clears > 0)}
+        />
         <AchievementsSection records={records} network={network} presentation={presentation} />
         <CoverageSection segmentIds={records.segmentIds} network={network} presentation={presentation} />
         <div className="records-screen__erase">

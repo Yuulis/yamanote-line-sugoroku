@@ -92,6 +92,7 @@ describe("item presentation", () => {
       "route-ticket": "路線指定", "direction-ticket": "方向指定", "roll-adjust": "調整±1",
       "roll-adjust-2": "調整±2", "roll-adjust-3": "調整±3",
       double: "倍速", rapid: "快速", deadhead: "回送", "delay-certificate": "証明書",
+      reroll: "振り直し", "transfer-guide": "乗換案内", local: "各停",
       delay: "遅延", suspension: "運休", detour: "寄り道", oversleep: "寝過ごし",
     });
   });
@@ -104,18 +105,18 @@ describe("item presentation", () => {
   });
 
   it("provides rapid and deadhead hints only for their matching conditions", () => {
-    expect(itemHint("rapid", { rapidHeadsTowardYamanote: true, deadheadRecommended: true })).toEqual({
+    expect(itemHint("rapid", { rapidHeadsTowardTarget: true, deadheadRecommended: true })).toEqual({
       text: "おすすめ：現在の向きは山手線に近づきます", caution: false,
     });
-    expect(itemHint("rapid", { rapidHeadsTowardYamanote: false, deadheadRecommended: true })).toEqual({
+    expect(itemHint("rapid", { rapidHeadsTowardTarget: false, deadheadRecommended: true })).toEqual({
       text: "注意：現在の向きは山手線から遠ざかります", caution: true,
     });
-    expect(itemHint("deadhead", { rapidHeadsTowardYamanote: true, deadheadRecommended: false })).toEqual({
+    expect(itemHint("deadhead", { rapidHeadsTowardTarget: true, deadheadRecommended: false })).toEqual({
       text: "おすすめしない：山手線の駅にいるため、同じ駅にとどまり1ターン使います", caution: true,
     });
-    expect(itemHint("deadhead", { rapidHeadsTowardYamanote: true, deadheadRecommended: true })).toBeNull();
+    expect(itemHint("deadhead", { rapidHeadsTowardTarget: true, deadheadRecommended: true })).toBeNull();
     for (const kind of ITEM_KINDS.filter((candidate) => candidate !== "rapid" && candidate !== "deadhead")) {
-      expect(itemHint(kind, { rapidHeadsTowardYamanote: true, deadheadRecommended: false }), kind).toBeNull();
+      expect(itemHint(kind, { rapidHeadsTowardTarget: true, deadheadRecommended: false }), kind).toBeNull();
     }
   });
 

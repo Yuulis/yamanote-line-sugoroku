@@ -1,6 +1,7 @@
 import { mkdirSync } from "node:fs";
 import { resolve } from "node:path";
 import type { Page } from "@playwright/test";
+import { OPERATOR_GOALS } from "../../src/features/editions/operatorGoals";
 import { DEFAULT_GAME_CONFIG } from "../../src/features/game/gameConfig";
 import { createItemGame, playItemTurn, resolveItemDiscard, serializeGame } from "../../src/features/game/engine";
 import { expect, test } from "./fixtures";
@@ -23,6 +24,8 @@ const PHONE_VIEWPORT = { width: 320, height: 568 };
 /** Half of the compact casing (14px): the least any window draws around the track. */
 const LOOP_HALF_WIDTH_PX = 7;
 const TAP_TARGET_MIN_PX = 44;
+/** Room the goal picker keeps for its arrow. */
+const PICKER_ARROW_PX = 24;
 const TITLE_PADDING_PHONE_PX = 24;
 /** Windows the title was drawn for, plus the smallest supported phone in both directions. */
 const TITLE_VIEWPORTS = {
@@ -74,13 +77,16 @@ async function expectLoopCentred(page: Page, bundle: RailwayBundle, padding: num
 async function expectLoopBesideTicket(page: Page, bundle: RailwayBundle): Promise<void> {
   const target = bundle.network.servicesById.get(DEFAULT_GAME_CONFIG.targetServiceId);
   if (!target) throw new Error("The capital-region fixture needs the configured target service");
-  const points = Object.values(target.platformCoordinates);
+  await expectLinesBesideTicket(page, Object.values(target.platformCoordinates));
+}
+
+async function expectLinesBesideTicket(page: Page, points: readonly (readonly [number, number])[]): Promise<void> {
   await expect.poll(() => page.evaluate(({ coordinates, halfWidth }) => {
     const map = (window as unknown as { __sugorokuE2E: { map: { project(point: [number, number]): { x: number; y: number } } } }).__sugorokuE2E.map;
     const ticket = document.querySelector(".title-ticket")?.getBoundingClientRect();
     const pin = ["ring", "name"].map((part) => document.querySelector(`.map-title-pin__${part}`)?.getBoundingClientRect());
     if (!ticket || !pin[0] || !pin[1]) return "ticket or pin missing";
-    const projected = coordinates.map((point) => map.project(point));
+    const projected = coordinates.map(([x, y]) => map.project([x, y]));
     const xs = projected.map(({ x }) => x);
     const ys = projected.map(({ y }) => y);
     const loop = {
@@ -211,8 +217,10 @@ for (const [group, viewports] of Object.entries(TITLE_VIEWPORTS)) {
         await page.reload();
       }
       await expect.poll(async () => (await readMap(page))?.styleLoaded).toBe(true);
-      const always = [/^はじめから$/, /^遊び方$/, /^記録$/, /^クレジット$/];
       for (const viewport of viewports) {
+        // Short landscape has no height for the version line; クレジット leads to 更新情報 there.
+        const shortLandscape = viewport.width >= 540 && viewport.width > viewport.height && viewport.height <= 500;
+        const always = [/^はじめから$/, /^遊び方$/, /^記録$/, /^クレジット$/, ...(shortLandscape ? [] : [/^v[\d.]+ 更新情報$/])];
         await page.setViewportSize(viewport);
         if (withSave && viewport === PHONE_VIEWPORT) await expectLoopCentred(page, railwayBundle, TITLE_PADDING_PHONE_PX);
         else await expectLoopBesideTicket(page, railwayBundle);
@@ -221,6 +229,36 @@ for (const [group, viewports] of Object.entries(TITLE_VIEWPORTS)) {
     });
   }
 }
+
+test.describe("operator goals", () => {
+  test.use({ dataset: "real" });
+  for (const [group, viewports] of Object.entries(TITLE_VIEWPORTS)) {
+    test(`${group} titles show the lines of the chosen goal beside the ticket`, { tag: "@layout" }, async ({ page, railwayBundle }) => {
+      await page.goto("/");
+      await expect.poll(async () => (await readMap(page))?.styleLoaded).toBe(true);
+      const picker = titleScreen(page).getByRole("combobox", { name: "目標", exact: true });
+      // The widest network, and the longest name.
+      for (const id of ["tokyo-metro", "yokohama-subway"]) {
+        const { config, ticket } = OPERATOR_GOALS.find((goal) => goal.id === id)!;
+        const points = config.coverServiceIds!.flatMap((serviceId) =>
+          Object.values(railwayBundle.network.servicesById.get(serviceId)!.platformCoordinates));
+        await picker.selectOption(id);
+        await expect(titleScreen(page).locator(".title-ticket__stop")).toHaveText([`スタート ${ticket.start}`, `ゴール ${ticket.goal}`]);
+        await expect(titleScreen(page).locator(".title-ticket__course")).toContainText(ticket.distance);
+        for (const viewport of viewports) {
+          await page.setViewportSize(viewport);
+          await expectLinesBesideTicket(page, points);
+          const box = (await picker.boundingBox())!;
+          expect(Number(box.height.toFixed(2))).toBeGreaterThanOrEqual(TAP_TARGET_MIN_PX);
+          // The name is never cut, whatever happens to the length beside it.
+          const name = (await page.locator(".goal-picker__value > span").first().boundingBox())!;
+          expect(name.x + name.width).toBeLessThanOrEqual(box.x + box.width - PICKER_ARROW_PX);
+          await titleScreen(page).getByRole("button", { name: "はじめから", exact: true }).click({ trial: true });
+        }
+      }
+    });
+  }
+});
 
 test("the loop is framed again after a view change or a deleted save", { tag: "@layout" }, async ({ page, railwayBundle }) => {
   const saved = createItemGame(DEFAULT_GAME_CONFIG, FIXTURE_GAME_SEED, railwayBundle.network);

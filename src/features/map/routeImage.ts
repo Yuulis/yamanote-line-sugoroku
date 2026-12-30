@@ -116,7 +116,11 @@ function turnStops(route: ClearRoute): readonly (readonly [number, number])[] {
 function composeImage(context: CanvasRenderingContext2D, input: RouteImageInput, project: (position: readonly [number, number]) => Point, logo: CanvasImageSource | null): void {
   drawStops(context, turnStops(input.route).map(project));
   const start = input.route.steps[0]?.points[0];
-  if (start) drawGoal(context, project([start[0], start[1]]), input.goalName);
+  const finish = input.route.steps.at(-1)?.points.at(-1);
+  if (input.finishName !== null && finish) drawGoal(context, project([finish[0], finish[1]]), `クリア：${input.finishName}`);
+  if (start) {
+    drawGoal(context, project([start[0], start[1]]), input.finishName === null ? input.goalName : `出発：${input.goalName}`);
+  }
   drawCredits(context, creditLines(input), { width: ROUTE_IMAGE_WIDTH, height: ROUTE_IMAGE_HEIGHT });
   drawResultCard(context, input, logo);
 }

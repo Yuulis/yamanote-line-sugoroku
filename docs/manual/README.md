@@ -19,8 +19,10 @@
 - [公開準備の状況](public-launch/status.md)
 - [告知に向けた提案](public-launch/proposal.md)
 - [告知の素材と順番](public-launch/announcement.md)
+- [v2 の予告の素材](public-launch/announcement-v2.md)
 - [配信とデータ更新の方針](public-launch/data-update-policy.md)
 - [クレジットとアクセス解析](public-launch/analytics-and-credits.md)
+- [クリア成績を GA4 で見る](public-launch/clear-analytics.md)
 - [ブランド素材とメタ情報](public-launch/brand-assets.md)
 - 版ごとのリリースノート：`public-launch/release-notes-<版>.md`（公開した本文は [Releases](https://github.com/Yuulis/yamanote-line-sugoroku/releases)）
 

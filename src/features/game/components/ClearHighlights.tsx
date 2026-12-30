@@ -11,7 +11,8 @@ interface ClearHighlightsProps {
   network: RailwayNetwork;
   presentation: PresentationResolver;
   startStationId: string;
-  targetServiceId: string;
+  /** Null when the goal has no single line to leave out. */
+  targetServiceId: string | null;
 }
 
 function HighlightValue({ row }: { row: ClearHighlightRow }): React.JSX.Element {

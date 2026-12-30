@@ -91,7 +91,7 @@ export interface DirectionLotteryPolicy {
 
 export const BENEFICIAL_ITEM_KINDS = [
   "route-ticket", "direction-ticket", "roll-adjust", "double", "rapid", "deadhead", "delay-certificate",
-  "roll-adjust-2", "roll-adjust-3",
+  "roll-adjust-2", "roll-adjust-3", "reroll", "transfer-guide", "local",
 ] as const;
 export const HARMFUL_ITEM_KINDS = ["delay", "suspension", "detour", "oversleep"] as const;
 export type BeneficialItemKind = (typeof BENEFICIAL_ITEM_KINDS)[number];
@@ -147,6 +147,13 @@ export interface GameConfig {
   serviceLottery: ServiceLotteryPolicy;
   directionLottery: DirectionLotteryPolicy;
   itemPolicy?: ItemPolicy;
+  /**
+   * Coverage goal: the game clears on the move that rides the last section of
+   * these services, in either direction. Absent for the loop goal (cover the
+   * target service in the target direction, then return to the start). With a
+   * coverage goal the target service and direction only say how a game starts.
+   */
+  coverServiceIds?: readonly ServiceId[];
 }
 
 export interface GameState {
@@ -168,7 +175,7 @@ export interface GameState {
 export type PreRollItemCommand =
   | { readonly kind: "route-ticket"; readonly instanceId: string; readonly serviceId: ServiceId }
   | { readonly kind: "direction-ticket"; readonly instanceId: string; readonly direction: Direction }
-  | { readonly kind: "double" | "rapid" | "deadhead"; readonly instanceId: string };
+  | { readonly kind: "double" | "rapid" | "deadhead" | "transfer-guide" | "local"; readonly instanceId: string };
 
 export interface ItemTurnCommand {
   readonly items: readonly PreRollItemCommand[];
@@ -178,6 +185,15 @@ export interface ItemRollAdjustment {
   readonly instanceId: string;
   readonly delta: RollAdjustDelta;
 }
+
+/** Replace the revealed die with a second one; the new face stands, even when it is lower. */
+export interface ItemReroll {
+  readonly instanceId: string;
+  readonly reroll: true;
+}
+
+/** The one item a player may use after seeing the die. */
+export type ItemRollDecision = ItemRollAdjustment | ItemReroll;
 
 /** Serializable candidates after suspension and detour filtering. */
 export interface ItemLandingSnapshot {
@@ -207,15 +223,32 @@ interface ItemRecordBase {
 export interface ItemRideRecord extends ItemRecordBase {
   kind: "item-ride";
   resolvedRide: LandingChoice;
+  /** The first die. A reroll keeps it here and stores the second die in `reroll`. */
   rawRoll: number;
   effectiveFace: number;
   adjustment: ItemRollAdjustment | null;
+  reroll: { instanceId: string; roll: number } | null;
   movementMode: "normal" | "rapid" | "oversleep";
   pips: number;
   hopBudget: number;
   physicalHops: number;
   unusedPips: number;
   stopReason: StopReason;
+}
+
+/** 各停券: a ride of exactly one stop without a die. */
+export interface ItemLocalRecord extends ItemRecordBase {
+  kind: "local";
+  resolvedRide: LandingChoice;
+  rawRoll: null;
+  effectiveFace: null;
+  adjustment: null;
+  movementMode: "local";
+  pips: 1;
+  hopBudget: 1;
+  physicalHops: 1;
+  unusedPips: 0;
+  stopReason: "roll" | "goal";
 }
 
 export interface ItemDeadheadRecord extends ItemRecordBase {
@@ -233,7 +266,7 @@ export interface ItemDeadheadRecord extends ItemRecordBase {
   relocation: { fromStationId: StationId; toStationId: StationId; serviceId: ServiceId; direction: Direction; distance: number };
 }
 
-export type ItemTurnRecord = ItemRideRecord | ItemDeadheadRecord;
+export type ItemTurnRecord = ItemRideRecord | ItemLocalRecord | ItemDeadheadRecord;
 
 export type DeepReadonly<T> = T extends (...args: never[]) => unknown ? T
   : T extends readonly (infer U)[] ? readonly DeepReadonly<U>[]

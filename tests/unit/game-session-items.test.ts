@@ -11,7 +11,7 @@ import {
   hasGameProgress, INITIAL_APP_STATE, reduceAppState, reduceGameSession, resumeSession, startSession,
   type GameAction, type GameSession,
 } from "../../src/features/game/gameSession";
-import { adjustmentOptions, itemActionIdentity, itemSessionView } from "../../src/features/game/itemSession";
+import { rollDecisionOptions, itemActionIdentity, itemSessionView } from "../../src/features/game/itemSession";
 import { displayedProgress, sessionProgress } from "../../src/features/game/animation/displayedProgress";
 import { readSave, type StorageLike } from "../../src/features/game/store/persistence";
 import { useGameApp, type GameAppControls } from "../../src/features/game/useGameApp";
@@ -109,11 +109,11 @@ describe("item session phases and identity", () => {
     const adjusting = saved(committing);
     expect(adjusting.phase).toBe("awaiting-adjust");
     const game = itemGame(adjusting);
-    const choice = adjustmentOptions(game)[0]!;
+    const choice = rollDecisionOptions(game).adjustments[0]!;
     const pending = game.pending;
     if (pending?.kind !== "roll") throw new Error("Expected roll");
     const resolving = reduce(adjusting, { type: "item-adjust", ...itemActionIdentity(adjusting),
-      adjustment: choice });
+      decision: choice });
     expect(resolving).toMatchObject({ phase: "resolving", animation: null, game: { turn: 1, pending: null } });
     expect(displayedProgress(sessionProgress(resolving), network, null)).toMatchObject({
       stationId: game.currentStationId, completedSegmentIds: game.completedSegmentIds,
@@ -158,7 +158,7 @@ describe("item session phases and identity", () => {
   it("continues without adjustment without cancelling or rerolling", () => {
     const adjusting = saved(commit(fresh("roll-adjust")));
     const expected = finishItemTurn(itemGame(adjusting), null, network).state;
-    const resolved = reduce(adjusting, { type: "item-adjust", ...itemActionIdentity(adjusting), adjustment: null });
+    const resolved = reduce(adjusting, { type: "item-adjust", ...itemActionIdentity(adjusting), decision: null });
     expect(resolved.game).toEqual(expected);
     expect(itemGame(resolved).inventory).toEqual(itemGame(adjusting).inventory);
   });
@@ -173,7 +173,7 @@ describe("item session phases and identity", () => {
     const ack = { type: "item-save-attempted", ...itemActionIdentity(committing) } as const;
     const adjusting = reduce(committing, ack);
     expect(reduce(adjusting, ack)).toBe(adjusting);
-    const adjust = { type: "item-adjust", ...itemActionIdentity(adjusting), adjustment: null } as const;
+    const adjust = { type: "item-adjust", ...itemActionIdentity(adjusting), decision: null } as const;
     const resolved = reduce(adjusting, adjust);
     expect(reduce(resolved, adjust)).toBe(resolved);
     expect(reduce(resolved, { ...adjust, sessionId: 99 })).toBe(resolved);
@@ -407,18 +407,18 @@ describe("read-only S9 view model", () => {
     const session = fresh("route-ticket", "direction-ticket", "rapid");
     const game = { ...itemGame(session), currentStationId: "b", currentServiceId: M_LINE, direction: -1 as const };
     const view = itemSessionView({ ...session, game }, network)!;
-    expect(view.hints.routes.map(({ serviceId, isYamanote }) => ({ serviceId, isYamanote }))).toEqual([
-      { serviceId: M_LOOP, isYamanote: true }, { serviceId: M_LINE, isYamanote: false }, { serviceId: M_SPUR, isYamanote: false },
+    expect(view.hints.routes.map(({ serviceId, isTarget }) => ({ serviceId, isTarget }))).toEqual([
+      { serviceId: M_LOOP, isTarget: true }, { serviceId: M_LINE, isTarget: false }, { serviceId: M_SPUR, isTarget: false },
     ]);
     expect(view.hints.routes[0]?.direction.directions.map((entry) => entry.direction)).toEqual([1]);
     expect(view.hints.direction.closerDirection).toBeNull();
-    expect(view.hints.rapidHeadsTowardYamanote).toBe(false);
+    expect(view.hints.rapidHeadsTowardTarget).toBe(false);
     expect(view.hints.deadheadDestination).toMatchObject({ toStationId: "b", distance: 0 });
     expect(view.hints.deadheadRecommended).toBe(false);
     expect(view.usableItems.every((item) => item.usable)).toBe(true);
     const away = itemSessionView({ ...session, game: { ...game, currentStationId: "x", direction: 1 } }, network)!;
     expect(away.hints.direction.closerDirection).toBe(1);
-    expect(away.hints.rapidHeadsTowardYamanote).toBe(true);
+    expect(away.hints.rapidHeadsTowardTarget).toBe(true);
     expect(away.hints.deadheadRecommended).toBe(true);
     expect(away.hints.deadheadDestination).toMatchObject({ toStationId: "b", distance: 1 });
   });

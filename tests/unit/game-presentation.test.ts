@@ -324,7 +324,7 @@ describe("verified item notices", () => {
 it("pins replay-valid item E2E scenarios using the production item policy", async () => {
   const { ITEM_SCENARIOS, itemScenario } = await import("../e2e/fixtures/itemScenarios");
   const { beginItemTurn, playItemTurn, restoreGame, serializeGame } = await import("../../src/features/game/engine");
-  const { legalAdjustments } = await import("../../src/features/game/itemRollAdjust");
+  const { isAfterRollKind, legalAdjustments } = await import("../../src/features/game/itemRollAdjust");
   for (const name of Object.keys(ITEM_SCENARIOS) as (keyof typeof ITEM_SCENARIOS)[]) {
     const base = itemScenario(name, network);
     expect(restoreGame(serializeGame(base), network, { expectedConfig: base.config })).toEqual(base);
@@ -358,6 +358,8 @@ it("pins replay-valid item E2E scenarios using the production item policy", asyn
       expect(new Set(base.inventory.map((item) => item.kind))).toEqual(new Set([
         "roll-adjust", "roll-adjust-2", "roll-adjust-3",
       ]));
+    } else if (name === "reroll-wide") {
+      expect(new Set(base.inventory.map((item) => item.kind))).toEqual(new Set(["reroll", "roll-adjust", "roll-adjust-2"]));
     } else if (name === "double-adjust") {
       expect(base.inventory.some((item) => item.kind === "double")).toBe(true);
       expect(base.inventory.some((item) => item.kind === "roll-adjust")).toBe(true);
@@ -372,6 +374,13 @@ it("pins replay-valid item E2E scenarios using the production item policy", asyn
       expect(result.state.status).toBe("playing");
     } else if (name === "oversleep-pickup") {
       expect(base.status).toBe("playing");
+    } else if (name === "previous-result") {
+      const record = base.movementHistory.at(-1);
+      if (record?.kind !== "item-ride") throw new Error("Expected item ride");
+      expect(record).toMatchObject({ turn: 2, landing: { serviceId: "fixture-south" } });
+      expect(record.landingSnapshot?.services).toHaveLength(2);
+      expect(base.inventory.some((item) => isAfterRollKind(item.kind))).toBe(false);
+      expect(playItemTurn(base, {}, network).state.pending).toBeNull();
     } else if (name === "route-rapid-pickup") {
       expect(base.inventory.some((item) => item.kind === "route-ticket")).toBe(true);
     } else {

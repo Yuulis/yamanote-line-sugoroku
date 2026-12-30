@@ -107,7 +107,7 @@ describe("segmentFlashOpacity", () => {
 });
 
 describe("flash layer", () => {
-  function addedLayers(targetServiceId = TARGET): Record<string, Record<string, unknown>> {
+  function addedLayers(goalTrack = TARGET): Record<string, Record<string, unknown>> {
     const layers: Record<string, Record<string, unknown>> = {};
     const map = {
       addSource: () => {},
@@ -116,7 +116,7 @@ describe("flash layer", () => {
     addRailwayLayers(map, {
       geometry: railwayData.geometry.ok ? railwayData.geometry.value : undefined,
       services: [...network.servicesById.values()],
-      targetServiceId,
+      goalTrack,
     });
     return layers;
   }
@@ -721,8 +721,7 @@ describe("S13 flash in GameApp", () => {
     const origin = storedGame();
     playToArrival();
     const next = newlyCompletedFeatures(origin, storedGame());
-    expect(next).toEqual(["jr-yamanote:sugamo~komagome", "jr-yamanote:komagome~tabata", "jr-yamanote:tabata~nishi-nippori",
-      "jr-yamanote:nishi-nippori~nippori", "jr-yamanote:nippori~uguisudani"]);
+    expect(next).toEqual(["jr-yamanote:sugamo~komagome", "jr-yamanote:komagome~tabata"]);
     expect(next.some((id) => first!.featureIds.includes(id))).toBe(false);
     expect(flash()).toEqual({ key: expect.stringMatching(/^\d+:6$/), featureIds: next, durationMs: ARRIVAL_MS });
     expect(flash()!.key).not.toBe(first!.key);
@@ -792,7 +791,7 @@ describe("card-less flash request lifetime", () => {
       sessionId: 111, gameTurn: base.turn, decisionRevision: 0, speedId: "normal", reducedMotion: false,
       origin: { stationId: base.currentStationId, ride: { serviceId: base.currentServiceId, direction: base.direction },
         completedSegmentIds: base.completedSegmentIds, turn: base.turn, itemView, previousLastMove: origin.lastMove },
-      observation: { decision: null, record: null, movementEvents: [], targetServiceId: base.config.targetServiceId },
+      observation: { decision: null, record: null, movementEvents: [] },
       revealObservation: { sessionId: 111, recordTurn: null, gameTurn: base.turn,
         pendingDecisionTurn: null, movementComplete: false },
       segmentFlashGeometry: { segmentsById: network.segmentsById, targetSegmentIds: targetSegmentIds(base.config, network) },
@@ -818,7 +817,7 @@ describe("card-less flash request lifetime", () => {
     try {
       act(() => moments!.begin());
       render({ latestRecord: result.record, observation: { decision: null, record: result.record,
-        movementSessionId: 111, movementTurn: base.turn + 1, targetServiceId: base.config.targetServiceId,
+        movementSessionId: 111, movementTurn: base.turn + 1,
         movementEvents: result.events.filter((event) => event.type === "segment-traversed") },
         revealObservation: { sessionId: 111, recordTurn: base.turn + 1, gameTurn: base.turn + 1,
           pendingDecisionTurn: null, movementComplete: false } });

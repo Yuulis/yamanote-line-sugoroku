@@ -6,9 +6,10 @@ import { TargetProgressBar } from "../../src/features/game/components/TargetProg
 import { ClearScreen } from "../../src/features/game/components/ClearScreen";
 import { EDITIONS } from "../../src/features/editions/registry";
 import type { GameState } from "../../src/types/network";
-import type { RailwayNetwork } from "../../src/features/game/engine";
+import { buildRailwayNetwork } from "../../src/features/game/engine";
 import { createPresentationResolver } from "../../src/features/game/presentationResolver";
 import type { MilestoneFlash } from "../../src/features/game/progressMilestones";
+import { SERVICE_ID, yamanoteInput } from "./fixtures/yamanote";
 import { mountReact } from "./helpers/reactDom";
 import { clearResultFor } from "./helpers/clearScreen";
 
@@ -18,8 +19,8 @@ const COLLECTION = {
   visitedStations: 4, totalStations: 1_586, riddenLines: 2, totalLines: 134,
   stationsText: "訪れた駅 4/1,586", linesText: "乗った路線 2/134",
 } as const;
-const CLEAR_GAME = { turn: 61, movementHistory: [], config: { startStationId: "tokyo" } } as unknown as GameState;
-const CLEAR_NETWORK = { stationsById: new Map(), servicesById: new Map() } as unknown as RailwayNetwork;
+const CLEAR_GAME = { turn: 61, movementHistory: [], config: { startStationId: "tokyo", targetServiceId: SERVICE_ID, targetDirection: 1 } } as unknown as GameState;
+const CLEAR_NETWORK = buildRailwayNetwork(yamanoteInput());
 const CLEAR_PRESENTATION = createPresentationResolver(CLEAR_NETWORK);
 
 function hudProps(overrides: Partial<GameHudProps> = {}): GameHudProps {
@@ -97,6 +98,19 @@ describe("HUD progress components", () => {
       expect(mount.container.querySelector(".target-progress__flash")).not.toBe(firstFlash);
       expect(mount.container.querySelector("[role=progressbar]")).toBe(progressbar);
       expect(progressbar?.getAttribute("aria-valuenow")).toBe("11");
+    } finally {
+      mount.cleanup();
+    }
+  });
+
+  it("draws one bar for a goal with more sections than the loop, with the same accessible values", () => {
+    const mount = mountReact(createElement(TargetProgressBar, { completed: 45, required: 180, label: "東京メトロの踏破区間" }));
+    try {
+      const progressbar = mount.container.querySelector("[role=progressbar]")!;
+      expect(progressbar.getAttribute("aria-label")).toBe("東京メトロの踏破区間");
+      expect(progressbar.getAttribute("aria-valuetext")).toBe("45/180");
+      expect(progressbar.querySelectorAll(".target-progress__segment")).toHaveLength(0);
+      expect(progressbar.querySelector<HTMLElement>(".target-progress__fill")?.style.width).toBe("25%");
     } finally {
       mount.cleanup();
     }

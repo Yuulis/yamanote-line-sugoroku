@@ -2,6 +2,7 @@
 // camera change the user makes switches following off instead of fighting it.
 
 import type { Position } from "../../types/data";
+import { type GoalTrack, goalTrackServiceIds } from "./goalTrack";
 
 export interface CameraRect {
   left: number;
@@ -50,8 +51,8 @@ export const TITLE_LOOP_MARGIN_PX = {
   regular: { x: 36, y: 56 },
   compact: { x: 16, y: 20 },
 } as const;
-/** A loop drawn lower than this says nothing, so it is framed behind the ticket instead. */
-const MIN_TITLE_LOOP_HEIGHT_PX = 96;
+/** Lines whose longer side is drawn shorter than this say nothing, so they are framed behind the ticket instead. */
+const MIN_TITLE_LOOP_SIDE_PX = 80;
 
 /**
  * Frame the loop in the strip beside or above the ticket that draws it largest; null when every strip is too small.
@@ -71,7 +72,7 @@ export function titleTicketPadding(
     { ...base, top: ticket.bottom + margin.y },
   ];
   let best: CameraPadding | null = null;
-  let bestHeight = MIN_TITLE_LOOP_HEIGHT_PX;
+  let bestHeight = MIN_TITLE_LOOP_SIDE_PX / Math.max(1, aspect);
   for (const padding of strips) {
     const width = viewport.width - padding.left - padding.right;
     const height = Math.min(viewport.height - padding.top - padding.bottom, width / aspect);
@@ -303,9 +304,9 @@ export function needsRecentre(current: Position, target: Position): boolean {
   );
 }
 
-/** Compact city bundles keep their established initial overview. Regional bundles start at the target. */
+/** Compact city bundles keep their established initial overview. Regional bundles start at the goal's lines. */
 export function initialOverviewServices<T extends { id: string; platformCoordinates: Record<string, Position> }>(
-  services: readonly T[], targetServiceId: string,
+  services: readonly T[], goalTrack: GoalTrack,
 ): readonly T[] {
   const points = services.flatMap((service) => Object.values(service.platformCoordinates));
   const longitudeSpan = Math.max(...points.map(([x]) => x)) - Math.min(...points.map(([x]) => x));
@@ -313,5 +314,5 @@ export function initialOverviewServices<T extends { id: string; platformCoordina
   const COMPACT_SPAN_DEGREES = 0.5;
   return Math.max(longitudeSpan, latitudeSpan) <= COMPACT_SPAN_DEGREES
     ? services
-    : services.filter((service) => service.id === targetServiceId);
+    : services.filter((service) => goalTrackServiceIds(goalTrack).includes(service.id));
 }

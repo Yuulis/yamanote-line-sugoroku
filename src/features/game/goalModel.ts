@@ -1,0 +1,210 @@
+// The one place that turns a game's goal into progress and wording. Two kinds: ride the loop and return to the
+// start, or cover every section of an operator, where a section counts once whichever way it is ridden.
+
+import type { GameConfig, StationId } from "../../types/network";
+import {
+  coverageOutlook, coverageSections, isCoverageGoal, type MoveEvent, type RailwayNetwork, targetHopDistances,
+  targetSegmentIds,
+} from "./engine";
+import { coverageGoalCopy, type GoalCopy, loopGoalCopy } from "./goalCopy";
+import { lineBadgeFor, type LineBadgeModel } from "./lineBadge";
+import type { PresentationResolver } from "./presentationResolver";
+import { coverageMilestones, LOOP_MILESTONES, type ProgressMilestone } from "./progressMilestones";
+
+interface GoalSection {
+  /** The counted id: one of `segmentIds`, the same for every direction that covers the section. */
+  readonly id: string;
+  readonly serviceId: string;
+  readonly from: StationId;
+  readonly to: StationId;
+  readonly segmentIds: readonly string[];
+}
+
+export interface GoalModel {
+  readonly kind: "loop" | "coverage";
+  readonly copy: GoalCopy;
+  /** In service and stop order. */
+  readonly sections: readonly GoalSection[];
+  readonly requiredCount: number;
+  /** Counted ids; progress is measured on these after `toSectionIds`. */
+  readonly sectionIds: readonly string[];
+  /** Every directed segment that covers a section. */
+  readonly segmentIds: ReadonlySet<string>;
+  readonly milestones: readonly ProgressMilestone[];
+  /** Where a fully ridden goal still has to go; null when the last section itself clears the game. */
+  readonly returnStationId: StationId | null;
+  /** The mark on the clear screen and the shared picture. */
+  readonly badge: LineBadgeModel;
+  /** Ridden segments by their counted ids; segments outside the goal stay as they are. */
+  readonly toSectionIds: (segmentIds: readonly string[]) => readonly string[];
+  readonly completedCount: (segmentIds: readonly string[]) => number;
+}
+
+/** What a caller needs to show progress as a count. */
+export type GoalProgress = Pick<GoalModel, "requiredCount" | "completedCount">;
+
+/** Everyday names of the operators that can be a goal; the data has their legal names. */
+const OPERATOR_GOAL_NAMES: Readonly<Record<string, string>> = {
+  東京地下鉄: "東京メトロ",
+  東京都交通局: "都営地下鉄",
+  東急電鉄: "東急",
+  京王電鉄: "京王",
+  小田急電鉄: "小田急",
+  京浜急行電鉄: "京急",
+  京成電鉄: "京成",
+  相模鉄道: "相鉄",
+  横浜市交通局: "横浜市営地下鉄",
+};
+
+const NAME_SEPARATOR = "・";
+
+/** The map's goal button is 56px wide: room for four letters. */
+const MAP_BUTTON_NAMES: Readonly<Record<string, string>> = { 東京メトロ: "メトロ", 都営地下鉄: "都営", 横浜市営地下鉄: "横浜市営" };
+
+function coverageGoalName(serviceIds: readonly string[], network: RailwayNetwork): string {
+  const operators = new Set(serviceIds.map((id) => network.servicesById.get(id)?.operator ?? id));
+  return [...operators].map((operator) => OPERATOR_GOAL_NAMES[operator] ?? operator).join(NAME_SEPARATOR);
+}
+
+function loopSections(config: GameConfig, network: RailwayNetwork): readonly GoalSection[] {
+  return targetSegmentIds(config, network).map((id) => {
+    const { from, to } = network.segmentsById.get(id)!;
+    return { id, serviceId: config.targetServiceId, from, to, segmentIds: [id] };
+  });
+}
+
+export function createGoalModel(
+  config: GameConfig,
+  network: RailwayNetwork,
+  presentation: PresentationResolver,
+): GoalModel {
+  const coverage = isCoverageGoal(config);
+  const sections = coverage
+    ? coverageSections(config, network).map((section): GoalSection => ({ ...section, id: section.segmentIds[0] }))
+    : loopSections(config, network);
+  const sectionBySegment = new Map(sections.flatMap(({ id, segmentIds }) => segmentIds.map((segmentId) => [segmentId, id] as const)));
+  const toSectionIds = (segmentIds: readonly string[]): readonly string[] =>
+    segmentIds.map((segmentId) => sectionBySegment.get(segmentId) ?? segmentId);
+  const name = coverage ? coverageGoalName(config.coverServiceIds ?? [], network) : "";
+  return {
+    kind: coverage ? "coverage" : "loop",
+    copy: coverage ? coverageGoalCopy(name, sections.length) : loopGoalCopy(sections.length),
+    sections,
+    requiredCount: sections.length,
+    sectionIds: sections.map(({ id }) => id),
+    segmentIds: new Set(sectionBySegment.keys()),
+    milestones: coverage ? coverageMilestones(sections.length) : LOOP_MILESTONES,
+    returnStationId: coverage ? null : config.startStationId,
+    badge: coverage ? { groupId: "", code: null, color: null, name, textColor: null }
+      : lineBadgeFor(config.targetServiceId, presentation, network.servicesById.get(config.targetServiceId)?.color),
+    toSectionIds,
+    completedCount: (segmentIds) =>
+      new Set(segmentIds.flatMap((segmentId) => sectionBySegment.get(segmentId) ?? [])).size,
+  };
+}
+
+/** The badge of the map's goal button, with a name that fits it. */
+export function goalMapBadge({ badge }: Pick<GoalModel, "badge">): LineBadgeModel {
+  return { ...badge, name: MAP_BUTTON_NAMES[badge.name] ?? badge.name };
+}
+
+/** Map features drawn as ridden. Sections may share track: it counts once none of them is open. */
+export function completedGoalFeatureIds(
+  goal: GoalModel,
+  completedSegmentIds: readonly string[],
+  network: RailwayNetwork,
+): readonly string[] {
+  const covered = new Set(goal.toSectionIds(completedSegmentIds));
+  const featureIds = (sections: readonly GoalSection[]): string[] =>
+    sections.flatMap(({ id }) => network.segmentsById.get(id)!.geometryFeatureIds);
+  const open = new Set(featureIds(goal.sections.filter(({ id }) => !covered.has(id))));
+  return [...new Set(featureIds(goal.sections.filter(({ id }) => covered.has(id))))].filter((id) => !open.has(id));
+}
+
+/** Hops from every station to the goal: its line, or the nearest section still to be covered. */
+export function goalDistances(
+  config: GameConfig,
+  completedSegmentIds: readonly string[],
+  network: RailwayNetwork,
+): ReadonlyMap<StationId, number> {
+  return isCoverageGoal(config)
+    ? coverageOutlook({ config, completedSegmentIds }, network).distances
+    : targetHopDistances(network, config.targetServiceId);
+}
+
+/**
+ * Events of a move that covered a section for the first time. `completedSegmentIds` may already include the move:
+ * the engine marks a segment as new by direction, so the way back over a covered section is dropped here.
+ */
+export function newGoalSegmentEvents(
+  goal: GoalModel,
+  events: readonly MoveEvent[],
+  completedSegmentIds: readonly string[],
+): readonly MoveEvent[] {
+  const added = events.flatMap((event) => event.type === "segment-traversed" && event.newlyCompleted ? [event] : []);
+  const addedIds = new Set(added.map(({ segmentId }) => segmentId));
+  const covered = new Set(goal.toSectionIds(completedSegmentIds.filter((id) => !addedIds.has(id))));
+  return added.filter(({ segmentId }) => {
+    if (!goal.segmentIds.has(segmentId)) return false;
+    const [sectionId = segmentId] = goal.toSectionIds([segmentId]);
+    if (covered.has(sectionId)) return false;
+    covered.add(sectionId);
+    return true;
+  });
+}
+
+/** A run of neighbouring sections still to be covered. */
+export interface RemainingRun {
+  readonly id: string;
+  readonly from: string;
+  readonly to: string;
+  readonly sectionCount: number;
+}
+
+export interface GoalLineProgress {
+  readonly groupId: string;
+  readonly badge: LineBadgeModel;
+  readonly completed: number;
+  readonly total: number;
+  readonly remaining: readonly RemainingRun[];
+}
+
+/** Progress of each line of the goal, in goal order. Coverage goals join neighbouring open sections into one run. */
+export function goalLineProgress(
+  goal: GoalModel,
+  completedSegmentIds: readonly string[],
+  network: RailwayNetwork,
+  presentation: PresentationResolver,
+): readonly GoalLineProgress[] {
+  const covered = new Set(goal.toSectionIds(completedSegmentIds));
+  const lines = new Map<string, { serviceId: string; completed: number; total: number; runs: GoalSection[][] }>();
+  for (const section of goal.sections) {
+    const groupId = presentation.lineGroupId(section.serviceId);
+    const line = lines.get(groupId) ?? { serviceId: section.serviceId, completed: 0, total: 0, runs: [] };
+    lines.set(groupId, line);
+    line.total += 1;
+    if (covered.has(section.id)) {
+      line.completed += 1;
+      continue;
+    }
+    const run = line.runs.at(-1);
+    const previous = run?.at(-1);
+    if (goal.kind === "coverage" && run && previous?.serviceId === section.serviceId && previous.to === section.from) run.push(section);
+    else line.runs.push([section]);
+  }
+  return [...lines].map(([groupId, { serviceId, completed, total, runs }]) => ({
+    groupId,
+    badge: lineBadgeFor(serviceId, presentation, network.servicesById.get(serviceId)?.color),
+    completed,
+    total,
+    remaining: runs.map((run) => {
+      const first = run[0]!;
+      return {
+        id: first.id,
+        from: presentation.serviceStationName(first.serviceId, first.from),
+        to: presentation.serviceStationName(first.serviceId, run.at(-1)!.to),
+        sectionCount: run.length,
+      };
+    }),
+  }));
+}

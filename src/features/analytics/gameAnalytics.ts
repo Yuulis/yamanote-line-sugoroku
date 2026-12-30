@@ -1,4 +1,5 @@
 import type { GameSettings } from "../game/gameSettings";
+import type { GameSummary } from "../game/gameSummary";
 
 export const TURN_PROGRESS_THRESHOLDS = [10, 25, 50, 100, 150] as const;
 export const SEGMENT_PROGRESS_THRESHOLDS = [10, 20, 25, 29] as const;
@@ -20,11 +21,31 @@ export function settingsParams(settings: GameSettings): {
   };
 }
 
-export function countCompletedSegments(
-  completed: readonly string[],
-  required: ReadonlySet<string>,
-): number {
-  return new Set(completed.filter((segmentId) => required.has(segmentId))).size;
+/** The goal in play, once an edition has more than one. */
+export function goalParams(goalId: string | undefined): { goal?: string } {
+  return goalId === undefined ? {} : { goal: goalId };
+}
+
+const TURN_RANGE_SIZE = 10;
+const MOVE_RANGE_SIZE = 50;
+const TRANSFER_RANGE_SIZE = 10;
+
+/** `0040-0049` for 47 in tens: GA4 sorts dimension values as text, so both ends are zero-padded. */
+export function countRange(count: number, size: number): string {
+  const start = Math.floor(count / size) * size;
+  return [start, start + size - 1].map((value) => String(value).padStart(4, "0")).join("-");
+}
+
+/** The counts feed GA4 custom metrics (averages); the ranges feed custom dimensions (distributions). */
+export function clearParams({ turns, moves, transfers }: GameSummary): Record<string, string | number> {
+  return {
+    turns,
+    moves,
+    transfers,
+    turns_range: countRange(turns, TURN_RANGE_SIZE),
+    moves_range: countRange(moves, MOVE_RANGE_SIZE),
+    transfers_range: countRange(transfers, TRANSFER_RANGE_SIZE),
+  };
 }
 
 type SegmentsBucket = "0" | `${(typeof SEGMENT_PROGRESS_THRESHOLDS)[number]}`;

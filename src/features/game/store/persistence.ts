@@ -116,19 +116,52 @@ export function readSave(
   return parseSave(json, network, config);
 }
 
-/** Save a committed game state; failures (quota, blocked storage) are reported. */
+/** A finished game only repeats its result; its record is kept apart. Unreadable saves stay. */
+function isFinishedSave(json: string | null): boolean {
+  try {
+    return json !== null && (JSON.parse(json) as { status?: unknown } | null)?.status === "completed";
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Save a committed game state; failures (quota, blocked storage) are reported.
+ * When storage refuses, finished games under `otherKeys` make room one by one:
+ * the saves of every goal together can outgrow the browser's limit. One that
+ * made no difference is put back.
+ */
 export function writeSave(
   storage: StorageLike | null,
   game: SavedGameState,
   saveKey = SAVE_STORAGE_KEY,
+  otherKeys: readonly string[] = [],
 ): SaveWriteResult {
   if (!storage) return "unavailable";
+  const json = serializeGame(game);
+  const write = (key: string, value: string): boolean => {
+    try {
+      storage.setItem(key, value);
+      return true;
+    } catch {
+      return false;
+    }
+  };
+  if (write(saveKey, json)) return "saved";
+  const removed: [string, string][] = [];
   try {
-    storage.setItem(saveKey, serializeGame(game));
-    return "saved";
+    for (const key of otherKeys) {
+      const other = storage.getItem(key);
+      if (other === null || !isFinishedSave(other)) continue;
+      storage.removeItem(key);
+      removed.push([key, other]);
+      if (write(saveKey, json)) return "saved";
+    }
   } catch {
-    return "failed";
+    // Storage that cannot be read has no room to make.
   }
+  for (const [key, value] of removed) write(key, value);
+  return "failed";
 }
 
 /** Remove the save; false when storage refused, so the UI never claims success. */

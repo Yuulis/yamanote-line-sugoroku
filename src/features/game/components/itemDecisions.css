@@ -332,6 +332,7 @@
 
 .item-adjustment__delta { color: var(--color-brand-strong); font-size: 18px; font-weight: 800; }
 .item-adjustment__choice[data-sign="0"] .item-adjustment__delta { color: var(--color-text); font-size: 15px; }
+.item-adjustment__choice[data-sign="reroll"] .item-adjustment__delta { font-size: 15px; }
 .item-adjustment__station { min-width: 0; font-size: 15px; font-weight: 700; }
 .item-adjustment__steps { color: var(--color-text-muted); font-size: 13px; font-weight: 700; white-space: nowrap; }
 
@@ -394,6 +395,9 @@
   .item-adjustment__choices--two-rows .item-adjustment__choice[data-sign="-1"] { grid-row: 1; }
   .item-adjustment__choices--two-rows .item-adjustment__choice[data-sign="1"] { grid-row: 2; }
   .item-adjustment__choices--two-rows .item-adjustment__choice[data-sign="0"] { grid-row: 1 / span 2; grid-column: 1; }
+  /* 「振り直す」 shares the first column with 「そのまま」, so the station names keep their width. */
+  .item-adjustment__choices--reroll.item-adjustment__choices--two-rows .item-adjustment__choice[data-sign="0"] { grid-row: 1; }
+  .item-adjustment__choices--two-rows .item-adjustment__choice[data-sign="reroll"] { grid-row: 2; grid-column: 1; }
 
   .item-adjustment__choice {
     display: flex;
@@ -405,7 +409,8 @@
   }
 
   .item-adjustment__delta { font-size: 16px; line-height: 1.2; }
-  .item-adjustment__choice[data-sign="0"] .item-adjustment__delta { font-size: 14px; white-space: nowrap; }
+  .item-adjustment__choice[data-sign="0"] .item-adjustment__delta,
+  .item-adjustment__choice[data-sign="reroll"] .item-adjustment__delta { font-size: 14px; white-space: nowrap; }
   .item-adjustment__station { max-width: 100%; font-size: 12px; line-height: 1.25; }
   .item-adjustment__steps { font-size: 11px; line-height: 1.3; }
 
@@ -438,4 +443,6 @@
 /* The smallest phones: the tiles already show which ticket is spent, and the buttons must stay in view. */
 @media (max-width: 600px) and (max-height: 600px) {
   .item-adjustment__ticket-hint { display: none; }
+  /* Only 「振り直す」 needs the taller sheet; without it the map keeps its share. */
+  .item-adjustment:has(.item-adjustment__choices--reroll) { max-height: 50%; }
 }

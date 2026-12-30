@@ -8,14 +8,16 @@ import { ConfirmDialog } from "../features/game/components/ConfirmDialog";
 import { GamePanel, type PanelOpenRules } from "../features/game/components/GamePanel";
 import { RulesDialog } from "../features/game/components/RulesDialog";
 import { tearTicket } from "../features/game/components/ticketTear";
-import { TitleScreen } from "../features/game/components/TitleScreen";
-import { type RailwayNetwork, isItemSave, targetSegmentIds } from "../features/game/engine";
+import { TitleScreen, type TitleTrigger } from "../features/game/components/TitleScreen";
+import { type RailwayNetwork, isItemSave } from "../features/game/engine";
+import { completedGoalFeatureIds, createGoalModel, goalMapBadge, newGoalSegmentEvents } from "../features/game/goalModel";
 import {
   ANIMATION_SPEEDS,
   type AnimationSpeedId,
 } from "../features/game/gameConfig";
-import type { Edition } from "../features/editions/types";
-import type { EditionId, EditionRegistry } from "../features/editions/types";
+import { recordsIdForGoal } from "../features/editions/goalIds";
+import { loopServiceId } from "../features/editions/registry";
+import type { Edition, EditionGoal, EditionId, EditionRegistry, GoalId } from "../features/editions/types";
 import { deriveCoverage } from "../features/records/coverage";
 import { personalBest, personalBestKey } from "../features/records/playerRecords";
 import { usePlayerRecords } from "../features/records/usePlayerRecords";
@@ -45,7 +47,7 @@ import { buildRulesGuide, type RulesSectionId } from "../features/game/rulesGuid
 import { type MapFollow, type RailwayMapMode, RailwayMap } from "../features/map/RailwayMap";
 import { CC_BY_LICENSE_NAME, CC_BY_URL } from "../features/map/attribution";
 import type { MapProgress } from "../features/map/railwayLayers";
-import type { GameState, ItemRollAdjustment, ItemTurnCommand, LineMetadata } from "../types/network";
+import type { GameState, ItemRollDecision, ItemTurnCommand, LineMetadata } from "../types/network";
 import type { SaveLookup } from "../features/game/store/persistence";
 import { hasGameProgress } from "../features/game/gameSession";
 import { overwriteProgressText } from "../features/game/resumePresentation";
@@ -65,9 +67,12 @@ interface GameAppProps {
     onEditionChange: (id: EditionId) => void;
     focusPicker: boolean;
     onPickerFocusRestored: () => void;
+    goals?: readonly EditionGoal[];
+    goalId?: GoalId;
+    onGoalChange?: (id: GoalId) => void;
   };
-  /** One-shot title focus carried from rules opened during edition loading. */
-  initialTitleFocus?: "rules-trigger";
+  /** One-shot title focus carried from the title shown during edition loading. */
+  initialTitleFocus?: TitleTrigger;
   /** Narrow input seam for mounted publication-boundary tests; production leaves it unset. */
   turnMomentBoundary?: Readonly<{
     attempt: RollAttempt | null;
@@ -86,6 +91,7 @@ interface RulesRequest {
 }
 
 const NO_PROGRESS: MapProgress = { completedFeatureIds: [], currentPosition: null };
+const NO_SAVE_KEYS: readonly string[] = [];
 const NO_LINES: readonly LineMetadata[] = [];
 const NO_MOVE_EVENTS: TurnMomentObservation["movementEvents"] = [];
 const NO_TOAST_INPUTS: readonly ToastInput[] = [];
@@ -113,16 +119,24 @@ export function GameApp({ data, network, edition, picker, turnMomentBoundary, in
   const uiPresentation = data.manifest.ok ? data.manifest.value.uiPresentation : undefined;
   const presentation = useMemo(
     () => createPresentationResolver(network, uiPresentation),
-    [network, uiPresentation],
+    // Names come from the data alone: a goal only adds segments to the network, and the map stays as it is.
+    [data, uiPresentation],
   );
   const config = edition.config;
   const { settings: { speedId, follow, presentationLevel }, selectSpeed, selectPresentation, toggleFollow, stopFollowing, resumeFollowing, beginAdjustmentPreview, endAdjustmentPreview } = useGameSettings(storage);
-  const requiredIds = useMemo(
-    () => new Set(targetSegmentIds(edition.config, network)),
-    [edition.config, network],
+  const goal = useMemo(
+    () => createGoalModel(edition.config, network, presentation),
+    [edition.config, network, presentation],
   );
-  const app = useGameApp(network, storage, config, edition.saveKey, { settings: { speedId, follow, presentationLevel }, requiredIds });
-  const recordsKey = personalBestKey(edition.id, config.rulesetVersion);
+  const loopCompletedCount = goal.kind === "loop" ? goal.completedCount : undefined;
+  const otherSaveKeys = useMemo(
+    () => edition.goals?.map(({ saveKey }) => saveKey).filter((key) => key !== edition.saveKey) ?? NO_SAVE_KEYS,
+    [edition.goals, edition.saveKey],
+  );
+  const app = useGameApp(network, storage, config, edition.saveKey, {
+    settings: { speedId, follow, presentationLevel }, completedCount: loopCompletedCount, goalId: edition.goalId,
+  }, otherSaveKeys);
+  const recordsKey = personalBestKey(recordsIdForGoal(edition.id, edition.goalId), config.rulesetVersion);
   const committedGame = app.state.screen === "game" ? app.state.session.game
     : app.saveLookup?.kind === "valid" ? app.saveLookup.game : null;
   const playerRecords = usePlayerRecords(storage, recordsKey, committedGame, network, presentation);
@@ -152,11 +166,13 @@ export function GameApp({ data, network, edition, picker, turnMomentBoundary, in
     [data],
   );
   const rulesModel = useMemo(() => buildRulesGuide(edition.config, {
-    targetSegmentCount: requiredIds.size,
-    targetServiceName: serviceName(network, edition.config.targetServiceId, presentation),
+    targetSegmentCount: goal.requiredCount,
+    targetServiceName: goal.kind === "coverage" ? goal.copy.name
+      : serviceName(network, edition.config.targetServiceId, presentation),
     startStationName: stationName(network, edition.config.startStationId, presentation),
-    targetDirectionLabel: directionLabel(network, edition.config.targetServiceId, edition.config.targetDirection),
-  }), [edition.config, network, presentation, requiredIds]);
+    targetDirectionLabel: goal.kind === "coverage" ? undefined
+      : directionLabel(network, edition.config.targetServiceId, edition.config.targetDirection),
+  }), [edition.config, network, presentation, goal]);
   const session = app.state.screen === "game" ? app.state.session : null;
   const game = session?.game ?? null;
   const speed = speedById(speedId);
@@ -171,6 +187,8 @@ export function GameApp({ data, network, edition, picker, turnMomentBoundary, in
     previousLastMove: session.lastMove,
   } : null, [session, itemView]);
   const animation = session?.animation ?? null;
+  const goalEvents = useMemo(() => animation && game
+    ? newGoalSegmentEvents(goal, animation.events, game.completedSegmentIds) : NO_MOVE_EVENTS, [goal, animation, game]);
   // The current turn's record exists for presentation only once its save was attempted.
   const acceptedRecord = session && !PRE_RECORD_PHASES.has(session.phase) ? session.lastMove?.itemRecord ?? null : null;
   // Entry baseline: the turn and record the session was entered with. Records up to it are restored, never revealed.
@@ -193,12 +211,11 @@ export function GameApp({ data, network, edition, picker, turnMomentBoundary, in
       decision: itemView?.decision ?? null,
       // Read-only use: the reducer never mutates the observed record.
       record: acceptedRecord as TurnMomentObservation["record"],
-      movementEvents: animation?.events ?? NO_MOVE_EVENTS,
+      movementEvents: goalEvents,
       // While animating, the animation and lastMove come from the same save attempt (a pending discard animates
       // under the prior engine turn), so the movement belongs to the accepted record's turn.
       movementSessionId: animation?.sessionId,
       movementTurn: animation && acceptedRecord ? acceptedRecord.turn : undefined,
-      targetServiceId: game?.config.targetServiceId ?? "",
     },
     revealObservation: {
       sessionId: session?.sessionId ?? 0,
@@ -210,7 +227,7 @@ export function GameApp({ data, network, edition, picker, turnMomentBoundary, in
     latestRecord,
     restoredRecord: latestRecord !== null && latestRecord.turn <= entryTurn,
     suppressRevealStages: turnMomentBoundary !== undefined,
-    segmentFlashGeometry: { segmentsById: network.segmentsById, targetSegmentIds: [...requiredIds] },
+    segmentFlashGeometry: { segmentsById: network.segmentsById, targetSegmentIds: [...goal.segmentIds] },
     animation,
     finishAnimation: app.finishAnimation,
   });
@@ -291,14 +308,12 @@ export function GameApp({ data, network, edition, picker, turnMomentBoundary, in
     () =>
       turnDisplay
         ? {
-            completedFeatureIds: turnDisplay.progress.completedSegmentIds.filter((id) => requiredIds.has(id)).flatMap(
-              (id) => network.segmentsById.get(id)!.geometryFeatureIds,
-            ),
+            completedFeatureIds: completedGoalFeatureIds(goal, turnDisplay.progress.completedSegmentIds, network),
             currentPosition: turnDisplay.progress.position,
             highlightedServiceId: turnDisplay?.ride.serviceId,
           }
         : NO_PROGRESS,
-    [requiredIds, network, turnDisplay],
+    [goal, network, turnDisplay],
   );
 
   const animating = session?.phase === "animating";
@@ -328,8 +343,8 @@ export function GameApp({ data, network, edition, picker, turnMomentBoundary, in
     const presented = turnDisplayRef.current;
     if (presented && !presented.itemUseLocked) editItemDraft(command);
   }, [editItemDraft]);
-  const guardedAdjustItemRoll = useCallback((adjustment: ItemRollAdjustment | null) => {
-    if (turnDisplayRef.current?.decision?.kind === "adjust") adjustItemRoll(adjustment);
+  const guardedAdjustItemRoll = useCallback((decision: ItemRollDecision | null) => {
+    if (turnDisplayRef.current?.decision?.kind === "adjust") adjustItemRoll(decision);
   }, [adjustItemRoll]);
   const guardedDiscardItem = useCallback((instanceId: string) => {
     if (turnDisplayRef.current?.decision?.kind === "discard") discardItem(instanceId);
@@ -415,7 +430,7 @@ export function GameApp({ data, network, edition, picker, turnMomentBoundary, in
   }, [showTitleScreen]);
 
   const showClear = turnDisplay?.showClear ?? false;
-  useGameAnalytics({ session, requiredIds, clearVisible: showClear, presentation });
+  useGameAnalytics({ session, completedCount: loopCompletedCount, goalId: edition.goalId, clearVisible: showClear, presentation });
   const railwayCredit = useMemo(() => {
     if (!data.manifest.ok) return null;
     const { attribution, license } = data.manifest.value.source;
@@ -436,8 +451,18 @@ export function GameApp({ data, network, edition, picker, turnMomentBoundary, in
     receipt, kept: playerRecords.kept,
     coverage: deriveCoverage(playerRecords.records.segmentIds, network, presentation),
   } : undefined, [clearRecorded, receipt, playerRecords, network, presentation]);
-  const titleRecords = useMemo(() => ({ controls: playerRecords, bestKey: recordsKey, network, presentation }),
-    [playerRecords, recordsKey, network, presentation]);
+  const goalRecords = useMemo(() => edition.goals?.map(({ id, label, config: goalConfig }) => ({
+    label, bestKey: personalBestKey(recordsIdForGoal(edition.id, id), goalConfig.rulesetVersion),
+  })), [edition.goals, edition.id]);
+  const titleRecords = useMemo(() => ({ controls: playerRecords, bestKey: recordsKey, goals: goalRecords, network, presentation }),
+    [playerRecords, recordsKey, goalRecords, network, presentation]);
+  const { onGoalChange } = picker;
+  const changeGoal = useCallback((id: GoalId) => {
+    // The notice is about the save of the goal it was shown under.
+    setNotice(null);
+    onGoalChange?.(id);
+  }, [onGoalChange]);
+  const goalBadge = useMemo(() => goalMapBadge(goal), [goal]);
   const clearCardRef = useRef<HTMLElement | null>(null);
   const mapMode: RailwayMapMode = app.state.screen === "title" ? "title" : showClear ? "clear" : "game";
   const panelShown = Boolean(session && shown && turnDisplay && !showClear);
@@ -543,12 +568,13 @@ export function GameApp({ data, network, edition, picker, turnMomentBoundary, in
         <TitleScreen
           manifest={data.manifest.ok ? data.manifest.value : null}
           network={network}
-          requiredIds={requiredIds}
+          goal={goal}
           presentation={presentation}
           display={edition.display}
           rulesModel={rulesModel}
           records={titleRecords}
           {...picker}
+          onGoalChange={changeGoal}
           saveLookup={titleSave}
           unavailableReason={null}
           notice={notice}
@@ -572,7 +598,7 @@ export function GameApp({ data, network, edition, picker, turnMomentBoundary, in
           presentation={presentation}
           display={edition.display}
           lines={data.services.ok ? data.services.value.lines : NO_LINES}
-          requiredCount={requiredIds.size}
+          requiredCount={goal.requiredCount}
           saveStatus={app.saveStatus}
           follow={follow}
           speedId={speedId}
@@ -664,13 +690,15 @@ export function GameApp({ data, network, edition, picker, turnMomentBoundary, in
       <RailwayMap
         data={data}
         mode={mapMode}
-        targetServiceId={edition.config.targetServiceId}
+        targetServiceId={loopServiceId(edition)}
+        goalTrack={config.coverServiceIds ?? config.targetServiceId}
+        goalBadge={goalBadge}
         startStationId={edition.config.startStationId}
         titleTicket={titleTicket}
         presentation={presentation}
         progress={progress}
         markerBearing={turnDisplay?.markerBearing ?? null}
-        goalStationId={showClear ? (session?.game.config.startStationId ?? null) : (turnDisplay?.goalGuidance?.stationId ?? null)}
+        goalStationId={showClear ? goal.returnStationId : (turnDisplay?.goalGuidance?.stationId ?? null)}
         segmentFlash={turnDisplay?.segmentFlash ?? null}
         lotteryCandidateServiceIds={mapMode === "game" ? turnDisplay?.lotteryCandidateServiceIds : undefined}
         adjustmentCandidates={turnDisplay?.adjustmentLandings}

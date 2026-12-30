@@ -894,3 +894,76 @@ Reading: game length is essentially unchanged (greedy median equal, p99 +4; rand
 Wider tickets do not shorten games much because the greedy policy mostly uses them to land on
 target segments, not to travel further. Determinism and save round-trip checks pass for both
 configs.
+
+## Issue #237: drop rate and the #136 items (2026-12-27)
+
+Prototype of the #136 items on a scratch copy of the engine (not in the repository), shipped bundle,
+seeds `gameSeed(20261227, i)`. New items at weight 6. "Greedy" is the fixed-priority policy of the
+earlier rounds with one rule per new item; "lookahead" values every option by relative value
+iteration on (service, station, direction) and spends a ticket when it gains more than two target
+segments' worth. Greedy and random: 1,000 games; lookahead: 1,600. Turns are p10 / median / p90.
+"Skill" is the share of greedy-random game pairs that greedy wins.
+
+| Setting (capacity 3) | Greedy | Lookahead | Random median | Skill | Discard choices (greedy / lookahead) | Games without one |
+|---|---|---|---|---|---|---|
+| 30%, harmful 30% (items-3) | 21 / 65 / 135 | 17 / 53 / 109 | 110 | 69% | 2.0 / 1.3 | 53% / 50% |
+| 45%, harmful 30%, three new items | 18 / 56 / 127 | 15 / 47 / 98 | 107 | 73% | 4.6 / 2.7 | 29% / 29% |
+| **60%, harmful 30%, three new items** | 17 / 46 / 113 | 13 / 38 / 80 | 98 | 75% | 7.9 / 3.8 | 20% / 22% |
+| 60%, harmful 20%, three new items | 13 / 41 / 92 | 11 / 33 / 67 | 90 | 77% | 7.5 / 4.1 | 18% / 20% |
+
+Three new items: `local`, `reroll`, `transfer-guide` with a certain Yamanote.
+
+- The p90 / p10 spread stays at 6-7x in every setting and with both policies. The new items do not
+  reduce luck; they add decisions.
+- One item at a time at 45% (lookahead, uses per game and mean gain in target segments): `local`
+  1.4 / 4.1, `reroll` 1.3 / 4.7, certain guide 1.8 / 2.9, doubled-weight guide 1.1 / 1.1.
+  The suspension lift was measured with greedy only: 0.06 uses per game, because the Yamanote is
+  suspended about 0.15 times per game. The lookahead policy has no rule for it.
+- 混雑 (next roll halved) as a fifth harmful item shortens games slightly (median 38 against 40),
+  because it dilutes heavier ones.
+- Harmful pickups per game (greedy): 5.4 at items-3, 9.6 at 60% / 30%.
+- Medians at 1,000 games carry an error of about 2-3 turns.
+
+### Production baseline of `tokyo-suburban-items-4` (2026-12-27)
+
+The shipped engine and config (save v6, 60% / 30%, twelve beneficial kinds), 5,000 games per policy,
+seeds `s1m-20261012-0..4999`, run as eight 625-game shards of `ITEM_ENGINE_SIM=1 npm run sim --
+tests/simulation/item-engine`. Quantiles come from the concatenated turns.
+
+| Config | Policy | p10 | Median | p90 | p99 | Mean | Max | >500 | Cap hits | Errors |
+|---|---|---|---|---|---|---|---|---|---|---|
+| legacy (items-1 config) | greedy | 21 | 65 | 145 | 256 | 76.0 | 701 | 1 | 0 | 0 |
+| legacy (items-1 config) | random | 36 | 111 | 230 | 367 | 124.4 | 525 | 3 | 0 | 0 |
+| product (items-4) | greedy | 17 | 48 | 111 | 218 | 58.6 | 742 | 2 | 0 | 0 |
+| product (items-4) | random | 31 | 96 | 204 | 332 | 109.1 | 503 | 1 | 0 | 0 |
+
+- The greedy median is inside the accepted 40-52. Greedy wins 74% of greedy-random pairs.
+- Greedy, per game: 26.6 beneficial pickups, 13.6 tickets used, 7.7 discard choices (19% of games have
+  none), 9.5 harmful effects taken and 0.9 cancelled. New tickets used: `transfer-guide` 1.65,
+  `reroll` 1.29, `local` 0.86. Random: 45.4 pickups, 0.25 discard choices, 15.5 harmful effects.
+- Determinism and save round trips passed in every shard. One shard stopped at its last assertion
+  because none of its 20 sampled random games filled the inventory (see `tests/simulation/README.md`).
+- The legacy rows moved slightly from Round 4 because the engine no longer suspends the next ride
+  (#200). The new policy rules leave them unchanged: 300 games per policy match the earlier policy turn
+  for turn.
+
+First of N independent players to clear, from the same 5,000 games (median / p90 turn): two players
+32 / 67 greedy and 62 / 131 random, three 26 / 51 and 49 / 102, four 22 / 43 and 42 / 86.
+
+Share of single games that meet each achievement, 1,800 games per column on the current engine, seeds
+`gameSeed(20261227, i)`. "items-3" is the current config with the 30% drop chance and without the three
+new tickets.
+
+| Achievement | items-3 greedy | items-3 random | items-4 greedy | items-4 random |
+|---|---|---|---|---|
+| `within-50-turns` | 36.3% | 16.3% | 54.2% | 21.8% |
+| `within-20-turns` | 10.0% | 4.7% | 14.7% | 6.0% |
+| `no-items-used` (not aimed for) | 1.2% | 0.7% | 0.4% | 0.1% |
+| `stop-*`, six stations | 0.2-1.6% | 0.9-4.8% | 0.3-2.3% | 1.1-4.9% |
+| `operators-8` | 15.4% | 38.6% | 9.4% | 32.1% |
+| `every-harmful-item` | 28.8% | 46.5% | 49.9% | 69.0% |
+| `over-200-turns` | 3.1% | 17.4% | 1.6% | 11.0% |
+| Coverage after 10 games | 34.9% | 51.0% | 29.0% | 48.9% |
+
+`within-50-turns` and the hidden `every-harmful-item` become clearly easier; nothing becomes
+unreachable. The conditions are unchanged.

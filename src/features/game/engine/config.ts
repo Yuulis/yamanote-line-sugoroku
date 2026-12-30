@@ -1,7 +1,7 @@
 import type { Direction, GameConfig, ItemPolicy, ServicePattern } from "../../../types/network";
 import { BENEFICIAL_ITEM_KINDS, HARMFUL_ITEM_KINDS, SERVICE_KINDS } from "../../../types/network";
 import { GameEngineError } from "./errors";
-import { DIRECTIONS, findSegment, type RailwayNetwork, servicePairs } from "./network";
+import { DIRECTIONS, findSegment, nextStationId, type RailwayNetwork, servicePairs } from "./network";
 import { MAX_WEIGHT_TOTAL } from "./rng";
 
 export const GOAL_ARRIVAL_POLICIES = [
@@ -147,6 +147,7 @@ export function copyGameConfig(config: GameConfig): GameConfig {
       target: { ...config.serviceLottery.target },
     },
     directionLottery: { ...config.directionLottery },
+    ...(config.coverServiceIds ? { coverServiceIds: [...config.coverServiceIds] } : {}),
     ...(config.itemPolicy ? { itemPolicy: {
       ...config.itemPolicy,
       beneficialKinds: [...config.itemPolicy.beneficialKinds],
@@ -169,7 +170,28 @@ function assertSegments(
 }
 
 /**
- * Check that `config` describes a playable game on `network`:
+ * A coverage goal: known services listed once, a start on one of them facing a
+ * next stop, and both directions of every service, so any section can be
+ * ridden either way. The game clears wherever the last section ends.
+ */
+function validateCoverageGoal(config: GameConfig, serviceIds: readonly string[], network: RailwayNetwork): void {
+  if (serviceIds.length === 0) invalid("coverServiceIds is empty");
+  if (new Set(serviceIds).size !== serviceIds.length) invalid("coverServiceIds lists a service twice");
+  const unknown = serviceIds.find((id) => !network.servicesById.has(id));
+  if (unknown !== undefined) invalid(`Unknown service to cover ${unknown}`);
+  if (!serviceIds.includes(config.targetServiceId)) invalid("A coverage goal starts on one of its own services");
+  if (config.goalArrivalPolicy !== "pass-through") invalid("A coverage goal needs the pass-through arrival policy");
+  for (const service of network.servicesById.values()) {
+    for (const direction of DIRECTIONS) assertSegments(network, service, direction);
+  }
+  if (nextStationId(network, config.targetServiceId, config.startStationId, config.targetDirection) === undefined) {
+    invalid(`No next stop from ${config.startStationId} in the starting direction`);
+  }
+}
+
+/**
+ * Check that `config` describes a playable game on `network`. A coverage goal
+ * has its own rules ({@link validateCoverageGoal}); for a loop goal:
  * - the target service exists, is circular (the goal is a return to the
  *   start), stops at the start station, and has every directed segment in
  *   the target direction;
@@ -192,10 +214,14 @@ export function validateConfig(config: GameConfig, network: RailwayNetwork): voi
   }
   const target = network.servicesById.get(config.targetServiceId);
   if (!target) invalid(`Unknown target service ${config.targetServiceId}`);
-  if (!target.circular) invalid("Target service must be circular");
   if (!target.stationIds.includes(config.startStationId)) {
     invalid(`Start station ${config.startStationId} is not on the target service`);
   }
+  if (config.coverServiceIds !== undefined) {
+    validateCoverageGoal(config, config.coverServiceIds, network);
+    return;
+  }
+  if (!target.circular) invalid("Target service must be circular");
   assertSegments(network, target, config.targetDirection);
   for (const service of network.servicesById.values()) {
     if (service.id === target.id) continue;

@@ -3,6 +3,7 @@ import type {
   ItemEffectsState, ItemEvent, ItemGameState, ItemInstance, ItemTurnCommand, LandingChoice, PendingItemRoll,
 } from "../../../types/network";
 import { GameEngineError } from "./errors";
+import { hasFixedDirection } from "./goal";
 import {
   clearOversleep, consumeDelayDue, consumeInventoryInstance, isDelayDue, pruneExpiredSuspensions,
 } from "./itemEffects";
@@ -87,10 +88,10 @@ export function prepareItemTurn(state: ItemGameState, command: ItemTurnCommand, 
         break;
       }
       case "direction-ticket":
-        if (state.currentServiceId === state.config.targetServiceId ||
+        if (hasFixedDirection(state.config, state.currentServiceId) ||
             movableDirections(network, state.currentServiceId, state.currentStationId).length !== 2 ||
             (action.direction !== 1 && action.direction !== -1)) {
-          invalidItemTurn("Direction ticket requires two movable non-target directions");
+          invalidItemTurn("Direction ticket requires two movable directions on a service without a fixed one");
         }
         ride = { ...ride, direction: action.direction };
         break;
@@ -103,6 +104,8 @@ export function prepareItemTurn(state: ItemGameState, command: ItemTurnCommand, 
       }
       case "double":
       case "deadhead":
+      case "transfer-guide":
+      case "local":
         break;
       default:
         invalidItemTurn("Unknown pre-roll item");

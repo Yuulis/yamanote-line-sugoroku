@@ -255,7 +255,8 @@ export type GuideCopyRequest =
     readonly kind: "start";
     readonly targetName: string;
     readonly targetSegmentCount: number;
-    readonly startName: string;
+    /** The station the player has to return to; null when the last section clears the game. */
+    readonly returnName: string | null;
   }
   | {
     readonly kind: "lottery";
@@ -267,7 +268,8 @@ export type GuideCopyRequest =
     readonly kind: "off-target";
     readonly resultPublished: boolean;
     readonly config: Pick<GameConfig, "targetServiceId" | "directionLottery">;
-    readonly targetName: string;
+    /** The loop line, whose own direction is fixed; null when every line draws its direction. */
+    readonly targetName: string | null;
     readonly landing: PublishedOffTargetLanding;
   }
   | { readonly kind: "item"; readonly resultPublished: boolean; readonly pendingDiscard?: boolean }
@@ -311,7 +313,8 @@ function hasTwoDistinctDistances(distances: readonly number[]): boolean {
 }
 
 function offTargetCopy(request: Extract<GuideCopyRequest, { kind: "off-target" }>): GuideCopy | null {
-  if (!request.resultPublished || request.landing.serviceId === request.config.targetServiceId) return null;
+  const { targetName } = request;
+  if (!request.resultPublished || (targetName !== null && request.landing.serviceId === request.config.targetServiceId)) return null;
   if (!hasTwoDistinctDistances(request.landing.directionDistancesToTarget)) return null;
   const toward = request.config.directionLottery.towardTargetWeight;
   const away = request.config.directionLottery.awayFromTargetWeight ?? 1;
@@ -320,7 +323,8 @@ function offTargetCopy(request: Extract<GuideCopyRequest, { kind: "off-target" }
     "off-target",
     "off-target",
     "lottery",
-    `${request.targetName}以外の路線では、${request.targetName}に近づく向きが出やすくなっています。`,
+    targetName === null ? "進む向きは、未踏破の区間に近づく向きが出やすくなっています。"
+      : `${targetName}以外の路線では、${targetName}に近づく向きが出やすくなっています。`,
   );
 }
 
@@ -329,7 +333,8 @@ export function buildGuideCopy(request: GuideCopyRequest): GuideCopy | null {
   switch (request.kind) {
     case "start":
       return copy("start", "start", "goal",
-        `出た目の数だけ駅を進みます。${request.targetName}の全${request.targetSegmentCount}区間を踏破して、${request.startName}に着くとクリアです。`);
+        `出た目の数だけ駅を進みます。${request.targetName}の全${request.targetSegmentCount}区間を踏破${
+          request.returnName === null ? "する" : `して、${request.returnName}に着く`}とクリアです。`);
     case "lottery":
       return lotteryCopy(request);
     case "off-target":

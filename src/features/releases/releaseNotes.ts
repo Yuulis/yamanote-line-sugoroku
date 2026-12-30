@@ -1,0 +1,74 @@
+import { REPOSITORY_URL } from "../game/contactLinks";
+
+export const RELEASES_URL = `${REPOSITORY_URL}/releases`;
+
+/** One published version, told briefly; the full text is on its GitHub release page. */
+export interface ReleaseNote {
+  readonly version: string;
+  /** Day it went public in Japan, YYYY-MM-DD. Null only while the newest version is unreleased. */
+  readonly date: string | null;
+  readonly title: string;
+  /** Whether a game saved in the version before can be resumed; left out when there is nothing to say. */
+  readonly savesKept?: boolean;
+  readonly items: readonly string[];
+}
+
+/** Newest first, from v1.0.0. Every version bump adds an entry (checked by tests/unit/release-notes.test.ts). */
+export const RELEASE_NOTES: readonly ReleaseNote[] = [
+  {
+    version: "2.0.0",
+    date: "2026-12-30",
+    title: "9つの鉄道会社の「全区間踏破」と、新しい券が3つ加わりました",
+    savesKept: false,
+    items: [
+      "タイトル画面で目標を選べます。「山手線一周」に、東京メトロや東急など9つの鉄道会社の全区間踏破が加わりました。",
+      "鉄道会社の目標は、最後の区間に乗ったその場でクリアです。はじめての挑戦には、短い相鉄か横浜市営地下鉄がおすすめです。",
+      "途中のゲームと自己記録は、目標ごとに残ります。",
+      "アイテムを拾う確率を、30%から60%に上げました。",
+      "「振り直し券」が加わりました。出目を見てから、サイコロを1回だけ振り直せます。",
+      "「乗換案内」が加わりました。着いた駅に山手線があれば、次は必ず山手線に乗れます。",
+      "「各停券」が加わりました。サイコロを振らずに、次の駅へ1駅だけ進みます。",
+      "自己記録は、新しいルールで数え直します。制覇率と実績は引き継がれます。",
+      "スマホを横向きにしたとき、捨てるアイテムの候補4枚を1画面で見比べられるようにしました。",
+      "この「更新情報」の画面を加えました。",
+      "アクセス解析に、選んだ目標と、クリア時の成績の範囲を加えました。",
+    ],
+  },
+  {
+    version: "1.1.1",
+    date: "2026-12-27",
+    title: "クリア画面の表示を直しました",
+    savesKept: true,
+    items: [
+      "小さいスマホのクリア画面で、「もう一度遊ぶ」と「タイトルへ」が画面の外に出ることがあったのを直しました。",
+      "クリア画面に、続いているアイテムの効果を出さないようにしました。",
+    ],
+  },
+  {
+    version: "1.1.0",
+    date: "2026-12-27",
+    title: "自己記録・制覇率・実績が残るようになりました",
+    savesKept: true,
+    items: [
+      "タイトル画面に「記録」が加わりました。最短ターン数とクリア回数、乗った区間の割合、23個の実績を見られます。",
+      "実績の条件を満たすと、ゲーム中にその場でお知らせします。",
+      "記録が残るのは、ゲームをクリアしたときです。遊んでいるブラウザの中だけに保存します。",
+    ],
+  },
+  {
+    version: "1.0.0",
+    date: "2026-12-25",
+    title: "一般公開",
+    items: ["「山手線すごろく 東京近郊版」を正式に公開しました。東京近郊の134路線、1,586駅を収録しています。"],
+  },
+];
+
+export function releaseUrl(version: string): string {
+  return `${RELEASES_URL}/tag/v${version}`;
+}
+
+/** "2026-12-27" as 2026年12月27日. */
+export function formatReleaseDate(date: string): string {
+  const [year, month, day] = date.split("-").map(Number);
+  return `${year}年${month}月${day}日`;
+}

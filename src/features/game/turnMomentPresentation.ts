@@ -1,18 +1,19 @@
 import type { Direction } from "../../types/network";
 import type { RailwayNetwork } from "./engine";
-import { isItemSave, nextStationId, platformPosition, targetHopDistances, targetSegmentIds } from "./engine";
+import { directionHint, isItemSave, nextStationId, platformPosition, targetHopDistances } from "./engine";
 import type { SegmentFlashRequest } from "../map/railwayLayers";
 import type { DisplayedProgress } from "./animation/displayedProgress";
 import { segmentFlashFeatureIds, type TurnRevealStageKey, type RollAttempt } from "./animation/turnMoments";
 import { lastMoveOf, type GameSession, type LastMove } from "./gameSession";
 import { deriveCollectionProgress, type CollectionProgress, type CollectionVisit } from "./collectionProgress";
-import { deriveTargetProximity, type TargetProximity } from "./targetProximity";
+import { createGoalModel, type GoalModel } from "./goalModel";
+import { deriveGoalProximity, type TargetProximity } from "./targetProximity";
 import { compactRollFor, compactRollText, effectChipModels, type EffectChipModel } from "./hudPresentation";
 import { arrivalLogText, arrivalSummary, displayedRide, itemTurnAnnouncement, landingText, lastRollText, stationName, turnMomentAnnouncement } from "./presentation";
 import type { PresentationResolver } from "./presentationResolver";
 import type { ItemSessionView } from "./itemSession";
 import { progressMilestoneToast, targetSegmentsMilestoneToast, turnToasts, type ToastInput } from "./toastQueue";
-import { deriveProgressCrossings, type MilestoneFlash, type ProgressCrossing } from "./progressMilestones";
+import { deriveProgressCrossings, type MilestoneFlash } from "./progressMilestones";
 import { maskTurnMomentItemView } from "./turnMomentItems";
 import { adjustmentLandings, displayedHeading, firstTargetCompletionTurn, type AdjustmentLanding, type GoalGuidance } from "./mapGuidance";
 import { turnLogRoll, type TurnLogArrival, type TurnLogRoll } from "./turnLog";
@@ -122,9 +123,6 @@ const PRE_MOVE_STAGES = new Set<RollAttempt["stage"]>(["waiting-roll", "tumble",
 const EMPTY_LOTTERY_CANDIDATE_SERVICE_IDS: readonly string[] = Object.freeze([]);
 /** Phases announced with the arrival copy: `turnMomentAnnouncement` words these stages identically. */
 const ARRIVAL_COPY_PHASES: ReadonlySet<TurnPublicationPhase> = new Set(["arrival", "segment-flash", "lottery-flip", "lottery-settle"]);
-/** 30/30 keeps its own guidance, toast and sentence (D10); the thresholds below it are the crossings handled here. */
-const GOAL_THRESHOLD = 30;
-type LowerCrossing = ProgressCrossing & Pick<MilestoneFlash, "threshold">;
 
 function publicationPhase(input: TurnMomentDisplayInput): TurnPublicationPhase {
   if (input.restoredOrOmitted) return "published";
@@ -246,7 +244,7 @@ function visibleTurnResult(
   input: TurnMomentDisplayInput,
   lotteryPublished: boolean,
   resultPublished: boolean,
-  targetIds: readonly string[],
+  goal: GoalModel,
 ): TurnResultModel | null {
   const { session, network, presentation, attempt } = input;
   let move: LastMove | null;
@@ -278,7 +276,8 @@ function visibleTurnResult(
     move,
     records: session.game.movementHistory,
     pending: isItemSave(session.game) ? session.game.pending ?? null : null,
-    targetSegmentIds: targetIds,
+    targetSegmentIds: goal.sectionIds,
+    toSectionIds: goal.toSectionIds,
     initialServiceId: session.game.config.targetServiceId,
     itemsPublished,
     network,
@@ -298,18 +297,29 @@ function publishedHintCandidate(
   );
 }
 
+/** How far each direction of the published ride leaves the player from the goal. */
 function offTargetDistances(
   serviceId: string,
   stationId: string,
   directions: readonly Direction[],
-  targetServiceId: string,
-  network: RailwayNetwork,
+  { session, network, progress }: TurnMomentDisplayInput,
+  goal: GoalModel,
 ): readonly number[] {
-  const distances = targetHopDistances(network, targetServiceId);
+  const { config } = session.game;
+  if (goal.kind === "coverage") {
+    return directionHint({ config, currentStationId: stationId, currentServiceId: serviceId, direction: directions[0]!,
+      completedSegmentIds: [...progress.completedSegmentIds] }, network).directions.map(({ targetHops }) => targetHops);
+  }
+  const distances = targetHopDistances(network, config.targetServiceId);
   return directions.map((direction) => {
     const nextStation = nextStationId(network, serviceId, stationId, direction);
     return nextStation === undefined ? Number.POSITIVE_INFINITY : distances.get(nextStation) ?? Number.POSITIVE_INFINITY;
   });
+}
+
+/** The loop goal goes by the name its line has in the data. */
+function goalName({ presentation, session }: TurnMomentDisplayInput, goal: GoalModel): string {
+  return goal.kind === "coverage" ? goal.copy.name : presentation.serviceName(session.game.config.targetServiceId);
 }
 
 /** Build the fixed-order candidates only from the current turn after its result is published. */
@@ -317,15 +327,15 @@ function publishedGuideCandidates(
   input: TurnMomentDisplayInput,
   current: LastMove | null,
   resultPublished: boolean,
-  requiredCount: number,
+  goal: GoalModel,
 ): readonly GuideCandidate[] {
   const { game } = input.session;
   if (resultPublished && !current && game.turn === 0) {
     const start = publishedHintCandidate(input, 0, {
       kind: "start",
-      targetName: input.presentation.serviceName(game.config.targetServiceId),
-      targetSegmentCount: requiredCount,
-      startName: input.presentation.stationName(game.config.startStationId),
+      targetName: goalName(input, goal),
+      targetSegmentCount: goal.requiredCount,
+      returnName: goal.returnStationId === null ? null : input.presentation.stationName(goal.returnStationId),
     });
     return start ? [start] : [];
   }
@@ -345,10 +355,10 @@ function publishedGuideCandidates(
     add({ kind: "lottery", resultPublished, serviceDrawRequired: landing.serviceDrawRequired,
       directionDrawRequired: landing.directionDrawRequired });
     if (landing.directionCandidates.length === 2) {
-      add({ kind: "off-target", resultPublished, config, targetName: input.presentation.serviceName(config.targetServiceId),
+      add({ kind: "off-target", resultPublished, config, targetName: goal.kind === "loop" ? goalName(input, goal) : null,
         landing: { serviceId: landing.serviceId,
           directionDistancesToTarget: offTargetDistances(landing.serviceId, landing.stationId,
-            landing.directionCandidates, config.targetServiceId, input.network) } });
+            landing.directionCandidates, input, goal) } });
     }
   }
 
@@ -381,34 +391,35 @@ export function deriveTurnMomentDisplay(input: TurnMomentDisplayInput): TurnMome
   const attempt = input.attempt;
   const rollText = isBeforeArrival ? lastRollText(lastMove, input.network, input.presentation)
     : current ? lastRollText(current, input.network, input.presentation) : "—";
-  const targetIds = targetSegmentIds(input.session.game.config, input.network);
-  const completedIds = new Set(progress.completedSegmentIds);
-  const completedCount = targetIds.filter((id) => completedIds.has(id)).length;
-  const requiredCount = targetIds.length;
-  const proximity = deriveTargetProximity({ stationId: progress.stationId, ride,
-    targetServiceId: input.session.game.config.targetServiceId, targetComplete: completedCount >= requiredCount }, input.network);
+  const goalModel = createGoalModel(input.session.game.config, input.network, input.presentation);
+  const { requiredCount, sectionIds } = goalModel;
+  const reachedText = goalModel.copy.reached;
+  const completedCount = goalModel.completedCount(progress.completedSegmentIds);
+  const proximity = deriveGoalProximity({ stationId: progress.stationId, ride, config: input.session.game.config,
+    goal: goalModel, completedSegmentIds: progress.completedSegmentIds }, input.network);
   const collection = deriveCollectionProgress(input.session.game.config.startStationId,
     visibleTraversalVisits(input, phase), input.network, input.presentation);
   const goal = input.session.game.status === "completed";
-  const historicalRecords = input.session.game.movementHistory.map(({ turn: recordTurn, traversedSegmentIds }) => ({
+  const toCompletionRecord = ({ turn: recordTurn, traversedSegmentIds }: Readonly<{ turn: number; traversedSegmentIds: readonly string[] }>) => ({
     turn: recordTurn,
-    traversedSegmentIds,
-  }));
+    traversedSegmentIds: goalModel.toSectionIds(traversedSegmentIds),
+  });
+  const historicalRecords = input.session.game.movementHistory.map(toCompletionRecord);
   const pendingDiscardRecord = isItemSave(input.session.game) && input.session.game.pending?.kind === "discard"
     ? input.session.game.pending.record : null;
   const completionRecords = pendingDiscardRecord
-    ? [...historicalRecords, pendingDiscardRecord]
+    ? [...historicalRecords, toCompletionRecord(pendingDiscardRecord)]
     : historicalRecords;
-  const firstCompletionTurn = firstTargetCompletionTurn(completionRecords, targetIds);
+  const firstCompletionTurn = firstTargetCompletionTurn(completionRecords, sectionIds);
   const publicationTurn = attempt?.recordTurn ?? current?.itemRecord?.turn ?? input.session.game.turn;
   const completionArrivalPublished = !isBeforeArrival;
   const goalGuidancePublished = firstCompletionTurn !== null && (
     firstCompletionTurn < publicationTurn || (firstCompletionTurn === publicationTurn && completionArrivalPublished)
   );
-  const goalStationId = input.session.game.config.startStationId;
-  const goalStationName = input.presentation.stationName(goalStationId);
-  const goalGuidance: GoalGuidance | null = goalGuidancePublished && !(goal && completionArrivalPublished)
-    ? { stationId: goalStationId, stationName: goalStationName, text: `${goalStationName}に着けばクリア` }
+  const goalStationId = goalModel.returnStationId;
+  const goalGuidance: GoalGuidance | null = goalStationId !== null && goalGuidancePublished && !(goal && completionArrivalPublished)
+    ? { stationId: goalStationId, stationName: input.presentation.stationName(goalStationId),
+      text: `${input.presentation.stationName(goalStationId)}に着けばクリア` }
     : null;
   const markerBearing = displayedHeading(progress, ride, input.network);
   const arrivalText = isBeforeArrival || !current ? null : arrivalLogText(
@@ -418,6 +429,7 @@ export function deriveTurnMomentDisplay(input: TurnMomentDisplayInput): TurnMome
     requiredCount,
     input.network,
     input.presentation,
+    reachedText,
   );
   const logArrival: TurnLogArrival | null = isBeforeArrival || !current ? null : {
     stationName: input.presentation.stationName(current.stopStationId),
@@ -440,12 +452,12 @@ export function deriveTurnMomentDisplay(input: TurnMomentDisplayInput): TurnMome
   const active = !input.restoredOrOmitted && (preMoveActive || input.session.phase === "animating" || revealActive);
   // Ride results publish after lottery settle; item results have their own later pickup boundary when present.
   const resultPublished = isPublished;
-  const turnResult = visibleTurnResult(input, lotteryPublished, resultPublished, targetIds);
-  const guideCandidates = publishedGuideCandidates(input, current, resultPublished, requiredCount);
+  const turnResult = visibleTurnResult(input, lotteryPublished, resultPublished, goalModel);
+  const guideCandidates = publishedGuideCandidates(input, current, resultPublished, goalModel);
   const originView = attempt?.origin.itemView ?? liveView;
   const observedRecord = input.session.lastMove?.itemRecord;
   const record = observedRecord && (!attempt || observedRecord.turn === attempt.recordTurn) ? observedRecord : null;
-  const consumedIds = attempt?.stage === "released" && record?.kind === "item-ride"
+  const consumedIds = attempt?.stage === "released" && record && record.kind !== "deadhead"
     ? record.itemEvents.filter((event) => event.type === "consumed").map((event) => event.item.id) : [];
   const maskedView = resultPublished ? liveView : maskTurnMomentItemView(originView, liveView, consumedIds);
   // Once this attempt's record exists its staged draft is spent: the origin draft must not reappear (as
@@ -465,12 +477,13 @@ export function deriveTurnMomentDisplay(input: TurnMomentDisplayInput): TurnMome
   // The milestone is public with the guidance (arrival); it precedes this turn's item events.
   const milestoneToasts = goalGuidance && firstCompletionTurn !== null && movementComplete
     ? [targetSegmentsMilestoneToast(input.session.sessionId, firstCompletionTurn, goalGuidance.stationName)] : [];
-  // A threshold below 30 that this turn newly crossed (D9: only the highest, so a turn reaching 30 has none), public
-  // from its arrival. A turn the session was entered with is history: it never toasts, announces or flashes.
+  // A milestone below the full count that this turn newly crossed (D9: only the highest, so the completing turn has
+  // none; D10: the full count keeps its own guidance, toast and sentence), public from its arrival. A turn the
+  // session was entered with is history: it never toasts, announces or flashes.
   const currentCrossing = movementComplete && completionArrivalPublished && publicationTurn > (input.entryTurn ?? 0)
-    ? deriveProgressCrossings(completionRecords, targetIds).find((crossing): crossing is LowerCrossing =>
-      crossing.turn === publicationTurn && crossing.threshold !== GOAL_THRESHOLD) ?? null : null;
-  const crossingToast = currentCrossing ? progressMilestoneToast(input.session.sessionId, currentCrossing) : null;
+    ? deriveProgressCrossings(completionRecords, sectionIds, [...goalModel.milestones.map(({ count }) => count), requiredCount])
+      .find((crossing) => crossing.turn === publicationTurn && crossing.threshold !== requiredCount) ?? null : null;
+  const crossingToast = currentCrossing ? progressMilestoneToast(input.session.sessionId, currentCrossing, goalModel.milestones) : null;
   // A turn whose arrival is never presented: classic, reduced motion or Skip.
   const arrivalUnpresented = !liveView || input.restoredOrOmitted || attempt?.skipRequested === true;
   // Offered with the arrival card, or with the results of a turn that shows no card (also 重要なときだけ and speeds
@@ -484,7 +497,7 @@ export function deriveTurnMomentDisplay(input: TurnMomentDisplayInput): TurnMome
   const baseAnnouncement = !liveView && input.restoredHistory ? ""
     : carryClassicSummary ? input.previousClassicAnnouncement?.baseText ?? ""
     : !liveView && phase === "published" && current
-      ? arrivalSummary(current.itemRecord?.turn ?? input.session.game.turn, current, completedCount, requiredCount, input.network, input.presentation)
+      ? arrivalSummary(current.itemRecord?.turn ?? input.session.game.turn, current, completedCount, requiredCount, input.network, input.presentation, reachedText)
       // A presented movement announces only what is public: the raw face and the stamped modifiers, never the
       // physical hops, unused pips or landing of the committed record.
       : liveView && phase === "moving" && attempt && current ? movementAnnouncement(current)
@@ -494,9 +507,9 @@ export function deriveTurnMomentDisplay(input: TurnMomentDisplayInput): TurnMome
       // Attempt-less item mode, or an attempt whose moments are omitted (reduced motion, Skip, restored roll,
       // deadhead), is exactly P1 when no reveal runs: the real session phase decides the copy.
       : liveView && (phase === "moving" || ((!attempt || attempt.motionOmitted) && !revealActive && !showClear))
-        ? itemTurnAnnouncement(input.session, liveView, completedCount, requiredCount, input.network, input.presentation)
+        ? itemTurnAnnouncement(input.session, liveView, completedCount, requiredCount, input.network, input.presentation, undefined, reachedText)
         : turnMomentAnnouncement({ session: input.session, view: resultPublished ? liveView : itemView, decision,
-          stage: announcementStage, canRoll, completedCount, requiredCount, network: input.network, presentation: input.presentation });
+          stage: announcementStage, canRoll, completedCount, requiredCount, network: input.network, presentation: input.presentation, reachedText });
   // The milestone sentence is part of its turn's arrival copy: it stays through every stage worded with that copy
   // (dropping it at the lottery would change the text and announce the arrival again), and remains a candidate at
   // every published result. GameApp's commit-time consumption prevents a turn already announced from repeating it.
@@ -507,7 +520,7 @@ export function deriveTurnMomentDisplay(input: TurnMomentDisplayInput): TurnMome
   const milestoneCandidate: MilestoneAnnouncementCandidate | null = !baseAnnouncement ? null
     : carryClassicSummary ? input.previousClassicAnnouncement?.milestoneCandidate ?? null
     : milestoneAnnounced && milestoneSentence
-      ? { key: `${input.session.sessionId}:${publicationTurn}:${currentCrossing?.threshold ?? GOAL_THRESHOLD}`, text: milestoneSentence }
+      ? { key: `${input.session.sessionId}:${publicationTurn}:${currentCrossing?.threshold ?? requiredCount}`, text: milestoneSentence }
       : null;
   const hasPublishedSummary = phase === "published" && current !== null && !showClear && (liveView
     ? input.session.phase !== "animating" && input.session.phase !== "committing" && input.session.phase !== "resolving" &&
@@ -515,9 +528,9 @@ export function deriveTurnMomentDisplay(input: TurnMomentDisplayInput): TurnMome
     : !input.restoredHistory && (attempt !== null || input.session.phase === "idle"));
   const summaryTurn = hasPublishedSummary ? current.itemRecord?.turn ?? input.session.game.turn : null;
   const clearAnnouncement = showClear && liveView
-    ? itemTurnAnnouncement(input.session, liveView, completedCount, requiredCount, input.network, input.presentation, false) : "";
+    ? itemTurnAnnouncement(input.session, liveView, completedCount, requiredCount, input.network, input.presentation, false, reachedText) : "";
   const canSkip = input.session.phase === "animating" || (active && (preMoveActive || revealActive));
-  const segmentFlash = turnSegmentFlash(input, phase, record, targetIds);
+  const segmentFlash = turnSegmentFlash(input, phase, record, [...goalModel.segmentIds]);
   // D13: decorative, so only a fresh crossing whose moments are presented flashes.
   const milestoneFlash: MilestoneFlash | null = currentCrossing && attempt?.sessionId === input.session.sessionId
     && !input.restoredOrOmitted && !attempt.motionOmitted && !attempt.skipRequested && attempt.policy.showImportantMoments
@@ -589,7 +602,9 @@ const MOVING_ANNOUNCEMENT = "移動中です。演出をスキップできます
 function movementAnnouncement(move: LastMove): string {
   const record = move.itemRecord;
   if (move.stopReason === "relocation" || record?.kind === "deadhead") return `回送列車で移動します。${MOVING_ANNOUNCEMENT}`;
+  if (record?.kind === "local") return `各停で1駅進みます。${MOVING_ANNOUNCEMENT}`;
   if (record?.kind !== "item-ride") return move.roll === null ? MOVING_ANNOUNCEMENT : `出目は${move.roll}です。${MOVING_ANNOUNCEMENT}`;
+  if (record.reroll !== null) return `振り直して、出目は${record.reroll.roll}です。${MOVING_ANNOUNCEMENT}`;
   const compact = compactRollText(compactRollFor(move));
   const roll = compact === `${record.rawRoll}マス` ? String(record.rawRoll) : `${record.rawRoll}、${compact}`;
   return `出目は${roll}です。${MOVING_ANNOUNCEMENT}`;
@@ -629,6 +644,6 @@ function getAnnouncementStage(
 }
 
 function hasPickup(move: LastMove | null): boolean {
-  return move?.itemRecord?.kind === "item-ride" && move.itemRecord.itemEvents.some((event) =>
+  return move?.itemRecord !== undefined && move.itemRecord.itemEvents.some((event) =>
     event.type === "pickup-retained" || event.type === "pickup-pending-discard");
 }

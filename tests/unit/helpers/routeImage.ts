@@ -32,6 +32,9 @@ export const CARD_INPUT: RouteImageCardInput = {
     { groupId: "loop", name: "山手線", code: "JY", color: "#9acd32", textColor: "#000000" },
     { groupId: "probe", name: "試験線", code: null, color: "#e600ff", textColor: "#ffffff" },
   ],
+  headline: null,
+  clearMark: "全30区間",
   goalName: "新橋",
+  finishName: null,
   siteLabel: "example.test",
 };

@@ -1,5 +1,5 @@
 {
-  "rulesetVersion": "tokyo-suburban-items-3",
+  "rulesetVersion": "tokyo-suburban-items-4",
   "dataVersion": "n02-2025-7974da15af8e",
   "policy": "No active item use; no roll adjustment; discard the incoming ticket on overflow",
   "bundleSha256": {
@@ -12,21 +12,21 @@
   "saves": [
     {
       "filename": "tokyo-suburban-before-clear-save.json",
-      "seed": "00000000000000000000000000000000",
-      "turn": 82,
-      "sha256": "98a907b68ff2dcda030cb8d8a6325cf4b77bba5e3f875f28b1893259ab4d4ec6"
+      "seed": "0000000000000000000000000000088f",
+      "turn": 86,
+      "sha256": "9a702914978c4599833e71a1b3ca7a2d00b150b5a315475bc54d1e7a436beadf"
     },
     {
       "filename": "tokyo-suburban-korakuen-before-transfer-save.json",
-      "seed": "00000000000000000000000000000003",
-      "turn": 154,
-      "sha256": "471f789a791f907a99560722cadf9d1bfad7d3753d9e699d94ae71be70af74d2"
+      "seed": "00000000000000000000000000000004",
+      "turn": 216,
+      "sha256": "fa717b7828454ba79b89825eec908751d57a1c91eea9169228536ef51215d7a7"
     },
     {
       "filename": "tokyo-suburban-oedo-before-lottery-save.json",
-      "seed": "00000000000000000000000000000004",
-      "turn": 262,
-      "sha256": "a9702bd693745f4d01c7e6b40f24a597c82d0114ef5f60f00c5ee7572e0e9e6d"
+      "seed": "00000000000000000000000000000000",
+      "turn": 100,
+      "sha256": "efa403f227ef2aee23702310b4f0a8bd38e29da11890369deb79ba8330533196"
     }
   ]
 }

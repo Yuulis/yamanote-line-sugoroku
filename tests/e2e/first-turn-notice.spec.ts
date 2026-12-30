@@ -26,7 +26,7 @@ import {
   titleScreen,
   writeSaveText,
 } from "./support/app";
-import { advanceTumble, awaitMovementRelease } from "./support/turnMoments";
+import { advanceToTurnEnd, advanceTumble } from "./support/turnMoments";
 import { expectFixedPhonePanel } from "./support/layout";
 
 const FIRST_TURN_NOTICE_KEY = "yamanote-line-sugoroku:notice:auto-resume:v1";
@@ -36,6 +36,7 @@ const NOTICE_SCREENSHOT_DIRECTORY = resolve(process.cwd(), ".claude/logs/screens
 const DESKTOP_VIEWPORT = { width: 1280, height: 800 };
 const PHONE_VIEWPORT = { width: 320, height: 568 };
 const BASELINE_TURN_COUNT = 3;
+const IDLE_BEHIND_RULES_MS = 20_000;
 
 test.use({ dataset: "fixture", firstTurnNoticeSeen: false, reducedMotion: "reduce" });
 
@@ -267,12 +268,10 @@ test.describe("combined notice delivery", () => {
     await expect(rules).toBeVisible();
 
     await advanceTumble(page);
-    // The movement requests its first frame only after the release renders; a
-    // clock advance before that frame is lost (#111, seen on WebKit CI).
-    await awaitMovementRelease(page);
-    await page.clock.runFor(30_000);
+    await advanceToTurnEnd(page);
     await expect(panelStat(page, "ターン数")).toHaveText("1");
     await expect(diceMoment(page)).toBeHidden();
+    await page.clock.fastForward(IDLE_BEHIND_RULES_MS);
     await expect(gamePanel(page).locator('[role="status"]')).not.toHaveText(FIRST_TURN_NOTICE_TEXT);
     await expect(page.locator(".toast-host__text", { hasText: FIRST_TURN_NOTICE_TEXT })).toHaveCount(0);
     await expect.poll(() => page.evaluate((key) => localStorage.getItem(key), FIRST_TURN_NOTICE_KEY)).toBeNull();
