@@ -65,6 +65,7 @@ export function lobbyNews(before: RoomView, now: RoomView, ownId: number | null)
     if (!earlier) news.push(`${player.name}さんが入りました`);
     else if (earlier.connected && !player.connected) news.push(`${player.name}さんの接続が切れました`);
     else if (!earlier.connected && player.connected) news.push(`${player.name}さんが戻りました`);
+    else if (earlier.atResult && !player.atResult) news.push(`${player.name}さんが待合室に戻りました`);
   }
   for (const player of before.players) {
     if (!now.players.some(({ id }) => id === player.id)) news.push(`${player.name}さんが抜けました`);

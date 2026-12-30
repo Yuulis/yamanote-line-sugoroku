@@ -9,25 +9,28 @@ import {
 import type { Match } from "./match";
 
 /** Raise when the stored shape changes; older rooms are then treated as gone. */
-export const ROOM_SCHEMA = 2;
+export const ROOM_SCHEMA = 3;
 
 export interface Player {
   id: number;
   name: string;
   /** Secret that returns this player to their seat. Never send it to others. */
   key: string;
+  /** Has not come back to the lobby since the last game. */
+  atResult: boolean;
 }
 
 export interface RoomRecord {
   schema: typeof ROOM_SCHEMA;
   versions: Versions;
   code: string;
+  /** Also the time of the first return to the lobby: the room's age starts anew. */
   createdAt: number;
   phase: RoomPhase;
   nextPlayerId: number;
   /** In the order they joined. */
   players: Player[];
-  /** Set from the start on, and kept for the result once the game is over. */
+  /** Set from the start on, and kept until the next one for those who still look at the result. */
   match: Match | null;
 }
 
@@ -68,7 +71,7 @@ export function joinRoom(
     if (!absent) return refuse("room-full");
     players = players.filter((player) => player !== absent);
   }
-  const player: Player = { id: record.nextPlayerId, name, key };
+  const player: Player = { id: record.nextPlayerId, name, key, atResult: false };
   return {
     ok: true, player,
     record: { ...record, nextPlayerId: player.id + 1, players: [...players, player] },
@@ -81,22 +84,45 @@ export function resumeSeat(record: RoomRecord, key: string): Result<{ player: Pl
   return refuse(record.phase === "lobby" ? "seat-lost" : "already-started");
 }
 
-/** Give up a seat before the start. Leaving a running game is Issue #228. */
+/** Give up a seat before a game or after it. Leaving a running game is Issue #228. */
 export function leaveRoom(record: RoomRecord, playerId: number): Result<{ record: RoomRecord }> {
-  if (record.phase !== "lobby") return refuse("already-started");
+  if (record.phase === "playing") return refuse("already-started");
   return { ok: true, record: { ...record, players: record.players.filter((player) => player.id !== playerId) } };
 }
 
-/** The host is whoever joined first among the connected players. */
-export function hostOf(record: RoomRecord, connected: Connected): number | null {
-  return record.players.find((player) => connected.has(player.id))?.id ?? null;
+/** The game has ended: everybody looks at the result, and nobody is in the lobby yet. */
+export function endGame(record: RoomRecord, match: Match): RoomRecord {
+  return { ...record, match, phase: "over", players: record.players.map((player) => ({ ...player, atResult: true })) };
 }
 
-/** Start with the connected players; the others lose their seats. */
+/**
+ * Back to the lobby from the result. The first one opens the lobby; the result
+ * stays for the others. Returns the same record when nothing changes.
+ */
+export function returnToLobby(record: RoomRecord, playerId: number, now: number): Result<{ record: RoomRecord }> {
+  if (record.phase === "playing") return refuse("already-started");
+  if (!record.players.some((player) => player.id === playerId && player.atResult)) return { ok: true, record };
+  return { ok: true, record: {
+    ...record, phase: "lobby", createdAt: record.phase === "over" ? now : record.createdAt,
+    players: record.players.map((player) => player.id === playerId ? { ...player, atResult: false } : player),
+  } };
+}
+
+/** Whom the next game can start with. */
+function inLobby(record: RoomRecord, connected: Connected): Player[] {
+  return record.players.filter((player) => connected.has(player.id) && !player.atResult);
+}
+
+/** The host is whoever joined first among those in the lobby, or among the connected players while it is empty. */
+export function hostOf(record: RoomRecord, connected: Connected): number | null {
+  return (inLobby(record, connected)[0] ?? record.players.find((player) => connected.has(player.id)))?.id ?? null;
+}
+
+/** Start with the connected players in the lobby; the others lose their seats. */
 export function startGame(record: RoomRecord, playerId: number, connected: Connected): Result<{ record: RoomRecord }> {
   if (record.phase !== "lobby") return refuse("already-started");
   if (hostOf(record, connected) !== playerId) return refuse("not-host");
-  const players = record.players.filter((player) => connected.has(player.id));
+  const players = inLobby(record, connected);
   if (players.length < MIN_PLAYERS) return refuse("not-enough-players");
   return { ok: true, record: { ...record, phase: "playing", players } };
 }
@@ -104,6 +130,6 @@ export function startGame(record: RoomRecord, playerId: number, connected: Conne
 export function viewRoom(record: RoomRecord, connected: Connected): RoomView {
   return {
     code: record.code, phase: record.phase, hostId: hostOf(record, connected),
-    players: record.players.map(({ id, name }) => ({ id, name, connected: connected.has(id) })),
+    players: record.players.map(({ id, name, atResult }) => ({ id, name, connected: connected.has(id), atResult })),
   };
 }

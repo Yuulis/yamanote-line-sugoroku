@@ -53,6 +53,8 @@ export type ClientMessage =
   | { type: "resume"; versions: Versions; key: string }
   | { type: "leave" }
   | { type: "start" }
+  /** Go from the result back to the lobby, for another game. */
+  | { type: "again" }
   | Decision;
 
 export type RoomPhase = "lobby" | "playing" | "over";
@@ -61,6 +63,8 @@ export interface PlayerView {
   id: number;
   name: string;
   connected: boolean;
+  /** Has not come back to the lobby since the last game. */
+  atResult: boolean;
 }
 
 /** What every player may see. Reconnection keys never appear here. */
@@ -127,7 +131,7 @@ export function parseClientMessage(
   if (text.length > MAX_CLIENT_MESSAGE_LENGTH) return "bad-message";
   const value = parseJson(text);
   if (!isRecord(value)) return "bad-message";
-  if (value.type === "leave" || value.type === "start") return { type: value.type };
+  if (value.type === "leave" || value.type === "start" || value.type === "again") return { type: value.type };
   if (value.type !== "join" && value.type !== "resume") return parseDecision(value) ?? "bad-message";
   if (!isRecord(value.versions)) return "bad-message";
   if (!sameVersions(value.versions, expected)) return "version-mismatch";
@@ -140,7 +144,7 @@ export function parseClientMessage(
 
 function isPlayerView(value: unknown): value is PlayerView {
   return isRecord(value) && Number.isSafeInteger(value.id) && typeof value.name === "string" &&
-    typeof value.connected === "boolean";
+    typeof value.connected === "boolean" && typeof value.atResult === "boolean";
 }
 
 function isRoomView(value: unknown): value is RoomView {

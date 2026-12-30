@@ -136,3 +136,15 @@ Rolling progress summary (latest 5 checkpoints): [PROGRESS.md](../PROGRESS.md)
 - Key files: `src/features/multiplayer/components/RaceBoard.tsx`, `AnswerClock.tsx`, `race.css`, `src/features/multiplayer/standings.ts`, `ranking.ts`, `tests/unit/multiplayer-race.test.ts`, `tests/e2e/race-board.spec.ts`, `docs/manual/development/multiplayer-client.md`.
 - Branch `feature/multiplayer-hud-226`, stacked on `feature/multiplayer-pieces-225`; open its PR after that one is merged, after v2.0.0.
 - Not included: stamps (only if the playtest asks for them), result screen (#227), players who are away (#228).
+
+---
+
+## Current Feature: Result of a race and playing again (Issue #227)
+<!-- orchestra:block-id: multiplayer-result-issue-227 -->
+
+### Context
+
+- Goal: show the final ranking on the clear screen (design A) and let the same players start again.
+- Key files: `src/features/multiplayer/raceResult.ts`, `src/features/multiplayer/components/RaceStandings.tsx`, `src/features/game/components/ClearScreen.tsx`, `src/features/game/resultCopy.ts`, `server/src/roomState.ts`, `server/src/room.ts`, `tests/unit/multiplayer-result.test.ts`, `tests/e2e/race-result.spec.ts`.
+- Branch `feature/multiplayer-result-227`, stacked on `feature/multiplayer-hud-226`; open its PR after that one is merged, after v2.0.0.
+- Not included: players who are away, leaving during a game, the last one left (#228); deployment (#229).

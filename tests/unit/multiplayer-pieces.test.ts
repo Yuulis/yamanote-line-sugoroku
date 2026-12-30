@@ -56,8 +56,8 @@ const jump = (fromStationId: string, toStationId: string) =>
 function boardWith(moves: Record<number, ItemTurnRecord>, resting: Record<number, string> = {}): Board {
   const stations: Record<string, string> = { ...resting, ...Object.fromEntries(Object.entries(moves).map(([id, record]) => [id, record.toStationId])) };
   return {
-    players: Object.entries(stations).map(([id, stationId]) => ({ id: Number(id), stationId, serviceId: SERVICE, coveredSections: 0 })),
-    before: Object.entries(stations).map(([id, stationId]) => ({ id: Number(id), stationId: moves[Number(id)]?.fromStationId ?? stationId, serviceId: SERVICE, coveredSections: 0 })),
+    players: Object.entries(stations).map(([id, stationId]) => ({ id: Number(id), stationId, serviceId: SERVICE, coveredSections: 0, transfers: 0 })),
+    before: Object.entries(stations).map(([id, stationId]) => ({ id: Number(id), stationId: moves[Number(id)]?.fromStationId ?? stationId, serviceId: SERVICE, coveredSections: 0, transfers: 0 })),
     moves: Object.entries(moves).map(([id, record]) => ({ playerId: Number(id), record })),
   };
 }

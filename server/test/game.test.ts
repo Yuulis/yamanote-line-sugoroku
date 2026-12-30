@@ -37,7 +37,7 @@ describe("playing", () => {
     for (const { game, history, completedSegmentIds } of games) {
       expect(game).toMatchObject({
         turn: 1, step: "choose", waiting: [1, 2], ranking: null,
-        players: [{ id: 1, stationId: "shimbashi", coveredSections: 0 }, { id: 2, stationId: "shimbashi" }],
+        players: [{ id: 1, name: "A", transfers: 0, stationId: "shimbashi", coveredSections: 0 }, { id: 2, stationId: "shimbashi" }],
       });
       expect(game.remainingMs).toBeGreaterThan(15_000);
       expect([history, completedSegmentIds]).toEqual([[], []]);
@@ -152,5 +152,43 @@ describe("playing", () => {
     expect(result.history.map((record) => record.turn)).toEqual(Array.from({ length: game.turn }, (_, index) => index + 1));
     const sent = [...clients[0]!.transcript, ...back.transcript];
     expect(sent.join("\n")).not.toMatch(/rng|seed/i);
+  }, 60_000);
+
+  it("plays again in the same room, with those who came back, while another keeps the result", async () => {
+    const { code, clients, keys } = await startedGame(["A", "B", "C"], quickUrl);
+    const [host, guest, reader] = clients as [Client, Client, Client];
+    for (const client of clients) while ((await client.take("step")).game.step !== "over");
+    guest.send({ type: "again" });
+    let lobby = await guest.take("room");
+    while (lobby.room.phase !== "lobby") lobby = await guest.take("room");
+    expect(lobby.room).toMatchObject({ code, hostId: 2, players: [{ id: 1, atResult: true }, { id: 2, atResult: false }, { id: 3, atResult: true }] });
+    // Whoever still looks at the result gets it back after a broken line; whoever is in the lobby does not.
+    reader.close();
+    await reader.closed;
+    const readerBack = new Client(quickUrl, code);
+    await readerBack.enter({ type: "resume", key: keys[2]! });
+    expect((await readerBack.take("game")).game.step).toBe("over");
+    guest.close();
+    await guest.closed;
+    const guestBack = new Client(quickUrl, code);
+    expect((await guestBack.enter({ type: "resume", key: keys[1]! })).room.phase).toBe("lobby");
+    host.send({ type: "again" });
+    let room;
+    do ({ room } = await guestBack.take("room")); while (room.hostId !== 1);
+    expect(guestBack.transcript.join()).not.toContain('"type":"game"');
+
+    host.send({ type: "start" });
+    const { game, history } = await guestBack.take("game");
+    expect(game.players.map(({ id, name }) => [id, name])).toEqual([[1, "A"], [2, "B"]]);
+    expect([game.turn, history]).toEqual([1, []]);
+    expect((await readerBack.closed).reason).toBe("already-started");
+    // Nothing of the last game is left in the records of this one.
+    while ((await guestBack.take("step")).game.turn < 3);
+    guestBack.close();
+    const again = new Client(quickUrl, code);
+    await again.enter({ type: "resume", key: keys[1]! });
+    const resumed = await again.take("game");
+    expect(resumed.history.map(({ turn }) => turn)).toEqual(Array.from({ length: resumed.history.length }, (_, index) => index + 1));
+    expect(resumed.history.length).toBeLessThanOrEqual(resumed.game.turn);
   }, 60_000);
 });

@@ -3,6 +3,8 @@ import segments from "../../public/data/segments.json";
 import services from "../../public/data/services.json";
 import stations from "../../public/data/stations.json";
 import { buildRailwayNetwork, type RailwayNetwork } from "../../src/features/game/engine";
+import { createPresentationResolver, type PresentationResolver } from "../../src/features/game/presentationResolver";
+import type { UiPresentation } from "../../src/types/data";
 import type { Segment, ServicePattern, Station } from "../../src/types/network";
 
 let built: RailwayNetwork | null = null;
@@ -17,4 +19,12 @@ export function gameNetwork(): RailwayNetwork {
     segments: segments as unknown as Segment[],
   });
   return built;
+}
+
+let resolved: PresentationResolver | null = null;
+
+/** Tells which services are one line, so that transfers count as on the clear screen. */
+export function gameLineGroups(): Pick<PresentationResolver, "sameLineGroup"> {
+  resolved ??= createPresentationResolver(gameNetwork(), manifest.uiPresentation as unknown as UiPresentation);
+  return resolved;
 }

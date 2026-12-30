@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
+import type { Match } from "../src/match";
 import {
-  createRoom, hostOf, joinRoom, leaveRoom, readRoom, resumeSeat, startGame, viewRoom, type RoomRecord,
+  createRoom, endGame, hostOf, joinRoom, leaveRoom, readRoom, resumeSeat, returnToLobby, startGame, viewRoom, type RoomRecord,
 } from "../src/roomState";
 
 const VERSIONS = { protocol: 1, ruleset: "rules-1", dataVersion: "data-1" };
@@ -17,7 +18,7 @@ function roomOf(...names: string[]): RoomRecord {
 describe("joinRoom", () => {
   it("seats players in order and allows the same name twice", () => {
     expect(roomOf("A", "A").players).toEqual([
-      { id: 1, name: "A", key: "key-A" }, { id: 2, name: "A", key: "key-A" },
+      { id: 1, name: "A", key: "key-A", atResult: false }, { id: 2, name: "A", key: "key-A", atResult: false },
     ]);
   });
 
@@ -78,6 +79,43 @@ describe("startGame", () => {
     expect(startGame(roomOf("A", "B"), 2, ids(1, 2))).toEqual({ ok: false, error: "not-host" });
     expect(startGame(roomOf("A", "B"), 1, ids(1))).toEqual({ ok: false, error: "not-enough-players" });
     expect(startGame({ ...roomOf("A", "B"), phase: "playing" }, 1, ids(1, 2))).toEqual({ ok: false, error: "already-started" });
+  });
+});
+
+describe("another game", () => {
+  const over = endGame({ ...roomOf("A", "B", "C"), phase: "playing" }, {} as Match);
+  const back = (record: RoomRecord, id: number, now = 500): RoomRecord => {
+    const returned = returnToLobby(record, id, now);
+    if (!returned.ok) throw new Error(returned.error);
+    return returned.record;
+  };
+  const start = (record: RoomRecord, id: number, connected = ids(1, 2, 3)) => startGame(record, id, connected);
+
+  it("opens the lobby with the first return, for that player only, and starts the room's time anew", () => {
+    const lobby = back(over, 2);
+    expect(lobby).toMatchObject({ phase: "lobby", createdAt: 500, match: over.match });
+    expect(viewRoom(lobby, ids(1, 2, 3)).players.map(({ atResult }) => atResult)).toEqual([true, false, true]);
+    expect(back(lobby, 1, 900).createdAt).toBe(500);
+    expect(back(lobby, 2, 900)).toBe(lobby);
+    expect(returnToLobby({ ...over, phase: "playing" }, 1, 0)).toEqual({ ok: false, error: "already-started" });
+  });
+
+  it("is started by the first of those in the lobby, and without the others", () => {
+    const one = back(over, 3);
+    expect(hostOf(one, ids(1, 2, 3))).toBe(3);
+    expect(start(one, 3)).toEqual({ ok: false, error: "not-enough-players" });
+    const two = back(one, 2);
+    expect(hostOf(two, ids(1, 2, 3))).toBe(2);
+    const started = start(two, 2);
+    expect(started.ok && started.record).toMatchObject({ phase: "playing", players: [{ id: 2 }, { id: 3 }] });
+  });
+
+  it("keeps strangers out until somebody is back, and lets everybody leave the result", () => {
+    expect(joinRoom(over, "D", "k", ids(1, 2, 3))).toEqual({ ok: false, error: "already-started" });
+    const left = leaveRoom(over, 1);
+    expect(left.ok && left.record.players.map(({ id }) => id)).toEqual([2, 3]);
+    const joined = joinRoom(back(over, 1), "D", "k", ids(1, 2, 3));
+    expect(joined.ok && joined.player).toMatchObject({ id: 4, atResult: false });
   });
 });
 

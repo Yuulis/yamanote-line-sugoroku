@@ -24,6 +24,8 @@ export interface RevealedRoll {
 /** What everybody may see of a player: never a seed or a generator state. */
 export interface PublicPlayer {
   id: number;
+  /** Kept with the game: whoever left the room is still in its result. */
+  name: string;
   stationId: StationId;
   serviceId: ServiceId;
   direction: Direction;
@@ -31,6 +33,8 @@ export interface PublicPlayer {
   effects: ItemEffectsState;
   /** Covered sections of the Yamanote Line; the ranking counts these. */
   coveredSections: number;
+  /** Changes of line, as the clear screen counts them; fewer win at a draw. */
+  transfers: number;
   roll: RevealedRoll | null;
   /** The ticket just picked up with a full inventory. */
   overflow: ItemInstance | null;
@@ -41,9 +45,12 @@ export interface RankedPlayer {
   rank: number;
   cleared: boolean;
   coveredSections: number;
+  transfers: number;
 }
 
 export interface GameView {
+  /** Tells the games of a room apart: the server's clock at the start. Not to be compared with other clocks. */
+  startedAt: number;
   turn: number;
   step: GameStepName;
   /**
@@ -52,6 +59,7 @@ export interface GameView {
    */
   remainingMs: number | null;
   waiting: number[];
+  /** In the order of the room at the start, which picks their signs. */
   players: PublicPlayer[];
   /** Best first; null until the game is over. */
   ranking: RankedPlayer[] | null;
@@ -141,7 +149,7 @@ const isStep = (value: unknown): value is GameStepName => GAME_STEPS.some((step)
 const isIds = (value: unknown): value is number[] => Array.isArray(value) && value.every(Number.isSafeInteger);
 
 function isGameView(value: unknown): value is GameView {
-  return isRecord(value) && Number.isSafeInteger(value.turn) && isStep(value.step) &&
+  return isRecord(value) && Number.isSafeInteger(value.startedAt) && Number.isSafeInteger(value.turn) && isStep(value.step) &&
     (value.remainingMs === null || Number.isFinite(value.remainingMs)) && isIds(value.waiting) &&
     Array.isArray(value.players) && (value.ranking === null || Array.isArray(value.ranking));
 }

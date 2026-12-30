@@ -58,6 +58,7 @@ describe("parseClientMessage", () => {
     expect(parse({ type: "resume", versions: VERSIONS, key: "k" })).toEqual({ type: "resume", versions: VERSIONS, key: "k" });
     expect(parse({ type: "leave" })).toEqual({ type: "leave" });
     expect(parse({ type: "start" })).toEqual({ type: "start" });
+    expect(parse({ type: "again" })).toEqual({ type: "again" });
   });
 
   it.each(["protocol", "ruleset", "dataVersion"] as const)("reports another %s", (field) => {
@@ -108,7 +109,7 @@ describe("parseClientMessage", () => {
 });
 
 describe("parseServerMessage", () => {
-  const room = { code: "B2C3D4", phase: "lobby", hostId: 1, players: [{ id: 1, name: "A", connected: true }] };
+  const room = { code: "B2C3D4", phase: "lobby", hostId: 1, players: [{ id: 1, name: "A", connected: true, atResult: false }] };
 
   it("accepts each message", () => {
     for (const message of [
@@ -117,7 +118,7 @@ describe("parseServerMessage", () => {
   });
 
   it("accepts the messages of a game", () => {
-    const game = { turn: 1, step: "choose", remainingMs: 20_000, waiting: [1], players: [], ranking: null };
+    const game = { startedAt: 1, turn: 1, step: "choose", remainingMs: 20_000, waiting: [1], players: [], ranking: null };
     for (const message of [
       { type: "game", game, completedSegmentIds: [], history: [] }, { type: "step", game, records: [], discarded: [] },
       { type: "waiting", turn: 1, step: "adjust", waiting: [] },

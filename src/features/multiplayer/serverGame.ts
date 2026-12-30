@@ -123,6 +123,10 @@ function restoreGame(
   };
 }
 
+export function isOver(view: GameView): boolean {
+  return view.step === "over";
+}
+
 export function hasAnswered({ view, playerId, sent }: ServerGame): boolean {
   return !view.waiting.includes(playerId) || (sent?.turn === view.turn && sent.step === view.step);
 }
@@ -232,6 +236,8 @@ export function reduceServerGame(state: ServerGame, action: ServerGameAction, ne
   switch (action.type) {
     case "message": {
       const { message } = action;
+      // A result that is on screen, or about to be, does not start over after a broken line.
+      if (message.type === "game" && isOver(state.view) && isOver(message.game) && message.game.startedAt === state.view.startedAt) return state;
       if (message.type === "game") return enterServerGame(message, state.playerId, state.session.sessionId + 1, network);
       if (message.type === "step") return receiveStep(state, message, network);
       const { turn, step, waiting } = message;

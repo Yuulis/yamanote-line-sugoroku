@@ -175,7 +175,7 @@ export function GameApp({ data, network, edition, picker, turnMomentBoundary, in
   const goalStationName = stationName(network, config.startStationId, presentation);
   const stationLabel = useCallback((stationId: string) => stationName(network, stationId, presentation), [network, presentation]);
   const race = racing && multiplayer.module && room.board && room.game && room.room && room.playerId !== null
-    ? { module: multiplayer.module, board: room.board, game: room.game, players: room.room.players, ownId: room.playerId } : null;
+    ? { module: multiplayer.module, board: room.board, game: room.game, players: room.racers, ownId: room.playerId } : null;
   const sessionId = shownSession?.sessionId ?? null;
   const news = useMemo(() => {
     if (!race || sessionId === null) return undefined;
@@ -187,6 +187,7 @@ export function GameApp({ data, network, edition, picker, turnMomentBoundary, in
     play, network, geometry, goal, presentation, settings, reducedMotion, storage,
     records: racing ? null : playerRecords.records,
     confirmOpen, ticketTearing, turnMomentBoundary,
+    gameOver: racing && room.game?.step === "over" && !room.stepDue && shownSession?.game.turn === room.game.turn,
   });
   const { turnDisplay, resetNoticeAnnouncement } = screen;
   const { goalStationId, adjustmentCandidates } = screen.map;
@@ -211,7 +212,8 @@ export function GameApp({ data, network, edition, picker, turnMomentBoundary, in
     else stopFollowing();
     recentre(sharedMap, position, reducedMotion, true);
   }, [network, sharedMap, ownId, livePosition, reducedMotion, resumeFollowing, stopFollowing]);
-  const showClear = screen.showClear && !racing;
+  /** The clear of a lone player, or the result of a race. */
+  const { showClear } = screen;
   const leaveRoom = useCallback(() => {
     setConfirm(null);
     setPendingInitialTitleFocus("together-trigger");
@@ -221,16 +223,17 @@ export function GameApp({ data, network, edition, picker, turnMomentBoundary, in
   const askingInVain = confirm?.kind === "leave-room" && !racing;
   useEffect(() => { if (askingInVain) setConfirm(null); }, [askingInVain]);
   const requestLeaveRoom = useCallback(() => setConfirm({ kind: "leave-room" }), []);
-  // The last turn is shown to its end before its outcome.
-  const raceOver = racing && room.game?.step === "over" && shownSession?.game.turn === room.game.turn
-    && (screen.showClear || turnDisplay?.phase === "published");
+  const raceView = race?.game;
+  const result = useMemo(() => showClear && raceModule && raceView && ownId !== undefined
+    ? raceModule.raceResult(raceView, ownId, goal.requiredCount, edition.display) : null,
+  [showClear, raceModule, raceView, ownId, goal.requiredCount, edition.display]);
   const showTitle = useCallback(() => {
     setNotice(null);
     resetNoticeAnnouncement();
     showTitleScreen();
   }, [showTitleScreen, resetNoticeAnnouncement]);
 
-  useGameAnalytics({ session, completedCount: loopCompletedCount, goalId: edition.goalId, clearVisible: showClear, presentation });
+  useGameAnalytics({ session, completedCount: loopCompletedCount, goalId: edition.goalId, clearVisible: showClear && !racing, presentation });
   const railwayCredit = useMemo(() => {
     if (!data.manifest.ok) return null;
     const { attribution, license } = data.manifest.value.source;
@@ -241,12 +244,12 @@ export function GameApp({ data, network, edition, picker, turnMomentBoundary, in
     };
   }, [data.manifest]);
   const publishedClear = usePublishedClearResult({
-    sessionId: session?.sessionId ?? null,
-    game: showClear && session ? session.game : null,
-    network, geometry, presentation, display: edition.display, railwayCredit, reducedMotion,
+    sessionId,
+    game: showClear && shownSession && (!racing || result) ? shownSession.game : null,
+    network, geometry, presentation, display: edition.display, railwayCredit, reducedMotion, copy: result?.copy,
   });
   const receipt = personalBest(playerRecords.records, recordsKey).lastClear;
-  const clearRecorded = publishedClear !== null && receipt?.seed === publishedClear.game.rngSeed;
+  const clearRecorded = publishedClear !== null && !racing && receipt?.seed === publishedClear.game.rngSeed;
   const clearRecord = useMemo(() => clearRecorded && receipt ? {
     receipt, kept: playerRecords.kept,
     coverage: deriveCoverage(playerRecords.records.segmentIds, network, presentation),
@@ -321,8 +324,8 @@ export function GameApp({ data, network, edition, picker, turnMomentBoundary, in
         onNewGame={racing ? undefined : requestNewGame}
         onShowTitle={racing ? requestLeaveRoom : showTitle}
       />
-      {multiplayer.module && racing && <multiplayer.module.LineNotice reconnecting={room.status !== "online"} />}
-      {race && room && (
+      {multiplayer.module && racing && <multiplayer.module.LineNotice reconnecting={room.status !== "online" && room.failure === null} />}
+      {race && room && !showClear && (
         <race.module.RaceBoard
           key={sessionId}
           game={race.game}
@@ -338,7 +341,7 @@ export function GameApp({ data, network, edition, picker, turnMomentBoundary, in
           onLocate={locate}
         />
       )}
-      {race && (
+      {race && !showClear && (
         <race.module.RivalPieces
           map={sharedMap}
           board={race.board}
@@ -355,10 +358,7 @@ export function GameApp({ data, network, edition, picker, turnMomentBoundary, in
           bubbleStationIds={bubbleStationIds}
         />
       )}
-      {multiplayer.module && raceOver && room.game && room.room && (
-        <multiplayer.module.RaceOverDialog game={room.game} room={room.room} ownId={room.playerId} onClose={leaveRoom} />
-      )}
-      {confirm?.kind === "leave-room" && racing && !raceOver && (
+      {confirm?.kind === "leave-room" && racing && !showClear && (
         <ConfirmDialog
           title="部屋を抜けますか？"
           message="ゲームは残りの人で続きます。抜けると、この席には戻れません。"
@@ -367,7 +367,7 @@ export function GameApp({ data, network, edition, picker, turnMomentBoundary, in
           onCancel={() => setConfirm(null)}
         />
       )}
-      {session && turnDisplay?.showClear && publishedClear && (
+      {showClear && turnDisplay && publishedClear && (
         <ClearScreen
           key={publishedClear.generation}
           game={publishedClear.game}
@@ -377,17 +377,26 @@ export function GameApp({ data, network, edition, picker, turnMomentBoundary, in
           routeImage={publishedClear.routeImage}
           onImageDownloadStarted={publishedClear.markRouteImageDownloadStarted}
           reducedMotion={reducedMotion}
-          itemNotice={turnDisplay.itemView && turnDisplay.itemNoticePublished ? <ItemEventNotice
+          itemNotice={!racing && turnDisplay.itemView && turnDisplay.itemNoticePublished ? <ItemEventNotice
             lastMove={turnDisplay.itemNoticeMove} turn={turnDisplay.turn} network={network} presentation={presentation}
           /> : undefined}
           record={clearRecord}
-          completionAnnouncement={turnDisplay.clearAnnouncement}
+          completionAnnouncement={result ? `${result.title}。${result.summary}` : turnDisplay.clearAnnouncement}
           network={network}
           presentation={presentation}
           collection={turnDisplay.collection}
           saveStatus={app.saveStatus}
-          onPlayAgain={startNewGame}
-          onShowTitle={showTitle}
+          shared={race && result && room?.room ? {
+            title: result.title,
+            detail: <>{result.rows.length}人中・{race.game.turn}ターン<span>で決着</span></>,
+            summary: result.summary,
+            standings: <race.module.RaceStandings result={result} requiredCount={goal.requiredCount} />,
+            coveredSections: result.own.coveredSections,
+            requiredCount: goal.requiredCount,
+            again: { possible: room.status === "online", note: race.module.againNote(room.room, race.ownId, room.failure) },
+          } : undefined}
+          onPlayAgain={racing ? room.again : startNewGame}
+          onShowTitle={racing ? leaveRoom : showTitle}
           cardRef={clearCardRef}
         />
       )}

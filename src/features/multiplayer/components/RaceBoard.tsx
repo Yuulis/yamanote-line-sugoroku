@@ -2,8 +2,7 @@ import { useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalSto
 import { COMPACT_HUD_MEDIA_QUERY } from "../../map/mapConfig";
 import type { GameView } from "../gameProtocol";
 import type { Board } from "../pieces";
-import type { RoomView } from "../protocol";
-import { rivalNews, type Standing, standingsOf, timeoutText, waitingText } from "../standings";
+import { type Racer, rivalNews, type Standing, standingsOf, timeoutText, waitingText } from "../standings";
 import { AnswerClock, useLastCall } from "./AnswerClock";
 import { PlayerMark } from "./PlayerMark";
 import "./race.css";
@@ -13,7 +12,7 @@ const BOTTOM_PROPERTY = "--race-board-bottom";
 interface RaceBoardProps {
   readonly game: GameView;
   readonly board: Board;
-  readonly players: RoomView["players"];
+  readonly players: readonly Racer[];
   readonly ownId: number;
   /** The own answer to the current step is on its way or has arrived. */
   readonly answered: boolean;
@@ -102,14 +101,14 @@ export function RaceBoard({
   const list = (
     <ol id={listId} className="race-board__list" hidden={!listShown}>
       {standings.map((standing) => {
-        const { playerId, index, name, rank, coveredSections, stationId } = standing;
+        const { playerId, index, name, rank, coveredSections, transfers, stationId } = standing;
         const own = playerId === ownId;
         const status = playing ? "" : statusText(standing, game, ownId, answered);
         const station = stationName(stationId);
         return (
           <li key={playerId}>
             <button type="button" className={`race-row${own ? " race-row--own" : ""}`}
-              aria-label={[`${rank}位`, own ? `${name}さん（あなた）` : `${name}さん`, station, `${requiredCount}区間のうち${coveredSections}区間`, status, "地図で見る"].filter(Boolean).join("、")}
+              aria-label={[`${rank}位`, own ? `${name}さん（あなた）` : `${name}さん`, station, `${requiredCount}区間のうち${coveredSections}区間`, `乗換${transfers}回`, status, "地図で見る"].filter(Boolean).join("、")}
               onClick={() => {
                 onLocate(standing);
                 if (!compact) return;
@@ -119,7 +118,7 @@ export function RaceBoard({
               <span className="race-row__rank"><b>{rank}</b>位</span>
               <PlayerMark index={index} />
               <span className="race-row__who"><span className="race-row__name">{name}</span><span className="race-row__station">{station}</span></span>
-              <span className="race-row__count"><b>{coveredSections}</b>/{requiredCount}</span>
+              <span className="race-row__count"><span><b>{coveredSections}</b>/{requiredCount}</span><small>乗換{transfers}回</small></span>
               <span className={`race-row__status${status === "選んだ" ? " race-row__status--done" : ""}`}>{status}</span>
             </button>
           </li>

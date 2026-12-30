@@ -6,13 +6,14 @@ import { decisionFor, enterServerGame, reduceServerGame, type ServerGame } from 
 import type { Decision } from "../../src/features/multiplayer/gameProtocol";
 import type { ItemTurnRecord } from "../../src/types/network";
 import { createMatch, ownProgress, submit, viewMatch, type Context, type Match } from "../src/match";
-import { gameNetwork } from "../src/network";
+import { gameLineGroups, gameNetwork } from "../src/network";
 import { randomDecision, randomFrom } from "./randomPlay";
 
 const network = gameNetwork();
 const IDS = [1, 2, 3];
+const SEATS = IDS.map((id) => ({ id, name: `P${id}` }));
 const context: Context = {
-  now: 0, limits: { choose: 20_000, adjust: 10_000, discard: 10_000, display: 8000 }, network, connected: new Set(IDS),
+  now: 0, limits: { choose: 20_000, adjust: 10_000, discard: 10_000, display: 8000 }, network, lineGroups: gameLineGroups(), connected: new Set(IDS),
 };
 
 /** Without the generator states, which only the server has. */
@@ -53,7 +54,7 @@ describe("the app's copy of a server game", () => {
 
   it.each([1, 2, 3, 4])("agrees with the server after every message, and after coming back (game %i)", (game) => {
     const random = randomFrom(game);
-    let match = createMatch(IDS, `client-${game}`, context);
+    let match = createMatch(SEATS, `client-${game}`, context);
     const logs = new Map<number, ItemTurnRecord[]>(IDS.map((id) => [id, []]));
     const enter = (id: number, sessionId: number) =>
       enterServerGame({ type: "game", game: viewMatch(match, context), ...ownProgress(match, id, logs.get(id)!) }, id, sessionId, network);
@@ -112,7 +113,7 @@ describe("the app's copy of a server game", () => {
   it("showed a move for every turn in those games", () => expect(animations).toBeGreaterThan(100));
 
   it("catches up when the next step arrives during a move", () => {
-    let match = createMatch(IDS, "late", context);
+    let match = createMatch(SEATS, "late", context);
     let client = enterServerGame({ type: "game", game: viewMatch(match, context), ...ownProgress(match, 1, []) }, 1, 1, network);
     const logs: ItemTurnRecord[] = [];
     // Two whole turns arrive without the screen showing or finishing anything.
@@ -138,12 +139,31 @@ describe("the app's copy of a server game", () => {
   });
 
   it("lets an answer be given again after the server refused it", () => {
-    const match = createMatch(IDS, "again", context);
+    const match = createMatch(SEATS, "again", context);
     const client = enterServerGame({ type: "game", game: viewMatch(match, context), ...ownProgress(match, 1, []) }, 1, 1, network);
     const decision = decisionFor(client, { type: "choose" })!;
     const sent = reduceServerGame(client, { type: "sent", decision }, network);
     expect(sent.session.phase).toBe("waiting");
     expect(decisionFor(sent, { type: "choose" })).toBeNull();
     expect(decisionFor(reduceServerGame(sent, { type: "refused" }, network), { type: "choose" })).toEqual(decision);
+  });
+
+  it("keeps a result on screen when the server sends it again after a broken line", () => {
+    let match = createMatch(SEATS, "client-1", context);
+    const random = randomFrom(1);
+    while (match.step !== "over") {
+      const id = match.waiting[0]!;
+      const result = submit(match, id, randomDecision(match, id, random), context);
+      if (!result.ok) throw new Error(result.error);
+      match = result.match;
+    }
+    const message = { type: "game" as const, game: viewMatch(match, context), completedSegmentIds: [], history: [] };
+    const shown = enterServerGame(message, 1, 1, network);
+    expect(reduceServerGame(shown, { type: "message", message }, network)).toBe(shown);
+    // The whole next game can pass while the player is away.
+    const next = { ...message, game: { ...message.game, startedAt: message.game.startedAt + 1, turn: 99 } };
+    const entered = reduceServerGame(shown, { type: "message", message: next }, network);
+    expect(entered.view.turn).toBe(99);
+    expect(entered.session.sessionId).toBeGreaterThan(shown.session.sessionId);
   });
 });

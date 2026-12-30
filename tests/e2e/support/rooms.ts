@@ -1,18 +1,30 @@
+import { readFileSync } from "node:fs";
 import type { Page, WebSocketRoute } from "@playwright/test";
 import type { RailwayNetwork } from "../../../src/features/game/engine";
+import { createPresentationResolver } from "../../../src/features/game/presentationResolver";
 import type { Decision } from "../../../src/features/multiplayer/gameProtocol";
 import {
   CLOSE_LEFT, CLOSE_REFUSED, PING, PONG, type ClientMessage, type RoomError, type ServerMessage, type Versions,
 } from "../../../src/features/multiplayer/protocol";
+import type { UiPresentation } from "../../../src/types/data";
 import type { ItemKind, ItemTurnRecord } from "../../../src/types/network";
 import { createMatch, expire, ownProgress, submit, viewMatch, type Context, type Match, type Progress } from "../../../server/src/match";
-import { createRoom, joinRoom, leaveRoom, resumeSeat, startGame, viewRoom, type RoomRecord } from "../../../server/src/roomState";
+import { createRoom, endGame, joinRoom, leaveRoom, resumeSeat, returnToLobby, startGame, viewRoom, type RoomRecord } from "../../../server/src/roomState";
 import { E2E_ROOM_SERVER_URL } from "./roomServerUrl";
 
 export const ROOM_CODE = "K7M4QX";
 const ANY_VERSIONS: Versions = { protocol: 0, ruleset: "", dataVersion: "" };
+/** As on the server: which services are one line. The fixture data is a part of it. */
+const UI_PRESENTATION = (JSON.parse(readFileSync("public/data/manifest.json", "utf8")) as { uiPresentation: UiPresentation }).uiPresentation;
 const MATCH_SEED = "e2e-room";
 const MAX_STEPS = 5000;
+
+interface TestRoomOptions {
+  startAtLastTurn?: boolean;
+  seed?: string;
+  /** With `startAtLastTurn`: how the game ends for the first player. In a tie the second one does exactly the same. */
+  firstPlayer?: "wins" | "comes-last" | "ties";
+}
 
 type Reply = (message: ServerMessage) => void;
 
@@ -29,7 +41,11 @@ export class TestRoom {
   private readonly lines = new Map<number, { send: Reply; close: (code: number, reason: string) => void }>();
   private readonly log: { playerId: number; record: ItemTurnRecord }[] = [];
 
-  constructor(private readonly network: RailwayNetwork, private readonly options: { startAtLastTurn?: boolean; seed?: string } = {}) {}
+  private readonly lineGroups: Context["lineGroups"];
+
+  constructor(private readonly network: RailwayNetwork, private readonly options: TestRoomOptions = {}) {
+    this.lineGroups = createPresentationResolver(network, UI_PRESENTATION);
+  }
 
   get playerNames(): string[] {
     return this.record.players.map(({ name }) => name);
@@ -60,6 +76,11 @@ export class TestRoom {
     this.broadcast();
   }
 
+  reconnect(playerId: number): void {
+    this.lines.set(playerId, { send: () => {}, close: () => {} });
+    this.broadcast();
+  }
+
   /** Every line breaks, and none can be made until `outage` is null again. */
   breakLines(): void {
     this.outage = "unreachable";
@@ -72,6 +93,24 @@ export class TestRoom {
     this.record = left.record;
     this.lines.delete(playerId);
     this.broadcast();
+  }
+
+  /** The player goes from the result back to the lobby. */
+  returnPlayer(playerId: number): void {
+    const returned = returnToLobby(this.record, playerId, 0);
+    if (!returned.ok) throw new Error(returned.error);
+    this.record = returned.record;
+    this.broadcast();
+  }
+
+  /** Another player presses the start button. */
+  startAs(playerId: number): void {
+    this.act(playerId, { type: "start" }, this.lines.get(playerId)!);
+  }
+
+  /** The final result; null until the game is over. */
+  get ranking(): Match["ranking"] {
+    return this.match.ranking;
   }
 
   /** Whoever has not answered gets the default answer. */
@@ -108,7 +147,7 @@ export class TestRoom {
   }
 
   private get context(): Context {
-    return { now: 0, limits: { choose: 20_000, adjust: 10_000, discard: 10_000, display: 0 }, network: this.network, connected: this.connected };
+    return { now: 0, limits: { choose: 20_000, adjust: 10_000, discard: 10_000, display: 0 }, network: this.network, lineGroups: this.lineGroups, connected: this.connected };
   }
 
   private connect(socket: WebSocketRoute): void {
@@ -130,7 +169,7 @@ export class TestRoom {
         this.lines.set(playerId, { send, close });
         send({ type: "joined", playerId, key: entered.player.key, room: viewRoom(this.record, this.connected) });
         this.broadcast(playerId);
-        if (this.record.match) this.sendGame(playerId);
+        if (this.record.match && (this.record.phase === "playing" || entered.player.atResult)) this.sendGame(playerId);
       } else if (playerId !== null) this.act(playerId, message, { send, close });
     });
     socket.onClose(() => {
@@ -138,15 +177,22 @@ export class TestRoom {
     });
   }
 
-  private act(playerId: number, message: Decision | { readonly type: "start" } | { readonly type: "leave" }, line: { send: Reply; close: (code: number, reason: string) => void }): void {
+  private act(playerId: number, message: Decision | { readonly type: "start" } | { readonly type: "leave" } | { readonly type: "again" }, line: { send: Reply; close: (code: number, reason: string) => void }): void {
     if (message.type === "start") {
       const started = startGame(this.record, playerId, this.connected);
       if (!started.ok) return line.send({ type: "error", error: started.error });
-      const match = createMatch(started.record.players.map(({ id }) => id), this.options.seed ?? MATCH_SEED, this.context);
+      const match = createMatch(started.record.players, this.options.seed ?? MATCH_SEED, this.context);
+      this.log.length = 0;
       this.record = { ...started.record, match: this.options.startAtLastTurn ? this.playToLastTurn(match) : match };
+      for (const [id, { close }] of [...this.lines]) {
+        if (this.record.players.some((player) => player.id === id)) continue;
+        this.lines.delete(id);
+        close(CLOSE_REFUSED, "already-started");
+      }
       this.broadcast();
       for (const id of this.lines.keys()) this.sendGame(id);
-    } else if (message.type === "leave") {
+    } else if (message.type === "again") this.returnPlayer(playerId);
+    else if (message.type === "leave") {
       const left = leaveRoom(this.record, playerId);
       if (!left.ok) return line.send({ type: "error", error: left.error });
       this.record = left.record;
@@ -169,12 +215,25 @@ export class TestRoom {
       this.keep(progress);
       if (progress.match.step === "over") {
         this.log.length = lastChoice.logged;
-        return lastChoice.match;
+        return this.recast(lastChoice.match, progress.match.ranking!.map(({ playerId }) => playerId));
       }
       match = progress.match;
       if (match.step === "choose") lastChoice = { match, logged: this.log.length };
     }
     throw new Error("the game did not end");
+  }
+
+  /** Swap what the players have done so far, so that the first one ends as asked. */
+  private recast(match: Match, finalOrder: readonly number[]): Match {
+    const { firstPlayer } = this.options;
+    if (!firstPlayer) return match;
+    const [first, ...others] = match.players.map(({ id }) => id);
+    const model = firstPlayer === "comes-last" ? finalOrder.at(-1)! : finalOrder[0]!;
+    const rest = finalOrder.filter((id) => id !== model);
+    const roles = new Map([[first!, model], ...others.map((id, index) => [id, firstPlayer === "ties" && index === 0 ? model : rest[index]!] as const)]);
+    const log = this.log.splice(0);
+    for (const [playerId, role] of roles) this.log.push(...log.filter((entry) => entry.playerId === role).map(({ record }) => ({ playerId, record })));
+    return { ...match, players: match.players.map(({ id, name }) => ({ ...match.players.find((player) => player.id === roles.get(id))!, id, name })) };
   }
 
   private keep({ finishedTurn }: Progress): void {
@@ -184,7 +243,7 @@ export class TestRoom {
   private apply(progress: Progress): void {
     const { match, stepped, records, discarded } = progress;
     this.keep(progress);
-    this.record = { ...this.record, match, phase: match.step === "over" ? "over" : this.record.phase };
+    this.record = match.step === "over" ? endGame(this.record, match) : { ...this.record, match };
     const { turn, step, waiting } = match;
     if (match.step === "over") this.broadcast();
     for (const { send } of this.lines.values()) {

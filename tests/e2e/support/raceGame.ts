@@ -16,7 +16,8 @@ export async function startGameOfFour(page: Page, server: TestRoom, name = "あ�
   for (const other of others) server.addPlayer(other);
   await page.getByRole("button", { name: "4人で出発" }).click();
   await expect(gamePanel(page)).toBeVisible();
-  await expect(page.locator(".piece-tag")).toHaveCount(1);
+  // One tag at the start; as many as stations when the game begins near its end.
+  await expect(page.locator(".piece-tag")).not.toHaveCount(0);
 }
 
 export async function rollWithEverybody(page: Page, server: TestRoom): Promise<void> {

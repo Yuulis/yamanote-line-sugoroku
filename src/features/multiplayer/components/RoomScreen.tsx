@@ -1,6 +1,7 @@
 import { type FormEvent, type ReactNode, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import type { EditionDisplay } from "../../editions/types";
 import { TicketGate, TicketJourney } from "../../game/components/TitleTicket";
+import { ConfirmDialog } from "../../game/components/ConfirmDialog";
 import { PhraseText } from "../../game/components/PhraseText";
 import { RULES_TITLE_ID, TitleRules } from "../../game/components/TitleScreen";
 import type { RulesGuideModel } from "../../game/rulesGuide";
@@ -316,15 +317,22 @@ function Problem({ display, headingRef, onClose, problem, code, onRetry, onTakeO
 function Lobby({ room, view, display, headingRef, onClose }: ViewProps & { readonly view: RoomView }): React.JSX.Element {
   const { players, hostId } = view;
   // The server starts with whoever is connected, and only then do the others lose their seats.
-  const present = players.filter(({ connected }) => connected).length;
+  const present = players.filter(({ connected, atResult }) => connected && !atResult).length;
+  // Whoever lost the connection at the result has not come back either.
+  const notBack = players.filter(({ atResult }) => atResult);
+  const [asking, setAsking] = useState(false);
+  const absentees = notBack.length === 1 ? `${notBack[0]!.name}さん` : `${notBack.length}人`;
   const host = players.find(({ id }) => id === hostId);
   const isHost = hostId === room.playerId;
   const online = room.status === "online";
   const free = MAX_PLAYERS - players.length;
+  const canStart = isHost && online && present >= MIN_PLAYERS && view.phase === "lobby";
+  // Do not ask again by itself once the reason for the question is back.
+  if (asking && !(canStart && notBack.length > 0)) setAsking(false);
   // The start button may have gone with the focus on it.
   useLayoutEffect(() => {
     if (document.activeElement === document.body) headingRef.current?.focus({ preventScroll: true });
-  }, [online, isHost, headingRef]);
+  }, [online, isHost, canStart, headingRef]);
   return (
     <>
       <Route display={display}>
@@ -346,6 +354,7 @@ function Lobby({ room, view, display, headingRef, onClose }: ViewProps & { reado
               <span className="room-player__name">{player.name}</span>
               <span className="room-player__state">
                 {!player.connected && <span>再接続中…</span>}
+                {player.connected && player.atResult && <span>結果を見ています</span>}
                 {player.connected && player.id === room.playerId && <span>あなた</span>}
                 {player.connected && player.id === hostId && <span>部屋主</span>}
               </span>
@@ -355,12 +364,22 @@ function Lobby({ room, view, display, headingRef, onClose }: ViewProps & { reado
         </ul>
         {!online ? <p className="room-wait" role="status">つなぎ直しています…</p>
           : isHost ? (
-            <button type="button" className="button-primary room-main" disabled={present < MIN_PLAYERS || view.phase !== "lobby"} onClick={room.start}>
+            <button type="button" className="button-primary room-main" disabled={!canStart}
+              onClick={notBack.length > 0 ? () => setAsking(true) : room.start}>
               {present < MIN_PLAYERS ? `あと${MIN_PLAYERS - present}人で出発できます` : `${present}人で出発`}
             </button>
           ) : <p className="room-wait">{host?.name ?? "部屋主"}さんの出発を待っています</p>}
         {online && room.refusal && <p className="room-refusal" role="alert">出発できませんでした。参加者を確かめて、もう一度押してください。</p>}
         <button type="button" className="room-link" onClick={onClose}>部屋を抜ける</button>
+        {asking && (
+          <ConfirmDialog
+            title="このまま出発しますか？"
+            message={`${absentees}がまだ戻っていません。出発すると、次のゲームには参加できません。`}
+            confirmLabel={`${present}人で出発`}
+            onConfirm={() => { setAsking(false); room.start(); }}
+            onCancel={() => setAsking(false)}
+          />
+        )}
       </TicketGate>
     </>
   );
