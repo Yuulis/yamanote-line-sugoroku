@@ -23,6 +23,7 @@
 - [配信とデータ更新の方針](public-launch/data-update-policy.md)
 - [クレジットとアクセス解析](public-launch/analytics-and-credits.md)
 - [クリア成績を GA4 で見る](public-launch/clear-analytics.md)
+- [みんなで遊んだ記録を GA4 で見る](public-launch/race-analytics.md)
 - [ブランド素材とメタ情報](public-launch/brand-assets.md)
 - 版ごとのリリースノート：`public-launch/release-notes-<版>.md`（公開した本文は [Releases](https://github.com/Yuulis/yamanote-line-sugoroku/releases)）
 

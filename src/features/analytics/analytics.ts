@@ -3,6 +3,7 @@ import { LOOP_GOAL_ID } from "../editions/goalIds";
 import { OPERATOR_GOALS } from "../editions/operatorGoals";
 import { PRESENTATION_LEVELS } from "../game/gameSettings";
 import { COMPACT_HUD_MEDIA_QUERY } from "../map/mapConfig";
+import type { RoomFailure } from "../multiplayer/roomServer";
 import { COVERAGE_PROGRESS_THRESHOLDS, SEGMENT_PROGRESS_THRESHOLDS, TURN_PROGRESS_THRESHOLDS } from "./gameAnalytics";
 
 export const ANALYTICS_OPT_OUT_KEY = "yamanote-line-sugoroku:analytics-opt-out";
@@ -10,10 +11,20 @@ const GA_SCRIPT_BASE_URL = "https://www.googletagmanager.com/gtag/js?id=";
 const MEASUREMENT_ID_PATTERN = /^G-[A-Z0-9]{4,}$/;
 const MAX_ERROR_NAME_LENGTH = 100;
 const COUNT_KEYS: readonly string[] = ["turns", "moves", "transfers"];
-const RANGE_KEYS: readonly string[] = ["turns_range", "moves_range", "transfers_range"];
+const CLEAR_RANGE_KEYS: readonly string[] = ["turns_range", "moves_range", "transfers_range"];
+const RANGE_KEYS: readonly string[] = [...CLEAR_RANGE_KEYS, "minutes_range"];
 const RANGE_PATTERN = /^\d{4,}-\d{4,}$/;
 
-type EventName = "game_start" | "game_progress" | "game_clear" | "result_share";
+/** `ROOM_ERRORS` in protocol.ts, which must not load for a lone player; a test compares the two. */
+const JOIN_RESULTS = [
+  "success", "unreachable", "bad-message", "version-mismatch", "room-not-found", "room-full", "already-started", "seat-lost",
+  "invalid-name", "not-host", "stale-decision", "illegal-decision", "not-enough-players", "too-many-messages", "too-many-requests",
+  "replaced", "room-closed", "unavailable", "suspended",
+] as const satisfies readonly (RoomFailure | "success")[];
+
+/** The events of a race have names of their own, so that the figures of lone players stay what they are. */
+type EventName = "game_start" | "game_progress" | "game_clear" | "result_share"
+  | "room_join" | "room_abandon" | "race_start" | "race_end" | "race_leave";
 type EventParams = Record<string, string | number>;
 type Gtag = (...args: unknown[]) => void;
 
@@ -38,8 +49,13 @@ interface Analytics {
 const EVENT_KEYS: Record<EventName, readonly string[]> = {
   game_start: ["mode", "goal", "speed", "follow", "presentation", "segments_bucket"],
   game_progress: ["goal", "milestone"],
-  game_clear: ["goal", ...COUNT_KEYS, ...RANGE_KEYS],
+  game_clear: ["goal", ...COUNT_KEYS, ...CLEAR_RANGE_KEYS],
   result_share: ["method", "outcome"],
+  room_join: ["way", "join_result"],
+  room_abandon: ["players"],
+  race_start: ["players", "rematch"],
+  race_end: ["players", "end", "turns_range", "minutes_range", "timeouts", "reconnects"],
+  race_leave: ["players", "turns_range"],
 };
 const EVENT_VALUES: Record<string, readonly string[]> = {
   mode: ["new", "resume"],
@@ -55,6 +71,13 @@ const EVENT_VALUES: Record<string, readonly string[]> = {
   ],
   method: ["copy", "share", "x", "save"],
   outcome: ["success", "failed", "cancelled"],
+  way: ["create", "code", "link"],
+  join_result: JOIN_RESULTS,
+  players: ["1", "2", "3", "4"],
+  rematch: ["yes", "no"],
+  end: ["cleared", "cleared_alone", "stopped"],
+  timeouts: ["0", "1-2", "3-5", "6+"],
+  reconnects: ["0", "1-2", "3-5", "6+"],
 };
 
 function safeParams(name: EventName, params: EventParams): EventParams | null {

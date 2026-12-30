@@ -88,7 +88,7 @@ async function startGame(seed?: string, idleTurns?: number): Promise<void> {
   server = new FakeRoomServer(network, seed, idleTurns);
   vi.stubGlobal("WebSocket", server.WebSocket);
   mounted = mountReact(createElement(StrictMode, null, createElement(Harness)));
-  act(() => room.join(ROOM_CODE, "A"));
+  act(() => room.join(ROOM_CODE, "A", "code"));
   await wait();
   act(() => room.start());
   await wait();
@@ -370,7 +370,7 @@ describe("playing in a room", () => {
 
   it("returns to the seat this browser already has instead of taking a second one", async () => {
     await startGame();
-    act(() => room.join(ROOM_CODE, "A"));
+    act(() => room.join(ROOM_CODE, "A", "code"));
     await wait();
     expect(server.received.at(-1)).toMatchObject({ type: "resume", key: SEAT_KEY });
     expect(room).toMatchObject({ status: "online", game: { turn: 1 } });

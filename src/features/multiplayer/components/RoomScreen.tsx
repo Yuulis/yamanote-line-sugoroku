@@ -94,11 +94,11 @@ export function RoomScreen(props: RoomScreenProps): React.JSX.Element {
             : view === "invited" && invited ? (
               <Invited {...shared} code={invited} name={name} onNameChange={setName} busy={busy}
                 onReturn={ownSeat ? () => attempt(() => room.resume(ownSeat)) : null}
-                onJoin={() => enterAs((valid) => room.join(invited, valid))} />
+                onJoin={() => enterAs((valid) => room.join(invited, valid, "link"))} />
             ) : (
               <Menu {...shared} name={name} onNameChange={setName} busy={busy}
                 onCreate={() => enterAs(room.create)}
-                onJoin={(code) => enterAs((valid) => room.join(code, valid))} />
+                onJoin={(code) => enterAs((valid) => room.join(code, valid, "code"))} />
             )}
       </div>
     </main>

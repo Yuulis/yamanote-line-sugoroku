@@ -209,6 +209,8 @@ describe("privacy policy", () => {
     expect(privacy).toContain(`${minutes("ROOM_EMPTY_MS") / 2}〜${minutes("ROOM_EMPTY_MS")}分後に消えます`);
     expect(privacy).toContain(`約${minutes("ROOM_MAX_AGE_MS") / 60}時間で消えます`);
     expect(privacy).toContain("みんなで遊ぶときのサーバーは Cloudflare です");
+    expect(privacy).toContain("ターン数・時間・時間切れ・再接続の回数の範囲");
+    expect(privacy).toContain("名前と部屋コードは、計測には含めません");
     // It says that no record of each connection is kept.
     expect(settings).toMatch(/"invocation_logs": false/);
     expect(settings).toMatch(/"traces": \{ "enabled": false \}/);
