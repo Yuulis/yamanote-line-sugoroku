@@ -3,7 +3,7 @@ import type { EditionDisplay } from "../../editions/types";
 import { TicketGate, TicketJourney } from "../../game/components/TitleTicket";
 import { ConfirmDialog } from "../../game/components/ConfirmDialog";
 import { PhraseText } from "../../game/components/PhraseText";
-import { RULES_TITLE_ID, TitleRules } from "../../game/components/TitleScreen";
+import { PRIVACY_POLICY_URL, RULES_TITLE_ID, TitleRules } from "../../game/components/TitleScreen";
 import type { RulesGuideModel } from "../../game/rulesGuide";
 import type { StorageLike } from "../../game/store/persistence";
 import { MAX_NAME_LENGTH, MAX_PLAYERS, MIN_PLAYERS, normalizePlayerName, normalizeRoomCode, ROOM_CODE_LENGTH, type RoomView } from "../protocol";
@@ -80,7 +80,7 @@ export function RoomScreen(props: RoomScreenProps): React.JSX.Element {
       </main>
     );
   }
-  const shared = { room, display, headingRef, onClose: props.onClose };
+  const shared = { room, display, headingRef, onClose: props.onClose, onOpenRules: () => setRulesOpen(true) };
   return (
     <main className="title-screen title-screen--ticket" aria-labelledby={HEADING_ID}>
       <p className="visually-hidden" role="status">{news}</p>
@@ -94,8 +94,7 @@ export function RoomScreen(props: RoomScreenProps): React.JSX.Element {
             : view === "invited" && invited ? (
               <Invited {...shared} code={invited} name={name} onNameChange={setName} busy={busy}
                 onReturn={ownSeat ? () => attempt(() => room.resume(ownSeat)) : null}
-                onJoin={() => enterAs((valid) => room.join(invited, valid))}
-                onOpenRules={() => setRulesOpen(true)} />
+                onJoin={() => enterAs((valid) => room.join(invited, valid))} />
             ) : (
               <Menu {...shared} name={name} onNameChange={setName} busy={busy}
                 onCreate={() => enterAs(room.create)}
@@ -122,6 +121,7 @@ interface ViewProps {
   readonly display: EditionDisplay;
   readonly headingRef: React.RefObject<HTMLHeadingElement | null>;
   readonly onClose: () => void;
+  readonly onOpenRules: () => void;
 }
 
 function Route({ display, children }: { display: EditionDisplay; children: ReactNode }): React.JSX.Element {
@@ -142,26 +142,36 @@ interface FieldProps {
   readonly value: string;
   readonly onChange: (value: string) => void;
   readonly error: string | null;
+  /** What to know before filling it in. */
+  readonly hint?: ReactNode;
   /** The form it belongs to, when it stands outside of it. */
   readonly form?: string;
   readonly input?: React.InputHTMLAttributes<HTMLInputElement>;
 }
 
-function Field({ label, value, onChange, error, form, input }: FieldProps): React.JSX.Element {
+function Field({ label, value, onChange, error, hint, form, input }: FieldProps): React.JSX.Element {
   const errorId = useId();
+  const hintId = useId();
   const ref = useRef<HTMLInputElement>(null);
   useEffect(() => { if (error) ref.current?.focus(); }, [error]);
   return (
     <div className="room-field">
       <label>{label}
         <input ref={ref} type="text" form={form} value={value} autoComplete="off" aria-invalid={error !== null}
-          aria-describedby={error ? errorId : undefined} onChange={(event) => onChange(event.currentTarget.value)} {...input} />
+          aria-describedby={[error && errorId, hint && hintId].filter(Boolean).join(" ") || undefined} onChange={(event) => onChange(event.currentTarget.value)} {...input} />
       </label>
       {error && <p id={errorId} role="alert">{error}</p>}
+      {hint && <p id={hintId} className="room-field__hint">{hint}</p>}
     </div>
   );
 }
 
+const NAME_HINT = (
+  <>
+    <PhraseText text="ほかの参加者に見えます。本名は避けてください。" />{" "}
+    <a href={PRIVACY_POLICY_URL} target="_blank" rel="noopener noreferrer">プライバシーポリシー</a>
+  </>
+);
 const NAME_LABEL = `名前（${MAX_NAME_LENGTH}文字まで）`;
 
 interface NameProps {
@@ -172,12 +182,12 @@ interface NameProps {
 
 function useNameField({ name, onNameChange }: NameProps, form: string) {
   const [wrong, setWrong] = useState(false);
-  const field = <Field label={NAME_LABEL} value={name} form={form} error={wrong ? NAME_ERROR : null}
+  const field = <Field label={NAME_LABEL} value={name} form={form} error={wrong ? NAME_ERROR : null} hint={NAME_HINT}
     onChange={(value) => { setWrong(false); onNameChange(value); }} />;
   return { field, setWrong };
 }
 
-function Menu({ room, display, headingRef, onClose, onCreate, onJoin, ...nameProps }: ViewProps & NameProps & {
+function Menu({ room, display, headingRef, onClose, onOpenRules, onCreate, onJoin, ...nameProps }: ViewProps & NameProps & {
   /** Both return whether the name can be used. */
   readonly onCreate: () => boolean;
   readonly onJoin: (code: string) => boolean;
@@ -203,12 +213,13 @@ function Menu({ room, display, headingRef, onClose, onCreate, onJoin, ...namePro
       <Route display={display}>
         <div className="room-ticket__head">
           <h1 ref={headingRef} id={HEADING_ID} tabIndex={-1}>みんなで遊ぶ</h1>
+          <button type="button" className="room-soft" onClick={onOpenRules}>遊び方</button>
           <button type="button" className="room-soft" onClick={onClose}>戻る</button>
         </div>
         {name.field}
         <TicketJourney ticket={display.ticket} />
         <p className="room-ticket__note">
-          <PhraseText text={`${MIN_PLAYERS}〜${MAX_PLAYERS}人で`} /><PhraseText text="山手線一周を競います。" /> <PhraseText text="登録はいりません。" />
+          <PhraseText text={`${MIN_PLAYERS}〜${MAX_PLAYERS}人で`} /><wbr /><PhraseText text="山手線一周を競います。" /> <PhraseText text="登録はいりません。" />
         </p>
       </Route>
       <TicketGate>
@@ -234,7 +245,6 @@ function Invited({ room: _room, display, headingRef, onClose, code, onJoin, onRe
   readonly onJoin: () => boolean;
   /** Set when this browser already sits in the room: joining would take a second seat. */
   readonly onReturn: (() => void) | null;
-  readonly onOpenRules: () => void;
 }): React.JSX.Element {
   const form = useId();
   const { busy } = nameProps;
@@ -251,7 +261,7 @@ function Invited({ room: _room, display, headingRef, onClose, code, onJoin, onRe
         <h1 ref={headingRef} id={HEADING_ID} className="room-code" tabIndex={-1}><RoomCode code={code} /></h1>
         <TicketJourney ticket={display.ticket} />
         <p className="room-ticket__note">
-          <PhraseText text="最初に一周した人が" /><PhraseText text="勝ち。" /> <PhraseText text="登録はいりません。" />
+          <PhraseText text="最初に一周した人が" /><wbr /><PhraseText text="勝ち。" /> <PhraseText text="登録はいりません。" />
         </p>
       </Route>
       <TicketGate>
@@ -314,7 +324,7 @@ function Problem({ room, display, headingRef, onClose, problem, code, onRetry, o
   );
 }
 
-function Lobby({ room, view, display, headingRef, onClose }: ViewProps & { readonly view: RoomView }): React.JSX.Element {
+function Lobby({ room, view, display, headingRef, onClose, onOpenRules }: ViewProps & { readonly view: RoomView }): React.JSX.Element {
   const { players, hostId } = view;
   // The server starts with whoever is connected, and only then do the others lose their seats.
   const present = players.filter(({ connected, atResult }) => connected && !atResult).length;
@@ -370,7 +380,10 @@ function Lobby({ room, view, display, headingRef, onClose }: ViewProps & { reado
             </button>
           ) : <p className="room-wait">{host?.name ?? "部屋主"}さんの出発を待っています</p>}
         {online && room.refusal && <p className="room-refusal" role="alert">出発できませんでした。参加者を確かめて、もう一度押してください。</p>}
-        <button type="button" className="room-link" onClick={onClose}>部屋を抜ける</button>
+        <div className="room-links">
+          <button type="button" className="room-link" onClick={onOpenRules}>遊び方</button>
+          <button type="button" className="room-link" onClick={onClose}>部屋を抜ける</button>
+        </div>
         {asking && (
           <ConfirmDialog
             title="このまま出発しますか？"

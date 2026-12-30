@@ -24,7 +24,7 @@ import { ItemEventNotice } from "../features/game/components/ItemEventNotice";
 import type { GamePlay } from "../features/game/gamePlay";
 import { createPresentationResolver } from "../features/game/presentationResolver";
 import { directionLabel, serviceName, stationName } from "../features/game/presentation";
-import { buildRulesGuide } from "../features/game/rulesGuide";
+import { buildRulesGuide, type RulesGuidePlay } from "../features/game/rulesGuide";
 import { type RailwayMapMode, RailwayMap } from "../features/map/RailwayMap";
 import { recentre } from "../features/map/railwayMapCamera";
 import { CC_BY_LICENSE_NAME, CC_BY_URL } from "../features/map/attribution";
@@ -102,14 +102,6 @@ export function GameApp({ data, network, edition, picker, turnMomentBoundary, in
     () => buildGeometryIndex(data.geometry.ok ? data.geometry.value : undefined),
     [data],
   );
-  const rulesModel = useMemo(() => buildRulesGuide(edition.config, {
-    targetSegmentCount: goal.requiredCount,
-    targetServiceName: goal.kind === "coverage" ? goal.copy.name
-      : serviceName(network, edition.config.targetServiceId, presentation),
-    startStationName: stationName(network, edition.config.startStationId, presentation),
-    targetDirectionLabel: goal.kind === "coverage" ? undefined
-      : directionLabel(network, edition.config.targetServiceId, edition.config.targetDirection),
-  }), [edition.config, network, presentation, goal]);
   const session = app.state.screen === "game" ? app.state.session : null;
   const game = session?.game ?? null;
   const titleSave: SaveLookup | null = app.saveLookup?.kind === "valid"
@@ -169,6 +161,17 @@ export function GameApp({ data, network, edition, picker, turnMomentBoundary, in
   });
   const { room, close: closeRoom, cancelOpening } = multiplayer;
   const racing = multiplayer.playing && room !== null;
+  // In a race nothing is saved on the device; alone, only the title speaks of rooms.
+  const guidePlay: RulesGuidePlay = multiplayer.entry ? "together" : multiplayer.together && !session ? "either" : "alone";
+  const rulesModel = useMemo(() => buildRulesGuide(edition.config, {
+    targetSegmentCount: goal.requiredCount,
+    targetServiceName: goal.kind === "coverage" ? goal.copy.name
+      : serviceName(network, edition.config.targetServiceId, presentation),
+    startStationName: stationName(network, edition.config.startStationId, presentation),
+    targetDirectionLabel: goal.kind === "coverage" ? undefined
+      : directionLabel(network, edition.config.targetServiceId, edition.config.targetDirection),
+    play: guidePlay,
+  }), [edition.config, network, presentation, goal, guidePlay]);
   const shownSession = racing ? room.play.session : session;
   const play: GamePlay = racing ? room.play : { ...app, session };
   const confirmOpen = confirm !== null;
