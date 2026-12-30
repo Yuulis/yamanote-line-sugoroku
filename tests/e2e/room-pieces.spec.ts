@@ -70,8 +70,8 @@ test.describe("with motion", () => {
     await expect(diceReady(page)).toBeVisible({ timeout: 15_000 });
     const seen = await page.evaluate(() => (window as unknown as { seen: { riding: number; ownRides: boolean; at: string[] }[] }).seen);
     expect(Math.max(...seen.map(({ riding }) => riding))).toBe(3);
-    const lastRide = seen.findLastIndex(({ riding }) => riding > 0);
-    expect(seen[lastRide + 1]).toMatchObject({ riding: 0, ownRides: true });
+    // They arrive a tenth earlier (companionDurationMs), which a slow browser may show in one frame with the own arrival.
+    expect(seen.filter(({ riding, ownRides }) => riding > 0 && !ownRides)).toEqual([]);
     // Until the ride begins they are all where they were.
     const firstRide = seen.findIndex(({ riding }) => riding > 0);
     expect(seen[firstRide]).toMatchObject({ riding: 3, ownRides: true });
