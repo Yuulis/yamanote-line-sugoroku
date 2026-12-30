@@ -3,6 +3,10 @@
   "name": "yamanote-line-sugoroku-rooms",
   "main": "src/index.ts",
   "compatibility_date": "2026-12-17",
+  "workers_dev": true,
+  "preview_urls": false,
+  // Errors only. Invocation logs would keep the headers of every request, the IP address among them.
+  "observability": { "enabled": true, "logs": { "invocation_logs": false } },
   "durable_objects": { "bindings": [{ "name": "ROOMS", "class_name": "Room" }] },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Room"] }],
   // Per IP address and per Cloudflare location; see src/clientKey.ts. They slow
@@ -12,7 +16,9 @@
     { "name": "CONNECT_LIMIT", "namespace_id": "2212", "simple": { "limit": 20, "period": 60 } }
   ],
   "vars": {
-    // Comma-separated, exact origins of the app.
+    // "closed" refuses new rooms; games that are running go on. The deployment sets it.
+    "NEW_ROOMS": "open",
+    // Comma-separated, exact origins of the app. Staging has its own, see package.json.
     "ALLOWED_ORIGINS": "https://yamanote-line-sugoroku.vercel.app",
     // A room nobody is connected to is deleted after half to all of this time.
     "ROOM_EMPTY_MS": 1800000,

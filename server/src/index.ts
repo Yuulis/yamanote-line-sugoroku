@@ -30,6 +30,7 @@ async function readBody(request: Request): Promise<unknown> {
 
 async function createRoom(request: Request, env: Env, headers: HeadersInit): Promise<Response> {
   const fail = (error: RoomError, status: number) => Response.json({ error }, { status, headers });
+  if (env.NEW_ROOMS === "closed") return fail("suspended", 503);
   if (!(await isWithinLimit(env.CREATE_LIMIT, request))) return fail("too-many-requests", 429);
   const body = await readBody(request);
   if (typeof body !== "object" || body === null || !("versions" in body)) return fail("bad-message", 400);

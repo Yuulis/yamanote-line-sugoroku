@@ -8,7 +8,13 @@
   "scripts": {
     "dev": "wrangler dev --var ALLOWED_ORIGINS:http://localhost:5173",
     "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.test.json",
-    "test": "vitest run"
+    "test": "vitest run",
+    "test:live": "vitest run --config vitest.live.config.ts",
+    "deploy:check": "wrangler deploy --dry-run",
+    "deploy:staging": "wrangler deploy --name yamanote-line-sugoroku-rooms-staging --var ALLOWED_ORIGINS:https://yamanote-line-sugoroku-git-develop-yuulis-projects.vercel.app",
+    "deploy:production": "wrangler deploy",
+    "rollback:staging": "wrangler rollback --name yamanote-line-sugoroku-rooms-staging",
+    "rollback:production": "wrangler rollback"
   },
   "devDependencies": {
     "@cloudflare/workers-types": "5.20261223.1",

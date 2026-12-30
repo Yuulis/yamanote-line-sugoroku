@@ -43,7 +43,7 @@ export interface Versions {
 export const ROOM_ERRORS = [
   "bad-message", "version-mismatch", "room-not-found", "room-full", "already-started", "seat-lost",
   "invalid-name", "not-host", "stale-decision", "illegal-decision", "not-enough-players", "too-many-messages", "too-many-requests",
-  "replaced", "room-closed", "unavailable",
+  "replaced", "room-closed", "unavailable", "suspended",
 ] as const;
 export type RoomError = (typeof ROOM_ERRORS)[number];
 

@@ -10,6 +10,7 @@ const ROOM_MAX_AGE_MS = 4000;
 /** Most tests keep the real time limits; `brief` deletes rooms within seconds. */
 const lasting = createServer({ ALLOWED_ORIGINS: `https://other.example,${ORIGIN}` });
 const brief = createServer({ ROOM_EMPTY_MS, ROOM_MAX_AGE_MS });
+const suspended = createServer({ NEW_ROOMS: "closed" });
 let lastingUrl: URL;
 let briefUrl: URL;
 
@@ -47,6 +48,13 @@ describe("POST /rooms", () => {
     for (const body of ["", "{", "null", "{}", JSON.stringify({ versions: SERVER_VERSIONS, padding: "x".repeat(3000) })]) {
       expect((await postRoom(lastingUrl, body)).status).toBe(400);
     }
+  });
+
+  it("creates no room while new rooms are closed", async () => {
+    const { url } = await suspended.listen();
+    const response = await postRoom(url, JSON.stringify({ versions: SERVER_VERSIONS }));
+    expect([response.status, await response.json()]).toEqual([503, { error: "suspended" }]);
+    await suspended.close();
   });
 
   it("limits the rooms one address can create", async () => {

@@ -43,6 +43,9 @@ const PROBLEMS: Partial<Record<RoomProblem, ProblemText>> = {
   unavailable: {
     title: "いまは部屋を使えません", detail: "今日は混み合っています。時間をおいて試してください。", remedy: "retry",
   },
+  suspended: {
+    title: "いまは新しい部屋を立てられません", detail: "一時的に止めています。1人では、いつもどおり遊べます。", remedy: null,
+  },
   "too-many-requests": {
     title: "続けてつなぎすぎました", detail: "1分ほど待ってから、もう一度試してください。", remedy: "retry",
   },
