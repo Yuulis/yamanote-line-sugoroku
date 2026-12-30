@@ -1,0 +1,23 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "yamanote-line-sugoroku-rooms",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-17",
+  "durable_objects": { "bindings": [{ "name": "ROOMS", "class_name": "Room" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Room"] }],
+  // Per IP address and per Cloudflare location; see src/clientKey.ts. One address
+  // writes at most two rows per connection, so 20 a minute (57,600 rows a day)
+  // keeps it below the 100,000 rows a day of the Free plan.
+  "ratelimits": [
+    { "name": "CREATE_LIMIT", "namespace_id": "2211", "simple": { "limit": 3, "period": 60 } },
+    { "name": "CONNECT_LIMIT", "namespace_id": "2212", "simple": { "limit": 20, "period": 60 } }
+  ],
+  "vars": {
+    // Comma-separated, exact origins of the app.
+    "ALLOWED_ORIGINS": "https://yamanote-line-sugoroku.vercel.app",
+    // A room nobody is connected to is deleted after half to all of this time.
+    "ROOM_EMPTY_MS": 1800000,
+    // A room is deleted this long after it was created, whoever is in it.
+    "ROOM_MAX_AGE_MS": 21600000
+  }
+}

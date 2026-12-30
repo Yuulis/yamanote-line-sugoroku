@@ -51,3 +51,24 @@ Rolling progress summary (latest 5 checkpoints): [PROGRESS.md](../PROGRESS.md)
 
 - The first phone screen of the clear card has no spare height: on phones the record line replaces the summary, details go below the buttons.
 - Released as v1.1.0 on 2026-12-27 (#243, #244); plan files removed after the release, the simulated difficulty of each achievement stays in Issue #236's pull requests and git history.
+
+---
+
+## Current Feature: Multiplayer room server (Issue #221)
+<!-- orchestra:block-id: multiplayer-room-server-issue-221 -->
+
+### Context
+
+- Goal: create, join, resume and start multiplayer rooms on Cloudflare; turns follow in #222.
+- Key files: `server/`, `src/features/multiplayer/protocol.ts`, `docs/manual/development/multiplayer-server.md`.
+- Merge to `develop` only after v2.0.0 is released (2026-12-30).
+- Complexity: COMPLEX
+
+### Architecture
+
+- See DESIGN.md decisions of 2026-12-29 and `docs/research/feature-multiplayer-rooms-brief.md`.
+- The single alarm of a room is used for deletion; #222 has to share it with the turn limits.
+
+### Decisions
+
+- Not deployed yet. #229 confirms the rate limit binding on the Free plan and chooses the `workers.dev` name.

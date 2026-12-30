@@ -12,6 +12,7 @@ A browser-based original solo board game (React + TypeScript + MapLibre GL JS, d
 Layout:
 
 - `src/` - React app: `app/`, `features/` (game engine, map, UI), `data/`, `types/`
+- `server/` - multiplayer room server (Cloudflare Workers + Durable Objects) with its own `package.json`; shares the engine and `src/features/multiplayer/` with the app
 - `public/data/` - generated railway data bundle served to the app
 - `scripts/data_pipeline/` - Python pipeline that builds and validates `public/data/`
 - `data/` - pipeline overrides and the data README (generation and verification steps)
@@ -28,6 +29,7 @@ Layout:
 - Balance simulation: `npm run sim`
 - Production build: `npm run build`
 - E2E tests (Playwright; first run: npm run test:e2e:install): `npm run test:e2e`
+- Room server, inside `server/`: `npm ci`, `npm run dev`, `npm run typecheck`, `npm test`
 - Install pipeline dependencies: `uv sync --locked`
 - Python lint and format check: `uv run ruff check . && uv run ruff format --check .`
 - Python typecheck: `uv run ty check scripts/`

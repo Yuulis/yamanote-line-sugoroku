@@ -10,6 +10,7 @@
 | 単体テスト（Vitest） | `npm test` |
 | 本番ビルド | `npm run build` |
 | E2E テスト（Playwright） | `npm run test:e2e` |
+| マルチプレイのサーバー | `server/` で `npm run typecheck` と `npm test`（[説明](multiplayer-server.md)） |
 | ゲームバランスのシミュレーション | `npm run sim`（[説明](../../../tests/simulation/README.md)） |
 | データ生成側の lint と format | `uv run ruff check . && uv run ruff format --check .` |
 | データ生成側の型チェック | `uv run ty check scripts/` |
@@ -58,6 +59,7 @@ npx playwright test --project=desktop-chromium --grep @layout             # レ�
 | チェック名 | 内容 |
 | --- | --- |
 | Frontend | 型チェック、単体テスト、本番ビルド。本番の JS にテスト用のフック（`__sugorokuE2E`）がないことも確かめる |
+| Room server | `server/` の型チェックとテスト |
 | Data pipeline | ruff、ty、pytest、配布データの検証 |
 | E2E (Playwright) | 4つの project すべて。`develop`・`master` へのマージに必要 |
 | E2E quick (desktop-chromium) | 作業ブランチへの push だけで動く簡易版 |
