@@ -116,7 +116,7 @@ VITE_ROOM_SERVER_URL=http://localhost:8787 npm run dev       # 別の端末で�
 
 ブラウザのウインドウを2つ開き、片方で部屋を立てて、もう片方で招待リンクを開きます。席の鍵は localStorage に置くので、片方はシークレットウインドウか別のブラウザにします。
 
-画面の E2E（`tests/e2e/rooms.spec.ts`、`room-pieces.spec.ts`、`race-board.spec.ts`、`race-result.spec.ts`、`race-away.spec.ts`）は本物のサーバーを使いません。`tests/e2e/support/rooms.ts` がサーバーの決まり（`server/src/roomState.ts` と `match.ts`）をテストの中で動かし、通信を差し替えます。
+画面の E2E（`tests/e2e/rooms.spec.ts`、`room-pieces.spec.ts`、`race-board.spec.ts`、`race-result.spec.ts`、`race-away.spec.ts`）は本物のサーバーを使いません。`tests/e2e/support/rooms.ts` がサーバーの決まり（`server/src/roomState.ts` と `match.ts`）をテストの中で動かし、通信を差し替えます。本物のサーバーと2つのブラウザで通しで遊ぶテストは `tests/e2e-rooms/` にあります（[説明](testing-and-ci.md#本物の部屋のサーバーを使うテスト)）。
 
 ## 接続（`roomConnection.ts`）
 
