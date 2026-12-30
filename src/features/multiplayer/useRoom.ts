@@ -1,0 +1,200 @@
+import { useCallback, useEffect, useMemo, useReducer, useRef } from "react";
+import type { ItemRollDecision, ItemTurnCommand } from "../../types/network";
+import type { RailwayNetwork } from "../game/engine";
+import { ITEM_GAME_CONFIG } from "../game/gameConfig";
+import type { GamePlay } from "../game/gamePlay";
+import type { MoveAnimation } from "../game/gameSession";
+import { itemSessionView } from "../game/itemSession";
+import type { StorageLike } from "../game/store/persistence";
+import type { GameView } from "./gameProtocol";
+import { PROTOCOL_VERSION, type RoomError, type RoomView, type ServerMessage, type Versions } from "./protocol";
+import { RoomConnection, type ConnectionStatus } from "./roomConnection";
+import { createRoom, type RoomFailure } from "./roomServer";
+import { forgetSeat, type Seat, writeSeat } from "./seatStore";
+import { decisionFor, enterServerGame, reduceServerGame, type ServerGame, type ServerGameAction } from "./serverGame";
+
+export interface RoomState {
+  /** `idle`: in no room. */
+  readonly status: "idle" | "creating" | ConnectionStatus;
+  /** Why the last attempt or the last room ended; null after leaving. */
+  readonly failure: RoomFailure | null;
+  /** The server refused an action, such as starting alone. The room goes on. */
+  readonly refusal: RoomError | null;
+  readonly room: RoomView | null;
+  readonly playerId: number | null;
+  readonly game: ServerGame | null;
+  /** When the time limit of the current step ends, on the `performance.now()` clock; null without a limit. */
+  readonly answerBy: number | null;
+  readonly lastSessionId: number;
+}
+
+type RoomAction =
+  | { type: "entering"; status: "creating" | "connecting" }
+  | { type: "status"; status: ConnectionStatus }
+  | { type: "received"; message: ServerMessage; at: number }
+  | { type: "ended"; failure: RoomFailure | null }
+  | { type: "game"; action: ServerGameAction };
+
+const NO_ROOM: RoomState = {
+  status: "idle", failure: null, refusal: null, room: null, playerId: null, game: null, answerBy: null, lastSessionId: 0,
+};
+
+/** The seat behind these is gone for good. A game that started without the player answers `already-started`. */
+const SEAT_GONE: ReadonlySet<string> = new Set(["seat-lost", "already-started", "room-not-found", "room-closed"]);
+
+export function roomVersions(network: RailwayNetwork): Versions {
+  return { protocol: PROTOCOL_VERSION, ruleset: ITEM_GAME_CONFIG.rulesetVersion, dataVersion: network.dataVersion };
+}
+
+function receive(state: RoomState, message: ServerMessage, at: number, network: RailwayNetwork): RoomState {
+  switch (message.type) {
+    case "joined": return { ...state, room: message.room, playerId: message.playerId, refusal: null };
+    case "room": return { ...state, room: message.room, refusal: null };
+    case "error": {
+      // The step had already moved on; the message about that is here or on its way.
+      if (message.error === "stale-decision") return state;
+      const game = message.error === "illegal-decision" && state.game ? reduceServerGame(state.game, { type: "refused" }, network) : state.game;
+      return { ...state, game, refusal: message.error };
+    }
+    default: {
+      if (state.playerId === null) return state;
+      const answerBy = message.type === "waiting" ? state.answerBy
+        : message.game.remainingMs === null ? null : at + message.game.remainingMs;
+      if (state.game) {
+        const game = reduceServerGame(state.game, { type: "message", message }, network);
+        return { ...state, game, answerBy, lastSessionId: game.session.sessionId };
+      }
+      if (message.type !== "game") return state;
+      const sessionId = state.lastSessionId + 1;
+      return { ...state, game: enterServerGame(message, state.playerId, sessionId, network), answerBy, lastSessionId: sessionId };
+    }
+  }
+}
+
+function reduceRoom(state: RoomState, action: RoomAction, network: RailwayNetwork): RoomState {
+  switch (action.type) {
+    case "entering": return { ...NO_ROOM, status: action.status, lastSessionId: state.lastSessionId };
+    case "status": return { ...state, status: action.status };
+    case "received": return receive(state, action.message, action.at, network);
+    case "ended": return { ...NO_ROOM, failure: action.failure, lastSessionId: state.lastSessionId };
+    case "game": return state.game ? { ...state, game: reduceServerGame(state.game, action.action, network) } : state;
+  }
+}
+
+export interface RoomControls extends Omit<RoomState, "game" | "lastSessionId"> {
+  /** What the server last said about the game; null in the lobby. */
+  readonly game: GameView | null;
+  /** The own game, ready for the play screen. */
+  readonly play: GamePlay;
+  /** Open a room and take the first seat in it. */
+  readonly create: (name: string) => void;
+  readonly join: (code: string, name: string) => void;
+  readonly resume: (seat: Seat) => void;
+  readonly start: () => void;
+  readonly leave: () => void;
+}
+
+/**
+ * One room of the server at a time. Nothing connects before `create`, `join`
+ * or `resume`. It stores only the seat, never a game.
+ */
+export function useRoom(serverUrl: string, network: RailwayNetwork, storage: StorageLike | null): RoomControls {
+  const reducer = useCallback((state: RoomState, action: RoomAction) => reduceRoom(state, action, network), [network]);
+  const [state, dispatch] = useReducer(reducer, NO_ROOM);
+  const connection = useRef<RoomConnection | null>(null);
+  /** Tells a late answer to `create` that the player has moved on. */
+  const attempt = useRef(0);
+  const versions = useMemo(() => roomVersions(network), [network]);
+
+  const abandon = useCallback((): number => {
+    connection.current?.dispose();
+    connection.current = null;
+    attempt.current += 1;
+    return attempt.current;
+  }, []);
+  useEffect(() => () => { abandon(); }, [abandon]);
+
+  const enter = useCallback((code: string, entry: { name: string } | { key: string }): void => {
+    abandon();
+    // Only has to differ between tabs; it is no secret.
+    const owner = Math.random().toString(36).slice(2);
+    let seat: Seat | null = "key" in entry ? { code, key: entry.key } : null;
+    dispatch({ type: "entering", status: "connecting" });
+    connection.current = new RoomConnection({
+      serverUrl, code, versions, entry,
+      onStatus: (status) => dispatch({ type: "status", status }),
+      onMessage: (message) => {
+        if (message.type === "joined") {
+          seat = { code, key: message.key };
+          writeSeat(storage, seat, owner);
+        }
+        dispatch({ type: "received", message, at: performance.now() });
+      },
+      onEnd: (reason) => {
+        connection.current = null;
+        if (seat && SEAT_GONE.has(reason)) forgetSeat(storage, seat);
+        else if (seat && reason === "left") forgetSeat(storage, seat, owner);
+        dispatch({ type: "ended", failure: reason === "left" ? null : reason });
+      },
+    });
+  }, [serverUrl, versions, storage, abandon]);
+  const join = useCallback((code: string, name: string) => enter(code, { name }), [enter]);
+  const resume = useCallback(({ code, key }: Seat) => enter(code, { key }), [enter]);
+  const create = useCallback((name: string): void => {
+    const current = abandon();
+    dispatch({ type: "entering", status: "creating" });
+    void createRoom(serverUrl, versions).then((created) => {
+      if (attempt.current !== current) return;
+      if (created.ok) enter(created.code, { name });
+      else dispatch({ type: "ended", failure: created.error });
+    });
+  }, [serverUrl, versions, abandon, enter]);
+  const start = useCallback((): void => { connection.current?.send({ type: "start" }); }, []);
+  const leave = useCallback((): void => {
+    if (connection.current) return connection.current.leave();
+    abandon();
+    dispatch({ type: "ended", failure: null });
+  }, [abandon]);
+
+  // Timers run late in a page that was hidden, so look at the line right away.
+  useEffect(() => {
+    const check = (): void => { if (document.visibilityState === "visible") connection.current?.check(); };
+    window.addEventListener("online", check);
+    document.addEventListener("visibilitychange", check);
+    return () => {
+      window.removeEventListener("online", check);
+      document.removeEventListener("visibilitychange", check);
+    };
+  }, []);
+
+  const { game } = state;
+  const next = game?.next;
+  // The play screen starts the turn's presentation in the same commit, from the state before the step.
+  useEffect(() => {
+    if (next) dispatch({ type: "game", action: { type: "show-next" } });
+  }, [next]);
+
+  const answer = useCallback((given: Parameters<typeof decisionFor>[1]): void => {
+    const decision = game && decisionFor(game, given);
+    if (decision && connection.current?.send(decision)) dispatch({ type: "game", action: { type: "sent", decision } });
+  }, [game]);
+  const roll = useCallback(() => answer({ type: "choose" }), [answer]);
+  const adjustItemRoll = useCallback((decision: ItemRollDecision | null) => answer({ type: "adjust", decision }), [answer]);
+  const discardItem = useCallback((instanceId: string) => answer({ type: "discard", instanceId }), [answer]);
+  const editItemDraft = useCallback((command: ItemTurnCommand) =>
+    dispatch({ type: "game", action: { type: "draft", command } }), []);
+  const finishAnimation = useCallback((animation: MoveAnimation) =>
+    dispatch({ type: "game", action: { type: "animation-finished", animation } }), []);
+
+  const session = game?.session ?? null;
+  const itemView = useMemo(() => session ? itemSessionView(session, network) : null, [session, network]);
+  const play: GamePlay = {
+    session, itemView, startedTurn: !game || game.startedTurn === game.enteredTurn ? null : game.startedTurn, saveStatus: null, saveAttempt: null,
+    roll, editItemDraft, adjustItemRoll, discardItem, finishAnimation,
+  };
+  const { status, failure, refusal, room, playerId, answerBy } = state;
+  return {
+    status, failure, refusal, room, playerId, answerBy, game: game?.view ?? null, play,
+    create, join, resume, start, leave,
+  };
+}

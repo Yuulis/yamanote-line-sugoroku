@@ -22,6 +22,8 @@ export class Client {
   readonly closed: Promise<{ code: number; reason: string }>;
   private readonly socket: WebSocket;
   private wake: () => void = () => {};
+  /** Receives raw text instead of the inbox when set. */
+  onText: ((text: string) => void) | null = null;
 
   constructor(base: URL, code: string, address = newAddress(), origin = ORIGIN) {
     const url = new URL(`/rooms/${code}/ws`, base);
@@ -30,6 +32,7 @@ export class Client {
       headers: { origin, "cf-connecting-ip": address },
     });
     this.socket.onmessage = (event) => {
+      if (this.onText) return this.onText(String(event.data));
       const message = parseServerMessage(String(event.data));
       if (!message) throw new Error(`unreadable message: ${String(event.data)}`);
       this.transcript.push(String(event.data));

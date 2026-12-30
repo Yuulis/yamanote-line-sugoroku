@@ -116,7 +116,8 @@ function movementEvents(events: readonly ItemTurnEvent[]): MoveEvent[] {
     event.type === "goal-reached" || event.type === "endpoint-reached" || event.type === "landing-resolved");
 }
 
-function stageResolution(session: GameSession, result: ItemTurnResult): GameSession {
+/** Hold a decided turn back until `item-save-attempted` starts to show it. */
+export function stageResolution(session: GameSession, result: ItemTurnResult): GameSession {
   const revision = session.item!.decisionRevision + 1;
   const record = result.record ?? (result.state.pending?.kind === "discard" ? result.state.pending.record : null);
   return {
@@ -237,7 +238,7 @@ export function itemSessionView(session: GameSession, network: RailwayNetwork): 
   const { game, item } = session;
   if (!isItemSave(game) || !item) return null;
   const pending = game.pending;
-  const arrived = pending?.kind === "discard" && (session.phase === "animating" || session.phase === "awaiting-discard")
+  const arrived = pending?.kind === "discard" && (session.phase === "animating" || session.phase === "awaiting-discard" || session.phase === "waiting")
     ? pending.position : game;
   const position = { config: game.config, currentStationId: arrived.currentStationId,
     currentServiceId: arrived.currentServiceId, direction: arrived.direction,

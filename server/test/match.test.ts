@@ -1,9 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
-  beginItemTurn, createItemGame, isGameEngineError, playItemTurn, resolveItemDiscard, type ItemGameState, type ItemTurnCommand, type PreRollItemCommand,
+  createItemGame, playItemTurn, resolveItemDiscard, type ItemTurnCommand, type PreRollItemCommand,
 } from "../../src/features/game/engine";
 import { ITEM_GAME_CONFIG } from "../../src/features/game/gameConfig";
-import { rollDecisionOptions } from "../../src/features/game/itemRollAdjust";
 import type { Decision } from "../../src/features/multiplayer/gameProtocol";
 import type { ItemInstance, ItemRollDecision } from "../../src/types/network";
 import {
@@ -11,56 +10,12 @@ import {
 } from "../src/match";
 import { gameNetwork } from "../src/network";
 import { rankPlayers } from "../src/ranking";
+import { randomDecision, randomFrom } from "./randomPlay";
 
 const network = gameNetwork();
 const LIMITS = { choose: 20_000, adjust: 10_000, discard: 10_000, display: 8_000 };
 const IDS = [1, 2, 3, 4];
 const contextOf = (connected: readonly number[] = IDS, now = 0): Context => ({ now, limits: LIMITS, network, connected: new Set(connected) });
-
-/** Small deterministic generator, so that a failing game can be replayed. */
-function randomFrom(seed: number): () => number {
-  let state = seed;
-  return () => {
-    state = (state * 1_103_515_245 + 12_345) % 2_147_483_648;
-    return state / 2_147_483_648;
-  };
-}
-
-function isLegal(state: ItemGameState, command: ItemTurnCommand): boolean {
-  try {
-    beginItemTurn(state, command, network);
-    return true;
-  } catch (error) {
-    if (isGameEngineError(error)) return false;
-    throw error;
-  }
-}
-
-function randomCommand(state: ItemGameState, random: () => number): ItemTurnCommand {
-  const item = state.inventory[Math.floor(random() * (state.inventory.length + 1))];
-  if (!item) return { items: [] };
-  const services = network.servicesByStation.get(state.currentStationId)!;
-  const choice = {
-    kind: item.kind, instanceId: item.id,
-    ...(item.kind === "route-ticket" ? { serviceId: services[Math.floor(random() * services.length)]! } : {}),
-    ...(item.kind === "direction-ticket" ? { direction: random() < 0.5 ? 1 : -1 } : {}),
-  } as PreRollItemCommand;
-  return isLegal(state, { items: [choice] }) ? { items: [choice] } : { items: [] };
-}
-
-function randomDecision(match: Match, id: number, random: () => number): Decision {
-  const { state } = match.players.find((player) => player.id === id)!;
-  const { turn } = match;
-  if (match.step === "choose") return { type: "choose", turn, command: randomCommand(state, random) };
-  if (match.step === "adjust") {
-    const { adjustments, rerollInstanceId } = rollDecisionOptions(state);
-    const options: (ItemRollDecision | null)[] = [null, ...adjustments];
-    if (rerollInstanceId !== null) options.push({ instanceId: rerollInstanceId, reroll: true });
-    return { type: "adjust", turn, decision: options[Math.floor(random() * options.length)]! };
-  }
-  if (state.pending?.kind !== "discard") throw new Error("nothing to discard");
-  return { type: "discard", turn, instanceId: state.pending.candidates[Math.floor(random() * 4)]!.id };
-}
 
 function answer(match: Match, id: number, decision: Decision, context = contextOf()): Progress {
   const result = submit(match, id, decision, context);

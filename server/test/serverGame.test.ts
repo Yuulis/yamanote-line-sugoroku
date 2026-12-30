@@ -1,0 +1,142 @@
+/** The app's copy of a game against the server's: they must agree after every message. */
+import { describe, expect, it } from "vitest";
+import type { ItemGameState } from "../../src/features/game/engine";
+import { decisionFor, enterServerGame, reduceServerGame, type ServerGame } from "../../src/features/multiplayer/serverGame";
+import type { Decision } from "../../src/features/multiplayer/gameProtocol";
+import type { ItemTurnRecord } from "../../src/types/network";
+import { createMatch, ownProgress, submit, viewMatch, type Context, type Match } from "../src/match";
+import { gameNetwork } from "../src/network";
+import { randomDecision, randomFrom } from "./randomPlay";
+
+const network = gameNetwork();
+const IDS = [1, 2, 3];
+const context: Context = {
+  now: 0, limits: { choose: 20_000, adjust: 10_000, discard: 10_000, display: 8000 }, network, connected: new Set(IDS),
+};
+
+/** Without the generator states, which only the server has. */
+function visible(state: ItemGameState) {
+  const strip = <T extends { rngSeed: string; rngState: string; itemRngState: string }>({ rngSeed: _a, rngState: _b, itemRngState: _c, ...rest }: T) => rest;
+  const { pending, ...game } = strip(state);
+  if (pending?.kind === "roll") return { ...game, pending: { ...pending, rngStateAfterRoll: "" as string } };
+  if (pending?.kind === "discard") return { ...game, pending: { ...pending, nextItemRngState: "" as string, position: strip(pending.position) } };
+  return { ...game, pending };
+}
+
+/** A player's state with the finished turns the server keeps in its log. */
+function serverState(match: Match, id: number, log: readonly ItemTurnRecord[]): ItemGameState {
+  const { state } = match.players.find((player) => player.id === id)!;
+  return { ...state, movementHistory: [...log, ...state.movementHistory] };
+}
+
+function answerOf(client: ServerGame, decision: Decision): Decision | null {
+  if (decision.type !== "choose") return decisionFor(client, decision);
+  return decisionFor(reduceServerGame(client, { type: "draft", command: decision.command }, network), decision);
+}
+
+const PHASES = { choose: "idle", adjust: "awaiting-adjust", discard: "awaiting-discard" } as const;
+
+function expectSame(client: ServerGame, match: Match, id: number, log: readonly ItemTurnRecord[]): void {
+  const waiting = match.waiting.includes(id);
+  expect(client.session.phase).toBe(match.step !== "over" && waiting ? PHASES[match.step] : "waiting");
+  const expected = serverState(match, id, log);
+  // A die nobody can change is shown together with its move.
+  const hidden = expected.pending?.kind === "roll" && !waiting;
+  const shown = client.session.game as ItemGameState;
+  expect(visible(shown.pending?.kind === "roll" && !waiting ? { ...shown, pending: null } : shown))
+    .toEqual(visible(hidden ? { ...expected, pending: null } : expected));
+}
+
+describe("the app's copy of a server game", () => {
+  let animations = 0;
+
+  it.each([1, 2, 3, 4])("agrees with the server after every message, and after coming back (game %i)", (game) => {
+    const random = randomFrom(game);
+    let match = createMatch(IDS, `client-${game}`, context);
+    const logs = new Map<number, ItemTurnRecord[]>(IDS.map((id) => [id, []]));
+    const enter = (id: number, sessionId: number) =>
+      enterServerGame({ type: "game", game: viewMatch(match, context), ...ownProgress(match, id, logs.get(id)!) }, id, sessionId, network);
+    let clients = IDS.map((id) => enter(id, 1));
+
+    while (match.step !== "over") {
+      const id = match.waiting[Math.floor(random() * match.waiting.length)]!;
+      const decision = randomDecision(match, id, random);
+      expect(answerOf(clients[id - 1]!, decision)).toEqual(decision);
+      const progress = submit(match, id, decision, context);
+      if (!progress.ok) throw new Error(progress.error);
+      match = progress.match;
+      for (const { playerId, record } of progress.finishedTurn?.records ?? []) logs.get(playerId)!.push(record);
+      const { turn, step, waiting } = match;
+      const message = progress.stepped
+        ? { type: "step" as const, game: viewMatch(match, context), records: progress.records, discarded: progress.discarded }
+        : { type: "waiting" as const, turn, step, waiting };
+      clients = clients.map((client, index) => {
+        const before = client.session;
+        let next = reduceServerGame(client, { type: "message", message }, network);
+        if (message.type === "step") {
+          // The screen first shows where the player was.
+          expect(next.session).toMatchObject({ phase: "waiting", game: before.game });
+          next = reduceServerGame(next, { type: "show-next" }, network);
+        }
+        const { animation } = next.session;
+        if (animation) {
+          animations += 1;
+          const { record } = progress.records.find(({ playerId }) => playerId === index + 1)!;
+          expect(animation.events.flatMap((event) => event.type === "segment-traversed" ? [event.segmentId] : [])).toEqual(record.traversedSegmentIds);
+          next = reduceServerGame(next, { type: "animation-finished", animation }, network);
+        }
+        expectSame(next, match, index + 1, logs.get(index + 1)!);
+        return next;
+      });
+      for (const [index, client] of clients.entries()) {
+        const back = enter(index + 1, 2).session;
+        expect(back).toMatchObject({ phase: client.session.phase, animation: null, lastMove: client.session.lastMove });
+        const [ours, theirs] = [back, client.session].map((session) => {
+          const { movementHistory, pending, turn: played, inventory } = visible(session.game as ItemGameState);
+          return { movementHistory, pending, played, inventory: pending ? null : inventory };
+        });
+        if (back.phase === "waiting") expect(ours!.movementHistory).toEqual(theirs!.movementHistory);
+        else expect(ours).toEqual(theirs);
+      }
+    }
+    expect(clients.some(({ session }) => session.game.status === "completed")).toBe(true);
+  });
+
+  it("showed a move for every turn in those games", () => expect(animations).toBeGreaterThan(100));
+
+  it("catches up when the next step arrives during a move", () => {
+    let match = createMatch(IDS, "late", context);
+    let client = enterServerGame({ type: "game", game: viewMatch(match, context), ...ownProgress(match, 1, []) }, 1, 1, network);
+    const logs: ItemTurnRecord[] = [];
+    // Two whole turns arrive without the screen showing or finishing anything.
+    while (match.turn < 3) {
+      const id = match.waiting[0]!;
+      const decision: Decision = match.step === "choose" ? { type: "choose", turn: match.turn, command: { items: [] } }
+        : match.step === "adjust" ? { type: "adjust", turn: match.turn, decision: null }
+          : { type: "discard", turn: match.turn, instanceId: "unused" };
+      const progress = submit(match, id, decision, context);
+      if (!progress.ok) throw new Error(progress.error);
+      match = progress.match;
+      logs.push(...(progress.finishedTurn?.records ?? []).filter(({ playerId }) => playerId === 1).map(({ record }) => record));
+      if (progress.stepped) {
+        client = reduceServerGame(client, { type: "message", message: {
+          type: "step", game: viewMatch(match, context), records: progress.records, discarded: progress.discarded } }, network);
+      }
+    }
+    expect(client.session.game.turn).toBe(1);
+    client = reduceServerGame(client, { type: "show-next" }, network);
+    expect(client.session.phase).toBe("animating");
+    client = reduceServerGame(client, { type: "animation-finished", animation: client.session.animation! }, network);
+    expectSame(client, match, 1, logs);
+  });
+
+  it("lets an answer be given again after the server refused it", () => {
+    const match = createMatch(IDS, "again", context);
+    const client = enterServerGame({ type: "game", game: viewMatch(match, context), ...ownProgress(match, 1, []) }, 1, 1, network);
+    const decision = decisionFor(client, { type: "choose" })!;
+    const sent = reduceServerGame(client, { type: "sent", decision }, network);
+    expect(sent.session.phase).toBe("waiting");
+    expect(decisionFor(sent, { type: "choose" })).toBeNull();
+    expect(decisionFor(reduceServerGame(sent, { type: "refused" }, network), { type: "choose" })).toEqual(decision);
+  });
+});

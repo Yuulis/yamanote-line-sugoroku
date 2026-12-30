@@ -2,7 +2,7 @@
 
 マルチプレイの部屋を受け持つサーバーの、手元での動かし方と仕組みです。コードは `server/` にあり、Cloudflare Workers と Durable Objects で動きます。
 
-部屋の作成から、ゲームの進行と順位付けまでを受け持ちます。画面は [#223](https://github.com/Yuulis/yamanote-line-sugoroku/issues/223) と [#224](https://github.com/Yuulis/yamanote-line-sugoroku/issues/224)、公開の手順は [#229](https://github.com/Yuulis/yamanote-line-sugoroku/issues/229) で作ります。
+部屋の作成から、ゲームの進行と順位付けまでを受け持ちます。アプリ側の接続は[マルチプレイのアプリ側](multiplayer-client.md)にあります。画面は [#224](https://github.com/Yuulis/yamanote-line-sugoroku/issues/224)、公開の手順は [#229](https://github.com/Yuulis/yamanote-line-sugoroku/issues/229) で作ります。
 
 ## 手元で動かす
 
@@ -32,6 +32,7 @@ npm test            # 実際の Workers の実行環境を手元で起動して�
 
 - メッセージの型と検証関数は `src/features/multiplayer/` の `protocol.ts`（部屋）と `gameProtocol.ts`（ゲーム）にあり、アプリとサーバーの両方が使います。
 - 参加を断るときは、`error` を送ってから番号 `4000` で切断します。`4000` で切れたら、自動でつなぎ直してはいけません。
+- 文字列 `ping` には、部屋を起こさずに `pong` を返します。JSON ではなく、メッセージの上限にも数えません。
 - 名前の間違い、開始できないとき、選択を受け付けられないときの `error` では切断しません。
 - 形式の版（`PROTOCOL_VERSION`）、ルール、`dataVersion` のどれかが違うと、`version-mismatch` を返します。画面では再読み込みを案内します。
 

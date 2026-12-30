@@ -88,3 +88,15 @@ Rolling progress summary (latest 5 checkpoints): [PROGRESS.md](../PROGRESS.md)
 ### Decisions
 
 - See DESIGN.md of 2026-12-29. Leaving a running game and automatic play for idle players are #228.
+
+---
+
+## Current Feature: Multiplayer client (Issue #223)
+<!-- orchestra:block-id: multiplayer-client-issue-223 -->
+
+### Context
+
+- Goal: play a server-decided game on the single-player screen, with reconnection; no new screens (#224-#227).
+- Key files: `src/features/multiplayer/`, `src/features/game/gamePlay.ts`, `src/app/usePlayScreen.ts`, `docs/manual/development/multiplayer-client.md`.
+- Two branches: `feature/game-source-223` (draft PR #265 to `develop`, refactoring only) and `feature/multiplayer-client-223`, stacked on `feature/multiplayer-turns-222` plus #265. Open the PR of the second one after #264, #222 and #265 are merged; all of them wait for v2.0.0.
+- `VITE_ROOM_SERVER_URL` is not set anywhere yet; deployment is #229.
