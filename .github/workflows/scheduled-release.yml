@@ -1,0 +1,52 @@
+name: Scheduled release
+
+# Publishes v2.0.0 on 2026-12-30 at 20:00 JST: merges the open develop -> master
+# release PR (Vercel then deploys master), waits until production serves the
+# merge commit, and creates the GitHub release from the release notes.
+# To call it off, turn the release PR into a draft or disable this workflow.
+# Remove this file and its script once v2.0.0 is out.
+on:
+  # GitHub starts scheduled runs late, sometimes by an hour or more, so the
+  # first ones start early and the script waits for RELEASE_AT. The last one is
+  # a retry; a run that finds the release already published does nothing.
+  schedule:
+    - cron: "17 9,10,11 30 12 *" # 18:17, 19:17 and 20:17 JST
+    - cron: "47 10 30 12 *" # 19:47 JST
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Publish for real (off = only check that the release is ready)
+        type: boolean
+        default: false
+
+# Runs queue instead of racing; the later one sees what the earlier one did.
+concurrency:
+  group: scheduled-release
+  cancel-in-progress: false
+
+permissions: {}
+
+jobs:
+  release:
+    name: Publish v2.0.0
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    permissions:
+      contents: write # merge the PR, create the tag and the release
+      pull-requests: write # merge the PR
+      issues: write # let the merge close the issues listed in the PR
+      checks: read
+      statuses: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check, wait, merge, verify and release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          VERSION: 2.0.0
+          RELEASE_AT: "2026-12-30T20:00:00+09:00"
+          PRODUCTION_URL: https://yamanote-line-sugoroku.vercel.app
+          PUBLISH: ${{ github.event_name == 'schedule' || inputs.publish }}
+        run: bash .github/scripts/scheduled-release.sh
