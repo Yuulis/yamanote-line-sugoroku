@@ -1,6 +1,6 @@
 import type { ReactNode, RefObject } from "react";
 import { EDITIONS } from "../../editions/registry";
-import type { EditionDisplay } from "../../editions/types";
+import type { EditionDisplay, EditionTicket } from "../../editions/types";
 import type { ResumePresentation } from "../resumePresentation";
 import { PhraseText } from "./PhraseText";
 
@@ -23,6 +23,24 @@ function TicketIcon({ path, className, filled = false }: IconProps): React.JSX.E
   );
 }
 
+/** The trip printed on every ticket: from, to, and which way round. */
+export function TicketJourney({ ticket }: { ticket: EditionTicket }): React.JSX.Element {
+  return (
+    <div className="title-ticket__journey">
+      <div className="title-ticket__trip">
+        <p className="title-ticket__stop"><span>スタート</span> <strong>{ticket.start}</strong></p>
+        <TicketIcon className="title-ticket__to" path={RIGHT_TRIANGLE_PATH} filled />
+        <p className="title-ticket__stop"><span>ゴール</span> <strong>{ticket.goal}</strong></p>
+      </div>
+      <p className="title-ticket__course">
+        {ticket.line && <span className="title-ticket__course-line">{ticket.line} </span>}
+        <span>{ticket.direction} </span>
+        <span>{ticket.distance}</span>
+      </p>
+    </div>
+  );
+}
+
 /** The printed half of the ticket: logo, the trip, and one or two lines of invitation. */
 export function TicketRoute({ display = EDITIONS[0]!.display, headingRef, children }: {
   display?: EditionDisplay;
@@ -41,18 +59,7 @@ export function TicketRoute({ display = EDITIONS[0]!.display, headingRef, childr
       {/* A logo already shows the subtitle, so its text is kept for screen readers only. */}
       <p className={display.logoUrl ? "visually-hidden" : "title-ticket__subtitle"}>{display.subtitle}</p>
       {children}
-      <div className="title-ticket__journey">
-        <div className="title-ticket__trip">
-          <p className="title-ticket__stop"><span>スタート</span> <strong>{ticket.start}</strong></p>
-          <TicketIcon className="title-ticket__to" path={RIGHT_TRIANGLE_PATH} filled />
-          <p className="title-ticket__stop"><span>ゴール</span> <strong>{ticket.goal}</strong></p>
-        </div>
-        <p className="title-ticket__course">
-          {ticket.line && <span className="title-ticket__course-line">{ticket.line} </span>}
-          <span>{ticket.direction} </span>
-          <span>{ticket.distance}</span>
-        </p>
-      </div>
+      <TicketJourney ticket={ticket} />
       <p className="title-ticket__invitation">
         {ticket.invitation.map((line) => <span key={line}><PhraseText text={line} /></span>)}
       </p>

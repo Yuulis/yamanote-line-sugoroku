@@ -16,7 +16,7 @@ import { createPresentationResolver } from "../../src/features/game/presentation
 import { buildRulesGuide } from "../../src/features/game/rulesGuide";
 import { useGameSettings } from "../../src/features/game/useGameSettings";
 import { REDUCED_MOTION_QUERY, usePrefersReducedMotion } from "../../src/features/game/usePrefersReducedMotion";
-import { SEAT_STORAGE_KEY } from "../../src/features/multiplayer/seatStore";
+import { SEAT_STORAGE_KEY } from "../../src/features/multiplayer/loadMultiplayer";
 import { type RoomControls, useRoom } from "../../src/features/multiplayer/useRoom";
 import { EMPTY_RECORDS } from "../../src/features/records/playerRecords";
 import { FakeRoomServer, ROOM_CODE, SEAT_KEY } from "./helpers/fakeRoomServer";
@@ -238,6 +238,27 @@ describe("playing in a room", () => {
     await wait(100);
     expect(container.querySelector(".item-dialog")).toBeNull();
     expect(room.play.itemView!.draft.items).toEqual([]);
+  }, TEST_TIMEOUT_MS);
+
+  it("is over for the player who leaves, whatever the server still says", async () => {
+    await startGame();
+    const { socket } = server;
+    server.handle = () => {}; // The answer to the goodbye is lost.
+    act(() => room.leave());
+    expect(room).toMatchObject({ status: "idle", failure: null, room: null, game: null });
+    expect(localStorage.getItem(SEAT_STORAGE_KEY)).toBeNull();
+    act(() => { socket.deliver({ type: "room", room: server.room }); });
+    await wait(5000);
+    expect(room).toMatchObject({ status: "idle", failure: null, room: null });
+    expect(server.sockets.at(-1)).toBe(socket);
+  }, TEST_TIMEOUT_MS);
+
+  it("returns to the seat this browser already has instead of taking a second one", async () => {
+    await startGame();
+    act(() => room.join(ROOM_CODE, "A"));
+    await wait();
+    expect(server.received.at(-1)).toMatchObject({ type: "resume", key: SEAT_KEY });
+    expect(room).toMatchObject({ status: "online", game: { turn: 1 } });
   }, TEST_TIMEOUT_MS);
 
   it("neither reads nor writes the save of the single-player game", async () => {

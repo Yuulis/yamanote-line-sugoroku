@@ -2,7 +2,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { RoomConnection } from "../../src/features/multiplayer/roomConnection";
 import { createRoom, roomSocketUrl } from "../../src/features/multiplayer/roomServer";
 import { roomServerUrl } from "../../src/features/multiplayer/loadMultiplayer";
-import { forgetSeat, readSeat, SEAT_STORAGE_KEY, writeSeat } from "../../src/features/multiplayer/seatStore";
+import { SEAT_STORAGE_KEY } from "../../src/features/multiplayer/loadMultiplayer";
+import { forgetSeat, readSeat, writeSeat } from "../../src/features/multiplayer/seatStore";
 import { FakeRoomServer, ROOM_CODE, SEAT_KEY } from "./helpers/fakeRoomServer";
 import { loadShippedBundle } from "../simulation/inputs";
 

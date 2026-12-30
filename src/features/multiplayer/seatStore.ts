@@ -1,4 +1,5 @@
 import type { StorageLike } from "../game/store/persistence";
+import { SEAT_STORAGE_KEY } from "./loadMultiplayer";
 import { isRoomCode } from "./protocol";
 
 /** The seat this browser holds: enough to return to it after a reload. */
@@ -7,9 +8,6 @@ export interface Seat {
   /** The secret from `joined`. Whoever has it can take the seat. */
   readonly key: string;
 }
-
-/** Apart from every single-player save. No "save" in the key: see notices.ts. */
-export const SEAT_STORAGE_KEY = "yamanote-line-sugoroku:room:v1";
 
 export function readSeat(storage: StorageLike | null): (Seat & { readonly owner: string | null }) | null {
   try {

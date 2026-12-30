@@ -1,4 +1,5 @@
 import { defineConfig, devices } from "@playwright/test";
+import { E2E_ROOM_SERVER_URL } from "./tests/e2e/support/roomServerUrl";
 
 // E2E suite for spec section 8.3 (tests/e2e). Runs against `vite preview` of
 // a production build, so the bundled MapLibre worker path is exercised. All
@@ -119,7 +120,8 @@ export default defineConfig({
     // Always build fresh: a reused server could be serving a stale bundle.
     reuseExistingServer: false,
     timeout: 120_000,
-    env: { VITE_GA_MEASUREMENT_ID: "" },
+    // The room server exists only inside the tests (tests/e2e/support/rooms.ts).
+    env: { VITE_GA_MEASUREMENT_ID: "", VITE_ROOM_SERVER_URL: E2E_ROOM_SERVER_URL },
     stdout: "ignore",
     stderr: "pipe",
   },

@@ -98,6 +98,15 @@ describe("embedded phone disclosures", () => {
     } finally { mount.cleanup(); }
   });
 
+  it("offers a new game only where one can be started", () => {
+    const labels = (props: Partial<GameMenuProps>): string => {
+      const mount = mountReact(createElement(GameMenu, menuProps(props)));
+      try { return mount.container.textContent ?? ""; } finally { mount.cleanup(); }
+    };
+    expect(labels({})).toContain("新しく始める");
+    expect(labels({ onNewGame: undefined })).not.toContain("新しく始める");
+  });
+
   it("switches sections and keeps the unselected content hidden", () => {
     const props = phoneMenuProps();
     props.openerRef.current = document.createElement("button");

@@ -2,7 +2,7 @@
 
 アプリが部屋のサーバーとつながり、サーバーの結果を1人プレイと同じ画面で見せる仕組みです。サーバー側は[マルチプレイのサーバー](multiplayer-server.md)にあります。
 
-**まだ画面からは遊べません。** 部屋の画面は [#224](https://github.com/Yuulis/yamanote-line-sugoroku/issues/224)、ほかの人の駒は [#225](https://github.com/Yuulis/yamanote-line-sugoroku/issues/225)、順位と残り時間は [#226](https://github.com/Yuulis/yamanote-line-sugoroku/issues/226) で作ります。
+部屋を立ててから一周するまでを、手元で遊べます（[動かし方](#手元で動かす)）。**公開中のアプリでは、まだ入口を出していません。** ほかの人の駒は [#225](https://github.com/Yuulis/yamanote-line-sugoroku/issues/225)、順位と残り時間は [#226](https://github.com/Yuulis/yamanote-line-sugoroku/issues/226) で作ります。
 
 ## 1人プレイとの分かれ目
 
@@ -22,6 +22,37 @@
 - アプリの本体から直接読み込んでよいのは `src/features/multiplayer/loadMultiplayer.ts` だけです。残りは `loadMultiplayer()` を呼んだときに読み込みます。`tests/unit/multiplayer-loading.test.ts` が確かめます。
 - サーバーの場所は、ビルド時の環境変数 `VITE_ROOM_SERVER_URL` で渡します（手元では `http://localhost:8787`）。ないときは `roomServerUrl()` が `null` を返します。その場合はマルチプレイの入口を出しません。
 
+## 部屋の画面
+
+タイトルのきっぷに印刷する内容を差し替えて見せます（`src/features/multiplayer/components/RoomScreen.tsx`）。
+
+| 画面 | 出るとき |
+| --- | --- |
+| 入口 | タイトルの「みんなで遊ぶ」を押した。部屋を立てるか、部屋コードで入る |
+| 招待 | 招待リンク `…/#room=K7M4QX` を開いた |
+| 待合室 | 部屋に入った。参加者の一覧、招待、出発、「部屋を抜ける」 |
+| 問題の説明 | 満員、部屋がない、出発済み、アプリが古い、つながらない、混雑など。文は `roomText.ts` にまとめる。どの説明からも「1人で遊ぶ」を選べる |
+
+- アプリの本体と部屋をつなぐのは `src/app/useMultiplayer.tsx` です。みんなで遊んでいる間は、`GameApp` が `GamePlay` を部屋のものに差し替えます。
+- 部屋コードは URL の `#` より後ろに置くので、アプリの配信元には送られません。部屋に入ったら URL から消します。
+- 再読み込みしても、自動では部屋に戻りません。タイトルのボタンが「部屋に戻る」に変わります。
+- 部屋を開くと、目標は「山手線一周」に切り替わります。
+- みんなで遊んだゲームは、個人の記録・実績・アクセス解析のどれにも数えません。
+- 名前は `yamanote-line-sugoroku:player-name:v1` に置き、次に開いたときの入力欄に入れておきます。
+- 出発すると、接続が切れている人は席を失います。そのためボタンの人数は、つながっている人だけを数えます。
+- 終わったときは、一周した人と自分の順位だけを出します。くわしい結果と「もう一度」は [#227](https://github.com/Yuulis/yamanote-line-sugoroku/issues/227) で作ります。
+
+## 手元で動かす
+
+```bash
+cd server && npm run dev                                     # 部屋のサーバー（localhost:8787）
+VITE_ROOM_SERVER_URL=http://localhost:8787 npm run dev       # 別の端末で、アプリ
+```
+
+ブラウザのウインドウを2つ開き、片方で部屋を立てて、もう片方で招待リンクを開きます。席の鍵は localStorage に置くので、片方はシークレットウインドウか別のブラウザにします。
+
+画面の E2E（`tests/e2e/rooms.spec.ts`）は本物のサーバーを使いません。`tests/e2e/support/rooms.ts` がサーバーの決まり（`server/src/roomState.ts` と `match.ts`）をテストの中で動かし、通信を差し替えます。
+
 ## 接続（`roomConnection.ts`）
 
 | 状況 | 動き |
@@ -30,8 +61,10 @@
 | 切れたことに気づけない | 20秒ごとに `ping` を送り、8秒以内に `pong` がなければ切れたとみなす。サーバーは部屋を起こさずに自動で返す |
 | 画面に戻った、通信が戻った | 待たずにすぐ確かめる |
 | 番号 `4000` で切られた | つなぎ直さず、理由を画面に返す。接続が多すぎると断られたときだけは、1分以上待ってから席に戻る |
-| ゲームの途中で抜けた | アプリ側は抜けて鍵を消す。サーバーは席を残し、切断中の人として進める（扱いは [#228](https://github.com/Yuulis/yamanote-line-sugoroku/issues/228) で決める） |
-| 最初の参加で失敗した | つなぎ直さない。席が2つになるおそれがあるため |
+| ゲームの途中で切れた | 画面の上に「つなぎ直しています」と出す。その間の操作はサーバーに届かない |
+| ゲームの途中で抜けた | アプリ側はサーバーの返事を待たずに抜けて鍵を消す。サーバーは席を残し、切断中の人として進める（扱いは [#228](https://github.com/Yuulis/yamanote-line-sugoroku/issues/228) で決める） |
+| 最初の参加で失敗した | 自動ではつなぎ直さない。席が2つになるおそれがあるため。もう一度試して空席が残っても、出発のときに消える |
+| 鍵を持っている部屋に、もう一度参加しようとした | 新しい席は取らず、鍵で同じ席に戻る |
 
 席の鍵は `yamanote-line-sugoroku:room:v1` に置きます。抜けたとき、部屋が終わったとき、席がなくなっていたときに消します。抜けたタブより後に別のタブが同じ席に戻っていたら、鍵は残します。
 

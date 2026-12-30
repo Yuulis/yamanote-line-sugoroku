@@ -26,7 +26,8 @@ export interface GameMenuProps {
   onToggleFollow: () => void;
   onSelectSpeed: (speedId: AnimationSpeedId) => void;
   onSelectPresentation: (level: PresentationLevel) => void;
-  onNewGame: () => void;
+  /** Absent in a game with others, which nobody can start over alone. */
+  onNewGame?: () => void;
   onShowTitle: () => void;
   onToggleGroup: (groupId: string, checked: boolean) => void;
   onSetOperator: (operatorId: string, checked: boolean) => void;
@@ -137,7 +138,7 @@ export function GameMenu({
   const startNewGame = (): void => {
     focusReturn();
     onExpandedChange(false);
-    onNewGame();
+    onNewGame?.();
   };
 
   const showTitle = (): void => {
@@ -177,7 +178,7 @@ export function GameMenu({
         <div className="game-panel__links">
           {onOpenRules && <MenuLink icon="rules" label="遊び方" onClick={(event) => onOpenRules(undefined, event.currentTarget)} />}
           <MenuLink icon="title" label="タイトルに戻る" onClick={showTitle} />
-          <MenuLink icon="newGame" label="新しく始める" onClick={startNewGame} />
+          {onNewGame && <MenuLink icon="newGame" label="新しく始める" onClick={startNewGame} />}
         </div>
         {!saveStatusFirst && saveStatus}
         <p className="game-panel__shortcut-hint">Space / Enter：サイコロを振る　S / Escape：演出をスキップ</p>

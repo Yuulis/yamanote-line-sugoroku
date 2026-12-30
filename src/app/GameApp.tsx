@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { RailwayData } from "../data/loaders";
 import { buildGeometryIndex } from "../features/game/animation/movePath";
 import { ClearScreen } from "../features/game/components/ClearScreen";
@@ -7,7 +7,7 @@ import { tearTicket } from "../features/game/components/ticketTear";
 import { TitleScreen, type TitleTrigger } from "../features/game/components/TitleScreen";
 import { type RailwayNetwork, isItemSave } from "../features/game/engine";
 import { createGoalModel, goalMapBadge } from "../features/game/goalModel";
-import { recordsIdForGoal } from "../features/editions/goalIds";
+import { LOOP_GOAL_ID, recordsIdForGoal } from "../features/editions/goalIds";
 import { loopServiceId } from "../features/editions/registry";
 import type { Edition, EditionGoal, EditionId, EditionRegistry, GoalId } from "../features/editions/types";
 import { deriveCoverage } from "../features/records/coverage";
@@ -31,6 +31,7 @@ import type { SaveLookup } from "../features/game/store/persistence";
 import { hasGameProgress } from "../features/game/gameSession";
 import { overwriteProgressText } from "../features/game/resumePresentation";
 import { PlayScreen } from "./PlayScreen";
+import { useMultiplayer } from "./useMultiplayer";
 import { type TurnMomentBoundary, usePlayScreen } from "./usePlayScreen";
 
 interface GameAppProps {
@@ -53,7 +54,7 @@ interface GameAppProps {
   turnMomentBoundary?: TurnMomentBoundary;
 }
 
-type PendingConfirm = { kind: "new-game"; message: string } | { kind: "delete-save" } | null;
+type PendingConfirm = { kind: "new-game"; message: string } | { kind: "delete-save" } | { kind: "leave-room" } | null;
 
 const NO_SAVE_KEYS: readonly string[] = [];
 const NO_LINES: readonly LineMetadata[] = [];
@@ -145,13 +146,47 @@ export function GameApp({ data, network, edition, picker, turnMomentBoundary, in
     setNotice(app.removeSave() ? "セーブデータを削除しました。" : "セーブデータを削除できませんでした。");
   };
 
-  const play: GamePlay = { ...app, session };
+  const { onGoalChange } = picker;
+  const { showTitle: showSoloTitle } = app;
+  const soloPlaying = app.state.screen === "game";
+  const multiplayer = useMultiplayer({
+    network, storage,
+    onOpen: () => {
+      setNotice(null);
+      // An invitation can arrive at any time. A question about a save would now be about the lap's.
+      setConfirm(null);
+      // A game is saved after every turn.
+      if (soloPlaying) showSoloTitle();
+      // A race is always a lap.
+      if (edition.goalId !== undefined && edition.goalId !== LOOP_GOAL_ID) onGoalChange?.(LOOP_GOAL_ID);
+    },
+    onLoadFailed: () => setNotice("みんなで遊ぶ画面を読み込めませんでした。通信の状態を確かめて、ページを再読み込みしてください。"),
+    onEnterGame: leaveTitle,
+  });
+  const { room, close: closeRoom, cancelOpening } = multiplayer;
+  const racing = multiplayer.playing && room !== null;
+  const shownSession = racing ? room.play.session : session;
+  const play: GamePlay = racing ? room.play : { ...app, session };
   const confirmOpen = confirm !== null;
   const screen = usePlayScreen({
-    play, network, geometry, goal, presentation, settings, reducedMotion, storage, records: playerRecords.records,
+    play, network, geometry, goal, presentation, settings, reducedMotion, storage,
+    records: racing ? null : playerRecords.records,
     confirmOpen, ticketTearing, turnMomentBoundary,
   });
-  const { turnDisplay, showClear, resetNoticeAnnouncement } = screen;
+  const { turnDisplay, resetNoticeAnnouncement } = screen;
+  const showClear = screen.showClear && !racing;
+  const leaveRoom = useCallback(() => {
+    setConfirm(null);
+    setPendingInitialTitleFocus("together-trigger");
+    closeRoom();
+  }, [closeRoom]);
+  // The room can end while the question is open.
+  const askingInVain = confirm?.kind === "leave-room" && !racing;
+  useEffect(() => { if (askingInVain) setConfirm(null); }, [askingInVain]);
+  const requestLeaveRoom = useCallback(() => setConfirm({ kind: "leave-room" }), []);
+  // The last turn is shown to its end before its outcome.
+  const raceOver = racing && room.game?.step === "over" && shownSession?.game.turn === room.game.turn
+    && (screen.showClear || turnDisplay?.phase === "published");
   const showTitle = useCallback(() => {
     setNotice(null);
     resetNoticeAnnouncement();
@@ -184,18 +219,32 @@ export function GameApp({ data, network, edition, picker, turnMomentBoundary, in
   })), [edition.goals, edition.id]);
   const titleRecords = useMemo(() => ({ controls: playerRecords, bestKey: recordsKey, goals: goalRecords, network, presentation }),
     [playerRecords, recordsKey, goalRecords, network, presentation]);
-  const { onGoalChange } = picker;
   const changeGoal = useCallback((id: GoalId) => {
+    cancelOpening();
     // The notice is about the save of the goal it was shown under.
     setNotice(null);
     onGoalChange?.(id);
-  }, [onGoalChange]);
+  }, [onGoalChange, cancelOpening]);
   const goalBadge = useMemo(() => goalMapBadge(goal), [goal]);
   const clearCardRef = useRef<HTMLElement | null>(null);
-  const mapMode: RailwayMapMode = app.state.screen === "title" ? "title" : showClear ? "clear" : "game";
+  const mapMode: RailwayMapMode = !shownSession ? "title" : showClear ? "clear" : "game";
   return (
     <>
-      {app.state.screen === "title" && (
+      {multiplayer.host}
+      {multiplayer.module && room && multiplayer.entry && !racing && (
+        <multiplayer.module.RoomScreen
+          key={multiplayer.entry.kind === "invited" ? multiplayer.entry.code : multiplayer.entry.kind}
+          room={room}
+          entry={multiplayer.entry}
+          storage={storage}
+          display={edition.display}
+          rulesModel={rulesModel}
+          onTicketChange={setTitleTicket}
+          onMenu={multiplayer.showMenu}
+          onClose={leaveRoom}
+        />
+      )}
+      {app.state.screen === "title" && !multiplayer.ready && (
         <TitleScreen
           manifest={data.manifest.ok ? data.manifest.value : null}
           network={network}
@@ -212,8 +261,9 @@ export function GameApp({ data, network, edition, picker, turnMomentBoundary, in
           focusOnMount={app.state.lastSessionId > 0}
           initialTitleFocus={pendingInitialTitleFocus}
           onInitialTitleFocusApplied={consumeInitialTitleFocus}
-          onNewGame={requestNewGame}
-          onResume={resumeSaved}
+          onNewGame={() => { cancelOpening(); requestNewGame(); }}
+          together={multiplayer.together}
+          onResume={(saved) => { cancelOpening(); resumeSaved(saved); }}
           onDeleteSave={() => setConfirm({ kind: "delete-save" })}
           onTicketChange={setTitleTicket}
         />
@@ -230,9 +280,22 @@ export function GameApp({ data, network, edition, picker, turnMomentBoundary, in
         reducedMotion={reducedMotion}
         confirmOpen={confirmOpen}
         rulesModel={rulesModel}
-        onNewGame={requestNewGame}
-        onShowTitle={showTitle}
+        onNewGame={racing ? undefined : requestNewGame}
+        onShowTitle={racing ? requestLeaveRoom : showTitle}
       />
+      {multiplayer.module && racing && <multiplayer.module.LineNotice reconnecting={room.status !== "online"} />}
+      {multiplayer.module && raceOver && room.game && room.room && (
+        <multiplayer.module.RaceOverDialog game={room.game} room={room.room} ownId={room.playerId} onClose={leaveRoom} />
+      )}
+      {confirm?.kind === "leave-room" && racing && !raceOver && (
+        <ConfirmDialog
+          title="部屋を抜けますか？"
+          message="ゲームは残りの人で続きます。抜けると、この席には戻れません。"
+          confirmLabel="抜ける"
+          onConfirm={leaveRoom}
+          onCancel={() => setConfirm(null)}
+        />
+      )}
       {session && turnDisplay?.showClear && publishedClear && (
         <ClearScreen
           key={publishedClear.generation}
@@ -285,7 +348,7 @@ export function GameApp({ data, network, edition, picker, turnMomentBoundary, in
         titleTicket={titleTicket}
         presentation={presentation}
         {...screen.map}
-        inert={app.state.screen === "title" || showClear}
+        inert={!shownSession || showClear}
         clearRoute={publishedClear?.result.route ?? null}
         clearRouteKey={publishedClear?.generation}
         clearCardRef={clearCardRef}

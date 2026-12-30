@@ -1,0 +1,185 @@
+import type { Page, WebSocketRoute } from "@playwright/test";
+import type { RailwayNetwork } from "../../../src/features/game/engine";
+import type { Decision } from "../../../src/features/multiplayer/gameProtocol";
+import {
+  CLOSE_LEFT, CLOSE_REFUSED, PING, PONG, type ClientMessage, type RoomError, type ServerMessage, type Versions,
+} from "../../../src/features/multiplayer/protocol";
+import type { ItemTurnRecord } from "../../../src/types/network";
+import { createMatch, expire, ownProgress, submit, viewMatch, type Context, type Match, type Progress } from "../../../server/src/match";
+import { createRoom, joinRoom, leaveRoom, resumeSeat, startGame, viewRoom, type RoomRecord } from "../../../server/src/roomState";
+import { E2E_ROOM_SERVER_URL } from "./roomServerUrl";
+
+export const ROOM_CODE = "K7M4QX";
+const ANY_VERSIONS: Versions = { protocol: 0, ruleset: "", dataVersion: "" };
+const MATCH_SEED = "e2e-room";
+const MAX_STEPS = 5000;
+
+type Reply = (message: ServerMessage) => void;
+
+/**
+ * One room inside the test, with the server's own rules (`server/src`) behind
+ * faked connections. Pages reach it once `serve` has run for them; `addPlayer`
+ * seats people without a page, who only answer when a test says so. Time limits
+ * pass only through `timeLimitPasses`.
+ */
+export class TestRoom {
+  /** The server refuses every request and connection with this. */
+  outage: RoomError | "unreachable" | null = null;
+  private record: RoomRecord = createRoom(ROOM_CODE, 0, ANY_VERSIONS);
+  private readonly lines = new Map<number, { send: Reply; close: (code: number, reason: string) => void }>();
+  private readonly log: { playerId: number; record: ItemTurnRecord }[] = [];
+
+  constructor(private readonly network: RailwayNetwork, private readonly options: { startAtLastTurn?: boolean } = {}) {}
+
+  get playerNames(): string[] {
+    return this.record.players.map(({ name }) => name);
+  }
+
+  async serve(page: Page): Promise<void> {
+    await page.route(`${E2E_ROOM_SERVER_URL}/rooms`, (route) => {
+      if (this.outage === "unreachable") return route.abort("connectionrefused");
+      const headers = { "access-control-allow-origin": "*", "access-control-allow-headers": "content-type" };
+      return this.outage ? route.fulfill({ status: 503, headers, json: { error: this.outage } })
+        : route.fulfill({ status: 201, headers, json: { code: ROOM_CODE } });
+    });
+    await page.routeWebSocket(`${E2E_ROOM_SERVER_URL.replace("https", "wss")}/rooms/*/ws`, (socket) => this.connect(socket));
+  }
+
+  addPlayer(name: string): number {
+    const joined = joinRoom(this.record, name, `key-${name}`, this.connected);
+    if (!joined.ok) throw new Error(joined.error);
+    this.record = joined.record;
+    this.lines.set(joined.player.id, { send: () => {}, close: () => {} });
+    this.broadcast();
+    return joined.player.id;
+  }
+
+  /** The player's connection breaks; the seat stays. */
+  disconnect(playerId: number): void {
+    this.lines.delete(playerId);
+    this.broadcast();
+  }
+
+  /** Every line breaks, and none can be made until `outage` is null again. */
+  breakLines(): void {
+    this.outage = "unreachable";
+    for (const { close } of [...this.lines.values()]) close(1011, "");
+  }
+
+  removePlayer(playerId: number): void {
+    const left = leaveRoom(this.record, playerId);
+    if (!left.ok) throw new Error(left.error);
+    this.record = left.record;
+    this.lines.delete(playerId);
+    this.broadcast();
+  }
+
+  /** Whoever has not answered gets the default answer. */
+  timeLimitPasses(): void {
+    this.apply(expire(this.match, this.context));
+  }
+
+  private get match(): Match {
+    if (!this.record.match) throw new Error("the game has not started");
+    return this.record.match;
+  }
+
+  private get connected(): Set<number> {
+    return new Set(this.lines.keys());
+  }
+
+  private get context(): Context {
+    return { now: 0, limits: { choose: 20_000, adjust: 10_000, discard: 10_000, display: 0 }, network: this.network, connected: this.connected };
+  }
+
+  private connect(socket: WebSocketRoute): void {
+    const send: Reply = (message) => socket.send(JSON.stringify(message));
+    const close = (code: number, reason: string): void => void socket.close({ code, reason });
+    let playerId: number | null = null;
+    if (this.outage) return close(this.outage === "unreachable" ? 1011 : CLOSE_REFUSED, this.outage);
+    if (!socket.url().includes(`/${ROOM_CODE}/`)) return close(CLOSE_REFUSED, "room-not-found");
+    socket.onMessage((data) => {
+      if (data === PING) return socket.send(PONG);
+      const message = JSON.parse(String(data)) as ClientMessage;
+      if (message.type === "join" || message.type === "resume") {
+        const entered = message.type === "join" ? joinRoom(this.record, message.name, crypto.randomUUID(), this.connected)
+          : resumeSeat(this.record, message.key);
+        if (!entered.ok) return close(CLOSE_REFUSED, entered.error);
+        if ("record" in entered) this.record = entered.record as RoomRecord;
+        playerId = entered.player.id;
+        this.lines.get(playerId)?.close(CLOSE_REFUSED, "replaced");
+        this.lines.set(playerId, { send, close });
+        send({ type: "joined", playerId, key: entered.player.key, room: viewRoom(this.record, this.connected) });
+        this.broadcast(playerId);
+        if (this.record.match) this.sendGame(playerId);
+      } else if (playerId !== null) this.act(playerId, message, { send, close });
+    });
+    socket.onClose(() => {
+      if (playerId !== null && this.lines.get(playerId)?.send === send) this.disconnect(playerId);
+    });
+  }
+
+  private act(playerId: number, message: Decision | { readonly type: "start" } | { readonly type: "leave" }, line: { send: Reply; close: (code: number, reason: string) => void }): void {
+    if (message.type === "start") {
+      const started = startGame(this.record, playerId, this.connected);
+      if (!started.ok) return line.send({ type: "error", error: started.error });
+      const match = createMatch(started.record.players.map(({ id }) => id), MATCH_SEED, this.context);
+      this.record = { ...started.record, match: this.options.startAtLastTurn ? this.playToLastTurn(match) : match };
+      this.broadcast();
+      for (const id of this.lines.keys()) this.sendGame(id);
+    } else if (message.type === "leave") {
+      const left = leaveRoom(this.record, playerId);
+      if (!left.ok) return line.send({ type: "error", error: left.error });
+      this.record = left.record;
+      this.lines.delete(playerId);
+      line.close(CLOSE_LEFT, "left");
+      this.broadcast();
+    } else {
+      const progress = submit(this.match, playerId, message, this.context);
+      if (progress.ok) this.apply(progress);
+      else line.send({ type: "error", error: progress.error });
+    }
+  }
+
+  /** The state in which the next turn ends the game. */
+  private playToLastTurn(start: Match): Match {
+    let match = start;
+    let lastChoice = { match, logged: 0 };
+    for (let step = 0; step < MAX_STEPS; step += 1) {
+      const progress = expire(match, this.context);
+      this.keep(progress);
+      if (progress.match.step === "over") {
+        this.log.length = lastChoice.logged;
+        return lastChoice.match;
+      }
+      match = progress.match;
+      if (match.step === "choose") lastChoice = { match, logged: this.log.length };
+    }
+    throw new Error("the game did not end");
+  }
+
+  private keep({ finishedTurn }: Progress): void {
+    this.log.push(...finishedTurn?.records ?? []);
+  }
+
+  private apply(progress: Progress): void {
+    const { match, stepped, records, discarded } = progress;
+    this.keep(progress);
+    this.record = { ...this.record, match, phase: match.step === "over" ? "over" : this.record.phase };
+    const { turn, step, waiting } = match;
+    if (match.step === "over") this.broadcast();
+    for (const { send } of this.lines.values()) {
+      send(stepped ? { type: "step", game: viewMatch(match, this.context), records, discarded } : { type: "waiting", turn, step, waiting });
+    }
+  }
+
+  private sendGame(playerId: number): void {
+    const history = this.log.filter((entry) => entry.playerId === playerId).map(({ record }) => record);
+    this.lines.get(playerId)?.send({ type: "game", game: viewMatch(this.match, this.context), ...ownProgress(this.match, playerId, history) });
+  }
+
+  private broadcast(except?: number): void {
+    const room = viewRoom(this.record, this.connected);
+    for (const [id, { send }] of this.lines) if (id !== except) send({ type: "room", room });
+  }
+}
