@@ -2,7 +2,7 @@
 
 マルチプレイの部屋を受け持つサーバーの、手元での動かし方と仕組みです。コードは `server/` にあり、Cloudflare Workers と Durable Objects で動きます。
 
-部屋の作成から、ゲームの進行と順位付けまでを受け持ちます。アプリ側の接続は[マルチプレイのアプリ側](multiplayer-client.md)にあります。公開の手順は [#229](https://github.com/Yuulis/yamanote-line-sugoroku/issues/229) で作ります。
+部屋の作成から、ゲームの進行と順位付けまでを受け持ちます。アプリ側の接続は[マルチプレイのアプリ側](multiplayer-client.md)にあります。公開と、公開後の手入れは[マルチプレイのサーバーの公開](multiplayer-operation.md)にあります。
 
 ## 手元で動かす
 
@@ -95,3 +95,4 @@ IP アドレスごとの上限は、`wrangler.jsonc` の `ratelimits` で決め�
 - 無料枠でいちばん厳しいのは、書き込みの行数（1日10万行）です。保存と Alarm の設定は、それぞれ1行に数えます。
 - 保存する形を変えたら `ROOM_SCHEMA` を、メッセージの形を変えたら `PROTOCOL_VERSION` を上げます。
 - 保存の形、形式の版、ルール、`dataVersion` のどれかが変わった版を公開すると、それまでの部屋は続けられなくなります。
+- オブジェクトのクラスを増やす、消す、名前を変えるとき（`wrangler.jsonc` の `migrations`）は、その前の版へは戻せなくなります。

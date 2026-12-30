@@ -3,5 +3,5 @@
   "compilerOptions": {
     "types": ["node"]
   },
-  "include": ["test", "vitest.config.ts"]
+  "include": ["test", "live", "vitest.config.ts", "vitest.live.config.ts"]
 }

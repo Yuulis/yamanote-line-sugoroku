@@ -17,7 +17,8 @@ on:
     branches: [develop, master]
   workflow_dispatch:
 
-# Deployment stays with the Vercel Git integration; CI only runs quality gates.
+# CI only runs quality gates. The Vercel Git integration deploys the app,
+# deploy-rooms.yml the room server.
 permissions:
   contents: read
 
@@ -58,7 +59,7 @@ jobs:
           fi
 
   # The room server has its own lock file: wrangler is large and the Vercel
-  # build of the app must not install it. CI does not deploy the server (#229).
+  # build of the app must not install it. deploy-rooms.yml deploys it.
   server:
     name: Room server (typecheck, tests)
     runs-on: ubuntu-latest
@@ -78,6 +79,10 @@ jobs:
       - run: npm ci
       - run: npm run typecheck
       - run: npm test
+        env:
+          WRANGLER_SEND_METRICS: "false"
+      # Reads the configuration and bundles the server; needs no account.
+      - run: npm run deploy:check
         env:
           WRANGLER_SEND_METRICS: "false"
 

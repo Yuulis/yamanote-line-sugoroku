@@ -55,12 +55,12 @@ npx playwright test --project=desktop-chromium --grep @layout             # レ�
 ## CI（GitHub Actions）
 
 設定は `.github/workflows/ci.yml` にあります。すべてのブランチへの push、`develop`・`master` 向けの PR、手動実行で動きます。
-デプロイは Vercel の Git 連携が行い、CI は品質の確認だけを受け持ちます。
+アプリのデプロイは Vercel の Git 連携が行い、CI は品質の確認だけを受け持ちます。マルチプレイのサーバーは、別のワークフロー `deploy-rooms.yml` が[公開します](multiplayer-operation.md)。
 
 | チェック名 | 内容 |
 | --- | --- |
 | Frontend | 型チェック、単体テスト、本番ビルド。本番の JS にテスト用のフック（`__sugorokuE2E`）がないことも確かめる |
-| Room server | `server/` の型チェックとテスト |
+| Room server | `server/` の型チェックとテスト、公開する設定の確認（公開はしない） |
 | Data pipeline | ruff、ty、pytest、配布データの検証 |
 | E2E (Playwright) | 4つの project すべて。`develop`・`master` へのマージに必要 |
 | E2E quick (desktop-chromium) | 作業ブランチへの push だけで動く簡易版 |

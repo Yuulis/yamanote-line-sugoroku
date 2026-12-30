@@ -27,11 +27,12 @@ export class Client {
   /** Receives raw text instead of the inbox when set. */
   onText: ((text: string) => void) | null = null;
 
-  constructor(base: URL, code: string, address = newAddress(), origin = ORIGIN) {
+  /** Without an address for a deployed server: Cloudflare sets that header itself and refuses it from others. */
+  constructor(base: URL, code: string, address: string | null = newAddress(), origin = ORIGIN) {
     const url = new URL(`/rooms/${code}/ws`, base);
-    url.protocol = "ws:";
+    url.protocol = base.protocol === "https:" ? "wss:" : "ws:";
     this.socket = new (WebSocket as unknown as NodeWebSocket)(url.href, {
-      headers: { origin, "cf-connecting-ip": address },
+      headers: { origin, ...(address === null ? {} : { "cf-connecting-ip": address }) },
     });
     this.socket.onmessage = (event) => {
       if (this.onText) return this.onText(String(event.data));
