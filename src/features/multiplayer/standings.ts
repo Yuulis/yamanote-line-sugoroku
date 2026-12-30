@@ -2,18 +2,15 @@
 import type { ToastInput } from "../game/toastQueue";
 import type { GameView } from "./gameProtocol";
 import type { Board } from "./pieces";
-import type { PlayerView } from "./protocol";
+import type { Presence, Racer } from "./presence";
 import { rankPlayers } from "./ranking";
-
-/** Somebody in the game, who may have left the room since. */
-export type Racer = Pick<PlayerView, "id" | "name" | "connected">;
 
 export interface Standing {
   readonly playerId: number;
   /** Place in the room, which picks the sign. */
   readonly index: number;
   readonly name: string;
-  readonly connected: boolean;
+  readonly presence: Presence;
   readonly rank: number;
   readonly coveredSections: number;
   readonly transfers: number;
@@ -23,13 +20,15 @@ export interface Standing {
 
 /** Best first; those with the same rank keep the order of the room. */
 export function standingsOf(board: Board, players: readonly Racer[], ranking: GameView["ranking"]): Standing[] {
-  const ranks = ranking ?? rankPlayers(board.players.map(({ id, coveredSections, transfers }) => ({ playerId: id, cleared: false, coveredSections, transfers })));
+  const ranks = ranking ?? rankPlayers(board.players.map(({ id, coveredSections, transfers }) => ({
+    playerId: id, cleared: false, gone: players.some((player) => player.id === id && player.presence === "gone"), coveredSections, transfers,
+  })));
   return ranks.flatMap(({ playerId, rank, coveredSections, transfers }): Standing[] => {
     const index = players.findIndex(({ id }) => id === playerId);
     const place = board.players.find(({ id }) => id === playerId);
     if (index < 0 || !place) return [];
-    const { name, connected } = players[index]!;
-    return [{ playerId, index, name, connected, rank, coveredSections, transfers, stationId: place.stationId, serviceId: place.serviceId }];
+    const { name, presence } = players[index]!;
+    return [{ playerId, index, name, presence, rank, coveredSections, transfers, stationId: place.stationId, serviceId: place.serviceId }];
   });
 }
 
@@ -41,10 +40,10 @@ export function timeoutText(step: GameView["step"]): string {
   return TIMEOUT_TEXT[step];
 }
 
-/** Whom the game waits for once the own answer is in. Nobody waits for those who are away. */
+/** Whom the game waits for once the own answer is in. Nobody waits for those who are away or idle. */
 export function waitingText({ step, waiting }: Pick<GameView, "step" | "waiting">, players: readonly Racer[], ownId: number): string {
   if (step === "over") return "";
-  const others = players.filter(({ id, connected }) => id !== ownId && connected && waiting.includes(id));
+  const others = players.filter(({ id, presence }) => id !== ownId && presence === "here" && waiting.includes(id));
   if (others.length === 0) return "";
   return others.length === 1 ? `${others[0]!.name}さんを待っています` : `${others.length}人を待っています`;
 }

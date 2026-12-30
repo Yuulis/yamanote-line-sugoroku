@@ -44,21 +44,33 @@ export interface RankedPlayer {
   playerId: number;
   rank: number;
   cleared: boolean;
+  /** Left the game before its end, and ranks below everybody who stayed. */
+  gone: boolean;
   coveredSections: number;
   transfers: number;
 }
 
-export interface GameView {
+/** What can change without a move. */
+export interface Attendance {
+  /** Still to answer. The game waits for them only while they are here and not idle. */
+  waiting: number[];
+  /** Connected, but without an answer for some turns: the game goes on without waiting for them. */
+  idle: number[];
+  /** Left for good; their pieces stay where they are. */
+  gone: number[];
+  /**
+   * Time left when the message was sent, not a clock time: clocks differ. After
+   * a move it includes the time to show the move. Null once the game is over,
+   * and while it stands still because nobody is there to play.
+   */
+  remainingMs: number | null;
+}
+
+export interface GameView extends Attendance {
   /** Tells the games of a room apart: the server's clock at the start. Not to be compared with other clocks. */
   startedAt: number;
   turn: number;
   step: GameStepName;
-  /**
-   * Time left when the message was sent, not a clock time: clocks differ. After
-   * a move it includes the time to show the move. Null once the game is over.
-   */
-  remainingMs: number | null;
-  waiting: number[];
   /** In the order of the room at the start, which picks their signs. */
   players: PublicPlayer[];
   /** Best first; null until the game is over. */
@@ -83,7 +95,7 @@ export type GameMessage =
    * given up after its move was sent arrives in `discarded`.
    */
   | { type: "step"; game: GameView; records: PlayerRecord[]; discarded: PlayerDiscard[] }
-  | { type: "waiting"; turn: number; step: GameStepName; waiting: number[] };
+  | ({ type: "waiting"; turn: number; step: GameStepName } & Attendance);
 
 const MAX_ID_LENGTH = 64;
 const SIMPLE_KINDS = ["double", "rapid", "deadhead", "transfer-guide", "local"] as const;
@@ -148,17 +160,20 @@ export function parseDecision(value: UnknownRecord): Decision | null {
 const isStep = (value: unknown): value is GameStepName => GAME_STEPS.some((step) => step === value);
 const isIds = (value: unknown): value is number[] => Array.isArray(value) && value.every(Number.isSafeInteger);
 
+function isAttendance({ waiting, idle, gone, remainingMs }: UnknownRecord): boolean {
+  return isIds(waiting) && isIds(idle) && isIds(gone) && (remainingMs === null || Number.isFinite(remainingMs));
+}
+
 function isGameView(value: unknown): value is GameView {
   return isRecord(value) && Number.isSafeInteger(value.startedAt) && Number.isSafeInteger(value.turn) && isStep(value.step) &&
-    (value.remainingMs === null || Number.isFinite(value.remainingMs)) && isIds(value.waiting) &&
-    Array.isArray(value.players) && (value.ranking === null || Array.isArray(value.ranking));
+    isAttendance(value) && Array.isArray(value.players) && (value.ranking === null || Array.isArray(value.ranking));
 }
 
 /** Checks the envelope only: records come from our own server, at the same version. */
 export function parseGameMessage(value: UnknownRecord): GameMessage | null {
   const { type } = value;
   if (type === "waiting") {
-    return Number.isSafeInteger(value.turn) && isStep(value.step) && isIds(value.waiting) ? value as GameMessage : null;
+    return Number.isSafeInteger(value.turn) && isStep(value.step) && isAttendance(value) ? value as GameMessage : null;
   }
   if (!isGameView(value.game)) return null;
   if (type === "game") return Array.isArray(value.completedSegmentIds) && Array.isArray(value.history) ? value as GameMessage : null;

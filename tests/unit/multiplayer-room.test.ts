@@ -84,8 +84,8 @@ function reduceMotion(): void {
   vi.stubGlobal("matchMedia", (media: string) => ({ media, matches: media === REDUCED_MOTION_QUERY, addEventListener: vi.fn(), removeEventListener: vi.fn() }));
 }
 
-async function startGame(seed?: string): Promise<void> {
-  server = new FakeRoomServer(network, seed);
+async function startGame(seed?: string, idleTurns?: number): Promise<void> {
+  server = new FakeRoomServer(network, seed, idleTurns);
   vi.stubGlobal("WebSocket", server.WebSocket);
   mounted = mountReact(createElement(StrictMode, null, createElement(Harness)));
   act(() => room.join(ROOM_CODE, "A"));
@@ -291,7 +291,81 @@ describe("playing in a room", () => {
     act(() => { socket.deliver({ type: "room", room: server.room }); });
     await wait(5000);
     expect(room).toMatchObject({ status: "idle", failure: null, room: null });
-    expect(server.sockets.at(-1)).toBe(socket);
+    // The goodbye is said again, without a word of it here.
+    expect(server.sockets.at(-1)).not.toBe(socket);
+    expect(localStorage.getItem(SEAT_STORAGE_KEY)).toBeNull();
+  }, TEST_TIMEOUT_MS);
+
+  it("is played automatically after two turns without an answer, until the player acts", async () => {
+    reduceMotion();
+    await startGame("game-7", 2);
+    const turnPasses = () => act(() => {
+      const { turn } = server.match!;
+      server.rivalAnswers();
+      while (server.match!.turn === turn) server.timeLimitPasses();
+    });
+    turnPasses();
+    await settle();
+    expect(room.game!.idle).toEqual([]);
+    turnPasses();
+    await settle();
+    expect(room.game).toMatchObject({ idle: [1] });
+    expect(room.racers[0]!.presence).toBe("idle");
+    act(() => room.back());
+    expect(room.game!.idle).toEqual([]);
+    expect(room.racers[0]!.presence).toBe("here");
+  }, TEST_TIMEOUT_MS);
+
+  it("tells once that another has lost the line and then left, and lets the last one end the game", async () => {
+    reduceMotion();
+    await startGame();
+    act(() => server.rivalDisconnects());
+    expect(room.racers[1]!.presence).toBe("away");
+    expect(room.presenceNews).toEqual([]);
+    await wait(2000);
+    expect(room.presenceNews).toMatchObject([{ text: "Bさんの接続が切れました" }]);
+    act(() => server.rivalLeaves());
+    await wait(2000);
+    expect(room.presenceNews).toMatchObject([{ text: "Bさんが抜けました" }]);
+    expect(room.racers.map(({ name, presence }) => [name, presence])).toEqual([["A", "here"], ["B", "gone"]]);
+    act(() => room.finish());
+    expect(room.game).toMatchObject({ step: "over", ranking: [{ playerId: 1, rank: 1, cleared: false }, { playerId: 2, rank: 2, gone: true }] });
+  }, TEST_TIMEOUT_MS);
+
+  it("does not tell the same again after a broken line", async () => {
+    await startGame();
+    act(() => server.rivalLeaves());
+    await wait(2000);
+    expect(room.presenceNews).toHaveLength(1);
+    act(() => server.socket.drop(1006, ""));
+    await wait(5000);
+    expect(room.status).toBe("online");
+    expect(room.presenceNews).toEqual([]);
+  }, TEST_TIMEOUT_MS);
+
+  it("ends at once when the last one gives up with a die on the table", async () => {
+    reduceMotion();
+    await startGame("game-7");
+    act(() => server.rivalLeaves());
+    act(() => { while (server.match!.step !== "adjust") server.timeLimitPasses(); });
+    await settle();
+    expect(room.play.session!.phase).toBe("awaiting-adjust");
+    const { turn } = server.match!;
+    act(() => room.finish());
+    gameOver = true;
+    act(() => mounted!.root.render(createElement(StrictMode, null, createElement(Harness))));
+    await wait(250);
+    expect(room.game).toMatchObject({ step: "over", turn: turn - 1 });
+    expect(room.play.session!.game).toMatchObject({ turn: turn - 1, pending: null });
+    expect(screen).toMatchObject({ showClear: true, panelShown: false });
+  }, TEST_TIMEOUT_MS);
+
+  it("remembers that a room ended under the player", async () => {
+    await startGame();
+    act(() => server.refuse("room-closed"));
+    expect(room).toMatchObject({ failure: "room-closed", interrupted: true, game: null });
+    act(() => room.leave());
+    expect(room.interrupted).toBe(false);
   }, TEST_TIMEOUT_MS);
 
   it("returns to the seat this browser already has instead of taking a second one", async () => {

@@ -13,8 +13,8 @@ const REQUIRED = 30;
 const SUMMARY = { turns: 28, moves: 96, transfers: 11 };
 
 /** One [sections, transfers] per player; 30 sections are a lap. */
-function endOf(...figures: [coveredSections: number, transfers: number][]) {
-  const ranking = rankPlayers(figures.map(([coveredSections, transfers], index) => ({ playerId: index + 1, cleared: coveredSections === REQUIRED, coveredSections, transfers })));
+function endOf(...figures: [coveredSections: number, transfers: number, gone?: boolean][]) {
+  const ranking = rankPlayers(figures.map(([coveredSections, transfers, gone = false], index) => ({ playerId: index + 1, cleared: coveredSections === REQUIRED, coveredSections, transfers, gone })));
   const players = figures.map((_, index) => ({ id: index + 1, name: NAMES[index] })) as unknown as GameView["players"];
   return (ownId: number) => raceResult({ players, ranking }, ownId, REQUIRED, DISPLAY)!;
 }
@@ -36,6 +36,17 @@ describe("the result of a race", () => {
     expect([title, summary]).toEqual(["3位", "あおいさんが山手線を一周しました。"]);
     expect(copy).toMatchObject({ mark: { label: "踏破した区間", value: "18/30" }, finishWord: "到着" });
     expect(copy.shareText({ ...SUMMARY, transfers: 14 }).split("\n")[0]).toBe("山手線すごろく 東京近郊版をみんなで遊んで、4人中3位でした");
+  });
+
+  it("says how it ended when nobody went round", () => {
+    const { title, summary, decided, rows } = endOf([5, 2], [24, 8, true], [9, 1, true])(1);
+    expect([title, summary, decided]).toEqual(["1位", "ほかの人が全員抜けたので、ここで終わりました。", false]);
+    expect(rows.map(({ name, gone }) => [name, gone])).toEqual([["あおい", false], ["けんた", true], ["ミナ", true]]);
+    expect(ordinary(1).decided).toBe(true);
+  });
+
+  it("does not credit the transfers with a place above somebody who left", () => {
+    expect(endOf([30, 3], [9, 2], [9, 6, true])(2).byTransfers).toBe(false);
   });
 
   it("tells a tie from a draw that the transfers decided", () => {

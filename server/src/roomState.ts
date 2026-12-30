@@ -9,7 +9,7 @@ import {
 import type { Match } from "./match";
 
 /** Raise when the stored shape changes; older rooms are then treated as gone. */
-export const ROOM_SCHEMA = 3;
+export const ROOM_SCHEMA = 4;
 
 export interface Player {
   id: number;
@@ -84,10 +84,9 @@ export function resumeSeat(record: RoomRecord, key: string): Result<{ player: Pl
   return refuse(record.phase === "lobby" ? "seat-lost" : "already-started");
 }
 
-/** Give up a seat before a game or after it. Leaving a running game is Issue #228. */
-export function leaveRoom(record: RoomRecord, playerId: number): Result<{ record: RoomRecord }> {
-  if (record.phase === "playing") return refuse("already-started");
-  return { ok: true, record: { ...record, players: record.players.filter((player) => player.id !== playerId) } };
+/** Give up a seat for good. What it means for a running game is up to `giveUp` in match.ts. */
+export function leaveRoom(record: RoomRecord, playerId: number): RoomRecord {
+  return { ...record, players: record.players.filter((player) => player.id !== playerId) };
 }
 
 /** The game has ended: everybody looks at the result, and nobody is in the lobby yet. */

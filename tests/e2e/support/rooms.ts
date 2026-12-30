@@ -2,13 +2,14 @@ import { readFileSync } from "node:fs";
 import type { Page, WebSocketRoute } from "@playwright/test";
 import type { RailwayNetwork } from "../../../src/features/game/engine";
 import { createPresentationResolver } from "../../../src/features/game/presentationResolver";
-import type { Decision } from "../../../src/features/multiplayer/gameProtocol";
 import {
-  CLOSE_LEFT, CLOSE_REFUSED, PING, PONG, type ClientMessage, type RoomError, type ServerMessage, type Versions,
+  CLOSE_LEFT, CLOSE_REFUSED, PING, PONG, type ClientMessage, type EntryMessage, type RoomError, type ServerMessage, type Versions,
 } from "../../../src/features/multiplayer/protocol";
 import type { UiPresentation } from "../../../src/types/data";
 import type { ItemKind, ItemTurnRecord } from "../../../src/types/network";
-import { createMatch, expire, ownProgress, submit, viewMatch, type Context, type Match, type Progress } from "../../../server/src/match";
+import {
+  attendanceOf, comeBack, createMatch, expire, finish, giveUp, ownProgress, settleAbsent, submit, viewMatch, type Context, type Match, type Progress,
+} from "../../../server/src/match";
 import { createRoom, endGame, joinRoom, leaveRoom, resumeSeat, returnToLobby, startGame, viewRoom, type RoomRecord } from "../../../server/src/roomState";
 import { E2E_ROOM_SERVER_URL } from "./roomServerUrl";
 
@@ -22,6 +23,8 @@ const MAX_STEPS = 5000;
 interface TestRoomOptions {
   startAtLastTurn?: boolean;
   seed?: string;
+  /** After how many turns without an answer the game stops waiting for a player; never by default. */
+  idleTurns?: number;
   /** With `startAtLastTurn`: how the game ends for the first player. In a tie the second one does exactly the same. */
   firstPlayer?: "wins" | "comes-last" | "ties";
 }
@@ -74,11 +77,13 @@ export class TestRoom {
   disconnect(playerId: number): void {
     this.lines.delete(playerId);
     this.broadcast();
+    if (this.record.phase === "playing") this.applyChange(settleAbsent(this.match, this.context));
   }
 
   reconnect(playerId: number): void {
     this.lines.set(playerId, { send: () => {}, close: () => {} });
     this.broadcast();
+    if (this.record.phase === "playing") this.applyChange(comeBack(this.match, playerId, this.context));
   }
 
   /** Every line breaks, and none can be made until `outage` is null again. */
@@ -88,10 +93,10 @@ export class TestRoom {
   }
 
   removePlayer(playerId: number): void {
-    const left = leaveRoom(this.record, playerId);
-    if (!left.ok) throw new Error(left.error);
-    this.record = left.record;
+    const playing = this.record.phase === "playing";
+    this.record = leaveRoom(this.record, playerId);
     this.lines.delete(playerId);
+    if (playing) this.apply(giveUp(this.match, playerId, this.context));
     this.broadcast();
   }
 
@@ -127,6 +132,10 @@ export class TestRoom {
     return this.match.step;
   }
 
+  get turn(): number {
+    return this.match.turn;
+  }
+
   holds(playerId: number, kind: ItemKind): boolean {
     return this.match.players.find(({ id }) => id === playerId)!.state.inventory.some((item) => item.kind === kind);
   }
@@ -147,7 +156,7 @@ export class TestRoom {
   }
 
   private get context(): Context {
-    return { now: 0, limits: { choose: 20_000, adjust: 10_000, discard: 10_000, display: 0 }, network: this.network, lineGroups: this.lineGroups, connected: this.connected };
+    return { now: 0, limits: { choose: 20_000, adjust: 10_000, discard: 10_000, display: 0, idleTurns: this.options.idleTurns ?? Number.POSITIVE_INFINITY }, network: this.network, lineGroups: this.lineGroups, connected: this.connected };
   }
 
   private connect(socket: WebSocketRoute): void {
@@ -159,7 +168,12 @@ export class TestRoom {
     socket.onMessage((data) => {
       if (data === PING) return socket.send(PONG);
       const message = JSON.parse(String(data)) as ClientMessage;
-      if (message.type === "join" || message.type === "resume") {
+      if (message.type === "farewell") {
+        const seated = resumeSeat(this.record, message.key);
+        if (!seated.ok) return close(CLOSE_REFUSED, seated.error);
+        this.removePlayer(seated.player.id);
+        close(CLOSE_LEFT, "left");
+      } else if (message.type === "join" || message.type === "resume") {
         const entered = message.type === "join" ? joinRoom(this.record, message.name, crypto.randomUUID(), this.connected)
           : resumeSeat(this.record, message.key);
         if (!entered.ok) return close(CLOSE_REFUSED, entered.error);
@@ -169,7 +183,10 @@ export class TestRoom {
         this.lines.set(playerId, { send, close });
         send({ type: "joined", playerId, key: entered.player.key, room: viewRoom(this.record, this.connected) });
         this.broadcast(playerId);
-        if (this.record.match && (this.record.phase === "playing" || entered.player.atResult)) this.sendGame(playerId);
+        if (this.record.match && (this.record.phase === "playing" || entered.player.atResult)) {
+          this.sendGame(playerId);
+          this.applyChange(comeBack(this.match, playerId, this.context));
+        }
       } else if (playerId !== null) this.act(playerId, message, { send, close });
     });
     socket.onClose(() => {
@@ -177,7 +194,7 @@ export class TestRoom {
     });
   }
 
-  private act(playerId: number, message: Decision | { readonly type: "start" } | { readonly type: "leave" } | { readonly type: "again" }, line: { send: Reply; close: (code: number, reason: string) => void }): void {
+  private act(playerId: number, message: Exclude<ClientMessage, { type: EntryMessage["type"] }>, line: { send: Reply; close: (code: number, reason: string) => void }): void {
     if (message.type === "start") {
       const started = startGame(this.record, playerId, this.connected);
       if (!started.ok) return line.send({ type: "error", error: started.error });
@@ -193,12 +210,13 @@ export class TestRoom {
       for (const id of this.lines.keys()) this.sendGame(id);
     } else if (message.type === "again") this.returnPlayer(playerId);
     else if (message.type === "leave") {
-      const left = leaveRoom(this.record, playerId);
-      if (!left.ok) return line.send({ type: "error", error: left.error });
-      this.record = left.record;
-      this.lines.delete(playerId);
+      this.removePlayer(playerId);
       line.close(CLOSE_LEFT, "left");
-      this.broadcast();
+    } else if (message.type === "back") this.applyChange(comeBack(this.match, playerId, this.context));
+    else if (message.type === "finish") {
+      const finished = finish(this.match, playerId, this.context);
+      if (finished.ok) this.apply(finished);
+      else line.send({ type: "error", error: finished.error });
     } else {
       const progress = submit(this.match, playerId, message, this.context);
       if (progress.ok) this.apply(progress);
@@ -240,14 +258,18 @@ export class TestRoom {
     this.log.push(...finishedTurn?.records ?? []);
   }
 
+  private applyChange(progress: Progress): void {
+    if (progress.match !== this.match) this.apply(progress);
+  }
+
   private apply(progress: Progress): void {
     const { match, stepped, records, discarded } = progress;
     this.keep(progress);
     this.record = match.step === "over" ? endGame(this.record, match) : { ...this.record, match };
-    const { turn, step, waiting } = match;
+    const { turn, step } = match;
     if (match.step === "over") this.broadcast();
     for (const { send } of this.lines.values()) {
-      send(stepped ? { type: "step", game: viewMatch(match, this.context), records, discarded } : { type: "waiting", turn, step, waiting });
+      send(stepped ? { type: "step", game: viewMatch(match, this.context), records, discarded } : { type: "waiting", turn, step, ...attendanceOf(match, this.context) });
     }
   }
 

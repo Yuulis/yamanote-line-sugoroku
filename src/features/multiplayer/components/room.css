@@ -201,6 +201,8 @@ label.room-field {
   font-weight: 700;
   text-align: center;
   text-wrap: balance;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
   /* Most breaks are over before anybody notices. */
   animation: line-notice-enter 1ms 800ms backwards;
 }

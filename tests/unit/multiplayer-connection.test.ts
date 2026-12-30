@@ -3,7 +3,7 @@ import { RoomConnection } from "../../src/features/multiplayer/roomConnection";
 import { createRoom, roomSocketUrl } from "../../src/features/multiplayer/roomServer";
 import { roomServerUrl } from "../../src/features/multiplayer/loadMultiplayer";
 import { SEAT_STORAGE_KEY } from "../../src/features/multiplayer/loadMultiplayer";
-import { forgetSeat, readSeat, writeSeat } from "../../src/features/multiplayer/seatStore";
+import { forgetSeat, isSeatTaken, readSeat, writeSeat } from "../../src/features/multiplayer/seatStore";
 import { FakeRoomServer, ROOM_CODE, SEAT_KEY } from "./helpers/fakeRoomServer";
 import { loadShippedBundle } from "../simulation/inputs";
 
@@ -27,7 +27,7 @@ afterEach(() => {
 
 function connect(entry: { name: string } | { key: string } = { name: "A" }): RoomConnection {
   return new RoomConnection({
-    serverUrl: SERVER_URL, code: ROOM_CODE, versions: VERSIONS, entry,
+    serverUrl: SERVER_URL, code: ROOM_CODE, versions: VERSIONS, entry, tab: "tab-1",
     onStatus: (status) => report.push(status),
     onMessage: (message) => report.push(message.type === "error" ? `error ${message.error}` : message.type),
     onEnd: (reason) => report.push(`end ${reason}`),
@@ -42,7 +42,7 @@ describe("a connection to a room", () => {
     await later();
     expect(report).toEqual(["connecting", "online", "joined"]);
     expect(server.socket.url).toBe(`wss://rooms.example/rooms/${ROOM_CODE}/ws`);
-    expect(server.received).toEqual([{ type: "join", versions: VERSIONS, name: "A" }]);
+    expect(server.received).toEqual([{ type: "join", versions: VERSIONS, tab: "tab-1", name: "A" }]);
   });
 
   it("returns to the same seat after losing the line", async () => {
@@ -52,7 +52,7 @@ describe("a connection to a room", () => {
     expect(report.at(-1)).toBe("reconnecting");
     await later(500);
     expect(report.slice(-3)).toEqual(["reconnecting", "online", "joined"]);
-    expect(entries().at(-1)).toEqual({ type: "resume", versions: VERSIONS, key: SEAT_KEY });
+    expect(entries().at(-1)).toEqual({ type: "resume", versions: VERSIONS, tab: "tab-1", key: SEAT_KEY });
   });
 
   it("keeps trying, less and less often, for as long as the server is away", async () => {
@@ -132,43 +132,98 @@ describe("a connection to a room", () => {
     expect(server.sockets).toHaveLength(1);
   });
 
-  it("leaves for good, also while offline", async () => {
+  it("leaves for good", async () => {
     const connection = connect();
     await later();
     connection.leave();
     await later();
     expect(server.received.at(-1)).toEqual({ type: "leave" });
     expect(report.at(-1)).toBe("end left");
-
-    const offline = connect({ key: SEAT_KEY });
-    await later();
-    server.reachable = false;
-    server.socket.drop(1006, "");
-    offline.leave();
-    const sockets = server.sockets.length;
-    await later(60_000);
-    expect(report.at(-1)).toBe("end left");
-    expect(server.sockets).toHaveLength(sockets);
   });
 
-  it("leaves in time although a late pong arrives and the line then falls silent", async () => {
-    const connection = connect();
-    await later();
-    server.handle = () => {};
-    connection.leave();
-    server.socket.onmessage!({ data: "pong" });
-    await later(3000);
-    expect(report.at(-1)).toBe("end left");
-  });
-
-  it("leaves a running game, which keeps the seat on the server", async () => {
+  /** In a game, and then without a line to the server. */
+  async function cutOff(): Promise<RoomConnection> {
     const connection = connect();
     await later();
     connection.send({ type: "start" });
-    connection.leave();
     await later();
+    server.reachable = false;
+    server.socket.drop(1006, "");
+    return connection;
+  }
+
+  it("tells the server as soon as it can that a player has left while offline", async () => {
+    const connection = await cutOff();
+    connection.leave();
+    const said = [...report];
+    await later(60_000);
+    expect(report).toEqual(said);
+    server.reachable = true;
+    await later(15_000);
+    // Not by returning first, which could set a waiting game going.
+    expect(server.received.slice(-2)).toMatchObject([{ type: "start" }, { type: "farewell", tab: "tab-1", key: SEAT_KEY }]);
+    expect(server.match!.players[0]!.gone).toBe(true);
+    expect(report).toEqual([...said, "end left"]);
+  });
+
+  it("gives up the goodbye after ten minutes", async () => {
+    const connection = await cutOff();
+    connection.leave();
+    await later(10 * 60_000);
     expect(report.at(-1)).toBe("end left");
-    expect(server.socket.readyState).toBe(WebSocket.CLOSED);
+    const sockets = server.sockets.length;
+    server.reachable = true;
+    await later(60_000);
+    expect(server.sockets).toHaveLength(sockets);
+  });
+
+  it("leaves the seat alone when another tab sits on it", async () => {
+    const connection = await cutOff();
+    connection.leave(false);
+    expect(report.at(-1)).toBe("end left");
+    const sockets = server.sockets.length;
+    await later(60_000);
+    expect(server.sockets).toHaveLength(sockets);
+  });
+
+  it("says goodbye again when the first one got no answer", async () => {
+    const connection = connect();
+    await later();
+    const { handle } = server;
+    server.handle = () => {};
+    connection.leave();
+    // A pong to an earlier ping proves nothing.
+    server.socket.onmessage!({ data: "pong" });
+    await later(3000);
+    server.handle = handle;
+    await later(1000);
+    expect(server.received.at(-1)).toMatchObject({ type: "farewell" });
+    expect(report.at(-1)).toBe("end left");
+  });
+
+  it.each(["unavailable", "too-many-requests"] as const)("says goodbye later when the server answers %s", async (error) => {
+    const connection = await cutOff();
+    connection.leave();
+    server.reachable = true;
+    const { handle } = server;
+    server.handle = () => server.refuse(error);
+    await later(15_000);
+    server.handle = handle;
+    await later(90_000);
+    expect(server.match!.players[0]!.gone).toBe(true);
+    expect(report.at(-1)).toBe("end left");
+  });
+
+  it.each(["seat-lost", "replaced", "room-not-found"] as const)("stops the goodbye when the server refuses with %s", async (error) => {
+    const connection = await cutOff();
+    connection.leave();
+    server.reachable = true;
+    server.handle = () => server.refuse(error);
+    await later(15_000);
+    expect(report.at(-1)).toBe("end left");
+    const sockets = server.sockets.length;
+    await later(60_000);
+    expect(server.sockets).toHaveLength(sockets);
   });
 
   it("says nothing more once disposed", async () => {
@@ -230,6 +285,7 @@ describe("the stored seat", () => {
     const seat = { code: ROOM_CODE, key: SEAT_KEY };
     writeSeat(storage, seat, "tab-1");
     writeSeat(storage, seat, "tab-2");
+    expect([isSeatTaken(storage, seat, "tab-1"), isSeatTaken(storage, seat, "tab-2")]).toEqual([true, false]);
     forgetSeat(storage, seat, "tab-1");
     expect(readSeat(storage)).toMatchObject(seat);
     forgetSeat(storage, seat);

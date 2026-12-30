@@ -6,7 +6,7 @@ import type { GeometryIndex } from "../../game/animation/movePath";
 import { browserFrameScheduler, runMoveAnimation } from "../../game/animation/runner";
 import type { RailwayNetwork } from "../../game/engine";
 import { type Board, companionDurationMs, groupPieces, placePieces, ridePath } from "../pieces";
-import type { Racer } from "../standings";
+import type { Racer } from "../presence";
 import { PlayerMark } from "./PlayerMark";
 import "./pieces.css";
 

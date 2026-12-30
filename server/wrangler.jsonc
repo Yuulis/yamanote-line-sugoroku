@@ -23,6 +23,8 @@
     "ADJUST_MS": 10000,
     "DISCARD_MS": 10000,
     // Extra time after a move, while the app shows it (at most 6 s plus the lottery).
-    "DISPLAY_MS": 8000
+    "DISPLAY_MS": 8000,
+    // The game stops waiting for a connected player after this many turns in a row without an answer.
+    "IDLE_TURNS": 2
   }
 }

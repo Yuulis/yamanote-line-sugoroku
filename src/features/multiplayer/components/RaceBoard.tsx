@@ -2,7 +2,8 @@ import { useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalSto
 import { COMPACT_HUD_MEDIA_QUERY } from "../../map/mapConfig";
 import type { GameView } from "../gameProtocol";
 import type { Board } from "../pieces";
-import { type Racer, rivalNews, type Standing, standingsOf, timeoutText, waitingText } from "../standings";
+import type { PresenceNews, Racer } from "../presence";
+import { rivalNews, type Standing, standingsOf, timeoutText, waitingText } from "../standings";
 import { AnswerClock, useLastCall } from "./AnswerClock";
 import { PlayerMark } from "./PlayerMark";
 import "./race.css";
@@ -23,6 +24,9 @@ interface RaceBoardProps {
   readonly goalStationName: string;
   readonly stationName: (stationId: string) => string;
   readonly onLocate: (standing: Standing) => void;
+  readonly presenceNews: readonly PresenceNews[];
+  /** Take part again after some turns without an answer. */
+  readonly onBack: () => void;
 }
 
 function subscribeToLayout(onChange: () => void): () => void {
@@ -32,9 +36,13 @@ function subscribeToLayout(onChange: () => void): () => void {
 }
 const isCompactLayout = (): boolean => window.matchMedia(COMPACT_HUD_MEDIA_QUERY).matches;
 
-function statusText({ connected, playerId }: Standing, { step, waiting }: GameView, ownId: number, answered: boolean): string {
+const ABSENCE = { gone: "抜けました", away: "切断中", idle: "自動" } as const;
+const spoken = (news: readonly { readonly text: string; readonly detail?: string }[]): string =>
+  news.map(({ text, detail }) => detail ? `${text}${detail}。` : `${text}。`).join("");
+
+function statusText({ presence, playerId }: Standing, { step, waiting }: GameView, ownId: number, answered: boolean): string {
   if (step === "over") return "";
-  if (!connected) return "切断中";
+  if (presence !== "here") return ABSENCE[presence];
   return waiting.includes(playerId) && !(playerId === ownId && answered) ? "選択中" : "選んだ";
 }
 
@@ -43,7 +51,7 @@ const noDialogOpen = (): boolean => document.querySelector("dialog[open]") === n
 
 /** A departure board: who leads, where everybody is, whom the game waits for and how long. Small screens fold it to one line. */
 export function RaceBoard({
-  game, board, players, ownId, answered, answerBy, turnShown, requiredCount, goalStationName, stationName, onLocate,
+  game, board, players, ownId, answered, answerBy, turnShown, requiredCount, goalStationName, stationName, onLocate, presenceNews, onBack,
 }: RaceBoardProps): React.JSX.Element {
   const compact = useSyncExternalStore(subscribeToLayout, isCompactLayout);
   const [open, setOpen] = useState(false);
@@ -58,10 +66,11 @@ export function RaceBoard({
   // Nobody can choose yet. The board says the same whether the game goes on after this turn or not.
   const playing = !turnShown && (game.step === "choose" || game.step === "over");
   const mustAnswer = !playing && game.step !== "over" && game.waiting.includes(ownId) && !answered;
-  const note = playing ? "" : mustAnswer ? timeoutText(game.step) : waitingText(game, players, ownId);
+  const paused = game.step !== "over" && game.remainingMs === null;
+  const note = playing ? "" : paused ? "操作に戻ると再開します" : mustAnswer ? timeoutText(game.step) : waitingText(game, players, ownId);
   const lastCall = useLastCall(answerBy, game.step, mustAnswer, noDialogOpen);
-  const news = rivalNews(shownBoard, { players, ownId, requiredCount, goalStationName, stationName })
-    .map(({ text, detail }) => detail ? `${text}${detail}。` : `${text}。`).join("");
+  const news = spoken(rivalNews(shownBoard, { players, ownId, requiredCount, goalStationName, stationName }));
+  const idle = game.step !== "over" && game.idle.includes(ownId);
 
   const listShown = !compact || open;
   useEffect(() => {
@@ -97,13 +106,14 @@ export function RaceBoard({
     };
   }, []);
 
-  const clock = playing ? <span className="answer-clock">結果を表示中</span> : game.step === "over" ? null : <AnswerClock answerBy={answerBy} />;
+  const clock = playing ? <span className="answer-clock">結果を表示中</span> : game.step === "over" ? null
+    : answerBy === null ? <span className="answer-clock">停止中</span> : <AnswerClock answerBy={answerBy} />;
   const list = (
     <ol id={listId} className="race-board__list" hidden={!listShown}>
       {standings.map((standing) => {
         const { playerId, index, name, rank, coveredSections, transfers, stationId } = standing;
         const own = playerId === ownId;
-        const status = playing ? "" : statusText(standing, game, ownId, answered);
+        const status = playing && standing.presence === "here" ? "" : statusText(standing, game, ownId, answered);
         const station = stationName(stationId);
         return (
           <li key={playerId}>
@@ -119,7 +129,7 @@ export function RaceBoard({
               <PlayerMark index={index} />
               <span className="race-row__who"><span className="race-row__name">{name}</span><span className="race-row__station">{station}</span></span>
               <span className="race-row__count"><span><b>{coveredSections}</b>/{requiredCount}</span><small>乗換{transfers}回</small></span>
-              <span className={`race-row__status${status === "選んだ" ? " race-row__status--done" : ""}`}>{status}</span>
+              <span className={`race-row__status${status === "選んだ" ? " race-row__status--done" : ""}${standing.presence === "here" ? "" : " race-row__status--absent"}`}>{status}</span>
             </button>
           </li>
         );
@@ -146,9 +156,16 @@ export function RaceBoard({
           <p className="race-board__note">{note}</p>
         </div>
       )}
+      {idle && (
+        <button type="button" className="race-board__idle" onClick={onBack}>
+          <span>{paused ? "操作がないので、止まっています" : "操作がないので、自動で進行中"}</span> <b>操作に戻る</b>
+        </button>
+      )}
       {compact && list}
       <p className="visually-hidden" role="status">{lastCall}</p>
       <p className="visually-hidden" role="status">{news}</p>
+      <p className="visually-hidden" role="status">{spoken(presenceNews)}</p>
+      <p className="visually-hidden" role="status">{idle ? "操作がないので、待たずに進みます。「操作に戻る」で戻れます。" : ""}</p>
     </section>
   );
 }

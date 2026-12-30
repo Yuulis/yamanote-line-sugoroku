@@ -50,9 +50,23 @@ export function AnswerClock({ answerBy }: { answerBy: number | null }): React.JS
   return <span className={`answer-clock${left <= LAST_SECONDS ? " answer-clock--last" : ""}`}>残り<b>{left}</b>秒</span>;
 }
 
+interface DecisionClockProps {
+  readonly answerBy: number | null;
+  readonly step: GameStepName;
+  /** Set while no answer reaches the server: some dialogs end only with an answer, and they cover the menu. */
+  readonly onLeave: (() => void) | null;
+}
+
 /** The time left inside a decision dialog. A modal one covers the board and silences it, so this one speaks. */
-export function DecisionClock({ answerBy, step }: { answerBy: number | null; step: GameStepName }): React.JSX.Element {
-  const lastCall = useLastCall(answerBy, step, true, always);
+export function DecisionClock({ answerBy, step, onLeave }: DecisionClockProps): React.JSX.Element {
+  const lastCall = useLastCall(answerBy, step, onLeave === null, always);
+  if (onLeave) {
+    return (
+      <div className="decision-clock">
+        <span role="status">つなぎ直しています</span><button type="button" onClick={onLeave}>部屋を抜ける</button>
+      </div>
+    );
+  }
   return (
     <div className="decision-clock">
       <AnswerClock answerBy={answerBy} /><span>{timeoutText(step)}</span>

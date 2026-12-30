@@ -148,3 +148,15 @@ Rolling progress summary (latest 5 checkpoints): [PROGRESS.md](../PROGRESS.md)
 - Key files: `src/features/multiplayer/raceResult.ts`, `src/features/multiplayer/components/RaceStandings.tsx`, `src/features/game/components/ClearScreen.tsx`, `src/features/game/resultCopy.ts`, `server/src/roomState.ts`, `server/src/room.ts`, `tests/unit/multiplayer-result.test.ts`, `tests/e2e/race-result.spec.ts`.
 - Branch `feature/multiplayer-result-227`, stacked on `feature/multiplayer-hud-226`; open its PR after that one is merged, after v2.0.0.
 - Not included: players who are away, leaving during a game, the last one left (#228); deployment (#229).
+
+---
+
+## Current Feature: Players who are away, idle or gone (Issue #228)
+<!-- orchestra:block-id: multiplayer-away-issue-228 -->
+
+### Context
+
+- Goal: a race goes on to its end when players lose the line, do nothing or leave.
+- Key files: `server/src/match.ts`, `server/src/room.ts`, `src/features/multiplayer/presence.ts`, `usePresenceNews.ts`, `roomConnection.ts`, `components/RaceBoard.tsx`, `src/app/GameApp.tsx`, `tests/e2e/race-away.spec.ts`, `docs/manual/multiplayer/rules.md`.
+- Branch `feature/multiplayer-away-228`, stacked on `feature/multiplayer-result-227`; open its PR after that one is merged, after v2.0.0.
+- Not included: deployment (#229); switching apps on a real phone is checked in the playtest (#231).

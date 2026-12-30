@@ -1,24 +1,28 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { Client } from "./client";
+import { SERVER_VERSIONS } from "../src/versions";
 import { createServer, faultsOf, hibernate, pause, roomWith } from "./harness";
 
 /** Real time limits; the tests answer for the players. */
 const lasting = createServer();
 /** Time limits drive whole games here within seconds, even unlucky ones. */
-const quick = createServer({ CHOOSE_MS: 10, ADJUST_MS: 5, DISCARD_MS: 5, DISPLAY_MS: 5 });
+const quick = createServer({ CHOOSE_MS: 10, ADJUST_MS: 5, DISCARD_MS: 5, DISPLAY_MS: 5, IDLE_TURNS: 1000 });
 /** Slow enough to connect within a turn, short enough to wait for several. */
-const brisk = createServer({ CHOOSE_MS: 1000, ADJUST_MS: 1000, DISCARD_MS: 1000, DISPLAY_MS: 0 });
+const brisk = createServer({ CHOOSE_MS: 1000, ADJUST_MS: 1000, DISCARD_MS: 1000, DISPLAY_MS: 0, IDLE_TURNS: 1000 });
+/** Whoever does nothing is soon no longer waited for. */
+const impatient = createServer({ CHOOSE_MS: 600, ADJUST_MS: 100, DISCARD_MS: 100, DISPLAY_MS: 0, IDLE_TURNS: 2 });
 let lastingUrl: URL;
 let quickUrl: URL;
 let briskUrl: URL;
+let impatientUrl: URL;
 
 beforeAll(async () => {
-  [{ url: lastingUrl }, { url: quickUrl }, { url: briskUrl }] =
-    await Promise.all([lasting.listen(), quick.listen(), brisk.listen()]);
+  [{ url: lastingUrl }, { url: quickUrl }, { url: briskUrl }, { url: impatientUrl }] =
+    await Promise.all([lasting.listen(), quick.listen(), brisk.listen(), impatient.listen()]);
 });
 afterAll(async () => {
-  expect(faultsOf(lasting, quick, brisk)).toEqual([]);
-  await Promise.all([lasting.close(), quick.close(), brisk.close()]);
+  expect(faultsOf(lasting, quick, brisk, impatient)).toEqual([]);
+  await Promise.all([lasting.close(), quick.close(), brisk.close(), impatient.close()]);
 });
 
 describe("playing", () => {
@@ -135,6 +139,123 @@ describe("playing", () => {
     // Two limits passed, but the game is exactly where it was, with its full time.
     expect(later).toMatchObject({ turn, step });
     expect(later.remainingMs).toBeGreaterThan(900);
+  });
+
+  it("goes on without a player who leaves, and gives the seat to nobody", async () => {
+    const { code, clients: [host, guest, third], keys } = await startedGame(["A", "B", "C"]);
+    guest!.send(choose(1));
+    third!.send(choose(1));
+    await host!.take("waiting");
+    await host!.take("waiting");
+    host!.send({ type: "leave" });
+    expect(await host!.closed).toEqual({ code: 1000, reason: "left" });
+    // Nobody else was missing. The dice of the leaver stay on the table.
+    const { game, records } = await guest!.take("step");
+    expect(game).toMatchObject({ turn: 2, step: "choose", waiting: [2, 3], gone: [1] });
+    expect(records.map(({ playerId }) => playerId)).toEqual([2, 3]);
+    expect((await guest!.take("room")).room).toMatchObject({ phase: "playing", hostId: 2, players: [{ id: 2 }, { id: 3 }] });
+    const back = new Client(lastingUrl, code);
+    await back.opened();
+    await expect(back.enter({ type: "resume", key: keys[0]! })).rejects.toThrow("already-started");
+    await hibernate(lasting, code);
+    guest!.send(choose(2));
+    expect(await third!.take("step")).toMatchObject({ game: { turn: 2 } });
+    expect(await guest!.take("waiting")).toMatchObject({ turn: 2, waiting: [3], gone: [1] });
+  });
+
+  it("does not set a waiting game going when somebody who is away leaves", async () => {
+    const { code, clients: [host, guest], keys } = await startedGame();
+    host!.send(choose(1));
+    await guest!.take("waiting");
+    host!.close();
+    await host!.closed;
+    guest!.close();
+    await guest!.closed;
+    // Returning would play the turn: only the absent guest is missing.
+    const goodbye = await new Client(lastingUrl, code).opened();
+    goodbye.send({ type: "farewell", key: keys[0]!, tab: host!.tab, versions: SERVER_VERSIONS });
+    expect((await goodbye.closed).reason).toBe("left");
+    expect(goodbye.transcript).toEqual([]);
+    const back = new Client(lastingUrl, code);
+    await back.enter({ type: "resume", key: keys[1]! });
+    expect((await back.take("game")).game).toMatchObject({ turn: 1, step: "choose", waiting: [2], gone: [1] });
+  });
+
+  it("keeps a seat on which another tab sits, but not the dead line of the same tab", async () => {
+    const { code, clients: [host, guest], keys } = await startedGame();
+    const farewell = async (tab: string) => {
+      const client = await new Client(lastingUrl, code).opened();
+      client.send({ type: "farewell", key: keys[0]!, tab, versions: SERVER_VERSIONS });
+      return (await client.closed).reason;
+    };
+    expect(await farewell("an older tab")).toBe("replaced");
+    guest!.send(choose(1));
+    expect((await host!.take("waiting")).gone).toEqual([]);
+    expect(await farewell(host!.tab)).toBe("left");
+    expect((await host!.closed).reason).toBe("left");
+    // Nobody else was missing, so the turn was played, but the leaver hears nothing of it.
+    expect((await guest!.take("step")).game.gone).toEqual([1]);
+    expect(host!.transcript.join()).not.toContain('"type":"step"');
+  });
+
+  it("lets only the last one left end the game", async () => {
+    const { clients: [host, guest] } = await startedGame();
+    host!.send({ type: "finish" });
+    expect((await host!.take("error")).error).toBe("stale-decision");
+    guest!.send({ type: "leave" });
+    expect(await host!.take("waiting")).toMatchObject({ turn: 1, waiting: [1], gone: [2] });
+    host!.send({ type: "finish" });
+    const { game } = await host!.take("step");
+    expect(game).toMatchObject({ step: "over", remainingMs: null, ranking: [{ playerId: 1, rank: 1, cleared: false, gone: false }, { playerId: 2, rank: 2, gone: true }] });
+    host!.send({ type: "again" });
+    let lobby;
+    do ({ room: lobby } = await host!.take("room")); while (lobby.phase !== "lobby");
+    expect(lobby.players).toHaveLength(1);
+  });
+
+  it("is gone when the last one leaves too", async () => {
+    const { code, clients: [host, guest], keys } = await startedGame();
+    guest!.send({ type: "leave" });
+    await guest!.closed;
+    host!.send({ type: "leave" });
+    expect((await host!.closed).reason).toBe("left");
+    await expect(new Client(lastingUrl, code).enter({ type: "resume", key: keys[0]! })).rejects.toThrow("room-not-found");
+  });
+
+  it("stands still once nobody has answered for two turns, and goes on when somebody is back", async () => {
+    const standstill = async () => {
+      const { code, clients: [host, guest] } = await startedGame(["A", "B"], impatientUrl);
+      let game;
+      do ({ game } = await host!.take("step")); while (game.idle.length < 2);
+      expect(game).toMatchObject({ idle: [1, 2], remainingMs: null });
+      return { code, host, guest, game };
+    };
+    // The dice are random: a ticket for them stops the game within the second turn. Go on from a plain start of the third.
+    let stopped = await standstill();
+    while (stopped.game.step !== "choose") stopped = await standstill();
+    const { code, host, guest } = stopped;
+    let { game } = stopped;
+    expect(game.turn).toBe(3);
+    await hibernate(impatient, code);
+    const seen = host!.transcript.length;
+    await pause(1000);
+    expect(host!.transcript).toHaveLength(seen);
+
+    guest!.send({ type: "back" });
+    const { idle, remainingMs } = await host!.take("waiting");
+    expect(idle).toEqual([1]);
+    expect(remainingMs).toBeGreaterThan(200);
+    // Nobody waits for the idle one.
+    guest!.send(choose(3));
+    ({ game } = await host!.take("step"));
+    expect(game.idle).toEqual([1]);
+    // A move of their own is enough to be back.
+    if (game.step !== "choose") do ({ game } = await host!.take("step")); while (game.step !== "choose");
+    host!.send(choose(game.turn));
+    expect((await guest!.take("waiting")).idle).toEqual([1]);
+    let news;
+    do news = await guest!.take("waiting"); while (news.idle.length > 0);
+    expect(news.turn).toBe(game.turn);
   });
 
   it("plays to the end on time limits alone and keeps the result", async () => {

@@ -5,7 +5,7 @@ import {
 } from "../../src/features/multiplayer/protocol";
 import type { Env } from "./env";
 import {
-  createMatch, expire, isOverdue, ownProgress, pause, settleAbsent, submit, unpause, viewMatch,
+  attendanceOf, comeBack, createMatch, expire, finish, giveUp, isOverdue, ownProgress, pause, settleAbsent, submit, viewMatch,
   type Context, type Match, type Progress,
 } from "./match";
 import { gameLineGroups, gameNetwork } from "./network";
@@ -26,7 +26,7 @@ const MESSAGE_WINDOW_MS = 10_000;
 const MAX_MESSAGES_PER_WINDOW = 20;
 
 /** Kept with the socket, so it survives hibernation. */
-type Attachment = { playerId: number } | { waitingSince: number };
+type Attachment = { playerId: number; tab: string } | { waitingSince: number };
 
 /**
  * One room. The object hibernates between messages and loses its memory, so
@@ -130,21 +130,28 @@ export class Room extends DurableObject<Env> {
         return;
       }
       this.save(joined.record);
-      this.seat(joined.record, socket, joined.player);
+      this.seat(joined.record, socket, joined.player, message.tab);
     } else if (message.type === "resume") {
       const resumed = resumeSeat(record, message.key);
       if (!resumed.ok) return dismiss(socket, resumed.error);
       for (const open of this.openSockets()) {
         if ("playerId" in open.attachment && open.attachment.playerId === resumed.player.id) dismiss(open.socket, "replaced");
       }
-      this.seat(record, socket, resumed.player);
+      this.seat(record, socket, resumed.player, message.tab);
       // Whoever is back in the lobby is done with the last game.
       if (record.match && (record.phase === "playing" || resumed.player.atResult)) await this.returnTo(record, record.match, socket, resumed.player.id);
+    } else if (message.type === "farewell") {
+      const seated = resumeSeat(record, message.key);
+      if (!seated.ok) return dismiss(socket, seated.error);
+      const { id } = seated.player;
+      const elsewhere = this.openSockets().some(({ attachment }) => "playerId" in attachment && attachment.playerId === id && attachment.tab !== message.tab);
+      if (elsewhere) return dismiss(socket, "replaced");
+      await this.removePlayer(record, socket, id);
     } else dismiss(socket, "bad-message");
   }
 
-  private seat(record: RoomRecord, socket: WebSocket, player: Player): void {
-    this.attach(socket, { playerId: player.id });
+  private seat(record: RoomRecord, socket: WebSocket, player: Player, tab: string): void {
+    this.attach(socket, { playerId: player.id, tab });
     sendMessage(socket, { type: "joined", playerId: player.id, key: player.key, room: viewRoom(record, this.connected()) });
     this.broadcast(record, socket);
   }
@@ -173,17 +180,30 @@ export class Room extends DurableObject<Env> {
       this.commit(returned.record);
       // The room's time has started anew, and nothing else is due.
       if (record.phase === "over") await this.schedule(returned.record);
-    } else if (message.type === "leave") {
-      const left = leaveRoom(record, playerId);
-      if (!this.report(socket, left)) return;
-      // Say goodbye only after the seat is gone from storage, which can fail.
-      if (left.record.players.length === 0) return this.destroy(socket);
-      this.save(left.record);
-      socket.close(CLOSE_LEFT, "left");
-      this.broadcast(left.record);
-      await this.pauseWhenEmpty();
-    } else if (message.type === "join" || message.type === "resume") await this.drop(socket, "bad-message");
+    } else if (message.type === "leave") await this.removePlayer(record, socket, playerId);
+    else if (message.type === "back") {
+      if (record.match) await this.applyChange(record, comeBack(record.match, playerId, this.context()));
+    } else if (message.type === "finish") {
+      if (!record.match) return sendMessage(socket, { type: "error", error: "stale-decision" });
+      const finished = finish(record.match, playerId, this.context());
+      if (this.report(socket, finished)) await this.apply(record, finished);
+    } else if (message.type === "join" || message.type === "resume" || message.type === "farewell") await this.drop(socket, "bad-message");
     else await this.decide(record, socket, playerId, message);
+  }
+
+  /** The player leaves for good, on `socket`, which need not be the one they sat on. */
+  private async removePlayer(record: RoomRecord, socket: WebSocket, playerId: number): Promise<void> {
+    const left = leaveRoom(record, playerId);
+    // Say goodbye only after the seat is gone from storage, which can fail.
+    if (left.players.length === 0) return this.destroy(socket);
+    if (record.phase === "playing" && record.match) await this.apply(left, giveUp(record.match, playerId, this.context()));
+    else this.save(left);
+    socket.close(CLOSE_LEFT, "left");
+    for (const open of this.openSockets()) {
+      if ("playerId" in open.attachment && open.attachment.playerId === playerId) open.socket.close(CLOSE_LEFT, "left");
+    }
+    if (this.record) this.broadcast(this.record);
+    await this.pauseWhenEmpty();
   }
 
   private async decide(record: RoomRecord, socket: WebSocket, playerId: number, decision: Decision): Promise<void> {
@@ -194,20 +214,18 @@ export class Room extends DurableObject<Env> {
     else if (isOverdue(record.match, context.now)) await this.apply(record, expire(record.match, context));
   }
 
-  /** Bring a returning player up to date; a paused game goes on. */
+  /** Bring a returning player up to date; a game that stood still goes on. */
   private async returnTo(record: RoomRecord, match: Match, socket: WebSocket, playerId: number): Promise<void> {
     const context = this.context();
-    const paused = match.step !== "over" && match.deadline === null;
-    const current = paused ? { ...record, match: unpause(match, context) } : record;
-    if (paused) this.save(current);
-    sendMessage(socket, {
-      type: "game", game: viewMatch(current.match!, context), ...ownProgress(match, playerId, this.historyOf(playerId)),
-    });
-    if (!paused) return;
-    // Everybody still missing may be absent, with this player's answer already in.
-    const progress = settleAbsent(current.match!, context);
-    if (progress.stepped) await this.apply(current, progress);
-    else await this.schedule(current);
+    const progress = comeBack(match, playerId, context);
+    // If everybody still missing is absent, with this player's answer already in, the next step follows on its own.
+    const shown = progress.stepped ? match : progress.match;
+    sendMessage(socket, { type: "game", game: viewMatch(shown, context), ...ownProgress(match, playerId, this.historyOf(playerId)) });
+    await this.applyChange(record, progress);
+  }
+
+  private async applyChange(record: RoomRecord, progress: Progress): Promise<void> {
+    if (progress.match !== record.match) await this.apply(record, progress);
   }
 
   /** Store what happened and tell the players. */
@@ -216,13 +234,16 @@ export class Room extends DurableObject<Env> {
     if (finishedTurn) this.ctx.storage.kv.put(turnKey(finishedTurn.turn), finishedTurn.records);
     const next: RoomRecord = match.step === "over" ? endGame(record, match) : { ...record, match };
     this.save(next);
+    const context = this.context();
     if (!progress.stepped) {
-      const { turn, step, waiting } = match;
-      this.sendToPlayers(() => ({ type: "waiting", turn, step, waiting }));
+      const { turn, step } = match;
+      this.sendToPlayers(() => ({ type: "waiting", turn, step, ...attendanceOf(match, context) }));
+      // The game stands still from now on, or goes on again.
+      if (match.deadline !== record.match?.deadline) await this.schedule(next);
       return;
     }
     if (next.phase !== record.phase) this.broadcast(next);
-    const game = viewMatch(match, this.context());
+    const game = viewMatch(match, context);
     this.sendToPlayers(() => ({ type: "step", game, records, discarded }));
     await this.schedule(next);
   }
@@ -233,10 +254,10 @@ export class Room extends DurableObject<Env> {
   }
 
   private context(): Context {
-    const { CHOOSE_MS, ADJUST_MS, DISCARD_MS, DISPLAY_MS } = this.env;
+    const { CHOOSE_MS, ADJUST_MS, DISCARD_MS, DISPLAY_MS, IDLE_TURNS } = this.env;
     return {
       now: Date.now(), network: gameNetwork(), lineGroups: gameLineGroups(), connected: this.connected(),
-      limits: { choose: CHOOSE_MS, adjust: ADJUST_MS, discard: DISCARD_MS, display: DISPLAY_MS },
+      limits: { choose: CHOOSE_MS, adjust: ADJUST_MS, discard: DISCARD_MS, display: DISPLAY_MS, idleTurns: IDLE_TURNS },
     };
   }
 
@@ -245,9 +266,11 @@ export class Room extends DurableObject<Env> {
     await this.ctx.storage.setAlarm(Math.min(record.match?.deadline ?? Number.POSITIVE_INFINITY, this.endOf(record)));
   }
 
+  /** To everybody with a seat; somebody who is just leaving has none any more. */
   private sendToPlayers(messageFor: (playerId: number) => ServerMessage, except?: WebSocket): void {
+    const seated = new Set(this.record?.players.map(({ id }) => id));
     for (const { socket, attachment } of this.openSockets()) {
-      if ("playerId" in attachment && socket !== except) sendMessage(socket, messageFor(attachment.playerId));
+      if ("playerId" in attachment && seated.has(attachment.playerId) && socket !== except) sendMessage(socket, messageFor(attachment.playerId));
     }
   }
 
@@ -289,8 +312,7 @@ export class Room extends DurableObject<Env> {
     if (this.connected().size === 0) return this.pauseWhenEmpty();
     // Everybody else may have answered already.
     const { match } = this.record;
-    const progress = match && match.step !== "over" ? settleAbsent(match, this.context()) : null;
-    if (progress?.stepped) await this.apply(this.record, progress);
+    if (match && match.step !== "over") await this.applyChange(this.record, settleAbsent(match, this.context()));
   }
 
   /**

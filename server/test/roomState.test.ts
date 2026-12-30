@@ -65,7 +65,7 @@ describe("host", () => {
 
   it("passes on when the host leaves", () => {
     const left = leaveRoom(roomOf("A", "B"), 1);
-    expect(left.ok && hostOf(left.record, ids(1, 2))).toBe(2);
+    expect(hostOf(left, ids(1, 2))).toBe(2);
   });
 });
 
@@ -113,7 +113,7 @@ describe("another game", () => {
   it("keeps strangers out until somebody is back, and lets everybody leave the result", () => {
     expect(joinRoom(over, "D", "k", ids(1, 2, 3))).toEqual({ ok: false, error: "already-started" });
     const left = leaveRoom(over, 1);
-    expect(left.ok && left.record.players.map(({ id }) => id)).toEqual([2, 3]);
+    expect(left.players.map(({ id }) => id)).toEqual([2, 3]);
     const joined = joinRoom(back(over, 1), "D", "k", ids(1, 2, 3));
     expect(joined.ok && joined.player).toMatchObject({ id: 4, atResult: false });
   });

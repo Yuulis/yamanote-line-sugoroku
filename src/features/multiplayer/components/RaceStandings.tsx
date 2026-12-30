@@ -13,7 +13,7 @@ export function RaceStandings({ result: { rows, own, byTransfers }, requiredCoun
     <div className="race-standings">
       <ol className="race-standings__list" aria-label="順位">
         {rows.map((row) => {
-          const { playerId, index, name, rank, tied, cleared, coveredSections, transfers } = row;
+          const { playerId, index, name, rank, tied, cleared, gone, coveredSections, transfers } = row;
           return (
             <li key={playerId} className={`race-standings__row${row === own ? " race-standings__row--own" : ""}`}>
               <span className="race-standings__rank"><b>{rank}</b>位{tied && <small>同着</small>}</span>
@@ -23,6 +23,7 @@ export function RaceStandings({ result: { rows, own, byTransfers }, requiredCoun
                 {row === own && <span className="race-standings__own">あなた</span>}
               </span>
               {cleared && <span className="race-standings__lap">一周</span>}
+              {gone && <span className="race-standings__gone">途中で抜けた</span>}
               <span className="race-standings__count">
                 <span className="visually-hidden">踏破した区間</span><b>{coveredSections}</b>/{requiredCount}
               </span>

@@ -1,7 +1,7 @@
 /** One player's connection to a room: entering, noticing a dead line, and coming back. No React here. */
 import {
   CLOSE_LEFT, CLOSE_REFUSED, parseServerMessage, PING, PONG, ROOM_ERRORS,
-  type ClientMessage, type RoomError, type ServerMessage, type Versions,
+  type ClientMessage, type EntryMessage, type RoomError, type ServerMessage, type Versions,
 } from "./protocol";
 import { roomSocketUrl, type RoomFailure } from "./roomServer";
 
@@ -14,6 +14,8 @@ export interface RoomConnectionOptions {
   readonly versions: Versions;
   /** A new player by name, or a returning one by the key of their seat. */
   readonly entry: { readonly name: string } | { readonly key: string };
+  /** Differs between two connections that could sit on the same seat. */
+  readonly tab: string;
   readonly onStatus: (status: ConnectionStatus) => void;
   readonly onMessage: (message: ServerMessage) => void;
   /** The connection is over for good and nothing more will be reported. */
@@ -27,6 +29,8 @@ const OPEN_TIMEOUT_MS = 10_000;
 const PING_INTERVAL_MS = 20_000;
 const PONG_TIMEOUT_MS = 8000;
 const LEAVE_TIMEOUT_MS = 3000;
+/** How long to go on trying to give the seat back when the server cannot be reached. */
+const FAREWELL_MS = 10 * 60_000;
 
 export class RoomConnection {
   private socket: WebSocket | null = null;
@@ -42,6 +46,7 @@ export class RoomConnection {
   /** Guards whatever the socket has to do next: open, answer a ping, or say goodbye. */
   private watchdog: ReturnType<typeof setTimeout> | undefined;
   private pingTimer: ReturnType<typeof setTimeout> | undefined;
+  private farewellTimer: ReturnType<typeof setTimeout> | undefined;
 
   constructor(private readonly options: RoomConnectionOptions) {
     this.key = "key" in options.entry ? options.entry.key : null;
@@ -51,20 +56,22 @@ export class RoomConnection {
 
   /** False when offline: the state sent after reconnecting tells what is still to be answered. */
   send(message: ClientMessage): boolean {
-    if (!this.online || this.leaving || this.socket?.readyState !== WebSocket.OPEN) return false;
+    if (!this.online || this.socket?.readyState !== WebSocket.OPEN) return false;
     this.socket.send(JSON.stringify(message));
     return true;
   }
 
-  /** Give up the seat. Offline, the server cannot be told, and it keeps the seat empty. */
-  leave(): void {
+  /**
+   * Give up the seat. From now on only the end is reported. While the server cannot be told, this goes on
+   * trying, so that the others learn that the player has gone; `ownsSeat` is false when another tab sits
+   * on the seat by now, which must keep it.
+   */
+  leave(ownsSeat = true): void {
     if (this.ended || this.leaving) return;
-    const { socket } = this;
-    if (!this.online || socket?.readyState !== WebSocket.OPEN) return this.end("left");
+    const goodbye = this.sayGoodbye();
+    if (!goodbye && (this.key === null || !ownsSeat)) return this.end("left");
     this.leaving = true;
-    clearTimeout(this.pingTimer);
-    this.watch(LEAVE_TIMEOUT_MS, () => this.end("left"));
-    socket.send(JSON.stringify({ type: "leave" } satisfies ClientMessage));
+    this.farewellTimer = setTimeout(() => this.end("left"), FAREWELL_MS);
   }
 
   /** The device woke up or is back online: do not wait for the timers to notice. */
@@ -81,6 +88,15 @@ export class RoomConnection {
     this.ended = true;
     this.abandon();
     clearTimeout(this.retryTimer);
+    clearTimeout(this.farewellTimer);
+  }
+
+  /** False when offline. The server answers by closing the line. */
+  private sayGoodbye(): boolean {
+    if (!this.send({ type: "leave" })) return false;
+    clearTimeout(this.pingTimer);
+    this.watch(LEAVE_TIMEOUT_MS, () => this.lost());
+    return true;
   }
 
   private open(): void {
@@ -96,9 +112,10 @@ export class RoomConnection {
     this.watch(OPEN_TIMEOUT_MS, () => this.lost());
     socket.onopen = () => {
       if (!isCurrent()) return;
-      const { entry, versions } = this.options;
-      const message: ClientMessage = this.key !== null ? { type: "resume", versions, key: this.key }
-        : { type: "join", versions, name: "name" in entry ? entry.name : "" };
+      const { entry, versions, tab } = this.options;
+      // Returning first would show the player as back, and could set a waiting game going.
+      const message: EntryMessage = this.key !== null ? { type: this.leaving ? "farewell" : "resume", versions, tab, key: this.key }
+        : { type: "join", versions, tab, name: "name" in entry ? entry.name : "" };
       socket.send(JSON.stringify(message));
     };
     socket.onmessage = (event) => { if (isCurrent()) this.receive(String(event.data)); };
@@ -112,13 +129,12 @@ export class RoomConnection {
       return this.scheduleNextPing();
     }
     const message = parseServerMessage(data);
-    // A running game gives no seat back (Issue #228), but this player is gone all the same.
-    if (this.leaving && message?.type === "error") return this.end("left");
     // Versions were compared on entering, so this is an app older than the server.
     if (!message) return this.end("version-mismatch");
     if (message.type === "joined") {
       this.key = message.key;
       this.online = true;
+      if (this.leaving) return void this.sayGoodbye();
       this.scheduleNextPing();
       this.options.onStatus("online");
     } else if (message.type === "error" && !this.online) {
@@ -126,15 +142,16 @@ export class RoomConnection {
       if (message.error === "invalid-name") this.end("invalid-name");
       return;
     }
-    if (!this.ended) this.options.onMessage(message);
+    if (!this.ended && !this.leaving) this.options.onMessage(message);
   }
 
   private closed(code: number, reason: string): void {
-    if (this.leaving || code === CLOSE_LEFT) return this.end("left");
+    if (code === CLOSE_LEFT) return this.end("left");
     if (code !== CLOSE_REFUSED) return this.lost();
     const error: RoomError = ROOM_ERRORS.find((known) => known === reason) ?? "unavailable";
-    // Too many people behind one address: that passes, so keep the seat.
-    if (error !== "too-many-requests" || this.key === null) return this.end(error);
+    // Too many people behind one address: that passes, so keep the seat. A goodbye can wait for a busy server too.
+    const passing = error === "too-many-requests" || (this.leaving && error === "unavailable");
+    if (!passing || this.key === null) return this.end(error);
     this.limited = true;
     this.lost();
   }
@@ -154,10 +171,9 @@ export class RoomConnection {
   /** The line is dead. Come back to the seat, if there is one. */
   private lost(): void {
     this.abandon();
-    if (this.leaving) return this.end("left");
     // Joining again could take a second seat, so the player decides.
     if (this.key === null) return this.end("unreachable");
-    this.options.onStatus("reconnecting");
+    if (!this.leaving) this.options.onStatus("reconnecting");
     const step = RETRY_DELAYS_MS[Math.min(this.failures, RETRY_DELAYS_MS.length - 1)]!;
     this.failures += 1;
     // Spread out: everybody in the room usually loses the line together.
@@ -168,7 +184,7 @@ export class RoomConnection {
   private end(reason: RoomFailure | "left"): void {
     if (this.ended) return;
     this.dispose();
-    this.options.onEnd(reason);
+    this.options.onEnd(this.leaving ? "left" : reason);
   }
 
   private abandon(): void {

@@ -182,10 +182,24 @@ function catchUp(state: ServerGame, network: RailwayNetwork): ServerGame {
   return shown.session.animation ? finishAnimation(shown, shown.session.animation, network) : shown;
 }
 
+/**
+ * The game ended in the middle of a turn, which does not count: take the die
+ * off the table. As a new session, so that nothing goes on playing that turn.
+ */
+function dropTurn(state: ServerGame, view: GameView): ServerGame {
+  const { session } = state;
+  const { turn } = view;
+  return {
+    ...state, view, sent: null, next: null, startedTurn: turn, enteredTurn: turn,
+    session: bump({ ...session, sessionId: session.sessionId + 1, phase: "waiting", game: { ...gameOf(session), pending: null } }),
+  };
+}
+
 function receiveStep(current: ServerGame, message: StepMessage, network: RailwayNetwork): ServerGame {
   const player = ownPlayer(message.game, current.playerId);
   const record = message.records.find(({ playerId }) => playerId === current.playerId)?.record;
   const starting = record?.turn ?? (pendingRoll(message.game, player) ? message.game.turn : null);
+  if (isOver(message.game) && current.startedTurn > message.game.turn) return dropTurn(catchUp(current, network), message.game);
   // Nothing of the own game starts: the move on screen may end in peace.
   if (starting === null && current.session.animation && !current.next) return { ...current, view: message.game, sent: null, next: message };
   const state = catchUp(current, network);
@@ -240,8 +254,8 @@ export function reduceServerGame(state: ServerGame, action: ServerGameAction, ne
       if (message.type === "game" && isOver(state.view) && isOver(message.game) && message.game.startedAt === state.view.startedAt) return state;
       if (message.type === "game") return enterServerGame(message, state.playerId, state.session.sessionId + 1, network);
       if (message.type === "step") return receiveStep(state, message, network);
-      const { turn, step, waiting } = message;
-      return turn === state.view.turn && step === state.view.step ? rest({ ...state, view: { ...state.view, waiting } }) : state;
+      const { turn, step, waiting, idle, gone, remainingMs } = message;
+      return turn === state.view.turn && step === state.view.step ? rest({ ...state, view: { ...state.view, waiting, idle, gone, remainingMs } }) : state;
     }
     case "show-next": return showNext(state, network);
     case "draft": return state.session.phase !== "idle" || state.view.step !== "choose" ? state

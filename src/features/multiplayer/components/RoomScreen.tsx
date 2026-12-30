@@ -88,7 +88,7 @@ export function RoomScreen(props: RoomScreenProps): React.JSX.Element {
         {view === "lobby" && room.room ? <Lobby {...shared} view={room.room} />
           : view === "problem" && problem ? (
             <Problem {...shared} problem={problem} code={invited} onMenu={showMenu}
-              onRetry={lastAttempt.current ?? (seat ? () => room.resume(seat) : null)}
+              onRetry={(room.interrupted ? null : lastAttempt.current) ?? (seat ? () => room.resume(seat) : null)}
               onTakeOver={seat ? () => room.resume(seat) : null} />
           ) : view === "returning" ? <Returning {...shared} />
             : view === "invited" && invited ? (
@@ -282,14 +282,14 @@ function Returning({ display, headingRef, onClose }: ViewProps): React.JSX.Eleme
   );
 }
 
-function Problem({ display, headingRef, onClose, problem, code, onRetry, onTakeOver, onMenu }: ViewProps & {
+function Problem({ room, display, headingRef, onClose, problem, code, onRetry, onTakeOver, onMenu }: ViewProps & {
   readonly problem: RoomProblem;
   readonly code: string | null;
   readonly onRetry: (() => void) | null;
   readonly onTakeOver: (() => void) | null;
   readonly onMenu: () => void;
 }): React.JSX.Element {
-  const { title, detail, remedy } = problemText(problem);
+  const { title, detail, remedy } = problemText(problem, room.interrupted);
   const remedies = {
     retry: { label: "もう一度試す", act: onRetry },
     reload: { label: "再読み込み", act: () => window.location.reload() },

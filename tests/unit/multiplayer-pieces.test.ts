@@ -100,7 +100,7 @@ describe("where the pieces are", () => {
 
 describe("the tags on the map", () => {
   const PLAYERS = [{ id: 1, name: "あおい" }, { id: 2, name: "けんた" }, { id: 3, name: "<b>みお</b>" }, { id: 4, name: "そら" }]
-    .map((player) => ({ ...player, connected: true }));
+    .map((player) => ({ ...player, presence: "here" as const }));
   const REST: OwnMovement = { held: false, riding: false, stepMs: 450, stationId: A, position: at(A) };
   const RIDING: OwnMovement = { ...REST, riding: true, stationId: null };
   const HELD: OwnMovement = { ...REST, held: true };

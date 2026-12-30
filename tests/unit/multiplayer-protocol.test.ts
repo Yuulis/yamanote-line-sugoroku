@@ -53,16 +53,16 @@ describe("normalizePlayerName", () => {
 
 describe("parseClientMessage", () => {
   it("accepts each message and drops unknown fields", () => {
-    expect(parse({ type: "join", versions: VERSIONS, name: "A", extra: 1 }))
-      .toEqual({ type: "join", versions: VERSIONS, name: "A" });
-    expect(parse({ type: "resume", versions: VERSIONS, key: "k" })).toEqual({ type: "resume", versions: VERSIONS, key: "k" });
+    expect(parse({ type: "join", versions: VERSIONS, tab: "t", name: "A", extra: 1 }))
+      .toEqual({ type: "join", versions: VERSIONS, tab: "t", name: "A" });
+    expect(parse({ type: "resume", versions: VERSIONS, tab: "t", key: "k" })).toEqual({ type: "resume", versions: VERSIONS, tab: "t", key: "k" });
     expect(parse({ type: "leave" })).toEqual({ type: "leave" });
     expect(parse({ type: "start" })).toEqual({ type: "start" });
     expect(parse({ type: "again" })).toEqual({ type: "again" });
   });
 
   it.each(["protocol", "ruleset", "dataVersion"] as const)("reports another %s", (field) => {
-    expect(parse({ type: "join", versions: { ...VERSIONS, [field]: "other" }, name: "A" })).toBe("version-mismatch");
+    expect(parse({ type: "join", versions: { ...VERSIONS, [field]: "other" }, tab: "t", name: "A" })).toBe("version-mismatch");
   });
 
   it("reports the version before a shape it does not know", () => {
@@ -71,8 +71,8 @@ describe("parseClientMessage", () => {
 
   it.each([
     null, [], "join", {}, { type: "dance" }, { type: "join", name: "A" },
-    { type: "join", versions: VERSIONS }, { type: "join", versions: VERSIONS, name: 1 },
-    { type: "resume", versions: VERSIONS, key: "" }, { type: "resume", versions: VERSIONS, key: "k".repeat(65) },
+    { type: "join", versions: VERSIONS, tab: "t" }, { type: "join", versions: VERSIONS, name: "A" }, { type: "farewell", versions: VERSIONS, tab: "t" }, { type: "join", versions: VERSIONS, tab: "t", name: 1 },
+    { type: "resume", versions: VERSIONS, tab: "t", key: "" }, { type: "resume", versions: VERSIONS, tab: "t", key: "k".repeat(65) },
   ])("refuses %j", (value) => {
     expect(parse(value)).toBe("bad-message");
   });
@@ -118,13 +118,14 @@ describe("parseServerMessage", () => {
   });
 
   it("accepts the messages of a game", () => {
-    const game = { startedAt: 1, turn: 1, step: "choose", remainingMs: 20_000, waiting: [1], players: [], ranking: null };
+    const game = { startedAt: 1, turn: 1, step: "choose", remainingMs: 20_000, waiting: [1], idle: [], gone: [2], players: [], ranking: null };
     for (const message of [
       { type: "game", game, completedSegmentIds: [], history: [] }, { type: "step", game, records: [], discarded: [] },
-      { type: "waiting", turn: 1, step: "adjust", waiting: [] },
+      { type: "waiting", turn: 1, step: "adjust", waiting: [], idle: [1], gone: [], remainingMs: null },
     ]) expect(parseServerMessage(JSON.stringify(message))).toEqual(message);
     expect(parseServerMessage(JSON.stringify({ type: "game", game: { ...game, step: "nap" }, completedSegmentIds: [], history: [] }))).toBeNull();
     expect(parseServerMessage(JSON.stringify({ type: "step", game }))).toBeNull();
+    expect(parseServerMessage(JSON.stringify({ type: "waiting", turn: 1, step: "adjust", waiting: [] }))).toBeNull();
   });
 
   it.each([

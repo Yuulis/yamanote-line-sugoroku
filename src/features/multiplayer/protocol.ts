@@ -47,15 +47,31 @@ export const ROOM_ERRORS = [
 ] as const;
 export type RoomError = (typeof ROOM_ERRORS)[number];
 
-export type ClientMessage =
-  | { type: "join"; versions: Versions; name: string }
+/**
+ * The first message of a connection. `tab` tells two tabs on the same seat
+ * apart; the app picks it at random and keeps it for all its connections to a room.
+ */
+export type EntryMessage =
+  | { type: "join"; versions: Versions; tab: string; name: string }
   /** `key` is the secret from `joined`; it returns the player to their seat. */
-  | { type: "resume"; versions: Versions; key: string }
+  | { type: "resume"; versions: Versions; tab: string; key: string }
+  /** Give the seat up without returning to it, unless another tab sits on it. */
+  | { type: "farewell"; versions: Versions; tab: string; key: string };
+
+export type ClientMessage =
+  | EntryMessage
   | { type: "leave" }
   | { type: "start" }
   /** Go from the result back to the lobby, for another game. */
   | { type: "again" }
+  /** Still there after some turns without an answer: the game waits for this player again. */
+  | { type: "back" }
+  /** Everybody else has left the game: end it here. */
+  | { type: "finish" }
   | Decision;
+
+/** Messages without any content. */
+const BARE_MESSAGES = ["leave", "start", "again", "back", "finish"] as const;
 
 export type RoomPhase = "lobby" | "playing" | "over";
 
@@ -86,6 +102,10 @@ type UnknownRecord = Record<string, unknown>;
 
 function isRecord(value: unknown): value is UnknownRecord {
   return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function isToken(value: unknown): value is string {
+  return typeof value === "string" && value.length > 0 && value.length <= MAX_KEY_LENGTH;
 }
 
 function parseJson(text: string): unknown {
@@ -131,15 +151,15 @@ export function parseClientMessage(
   if (text.length > MAX_CLIENT_MESSAGE_LENGTH) return "bad-message";
   const value = parseJson(text);
   if (!isRecord(value)) return "bad-message";
-  if (value.type === "leave" || value.type === "start" || value.type === "again") return { type: value.type };
-  if (value.type !== "join" && value.type !== "resume") return parseDecision(value) ?? "bad-message";
+  const bare = BARE_MESSAGES.find((type) => type === value.type);
+  if (bare) return { type: bare };
+  if (value.type !== "join" && value.type !== "resume" && value.type !== "farewell") return parseDecision(value) ?? "bad-message";
   if (!isRecord(value.versions)) return "bad-message";
   if (!sameVersions(value.versions, expected)) return "version-mismatch";
-  if (value.type === "join") {
-    return typeof value.name === "string" ? { type: "join", versions: expected, name: value.name } : "bad-message";
-  }
-  return typeof value.key === "string" && value.key.length > 0 && value.key.length <= MAX_KEY_LENGTH
-    ? { type: "resume", versions: expected, key: value.key } : "bad-message";
+  const { type, tab, name, key } = value;
+  if (!isToken(tab)) return "bad-message";
+  if (type === "join") return typeof name === "string" ? { type, versions: expected, tab, name } : "bad-message";
+  return isToken(key) ? { type, versions: expected, tab, key } : "bad-message";
 }
 
 function isPlayerView(value: unknown): value is PlayerView {
