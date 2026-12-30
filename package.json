@@ -14,6 +14,7 @@
     "test": "vitest run",
     "sim": "vitest run --config vitest.simulation.config.ts",
     "test:e2e": "playwright test",
+    "test:e2e:rooms": "playwright test --config playwright.rooms.config.ts",
     "test:e2e:install": "playwright install chromium firefox",
     "perf:map": "node scripts/perf/measure-map.mjs"
   },

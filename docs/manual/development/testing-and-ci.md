@@ -10,6 +10,7 @@
 | 単体テスト（Vitest） | `npm test` |
 | 本番ビルド | `npm run build` |
 | E2E テスト（Playwright） | `npm run test:e2e` |
+| 本物の部屋のサーバーを使う E2E | `npm run test:e2e:rooms`（初回は `server/` で `npm ci`） |
 | マルチプレイのサーバー | `server/` で `npm run typecheck` と `npm test`（[説明](multiplayer-server.md)）。アプリ側の接続コードも、ここで実際のサーバーにつないで確かめる |
 | ゲームバランスのシミュレーション | `npm run sim`（[説明](../../../tests/simulation/README.md)） |
 | データ生成側の lint と format | `uv run ruff check . && uv run ruff format --check .` |
@@ -43,6 +44,14 @@ npx playwright test --project=desktop-chromium --grep @layout             # レ�
 - 画面幅、タッチ、配置に結果が左右されるテストには `test("…", { tag: "@layout" }, …)` を付けます。迷うものには付けます。
 - WebKit を手元で動かすには、`sudo npx playwright install-deps` を実行してから `E2E_WEBKIT=1` を付けます。
 
+### 本物の部屋のサーバーを使うテスト
+
+`npm run test:e2e:rooms` は、アプリと部屋のサーバーを手元で起動し、2つのブラウザで招待から結果まで遊びます。設定は `playwright.rooms.config.ts`、テストは `tests/e2e-rooms/` です。
+
+- 確かめるのは、アプリとサーバーがかみ合うことだけです。画面の見た目や珍しい場面は、サーバーをテストの中で動かす `tests/e2e/` で確かめます。
+- サイコロの目は毎回変わります。所要時間は20秒ほどで、券の選択が時間切れになるのを待つと1分を超えます。
+- `npm run test:e2e` と同じポートを使うので、同時には動かせません。部屋の作成は1分に3回までなので、続けて何度も動かすと失敗します。
+
 ### 知っておくとよいこと
 
 - 背景地図（スタイル・タイル・フォント）はテスト用の応答に差し替えています。インターネット接続は要りません。差し替えの対象にない外部通信があると、テストは失敗します。
@@ -60,6 +69,7 @@ npx playwright test --project=desktop-chromium --grep @layout             # レ�
 | チェック名 | 内容 |
 | --- | --- |
 | Frontend | 型チェック、単体テスト、本番ビルド。本番の JS にテスト用のフック（`__sugorokuE2E`）がないことも確かめる |
+| E2E leg (room server) | 本物の部屋のサーバーを起動し、2つのブラウザで招待から結果まで遊ぶ（`desktop-chromium` だけ）。「E2E (Playwright)」に含まれる |
 | Room server | `server/` の型チェックとテスト、公開する設定の確認（公開はしない） |
 | Data pipeline | ruff、ty、pytest、配布データの検証 |
 | E2E (Playwright) | 4つの project すべて。`develop`・`master` へのマージに必要 |

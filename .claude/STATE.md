@@ -35,13 +35,13 @@ Rolling progress summary (latest 5 checkpoints): [PROGRESS.md](../PROGRESS.md)
 ### Context
 
 - #219-#228 are on `develop` since 2026-12-30 (PRs #264, #271, #265, #272-#277): room server, simultaneous turns, client, room screens, pieces, race board, result, players who are away. Their issues stay open until the release PR to `master` closes them.
-- Not deployed: `VITE_ROOM_SERVER_URL` is set nowhere, so the public app shows no entrance.
+- Staging is deployed since 2026-12-31 (`develop`, `.github/workflows/deploy-rooms.yml`; runbook `docs/manual/development/multiplayer-operation.md`). Production has no server yet and no `VITE_ROOM_SERVER_URL`, so the public app shows no entrance.
 - Key files: `server/`, `src/features/multiplayer/`, `src/app/useMultiplayer.tsx`, `src/app/usePlayScreen.ts`, `tests/e2e/rooms.spec.ts`, `tests/e2e/race-*.spec.ts`.
 - Documents: `docs/manual/multiplayer/rules.md`, `docs/manual/development/multiplayer-client.md`, `docs/manual/development/multiplayer-server.md`, `docs/research/feature-multiplayer-*.md`, DESIGN.md from 2026-12-25 on.
 - Complexity: COMPLEX
 
 ### Next
 
-- #229: deploy with GitHub Actions (`develop` to staging, `master` to production). The account's `workers.dev` subdomain is `yuulis` since 2026-12-30. Confirm the rate limit binding on the Free plan.
+- #229: done on `develop` (deployment, two-browser test `tests/e2e-rooms/`). Tried on staging: the rate limit works on the Free plan but only approximately, closing new rooms and rolling back work. The first deployment of production happens with the release PR.
 - #230: privacy policy, how to play, analytics of races. It must be public no later than the entrance.
 - #231: playtest with real phones (smoothness of the pieces, switching apps), then the release. #232 (sabotage items) is the second stage.
