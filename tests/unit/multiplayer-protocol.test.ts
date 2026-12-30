@@ -76,6 +76,31 @@ describe("parseClientMessage", () => {
     expect(parse(value)).toBe("bad-message");
   });
 
+  it("reads decisions field by field", () => {
+    const command = { items: [{ kind: "route-ticket", instanceId: "item-1", serviceId: "jr-chuo", note: "x" }] };
+    expect(parse({ type: "choose", turn: 3, command, extra: 1 })).toEqual({
+      type: "choose", turn: 3, command: { items: [{ kind: "route-ticket", instanceId: "item-1", serviceId: "jr-chuo" }] },
+    });
+    expect(parse({ type: "choose", turn: 1, command: { items: [] } })).toEqual({ type: "choose", turn: 1, command: { items: [] } });
+    expect(parse({ type: "adjust", turn: 1, decision: null })).toEqual({ type: "adjust", turn: 1, decision: null });
+    expect(parse({ type: "adjust", turn: 1, decision: { instanceId: "a", delta: -2 } })).toEqual({ type: "adjust", turn: 1, decision: { instanceId: "a", delta: -2 } });
+    expect(parse({ type: "adjust", turn: 1, decision: { instanceId: "a", reroll: true } })).toEqual({ type: "adjust", turn: 1, decision: { instanceId: "a", reroll: true } });
+    expect(parse({ type: "discard", turn: 1, instanceId: "a" })).toEqual({ type: "discard", turn: 1, instanceId: "a" });
+  });
+
+  it.each([
+    { type: "choose", command: { items: [] } }, { type: "choose", turn: 1.5, command: { items: [] } }, { type: "choose", turn: 1 },
+    { type: "choose", turn: 1, command: { items: [{ kind: "double", instanceId: "a" }, { kind: "double", instanceId: "b" }] } },
+    { type: "choose", turn: 1, command: { items: [{ kind: "reroll", instanceId: "a" }] } },
+    { type: "choose", turn: 1, command: { items: [{ kind: "route-ticket", instanceId: "a" }] } },
+    { type: "choose", turn: 1, command: { items: [{ kind: "direction-ticket", instanceId: "a", direction: 2 }] } },
+    { type: "adjust", turn: 1 }, { type: "adjust", turn: 1, decision: { instanceId: "a", delta: 4 } },
+    { type: "adjust", turn: 1, decision: { instanceId: "a", delta: 1, reroll: true } },
+    { type: "discard", turn: 1 }, { type: "discard", turn: 1, instanceId: "a".repeat(65) },
+  ])("refuses the decision %j", (value) => {
+    expect(parse(value)).toBe("bad-message");
+  });
+
   it("refuses broken JSON and oversized text", () => {
     expect(parseClientMessage("{", VERSIONS)).toBe("bad-message");
     expect(parseClientMessage(`${JSON.stringify({ type: "leave" })}${" ".repeat(MAX_CLIENT_MESSAGE_LENGTH)}`, VERSIONS)).toBe("bad-message");
@@ -91,9 +116,19 @@ describe("parseServerMessage", () => {
     ]) expect(parseServerMessage(JSON.stringify(message))).toEqual(message);
   });
 
+  it("accepts the messages of a game", () => {
+    const game = { turn: 1, step: "choose", remainingMs: 20_000, waiting: [1], players: [], ranking: null };
+    for (const message of [
+      { type: "game", game, completedSegmentIds: [], history: [] }, { type: "step", game, records: [], discarded: [] },
+      { type: "waiting", turn: 1, step: "adjust", waiting: [] },
+    ]) expect(parseServerMessage(JSON.stringify(message))).toEqual(message);
+    expect(parseServerMessage(JSON.stringify({ type: "game", game: { ...game, step: "nap" }, completedSegmentIds: [], history: [] }))).toBeNull();
+    expect(parseServerMessage(JSON.stringify({ type: "step", game }))).toBeNull();
+  });
+
   it.each([
     { type: "error", error: "unknown" }, { type: "room" }, { type: "joined", room },
-    { type: "room", room: { ...room, phase: "over" } }, { type: "room", room: { ...room, players: [{ id: 1 }] } },
+    { type: "room", room: { ...room, phase: "nap" } }, { type: "room", room: { ...room, players: [{ id: 1 }] } },
   ])("refuses %j", (value) => {
     expect(parseServerMessage(JSON.stringify(value))).toBeNull();
   });

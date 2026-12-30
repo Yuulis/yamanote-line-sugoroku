@@ -1,8 +1,14 @@
 import { DurableObject } from "cloudflare:workers";
+import type { Decision, PlayerRecord } from "../../src/features/multiplayer/gameProtocol";
 import {
-  CLOSE_LEFT, parseClientMessage, type ClientMessage, type RoomError,
+  CLOSE_LEFT, parseClientMessage, type ClientMessage, type RoomError, type ServerMessage,
 } from "../../src/features/multiplayer/protocol";
 import type { Env } from "./env";
+import {
+  createMatch, expire, isOverdue, ownProgress, pause, settleAbsent, submit, unpause, viewMatch,
+  type Context, type Match, type Progress,
+} from "./match";
+import { gameNetwork } from "./network";
 import { dismiss, refuseSocket, sendMessage } from "./refuse";
 import {
   createRoom, joinRoom, leaveRoom, readRoom, resumeSeat, startGame, viewRoom,
@@ -11,6 +17,9 @@ import {
 import { SERVER_VERSIONS } from "./versions";
 
 const RECORD_KEY = "room";
+/** One entry per finished turn; the number is padded so that keys sort by turn. */
+const TURN_KEY_PREFIX = "turn:";
+const TURN_KEY_DIGITS = 5;
 /** Sockets that have not joined yet; the oldest gives way to a new one. */
 const MAX_WAITING_SOCKETS = 8;
 const MESSAGE_WINDOW_MS = 10_000;
@@ -67,7 +76,7 @@ export class Room extends DurableObject<Env> {
     const attachment = this.attachmentOf(socket);
     try {
       if ("playerId" in attachment) await this.act(record, socket, attachment.playerId, message);
-      else this.enter(record, socket, message);
+      else await this.enter(record, socket, message);
     } catch (error) {
       // Storage refuses writes once the free quota of the day is used up.
       console.error("handling a message failed", error);
@@ -87,8 +96,16 @@ export class Room extends DurableObject<Env> {
 
   override async alarm(): Promise<void> {
     const record = this.liveRecord();
-    if (record && this.connected().size > 0) await this.ctx.storage.setAlarm(this.endOf(record));
-    else await this.destroy();
+    if (!record) return this.destroy();
+    const { match } = record;
+    if (this.connected().size === 0) {
+      // A turn limit passed before the last disconnect was noticed: the game waits.
+      if (!match || match.deadline === null) return this.destroy();
+      return this.pauseWhenEmpty();
+    }
+    const context = this.context();
+    if (match && isOverdue(match, context.now)) await this.apply(record, expire(match, context));
+    else await this.schedule(record);
   }
 
   private endOf(record: RoomRecord): number {
@@ -101,7 +118,7 @@ export class Room extends DurableObject<Env> {
   }
 
   /** The first message of a socket: take a seat or return to one. */
-  private enter(record: RoomRecord, socket: WebSocket, message: ClientMessage): void {
+  private async enter(record: RoomRecord, socket: WebSocket, message: ClientMessage): Promise<void> {
     if (message.type === "join") {
       const joined = joinRoom(record, message.name, crypto.randomUUID(), this.connected());
       if (!joined.ok) {
@@ -119,6 +136,7 @@ export class Room extends DurableObject<Env> {
         if ("playerId" in open.attachment && open.attachment.playerId === resumed.player.id) dismiss(open.socket, "replaced");
       }
       this.seat(record, socket, resumed.player);
+      if (record.match) await this.returnTo(record, record.match, socket, resumed.player.id);
     } else dismiss(socket, "bad-message");
   }
 
@@ -132,7 +150,13 @@ export class Room extends DurableObject<Env> {
   private async act(record: RoomRecord, socket: WebSocket, playerId: number, message: ClientMessage): Promise<void> {
     if (message.type === "start") {
       const started = startGame(record, playerId, this.connected());
-      if (this.report(socket, started)) return this.commit(started.record);
+      if (!this.report(socket, started)) return;
+      const context = this.context();
+      const match = createMatch(started.record.players.map((player) => player.id), crypto.randomUUID(), context);
+      const playing = { ...started.record, match };
+      this.commit(playing);
+      this.sendToPlayers((id) => ({ type: "game", game: viewMatch(match, context), ...ownProgress(match, id, []) }));
+      await this.schedule(playing);
     } else if (message.type === "leave") {
       const left = leaveRoom(record, playerId);
       if (!this.report(socket, left)) return;
@@ -141,8 +165,74 @@ export class Room extends DurableObject<Env> {
       this.save(left.record);
       socket.close(CLOSE_LEFT, "left");
       this.broadcast(left.record);
-      await this.expireWhenEmpty();
-    } else await this.drop(socket, "bad-message");
+      await this.pauseWhenEmpty();
+    } else if (message.type === "join" || message.type === "resume") await this.drop(socket, "bad-message");
+    else await this.decide(record, socket, playerId, message);
+  }
+
+  private async decide(record: RoomRecord, socket: WebSocket, playerId: number, decision: Decision): Promise<void> {
+    if (!record.match) return sendMessage(socket, { type: "error", error: "stale-decision" });
+    const context = this.context();
+    const submitted = submit(record.match, playerId, decision, context);
+    if (this.report(socket, submitted)) await this.apply(record, submitted);
+    else if (isOverdue(record.match, context.now)) await this.apply(record, expire(record.match, context));
+  }
+
+  /** Bring a returning player up to date; a paused game goes on. */
+  private async returnTo(record: RoomRecord, match: Match, socket: WebSocket, playerId: number): Promise<void> {
+    const context = this.context();
+    const paused = match.step !== "over" && match.deadline === null;
+    const current = paused ? { ...record, match: unpause(match, context) } : record;
+    if (paused) this.save(current);
+    sendMessage(socket, {
+      type: "game", game: viewMatch(current.match!, context), ...ownProgress(match, playerId, this.historyOf(playerId)),
+    });
+    if (!paused) return;
+    // Everybody still missing may be absent, with this player's answer already in.
+    const progress = settleAbsent(current.match!, context);
+    if (progress.stepped) await this.apply(current, progress);
+    else await this.schedule(current);
+  }
+
+  /** Store what happened and tell the players. */
+  private async apply(record: RoomRecord, progress: Progress): Promise<void> {
+    const { match, records, discarded, finishedTurn } = progress;
+    if (finishedTurn) this.ctx.storage.kv.put(turnKey(finishedTurn.turn), finishedTurn.records);
+    const next: RoomRecord = { ...record, match, phase: match.step === "over" ? "over" : record.phase };
+    this.save(next);
+    if (!progress.stepped) {
+      const { turn, step, waiting } = match;
+      this.sendToPlayers(() => ({ type: "waiting", turn, step, waiting }));
+      return;
+    }
+    if (next.phase !== record.phase) this.broadcast(next);
+    const game = viewMatch(match, this.context());
+    this.sendToPlayers(() => ({ type: "step", game, records, discarded }));
+    await this.schedule(next);
+  }
+
+  private historyOf(playerId: number): PlayerRecord["record"][] {
+    return [...this.ctx.storage.kv.list<PlayerRecord[]>({ prefix: TURN_KEY_PREFIX })]
+      .flatMap(([, records]) => records.filter((entry) => entry.playerId === playerId).map((entry) => entry.record));
+  }
+
+  private context(): Context {
+    const { CHOOSE_MS, ADJUST_MS, DISCARD_MS, DISPLAY_MS } = this.env;
+    return {
+      now: Date.now(), network: gameNetwork(), connected: this.connected(),
+      limits: { choose: CHOOSE_MS, adjust: ADJUST_MS, discard: DISCARD_MS, display: DISPLAY_MS },
+    };
+  }
+
+  /** While somebody is here, wake up for the turn limit or for the end of the room. */
+  private async schedule(record: RoomRecord): Promise<void> {
+    await this.ctx.storage.setAlarm(Math.min(record.match?.deadline ?? Number.POSITIVE_INFINITY, this.endOf(record)));
+  }
+
+  private sendToPlayers(messageFor: (playerId: number) => ServerMessage, except?: WebSocket): void {
+    for (const { socket, attachment } of this.openSockets()) {
+      if ("playerId" in attachment && socket !== except) sendMessage(socket, messageFor(attachment.playerId));
+    }
   }
 
   /** Tell the player about a refused action; the connection stays open. */
@@ -163,9 +253,7 @@ export class Room extends DurableObject<Env> {
 
   private broadcast(record: RoomRecord, except?: WebSocket): void {
     const room = viewRoom(record, this.connected());
-    for (const { socket, attachment } of this.openSockets()) {
-      if ("playerId" in attachment && socket !== except) sendMessage(socket, { type: "room", room });
-    }
+    this.sendToPlayers(() => ({ type: "room", room }), except);
   }
 
   private async drop(socket: WebSocket, error: RoomError): Promise<void> {
@@ -182,16 +270,22 @@ export class Room extends DurableObject<Env> {
     // The player may already be back on another socket, or have left.
     if (this.connected().has(attachment.playerId)) return;
     if (this.record.players.some((player) => player.id === attachment.playerId)) this.broadcast(this.record);
-    await this.expireWhenEmpty();
+    if (this.connected().size === 0) return this.pauseWhenEmpty();
+    // Everybody else may have answered already.
+    const { match } = this.record;
+    const progress = match && match.step !== "over" ? settleAbsent(match, this.context()) : null;
+    if (progress?.stepped) await this.apply(this.record, progress);
   }
 
   /**
-   * Once nobody is connected, let the alarm delete the room. An alarm already
+   * Once nobody is connected, stop the game and let the alarm delete the room. An alarm already
    * due in a fitting time stays: each change is a billed write, and somebody
    * could connect and disconnect all day.
    */
-  private async expireWhenEmpty(): Promise<void> {
+  private async pauseWhenEmpty(): Promise<void> {
     if (!this.record || this.connected().size > 0) return;
+    const { match } = this.record;
+    if (match && match.deadline !== null) this.save({ ...this.record, match: pause(match) });
     const now = Date.now();
     const latest = Math.min(now + this.env.ROOM_EMPTY_MS, this.endOf(this.record));
     const earliest = Math.min(now + this.env.ROOM_EMPTY_MS / 2, latest);
@@ -236,4 +330,8 @@ export class Room extends DurableObject<Env> {
   private attachmentOf(socket: WebSocket): Attachment {
     return socket.deserializeAttachment() as Attachment;
   }
+}
+
+function turnKey(turn: number): string {
+  return `${TURN_KEY_PREFIX}${String(turn).padStart(TURN_KEY_DIGITS, "0")}`;
 }

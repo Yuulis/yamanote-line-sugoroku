@@ -1,4 +1,4 @@
-import type { BeneficialItemKind, ItemInstance, ItemKind, RollAdjustDelta } from "../../types/network";
+import type { BeneficialItemKind, ItemGameState, ItemInstance, ItemKind, RollAdjustDelta } from "../../types/network";
 
 export type RollAdjustKind = Extract<BeneficialItemKind, "roll-adjust" | "roll-adjust-2" | "roll-adjust-3">;
 
@@ -45,4 +45,27 @@ export function legalAdjustments(
     }
   }
   return [...choices.values()].sort((left, right) => left.delta - right.delta);
+}
+
+/** What the player may still do to a revealed die: spend an adjustment ticket or a reroll ticket. */
+export interface RollDecisionOptions {
+  readonly adjustments: readonly RollAdjustmentChoice[];
+  readonly rerollInstanceId: string | null;
+}
+
+const NO_ROLL_OPTIONS: RollDecisionOptions = { adjustments: [], rerollInstanceId: null };
+
+export function rollDecisionOptions(game: ItemGameState): RollDecisionOptions {
+  const pending = game.pending;
+  if (pending?.kind !== "roll" || pending.command.items.length > 0 ||
+      game.effects.oversleepPending || game.effects.delayDueTurns.includes(pending.turn)) return NO_ROLL_OPTIONS;
+  return {
+    adjustments: legalAdjustments(pending.rawRoll, game.inventory),
+    rerollInstanceId: game.inventory.find((item) => item.kind === "reroll")?.id ?? null,
+  };
+}
+
+export function hasRollDecision(game: ItemGameState): boolean {
+  const { adjustments, rerollInstanceId } = rollDecisionOptions(game);
+  return adjustments.length > 0 || rerollInstanceId !== null;
 }

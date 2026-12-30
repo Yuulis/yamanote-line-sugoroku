@@ -6,6 +6,8 @@
  * message. A client whose versions differ from the server's is refused and
  * asked to reload.
  */
+import { parseDecision, parseGameMessage, type Decision, type GameMessage } from "./gameProtocol";
+
 export const PROTOCOL_VERSION = 1;
 
 export const MIN_PLAYERS = 2;
@@ -37,7 +39,7 @@ export interface Versions {
 
 export const ROOM_ERRORS = [
   "bad-message", "version-mismatch", "room-not-found", "room-full", "already-started", "seat-lost",
-  "invalid-name", "not-host", "not-enough-players", "too-many-messages", "too-many-requests",
+  "invalid-name", "not-host", "stale-decision", "illegal-decision", "not-enough-players", "too-many-messages", "too-many-requests",
   "replaced", "room-closed", "unavailable",
 ] as const;
 export type RoomError = (typeof ROOM_ERRORS)[number];
@@ -47,9 +49,10 @@ export type ClientMessage =
   /** `key` is the secret from `joined`; it returns the player to their seat. */
   | { type: "resume"; versions: Versions; key: string }
   | { type: "leave" }
-  | { type: "start" };
+  | { type: "start" }
+  | Decision;
 
-export type RoomPhase = "lobby" | "playing";
+export type RoomPhase = "lobby" | "playing" | "over";
 
 export interface PlayerView {
   id: number;
@@ -69,7 +72,8 @@ export interface RoomView {
 export type ServerMessage =
   | { type: "joined"; playerId: number; key: string; room: RoomView }
   | { type: "room"; room: RoomView }
-  | { type: "error"; error: RoomError };
+  | { type: "error"; error: RoomError }
+  | GameMessage;
 
 type UnknownRecord = Record<string, unknown>;
 
@@ -121,7 +125,7 @@ export function parseClientMessage(
   const value = parseJson(text);
   if (!isRecord(value)) return "bad-message";
   if (value.type === "leave" || value.type === "start") return { type: value.type };
-  if (value.type !== "join" && value.type !== "resume") return "bad-message";
+  if (value.type !== "join" && value.type !== "resume") return parseDecision(value) ?? "bad-message";
   if (!isRecord(value.versions)) return "bad-message";
   if (!sameVersions(value.versions, expected)) return "version-mismatch";
   if (value.type === "join") {
@@ -138,7 +142,7 @@ function isPlayerView(value: unknown): value is PlayerView {
 
 function isRoomView(value: unknown): value is RoomView {
   return isRecord(value) && typeof value.code === "string" && isRoomCode(value.code) &&
-    (value.phase === "lobby" || value.phase === "playing") &&
+    (value.phase === "lobby" || value.phase === "playing" || value.phase === "over") &&
     (value.hostId === null || Number.isSafeInteger(value.hostId)) &&
     Array.isArray(value.players) && value.players.length <= MAX_PLAYERS && value.players.every(isPlayerView);
 }
@@ -151,8 +155,9 @@ export function parseServerMessage(text: string): ServerMessage | null {
     const error = ROOM_ERRORS.find((known) => known === value.error);
     return error ? { type: "error", error } : null;
   }
+  if (value.type !== "room" && value.type !== "joined") return parseGameMessage(value);
   if (!isRoomView(value.room)) return null;
   if (value.type === "room") return { type: "room", room: value.room };
-  if (value.type !== "joined" || !Number.isSafeInteger(value.playerId) || typeof value.key !== "string") return null;
+  if (!Number.isSafeInteger(value.playerId) || typeof value.key !== "string") return null;
   return { type: "joined", playerId: value.playerId as number, key: value.key, room: value.room };
 }
