@@ -84,7 +84,7 @@ interface TitleScreenProps {
 
 /** Emitted by `build.license` in vite.config.ts; keep the file names in sync. */
 const THIRD_PARTY_LICENSES_URL = `${import.meta.env.BASE_URL}third-party-licenses.txt`;
-const PRIVACY_POLICY_URL = `${import.meta.env.BASE_URL}privacy.html`;
+export const PRIVACY_POLICY_URL = `${import.meta.env.BASE_URL}privacy.html`;
 const FONT_LICENSE_URL = `${REPOSITORY_URL}/blob/master/brand/OFL.txt`;
 const NO_GOAL: GoalProgress = { requiredCount: 0, completedCount: () => 0 };
 const RULES_ID_PREFIX = "title-rules";

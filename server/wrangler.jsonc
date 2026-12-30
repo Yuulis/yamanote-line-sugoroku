@@ -5,8 +5,9 @@
   "compatibility_date": "2026-12-17",
   "workers_dev": true,
   "preview_urls": false,
-  // Errors only. Invocation logs would keep the headers of every request, the IP address among them.
-  "observability": { "enabled": true, "logs": { "invocation_logs": false } },
+  // Errors only, and Issues to group them. Invocation logs would keep the headers of every request, the IP
+  // address among them, and traces region, browser and room code; the privacy policy says neither is kept.
+  "observability": { "enabled": true, "logs": { "invocation_logs": false }, "traces": { "enabled": false }, "issues": { "enabled": true } },
   "durable_objects": { "bindings": [{ "name": "ROOMS", "class_name": "Room" }] },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Room"] }],
   // Per IP address and per Cloudflare location; see src/clientKey.ts. They slow

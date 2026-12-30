@@ -66,7 +66,8 @@ function guideLayout(panel: Locator) {
   });
 }
 
-async function expectWideGuide(panel: Locator, nav: "above" | "beside", back: string): Promise<void> {
+/** `last`: the title also explains playing together, a game alone does not. */
+async function expectWideGuide(panel: Locator, nav: "above" | "beside", back: string, last: string): Promise<void> {
   const layout = await guideLayout(panel);
   expect(layout.longestLineEm).toBeLessThanOrEqual(MAX_LINE_EM + 0.1);
   expect(layout).toMatchObject({ itemColumns: 2, bodyOverflowX: 0, pageOverflowX: 0 });
@@ -80,7 +81,7 @@ async function expectWideGuide(panel: Locator, nav: "above" | "beside", back: st
   // Every entry shows its section; the bar and the list stay where they are.
   const backButton = panel.getByRole("button", { name: back, exact: true });
   const backBox = await boxOf(backButton);
-  for (const name of ["アイテム", "セーブ", "抽選のルール"]) {
+  for (const name of ["アイテム", last, "抽選のルール"]) {
     await navigation.getByRole("button", { name, exact: true }).click();
     const heading = panel.getByRole("heading", { level: 2, name, exact: true });
     await expect(heading).toBeFocused();
@@ -97,7 +98,7 @@ async function expectWideGuide(panel: Locator, nav: "above" | "beside", back: st
   await body.evaluate((element) => { element.scrollTop = 0; });
   await expect(currentEntry(panel)).toHaveText("ゲームの流れ");
   await body.evaluate((element) => { element.scrollTop = element.scrollHeight; });
-  await expect(currentEntry(panel)).toHaveText("セーブ");
+  await expect(currentEntry(panel)).toHaveText(last);
 }
 
 for (const { nav, ...viewport } of WIDE) {
@@ -106,10 +107,10 @@ for (const { nav, ...viewport } of WIDE) {
     const title = await openTitleRules(page);
     const titleBox = await boxOf(title);
     expect(titleBox.width).toBeGreaterThanOrEqual(Math.min(1040, viewport.width - 64));
-    await expectWideGuide(title, nav, "タイトルへ戻る");
+    await expectWideGuide(title, nav, "タイトルへ戻る", "みんなで遊ぶ");
 
     const dialog = await openGameRules(page, railwayBundle);
-    await expectWideGuide(dialog, nav, "ゲームに戻る");
+    await expectWideGuide(dialog, nav, "ゲームに戻る", "セーブ");
     const dialogBox = await boxOf(dialog);
     for (const side of ["x", "y", "width", "height"] as const) {
       expect(Math.abs(dialogBox[side] - titleBox[side]), side).toBeLessThanOrEqual(TOLERANCE_PX);

@@ -200,6 +200,20 @@ describe("privacy policy", () => {
     expect(privacy).toContain("改定日: 2026-12-31");
   });
 
+  it("tells what playing together sends, who sees it and when it is gone, as the server is set up", () => {
+    const privacy = readFileSync(`${PUBLIC_DIR}/privacy.html`, "utf8");
+    const settings = readFileSync("server/wrangler.jsonc", "utf8");
+    const minutes = (name: string) => Number(new RegExp(`"${name}": (\\d+)`).exec(settings)![1]) / 60_000;
+    expect(privacy).toContain("<h2>みんなで遊ぶとき</h2>");
+    expect(privacy).toContain("入力した名前、部屋コード、ゲームでの操作、接続に伴う情報");
+    expect(privacy).toContain(`${minutes("ROOM_EMPTY_MS") / 2}〜${minutes("ROOM_EMPTY_MS")}分後に消えます`);
+    expect(privacy).toContain(`約${minutes("ROOM_MAX_AGE_MS") / 60}時間で消えます`);
+    expect(privacy).toContain("みんなで遊ぶときのサーバーは Cloudflare です");
+    // It says that no record of each connection is kept.
+    expect(settings).toMatch(/"invocation_logs": false/);
+    expect(settings).toMatch(/"traces": \{ "enabled": false \}/);
+  });
+
   it("discloses the goal steps, the version, the layout and the use of Google signals", () => {
     const privacy = readFileSync(`${PUBLIC_DIR}/privacy.html`, "utf8");
     expect(privacy).toContain("踏破した区間の割合の段階（25/50/75%）");

@@ -101,6 +101,8 @@ test("the room works by keyboard alone and tells who comes and goes", async ({ p
   await page.keyboard.press("Enter");
   await expect(page.getByRole("heading", { name: "みんなで遊ぶ" })).toBeFocused();
   await page.keyboard.press("Tab");
+  await expect(button(page, "遊び方")).toBeFocused();
+  await page.keyboard.press("Tab");
   await page.keyboard.press("Tab");
   await expect(nameField(page)).toBeFocused();
   await page.keyboard.press("Enter");
@@ -263,6 +265,40 @@ test("a game alone started while the rooms are loading is left alone", async ({ 
   await diceReady(page).click();
   await expect(menu(page)).toHaveCount(0);
   await expect(panelStat(page, "ターン数")).toHaveText("1");
+});
+
+test("the guide of a room speaks of racing, not of saves, and the name field of who sees it", async ({ page, railwayBundle }) => {
+  const server = new TestRoom(railwayBundle.network);
+  await server.serve(page);
+  const guide = page.getByRole("main", { name: "遊び方" });
+  const heading = (name: string) => page.getByRole("heading", { level: 2, name, exact: true });
+  await openTitle(page);
+  await button(page, "遊び方").click();
+  await expect(guide.getByRole("heading", { level: 2 }).filter({ hasText: /^(セーブ|みんなで遊ぶ)$/ })).toHaveText(["セーブ", "みんなで遊ぶ"]);
+  await button(page, "タイトルへ戻る").click();
+
+  await button(page, /みんなで遊ぶ/).click();
+  await expect(nameField(page)).toHaveAccessibleDescription(/ほかの参加者に見えます。本名は避けてください。/);
+  await expect(page.getByRole("link", { name: "プライバシーポリシー" })).toHaveAttribute("href", "/privacy.html");
+  await nameField(page).fill("あおい");
+  await button(page, "遊び方").click();
+  await expect(heading("みんなで遊ぶ")).toBeVisible();
+  await expect(heading("セーブ")).toHaveCount(0);
+  await button(page, "戻る").click();
+  await expect(nameField(page)).toHaveValue("あおい");
+  await button(page, "部屋を立てる").click();
+
+  // Whoever reads in the lobby stays in the room, and the start ends the reading.
+  await button(page, "遊び方").click();
+  await expect(guide).toBeVisible();
+  server.addPlayer("ミナ");
+  await button(page, "戻る").click();
+  await button(page, "2人で出発").click();
+  await openGameMenu(page);
+  await button(page, "遊び方").click();
+  await expect(page.getByRole("dialog", { name: "遊び方" })).toBeVisible();
+  await expect(heading("みんなで遊ぶ")).toBeAttached();
+  await expect(heading("セーブ")).toHaveCount(0);
 });
 
 test("a broken invitation says so", async ({ page }) => {
