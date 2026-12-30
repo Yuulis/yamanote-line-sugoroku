@@ -5,7 +5,7 @@ import { restingBoard, ridePath } from "../../src/features/multiplayer/pieces";
 import { decisionFor, enterServerGame, reduceServerGame, type ServerGame } from "../../src/features/multiplayer/serverGame";
 import type { Decision } from "../../src/features/multiplayer/gameProtocol";
 import type { ItemTurnRecord } from "../../src/types/network";
-import { createMatch, ownProgress, submit, viewMatch, type Context, type Match } from "../src/match";
+import { attendanceOf, createMatch, ownProgress, submit, viewMatch, type Context, type Match } from "../src/match";
 import { gameLineGroups, gameNetwork } from "../src/network";
 import { randomDecision, randomFrom } from "./randomPlay";
 
@@ -13,7 +13,7 @@ const network = gameNetwork();
 const IDS = [1, 2, 3];
 const SEATS = IDS.map((id) => ({ id, name: `P${id}` }));
 const context: Context = {
-  now: 0, limits: { choose: 20_000, adjust: 10_000, discard: 10_000, display: 8000 }, network, lineGroups: gameLineGroups(), connected: new Set(IDS),
+  now: 0, limits: { choose: 20_000, adjust: 10_000, discard: 10_000, display: 8000, idleTurns: Infinity }, network, lineGroups: gameLineGroups(), connected: new Set(IDS),
 };
 
 /** Without the generator states, which only the server has. */
@@ -68,10 +68,10 @@ describe("the app's copy of a server game", () => {
       if (!progress.ok) throw new Error(progress.error);
       match = progress.match;
       for (const { playerId, record } of progress.finishedTurn?.records ?? []) logs.get(playerId)!.push(record);
-      const { turn, step, waiting } = match;
+      const { turn, step } = match;
       const message = progress.stepped
         ? { type: "step" as const, game: viewMatch(match, context), records: progress.records, discarded: progress.discarded }
-        : { type: "waiting" as const, turn, step, waiting };
+        : { type: "waiting" as const, turn, step, ...attendanceOf(match, context) };
       clients = clients.map((client, index) => {
         const before = client.session;
         let next = reduceServerGame(client, { type: "message", message }, network);

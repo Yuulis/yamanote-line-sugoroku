@@ -20,7 +20,7 @@ import { deriveRouteRail } from "../features/game/routeRail";
 import type { RulesSectionId } from "../features/game/rulesGuide";
 import type { NoticeAnnouncementCopy, SelectedNoticeAnnouncement } from "../features/game/saveNotice";
 import type { StorageLike } from "../features/game/store/persistence";
-import type { ToastInput } from "../features/game/toastQueue";
+import type { NoticeToastInput, ToastInput } from "../features/game/toastQueue";
 import { deriveTurnMomentDisplay } from "../features/game/turnMomentPresentation";
 import type { MilestoneAnnouncementCommit, OrdinaryAnnouncement, TurnMomentDisplay, TurnRevealState } from "../features/game/turnMomentPresentation";
 import { useFirstPlayGuide } from "../features/game/useFirstPlayGuide";
@@ -86,6 +86,8 @@ export interface PlayScreenOptions {
   readonly turnMomentBoundary?: TurnMomentBoundary;
   /** What others did in the latest turn; shown after everything about the own turn. */
   readonly news?: readonly ToastInput[];
+  /** Said at once, whatever is on screen. Keep the identity while nothing changes. */
+  readonly announcements?: readonly NoticeToastInput[];
 }
 
 /**
@@ -93,7 +95,7 @@ export interface PlayScreenOptions {
  * map. It only reads `play`, so it works for any source of results.
  */
 export function usePlayScreen({
-  play, network, geometry, goal, presentation, reducedMotion, storage, records, confirmOpen, ticketTearing, gameOver = false, turnMomentBoundary, news = NO_TOAST_INPUTS,
+  play, network, geometry, goal, presentation, reducedMotion, storage, records, confirmOpen, ticketTearing, gameOver = false, turnMomentBoundary, news = NO_TOAST_INPUTS, announcements,
   settings: { settings: { speedId, follow, presentationLevel }, stopFollowing, resumeFollowing, beginAdjustmentPreview, endAdjustmentPreview },
 }: PlayScreenOptions) {
   const { session } = play;
@@ -419,6 +421,7 @@ export function usePlayScreen({
     saveFailed: play.saveStatus === "failed",
     obscured: toastObscured,
     notice: firstTurnNotice.notice,
+    announcements,
     announceable: panelShown && !toastObscured,
     onNoticeShown: handleNoticeShown,
   });

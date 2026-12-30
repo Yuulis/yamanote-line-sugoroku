@@ -21,6 +21,8 @@ export interface RaceResult {
   readonly title: string;
   /** Who went round, in a sentence. Names others, so it stays on this screen. */
   readonly summary: string;
+  /** Somebody went round. Otherwise the last one left has ended the game. */
+  readonly decided: boolean;
   /** Players with the same number of sections were told apart by their transfers. */
   readonly byTransfers: boolean;
   /** For the picture and the text to share: the own rank and the number of players, but nobody's name. */
@@ -28,11 +30,12 @@ export interface RaceResult {
 }
 
 const level = (left: RankedPlayer, right: RankedPlayer): boolean =>
-  left.cleared === right.cleared && (left.cleared || left.coveredSections === right.coveredSections);
+  left.cleared === right.cleared && left.gone === right.gone && (left.cleared || left.coveredSections === right.coveredSections);
 
 const joinNames = (rows: readonly RaceResultRow[]): string => rows.map(({ name }) => `${name}さん`).join("と");
 
 function summaryOf(rows: readonly RaceResultRow[], own: RaceResultRow): string {
+  if (!rows.some(({ cleared }) => cleared)) return "ほかの人が全員抜けたので、ここで終わりました。";
   const others = rows.filter((row) => row.cleared && row !== own);
   if (!own.cleared) return `${joinNames(others)}が山手線を一周しました。`;
   return others.length === 0 ? "山手線を一周しました。" : `${joinNames(others)}と同じターンに山手線を一周しました。`;
@@ -53,7 +56,7 @@ export function raceResult(
   const sections = `${own.coveredSections}/${requiredCount}`;
   const place = `${rows.length}人中${title}`;
   return {
-    rows, own, title, summary: summaryOf(rows, own),
+    rows, own, title, summary: summaryOf(rows, own), decided: rows.some(({ cleared }) => cleared),
     byTransfers: rows.some((row, index) => index > 0 && row.rank !== rows[index - 1]!.rank && level(row, rows[index - 1]!)),
     copy: {
       title, headline: `${rows.length}人中`,

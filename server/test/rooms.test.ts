@@ -73,7 +73,7 @@ describe("joining", () => {
   it("refuses a fifth player", async () => {
     const { code } = await roomWith(lastingUrl, ["A", "B", "C", "D"]);
     const fifth = await new Client(lastingUrl, code).opened();
-    fifth.send({ type: "join", name: "E", versions: SERVER_VERSIONS });
+    fifth.send({ type: "join", tab: "t", name: "E", versions: SERVER_VERSIONS });
     expect(await fifth.nextError()).toBe("room-full");
     expect((await fifth.closed).code).toBe(CLOSE_REFUSED);
   });
@@ -85,7 +85,7 @@ describe("joining", () => {
     const joined = await new Client(lastingUrl, code).enter({ type: "join", name: "E" });
     expect(joined.room.players.map((player) => player.name)).toEqual(["A", "B", "D", "E"]);
     const back = await new Client(lastingUrl, code).opened();
-    back.send({ type: "resume", key: keys[2]!, versions: SERVER_VERSIONS });
+    back.send({ type: "resume", tab: "t", key: keys[2]!, versions: SERVER_VERSIONS });
     expect(await back.nextError()).toBe("seat-lost");
   });
 
@@ -97,14 +97,14 @@ describe("joining", () => {
 
   it("refuses another version", async () => {
     const client = await new Client(lastingUrl, await newRoom(lastingUrl)).opened();
-    client.send({ type: "join", name: "A", versions: { ...SERVER_VERSIONS, protocol: 0 } });
+    client.send({ type: "join", tab: "t", name: "A", versions: { ...SERVER_VERSIONS, protocol: 0 } });
     expect(await client.nextError()).toBe("version-mismatch");
     expect((await client.closed).code).toBe(CLOSE_REFUSED);
   });
 
   it("lets a player correct a bad name on the same connection", async () => {
     const client = await new Client(lastingUrl, await newRoom(lastingUrl)).opened();
-    client.send({ type: "join", name: "", versions: SERVER_VERSIONS });
+    client.send({ type: "join", tab: "t", name: "", versions: SERVER_VERSIONS });
     expect(await client.nextError()).toBe("invalid-name");
     expect((await client.enter({ type: "join", name: "A" })).playerId).toBe(1);
   });
@@ -157,7 +157,7 @@ describe("reconnecting", () => {
 
   it("refuses an unknown key", async () => {
     const client = await new Client(lastingUrl, await newRoom(lastingUrl)).opened();
-    client.send({ type: "resume", key: "guess", versions: SERVER_VERSIONS });
+    client.send({ type: "resume", tab: "t", key: "guess", versions: SERVER_VERSIONS });
     expect(await client.nextError()).toBe("seat-lost");
   });
 
@@ -182,7 +182,7 @@ describe("leaving and starting", () => {
     expect((await host!.closed).code).toBe(CLOSE_LEFT);
     expect(await guest!.nextRoom()).toMatchObject({ hostId: 2, players: [{ id: 2 }] });
     const client = await new Client(lastingUrl, code).opened();
-    client.send({ type: "resume", key: keys[0]!, versions: SERVER_VERSIONS });
+    client.send({ type: "resume", tab: "t", key: keys[0]!, versions: SERVER_VERSIONS });
     expect(await client.nextError()).toBe("seat-lost");
   });
 
@@ -200,7 +200,7 @@ describe("leaving and starting", () => {
     clients[0]!.send({ type: "start" });
     for (const client of clients) expect(await client.nextRoom()).toMatchObject({ phase: "playing" });
     const late = await new Client(lastingUrl, code).opened();
-    late.send({ type: "join", name: "C", versions: SERVER_VERSIONS });
+    late.send({ type: "join", tab: "t", name: "C", versions: SERVER_VERSIONS });
     expect(await late.nextError()).toBe("already-started");
   });
 

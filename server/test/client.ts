@@ -19,6 +19,8 @@ export class Client {
   readonly inbox: ServerMessage[] = [];
   /** Everything received, as sent. */
   readonly transcript: string[] = [];
+  /** As the app does it: the same for a connection and its successors only if a test says so. */
+  tab = crypto.randomUUID();
   readonly closed: Promise<{ code: number; reason: string }>;
   private readonly socket: WebSocket;
   private wake: () => void = () => {};
@@ -102,7 +104,7 @@ export class Client {
   /** Join or resume, and return the reply. */
   async enter(request: { type: "join"; name: string } | { type: "resume"; key: string }) {
     await this.opened();
-    this.send({ ...request, versions: SERVER_VERSIONS });
+    this.send({ ...request, tab: this.tab, versions: SERVER_VERSIONS });
     const message = await this.next();
     if (message.type !== "joined") throw new Error(`expected a seat, got ${JSON.stringify(message)}`);
     return message;

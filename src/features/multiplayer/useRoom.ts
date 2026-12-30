@@ -8,18 +8,21 @@ import { itemSessionView } from "../game/itemSession";
 import type { StorageLike } from "../game/store/persistence";
 import type { GameView } from "./gameProtocol";
 import type { Board } from "./pieces";
+import { presenceOf, type PresenceNews, type Racer } from "./presence";
 import { PROTOCOL_VERSION, type RoomError, type RoomView, type ServerMessage, type Versions } from "./protocol";
 import { RoomConnection, type ConnectionStatus } from "./roomConnection";
 import { createRoom, type RoomFailure } from "./roomServer";
-import type { Racer } from "./standings";
-import { forgetSeat, readSeat, type Seat, writeSeat } from "./seatStore";
+import { forgetSeat, isSeatTaken, readSeat, type Seat, writeSeat } from "./seatStore";
 import { decisionFor, enterServerGame, hasAnswered, isOver, reduceServerGame, type ServerGame, type ServerGameAction } from "./serverGame";
+import { usePresenceNews } from "./usePresenceNews";
 
 export interface RoomState {
   /** `idle`: in no room. */
   readonly status: "idle" | "creating" | ConnectionStatus;
   /** Why the last attempt or the last room ended; null after leaving. The result of a finished game outlives its room. */
   readonly failure: RoomFailure | null;
+  /** The last failure ended a room this player was in. */
+  readonly interrupted: boolean;
   /** The server refused an action, such as starting alone. The room goes on. */
   readonly refusal: RoomError | null;
   readonly room: RoomView | null;
@@ -41,7 +44,7 @@ type RoomAction =
   | { type: "game"; action: ServerGameAction };
 
 const NO_ROOM: RoomState = {
-  status: "idle", failure: null, refusal: null, room: null, playerId: null, game: null, answerBy: null, lastSessionId: 0,
+  status: "idle", failure: null, interrupted: false, refusal: null, room: null, playerId: null, game: null, answerBy: null, lastSessionId: 0,
 };
 
 /** The seat behind these is gone for good. A game that started without the player answers `already-started`. */
@@ -69,8 +72,10 @@ function receive(state: RoomState, message: ServerMessage, at: number, network: 
     }
     default: {
       if (state.playerId === null) return state;
-      const answerBy = message.type === "waiting" ? state.answerBy
-        : message.game.remainingMs === null ? null : at + message.game.remainingMs;
+      const { remainingMs } = message.type === "waiting" ? message : message.game;
+      // While a step lasts its limit only stops and starts anew; measured again it would jump by the delay of the line.
+      const answerBy = remainingMs === null ? null
+        : message.type === "waiting" && state.answerBy !== null ? state.answerBy : at + remainingMs;
       if (state.game) {
         const game = reduceServerGame(state.game, { type: "message", message }, network);
         return { ...state, game, answerBy, lastSessionId: game.session.sessionId };
@@ -89,7 +94,7 @@ function reduceRoom(state: RoomState, action: RoomAction, network: RailwayNetwor
     case "received": return receive(state, action.message, action.at, network);
     case "ended":
       if (action.failure && state.game && isOver(state.game.view)) return { ...state, status: "idle", failure: action.failure };
-      return { ...NO_ROOM, failure: action.failure, lastSessionId: state.lastSessionId };
+      return { ...NO_ROOM, failure: action.failure, interrupted: action.failure !== null && state.room !== null, lastSessionId: state.lastSessionId };
     case "game": return state.game ? { ...state, game: reduceServerGame(state.game, action.action, network) } : state;
   }
 }
@@ -107,6 +112,8 @@ export interface RoomControls extends Omit<RoomState, "game" | "lastSessionId"> 
   readonly play: GamePlay;
   /** Who is in the game, in the order of their signs; those who have left the room as well. */
   readonly racers: readonly Racer[];
+  /** What to tell about the others coming and going. */
+  readonly presenceNews: readonly PresenceNews[];
   /** Open a room and take the first seat in it. */
   readonly create: (name: string) => void;
   readonly join: (code: string, name: string) => void;
@@ -114,6 +121,10 @@ export interface RoomControls extends Omit<RoomState, "game" | "lastSessionId"> 
   readonly start: () => void;
   /** Back to the lobby from the result. */
   readonly again: () => void;
+  /** Take part again after some turns without an answer. */
+  readonly back: () => void;
+  /** End the game here; the server only lets the last one left do it. */
+  readonly finish: () => void;
   readonly leave: () => void;
 }
 
@@ -125,8 +136,8 @@ export function useRoom(serverUrl: string, network: RailwayNetwork, storage: Sto
   const reducer = useCallback((state: RoomState, action: RoomAction) => reduceRoom(state, action, network), [network]);
   const [state, dispatch] = useReducer(reducer, NO_ROOM);
   const connection = useRef<RoomConnection | null>(null);
-  /** Removes the seat of the current connection from the storage. */
-  const forgetOwnSeat = useRef<(() => void) | null>(null);
+  /** Removes the seat of the current connection from the storage; false when another tab sits on it. */
+  const forgetOwnSeat = useRef<(() => boolean) | null>(null);
   /** Tells late answers that the player has moved on. */
   const attempt = useRef(0);
   const versions = useMemo(() => roomVersions(network), [network]);
@@ -146,9 +157,14 @@ export function useRoom(serverUrl: string, network: RailwayNetwork, storage: Sto
     const owner = Math.random().toString(36).slice(2);
     let seat: Seat | null = "key" in entry ? { code, key: entry.key } : null;
     dispatch({ type: "entering", status: "connecting" });
-    forgetOwnSeat.current = () => { if (seat) forgetSeat(storage, seat, owner); };
+    forgetOwnSeat.current = () => {
+      if (!seat) return true;
+      const taken = isSeatTaken(storage, seat, owner);
+      if (!taken) forgetSeat(storage, seat, owner);
+      return !taken;
+    };
     connection.current = new RoomConnection({
-      serverUrl, code, versions, entry,
+      serverUrl, code, versions, entry, tab: owner,
       onStatus: (status) => { if (attempt.current === current) dispatch({ type: "status", status }); },
       onMessage: (message) => {
         if (attempt.current !== current) return;
@@ -185,13 +201,15 @@ export function useRoom(serverUrl: string, network: RailwayNetwork, storage: Sto
   }, [serverUrl, versions, abandon, enter]);
   const start = useCallback((): void => { connection.current?.send({ type: "start" }); }, []);
   const again = useCallback((): void => { connection.current?.send({ type: "again" }); }, []);
+  const back = useCallback((): void => { connection.current?.send({ type: "back" }); }, []);
+  const finish = useCallback((): void => { connection.current?.send({ type: "finish" }); }, []);
   const leave = useCallback((): void => {
     // For the player it is over now; the connection says goodbye by itself.
     const parting = connection.current;
-    forgetOwnSeat.current?.();
+    const ownsSeat = forgetOwnSeat.current?.() ?? true;
     connection.current = null;
     abandon();
-    parting?.leave();
+    parting?.leave(ownsSeat);
     dispatch({ type: "ended", failure: null });
   }, [abandon]);
 
@@ -232,13 +250,14 @@ export function useRoom(serverUrl: string, network: RailwayNetwork, storage: Sto
     presentationLimitMs: MOVE_DISPLAY_MS,
     roll, editItemDraft, adjustItemRoll, discardItem, finishAnimation,
   };
-  const { status, failure, refusal, room, playerId, answerBy } = state;
-  const gamePlayers = game?.view.players;
+  const { status, failure, interrupted, refusal, room, playerId, answerBy } = state;
+  const view = game?.view;
   const roomPlayers = room?.players;
-  const racers = useMemo(() => gamePlayers?.map(({ id, name }): Racer =>
-    roomPlayers?.find((player) => player.id === id) ?? { id, name, connected: false }) ?? [], [gamePlayers, roomPlayers]);
+  const racers = useMemo(() => view?.players.map(({ id, name }): Racer => ({ id, name, presence: presenceOf(id, view, roomPlayers ?? []) })) ?? [],
+    [view, roomPlayers]);
+  const presenceNews = usePresenceNews(racers, playerId, view?.startedAt ?? null, state.lastSessionId);
   return {
-    status, failure, refusal, room, playerId, answerBy, game: game?.view ?? null, board: game?.board ?? null, stepDue: next != null, answered: game !== null && hasAnswered(game), play, racers,
-    create, join, resume, start, again, leave,
+    status, failure, interrupted, refusal, room, playerId, answerBy, game: game?.view ?? null, board: game?.board ?? null, stepDue: next != null, answered: game !== null && hasAnswered(game), play, racers, presenceNews,
+    create, join, resume, start, again, back, finish, leave,
   };
 }

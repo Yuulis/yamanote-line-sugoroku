@@ -4,6 +4,7 @@ interface ConfirmDialogProps {
   title: string;
   message: string;
   confirmLabel: string;
+  cancelLabel?: string;
   onConfirm: () => void;
   onCancel: () => void;
 }
@@ -13,7 +14,7 @@ interface ConfirmDialogProps {
  * browser keeps focus inside, makes the page behind inert, closes on Escape
  * and returns focus to the opener. A click on the backdrop also cancels.
  */
-export function ConfirmDialog({ title, message, confirmLabel, onConfirm, onCancel }: ConfirmDialogProps) {
+export function ConfirmDialog({ title, message, confirmLabel, cancelLabel = "キャンセル", onConfirm, onCancel }: ConfirmDialogProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const titleId = useId();
   const messageId = useId();
@@ -58,7 +59,7 @@ export function ConfirmDialog({ title, message, confirmLabel, onConfirm, onCance
         <div className="dialog__actions">
           {/* Focus the safe choice first. */}
           <button type="button" onClick={onCancel} autoFocus>
-            キャンセル
+            {cancelLabel}
           </button>
           <button type="button" className="dialog__confirm" onClick={onConfirm}>
             {confirmLabel}

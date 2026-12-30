@@ -1,9 +1,11 @@
 /** A room server in memory: the real turns (`server/src/match.ts`) behind a fake WebSocket. */
-import { createMatch, expire, ownProgress, submit, viewMatch, type Context, type Match, type Progress } from "../../../server/src/match";
+import {
+  attendanceOf, comeBack, createMatch, expire, finish, giveUp, ownProgress, settleAbsent, submit, viewMatch, type Context, type Match, type Progress,
+} from "../../../server/src/match";
 import type { RailwayNetwork } from "../../../src/features/game/engine";
 import type { Decision } from "../../../src/features/multiplayer/gameProtocol";
 import {
-  CLOSE_REFUSED, PING, PONG, type ClientMessage, type RoomError, type RoomView, type ServerMessage,
+  CLOSE_LEFT, CLOSE_REFUSED, PING, PONG, type ClientMessage, type RoomError, type RoomView, type ServerMessage,
 } from "../../../src/features/multiplayer/protocol";
 import type { ItemTurnRecord } from "../../../src/types/network";
 
@@ -27,8 +29,9 @@ export class FakeRoomServer {
   private readonly log: ItemTurnRecord[] = [];
   /** Those who came back from the result. */
   private readonly inLobby = new Set<number>();
+  private rivalIs: "here" | "away" | "gone" = "here";
 
-  constructor(private readonly network: RailwayNetwork, private readonly seed = "fake") {}
+  constructor(private readonly network: RailwayNetwork, private readonly seed = "fake", private readonly idleTurns = Number.POSITIVE_INFINITY) {}
 
   /** The connection that is open now. */
   get socket(): FakeSocket {
@@ -41,7 +44,8 @@ export class FakeRoomServer {
     const over = this.match?.step === "over";
     const phase = this.match === null || this.inLobby.size > 0 ? "lobby" : over ? "over" : "playing";
     return { code: ROOM_CODE, phase, hostId: OWN_ID,
-      players: SEATS.map((seat) => ({ ...seat, connected: true, atResult: over && !this.inLobby.has(seat.id) })) };
+      players: SEATS.filter(({ id }) => id === OWN_ID || this.rivalIs !== "gone")
+        .map((seat) => ({ ...seat, connected: seat.id === OWN_ID || this.rivalIs === "here", atResult: over && !this.inLobby.has(seat.id) })) };
   }
 
   /** The other player goes back to the lobby. */
@@ -50,11 +54,25 @@ export class FakeRoomServer {
     this.socket.deliver({ type: "room", room: this.room });
   }
 
+  rivalDisconnects(): void {
+    this.rivalIs = "away";
+    this.socket.deliver({ type: "room", room: this.room });
+    this.apply(settleAbsent(this.match!, this.context));
+  }
+
+  rivalLeaves(): void {
+    this.rivalIs = "gone";
+    this.apply(giveUp(this.match!, RIVAL_ID, this.context));
+    this.socket.deliver({ type: "room", room: this.room });
+  }
+
   handle(socket: FakeSocket, message: ClientMessage): void {
     this.received.push(message);
     if (message.type === "join" || message.type === "resume") {
       socket.deliver({ type: "joined", playerId: OWN_ID, key: SEAT_KEY, room: this.room });
-      if (this.match && !this.inLobby.has(OWN_ID)) this.sendGame();
+      if (!this.match || this.inLobby.has(OWN_ID)) return;
+      this.sendGame();
+      this.applyChange(comeBack(this.match, OWN_ID, this.context));
     } else if (message.type === "again") {
       this.inLobby.add(OWN_ID);
       socket.deliver({ type: "room", room: this.room });
@@ -64,9 +82,14 @@ export class FakeRoomServer {
       this.match = createMatch(SEATS, this.seed, this.context);
       socket.deliver({ type: "room", room: this.room });
       this.sendGame();
-    } else if (message.type === "leave") {
-      if (this.match && this.match.step !== "over") socket.deliver({ type: "error", error: "already-started" });
-      else socket.drop(1000, "left");
+    } else if (message.type === "leave" || message.type === "farewell") {
+      if (this.match && this.match.step !== "over") this.match = giveUp(this.match, OWN_ID, this.context).match;
+      socket.drop(CLOSE_LEFT, "left");
+    } else if (message.type === "back") this.applyChange(comeBack(this.match!, OWN_ID, this.context));
+    else if (message.type === "finish") {
+      const finished = finish(this.match!, OWN_ID, this.context);
+      if (finished.ok) this.apply(finished);
+      else socket.deliver({ type: "error", error: finished.error });
     }
     else this.answer(OWN_ID, message);
   }
@@ -97,8 +120,8 @@ export class FakeRoomServer {
   }
 
   private get context(): Context {
-    return { now: 0, limits: { choose: 20_000, adjust: 10_000, discard: 10_000, display: 8000 },
-      network: this.network, lineGroups: LINE_GROUPS, connected: new Set([OWN_ID, RIVAL_ID]) };
+    return { now: 0, limits: { choose: 20_000, adjust: 10_000, discard: 10_000, display: 8000, idleTurns: this.idleTurns },
+      network: this.network, lineGroups: LINE_GROUPS, connected: new Set(this.rivalIs === "here" ? [OWN_ID, RIVAL_ID] : [OWN_ID]) };
   }
 
   private answer(id: number, decision: Decision): void {
@@ -108,12 +131,16 @@ export class FakeRoomServer {
     else throw new Error(result.error);
   }
 
+  private applyChange(progress: Progress): void {
+    if (progress.match !== this.match) this.apply(progress);
+  }
+
   private apply({ match, stepped, records, discarded, finishedTurn }: Progress): void {
     this.match = match;
     for (const { playerId, record } of finishedTurn?.records ?? []) if (playerId === OWN_ID) this.log.push(record);
-    const { turn, step, waiting } = match;
+    const { turn, step } = match;
     this.sockets.at(-1)?.deliver(stepped ? { type: "step", game: viewMatch(match, this.context), records, discarded }
-      : { type: "waiting", turn, step, waiting });
+      : { type: "waiting", turn, step, ...attendanceOf(match, this.context) });
   }
 
   private sendGame(): void {

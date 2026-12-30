@@ -48,8 +48,28 @@ const PROBLEMS: Partial<Record<RoomProblem, ProblemText>> = {
   },
 };
 
-export function problemText(problem: RoomProblem): ProblemText {
-  return PROBLEMS[problem] ?? UNEXPECTED;
+const CLOSED: ProblemText = {
+  title: "部屋が閉じました", detail: "サーバーが更新されたか、時間の上限になりました。この部屋の続きは遊べません。", remedy: null,
+};
+
+/** The same problems for somebody who was already in the room. */
+const INTERRUPTIONS: Partial<Record<RoomProblem, ProblemText>> = {
+  "room-not-found": CLOSED,
+  "room-closed": CLOSED,
+  "seat-lost": CLOSED,
+  "already-started": {
+    title: "部屋は先に出発しました", detail: "離れているあいだに、次のゲームが始まりました。", remedy: null,
+  },
+  "version-mismatch": {
+    title: "ゲームが新しくなりました", detail: "この部屋の続きは遊べません。再読み込みしてから、部屋を立て直してください。", remedy: "reload",
+  },
+  unavailable: {
+    title: "部屋が止まっています", detail: "サーバーが混み合っています。時間をおくと、続きから遊べることがあります。", remedy: "retry",
+  },
+};
+
+export function problemText(problem: RoomProblem, interrupted = false): ProblemText {
+  return (interrupted && INTERRUPTIONS[problem]) || (PROBLEMS[problem] ?? UNEXPECTED);
 }
 
 /** Two groups of three are easier to read out. */

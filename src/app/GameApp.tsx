@@ -56,7 +56,7 @@ interface GameAppProps {
   turnMomentBoundary?: TurnMomentBoundary;
 }
 
-type PendingConfirm = { kind: "new-game"; message: string } | { kind: "delete-save" } | { kind: "leave-room" } | null;
+type PendingConfirm = { kind: "new-game"; message: string } | { kind: "delete-save" } | { kind: "leave-room" } | { kind: "alone" } | null;
 
 const NO_SAVE_KEYS: readonly string[] = [];
 const NO_LINES: readonly LineMetadata[] = [];
@@ -182,8 +182,10 @@ export function GameApp({ data, network, edition, picker, turnMomentBoundary, in
     const { module, board, players, ownId } = race;
     return module.newsToasts(module.rivalNews(board, { players, ownId, requiredCount: goal.requiredCount, goalStationName, stationName: stationLabel }), sessionId);
   }, [race?.module, race?.board, race?.players, race?.ownId, sessionId, goal, goalStationName, stationLabel]);
+  const announcements = useMemo(() => race && room && sessionId !== null ? race.module.presenceToasts(room.presenceNews, sessionId) : undefined,
+    [race?.module, room?.presenceNews, sessionId]);
   const screen = usePlayScreen({
-    news,
+    news, announcements,
     play, network, geometry, goal, presentation, settings, reducedMotion, storage,
     records: racing ? null : playerRecords.records,
     confirmOpen, ticketTearing, turnMomentBoundary,
@@ -196,8 +198,10 @@ export function GameApp({ data, network, edition, picker, turnMomentBoundary, in
   const raceModule = race?.module;
   const raceStep = race?.game.step;
   const answerBy = room?.answerBy ?? null;
-  const timeLimit = useMemo(() => raceModule && raceStep && <raceModule.DecisionClock answerBy={answerBy} step={raceStep} />,
-    [raceModule, raceStep, answerBy]);
+  const cutOff = racing && room.status !== "online" && room.failure === null;
+  const timeLimit = useMemo(() => raceModule && raceStep && (
+    <raceModule.DecisionClock answerBy={answerBy} step={raceStep} onLeave={cutOff ? () => setConfirm({ kind: "leave-room" }) : null} />
+  ), [raceModule, raceStep, answerBy, cutOff]);
   const { stopFollowing, resumeFollowing } = settings;
   const ownId = race?.ownId;
   const ownPosition = useRef<[number, number] | null>(null);
@@ -220,9 +224,22 @@ export function GameApp({ data, network, edition, picker, turnMomentBoundary, in
     closeRoom();
   }, [closeRoom]);
   // The room can end while the question is open.
-  const askingInVain = confirm?.kind === "leave-room" && !racing;
+  const askingInVain = (confirm?.kind === "leave-room" || confirm?.kind === "alone") && !racing;
   useEffect(() => { if (askingInVain) setConfirm(null); }, [askingInVain]);
-  const requestLeaveRoom = useCallback(() => setConfirm({ kind: "leave-room" }), []);
+  const alone = race !== null && race.module.isAlone(race.players, race.ownId);
+  // Without a line the server cannot end the game, only the player can leave it.
+  const canFinish = alone && room?.status === "online";
+  const requestLeaveRoom = useCallback(() => setConfirm({ kind: canFinish ? "alone" : "leave-room" }), [canFinish]);
+  // Ask once, when the turn has been shown; the menu leads to the same question.
+  const askedAlone = useRef<number | null>(null);
+  const askAlone = canFinish && !showClear && race.game.step === "choose" && screen.turnShown && room?.stepDue === false;
+  // Not the session, which a broken line replaces.
+  const raceStartedAt = race?.game.startedAt ?? null;
+  useEffect(() => {
+    if (!askAlone || askedAlone.current === raceStartedAt) return;
+    askedAlone.current = raceStartedAt;
+    setConfirm({ kind: "alone" });
+  }, [askAlone, raceStartedAt]);
   const raceView = race?.game;
   const result = useMemo(() => showClear && raceModule && raceView && ownId !== undefined
     ? raceModule.raceResult(raceView, ownId, goal.requiredCount, edition.display) : null,
@@ -324,7 +341,7 @@ export function GameApp({ data, network, edition, picker, turnMomentBoundary, in
         onNewGame={racing ? undefined : requestNewGame}
         onShowTitle={racing ? requestLeaveRoom : showTitle}
       />
-      {multiplayer.module && racing && <multiplayer.module.LineNotice reconnecting={room.status !== "online" && room.failure === null} />}
+      {multiplayer.module && racing && <multiplayer.module.LineNotice reconnecting={cutOff} />}
       {race && room && !showClear && (
         <race.module.RaceBoard
           key={sessionId}
@@ -339,6 +356,8 @@ export function GameApp({ data, network, edition, picker, turnMomentBoundary, in
           goalStationName={goalStationName}
           stationName={stationLabel}
           onLocate={locate}
+          presenceNews={room.presenceNews}
+          onBack={room.back}
         />
       )}
       {race && !showClear && (
@@ -367,6 +386,19 @@ export function GameApp({ data, network, edition, picker, turnMomentBoundary, in
           onCancel={() => setConfirm(null)}
         />
       )}
+      {confirm?.kind === "alone" && racing && !showClear && (
+        <ConfirmDialog
+          title="ほかの人が全員抜けました"
+          message="このまま1人で最後まで進めるか、ここで終わって結果を見るかを選べます。"
+          confirmLabel="ここで終わる"
+          cancelLabel="1人で続ける"
+          onConfirm={() => {
+            setConfirm(canFinish ? null : { kind: "leave-room" });
+            room.finish();
+          }}
+          onCancel={() => { setConfirm(null); room.back(); }}
+        />
+      )}
       {showClear && turnDisplay && publishedClear && (
         <ClearScreen
           key={publishedClear.generation}
@@ -388,7 +420,7 @@ export function GameApp({ data, network, edition, picker, turnMomentBoundary, in
           saveStatus={app.saveStatus}
           shared={race && result && room?.room ? {
             title: result.title,
-            detail: <>{result.rows.length}人中・{race.game.turn}ターン<span>で決着</span></>,
+            detail: <>{result.rows.length}人中・{race.game.turn}ターン<span>{result.decided ? "で決着" : "で終了"}</span></>,
             summary: result.summary,
             standings: <race.module.RaceStandings result={result} requiredCount={goal.requiredCount} />,
             coveredSections: result.own.coveredSections,

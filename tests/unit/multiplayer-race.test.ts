@@ -8,12 +8,13 @@ import { AnswerClock, DecisionClock } from "../../src/features/multiplayer/compo
 import { RaceBoard } from "../../src/features/multiplayer/components/RaceBoard";
 import type { GameView } from "../../src/features/multiplayer/gameProtocol";
 import type { Board } from "../../src/features/multiplayer/pieces";
+import { isAlone, presenceNews, presenceOf, type Presence, presenceToasts, type Racer } from "../../src/features/multiplayer/presence";
 import { newsToasts, rivalNews, standingsOf, timeoutText, waitingText } from "../../src/features/multiplayer/standings";
 import { MOVE_DISPLAY_MS } from "../../src/features/multiplayer/useRoom";
 import type { ItemTurnRecord } from "../../src/types/network";
 import { type MountedReact, mountReact } from "./helpers/reactDom";
 
-const PLAYERS = [{ id: 1, name: "あおい" }, { id: 2, name: "けんた" }, { id: 3, name: "ミナ" }].map((player) => ({ ...player, connected: true }));
+const PLAYERS = [{ id: 1, name: "あおい" }, { id: 2, name: "けんた" }, { id: 3, name: "ミナ" }].map((player) => ({ ...player, presence: "here" as Presence }));
 const NAMES: Record<string, string> = { a: "新橋", b: "品川", c: "渋谷" };
 const stationName = (id: string) => NAMES[id]!;
 const REQUIRED = 30;
@@ -52,7 +53,33 @@ describe("whom the game waits for", () => {
     expect(wait([1])).toBe("");
     expect(wait([2], PLAYERS, "over")).toBe("");
   });
-  it("leaves out who is away", () => expect(wait([2, 3], PLAYERS.map((player) => ({ ...player, connected: player.id !== 2 })))).toBe("ミナさんを待っています"));
+  it("leaves out who is away", () => expect(wait([2, 3], PLAYERS.map((player) => ({ ...player, presence: player.id === 2 ? "away" as const : player.presence })))).toBe("ミナさんを待っています"));
+});
+
+describe("who is there", () => {
+  const seat = (id: number, connected = true) => ({ id, name: "", connected, atResult: false });
+  const racers = (...presence: Presence[]): Racer[] => PLAYERS.map((player, index) => ({ ...player, presence: presence[index]! }));
+
+  it("puts leaving before a lost line, and that before idling", () => {
+    const players = [seat(1), seat(2, false), seat(3)];
+    const attendance = { idle: [2, 3, 4], gone: [4] };
+    expect([1, 2, 3, 4].map((id) => presenceOf(id, attendance, players))).toEqual(["here", "away", "idle", "gone"]);
+  });
+
+  it("tells every change of the others and nothing of the own", () => {
+    const texts = (before: Racer[], now: Racer[]) => presenceNews(before, now, 1).map(({ text }) => text);
+    expect(texts(racers("here", "here", "idle"), racers("away", "away", "here"))).toEqual(["けんたさんの接続が切れました", "ミナさんが戻りました"]);
+    expect(texts(racers("here", "here", "here"), racers("here", "idle", "gone"))).toEqual(["けんたさんを自動で進めます", "ミナさんが抜けました"]);
+    expect(texts(racers("here", "away", "here"), racers("here", "away", "here"))).toEqual([]);
+    expect(presenceToasts([{ key: "1", text: "x" }], 4)).toMatchObject([{ key: "4:presence:1", sessionId: 4, text: "x", sticky: false }]);
+  });
+
+  it("knows when nobody else is left, but not merely because lines broke", () => {
+    expect(isAlone(racers("idle", "gone", "gone"), 1)).toBe(true);
+    expect(isAlone(racers("here", "gone", "away"), 1)).toBe(false);
+    expect(isAlone(racers("gone", "gone", "gone"), 1)).toBe(false);
+    expect(isAlone([], 1)).toBe(false);
+  });
 });
 
 describe("news of others", () => {
@@ -121,13 +148,14 @@ describe("on screen", () => {
   const pass = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
 
   const onLocate = vi.fn();
+  const onBack = vi.fn();
   type Props = React.ComponentProps<typeof RaceBoard>;
   const REST = boardOf({ 1: ["a", 3], 2: ["b", 5], 3: ["a", 0] });
-  const game = (changes: Partial<GameView> = {}) => ({ turn: 7, step: "choose", waiting: [1, 2, 3], ranking: null, ...changes }) as unknown as GameView;
+  const game = (changes: Partial<GameView> = {}) => ({ turn: 7, step: "choose", waiting: [1, 2, 3], idle: [], gone: [], remainingMs: 20_000, ranking: null, ...changes }) as unknown as GameView;
   function show(changes: Partial<Props> = {}): void {
     const element = createElement(RaceBoard, {
       game: game(), board: REST, players: PLAYERS, ownId: 1, answered: false, answerBy: null, turnShown: true, requiredCount: REQUIRED,
-      goalStationName: "新橋", stationName, onLocate, ...changes,
+      goalStationName: "新橋", stationName, onLocate, presenceNews: [], onBack, ...changes,
     });
     if (mounted) act(() => mounted!.root.render(element));
     else mounted = mountReact(element);
@@ -150,8 +178,39 @@ describe("on screen", () => {
     show({ game: game({ waiting: [1, 3] }), answered: true });
     expect(labels()[1]).toContain("選んだ");
     expect(note()).toBe("ミナさんを待っています");
-    show({ players: PLAYERS.map((player) => ({ ...player, connected: player.id !== 3 })) });
+    show({ players: PLAYERS.map((player) => ({ ...player, presence: player.id === 3 ? "away" as const : player.presence })) });
     expect(labels()[2]).toContain("切断中");
+  });
+
+  it("says who is played automatically or has left, also while the own move is shown", () => {
+    const players = PLAYERS.map((player) => ({ ...player, presence: ([, "here", "idle", "gone"] as const)[player.id]! }));
+    show({ players, turnShown: false });
+    expect(labels()).toEqual([expect.stringContaining("自動"), expect.not.stringContaining("自動"), expect.stringContaining("抜けました")]);
+  });
+
+  it("offers the way out inside a decision that cannot be answered", () => {
+    const onLeave = vi.fn();
+    mounted = mountReact(createElement(DecisionClock, { answerBy: performance.now() + 4000, step: "discard", onLeave }));
+    expect(mounted.container.textContent).toContain("つなぎ直しています");
+    expect(mounted.container.textContent).not.toContain("残り");
+    act(() => mounted!.container.querySelector("button")!.click());
+    expect(onLeave).toHaveBeenCalledOnce();
+  });
+
+  it("offers the way back only to a player nobody waits for", () => {
+    const button = () => [...mounted!.container.querySelectorAll("button")].find(({ textContent }) => textContent!.includes("操作に戻る"));
+    show({ game: game({ idle: [2] }) });
+    expect(button()).toBeUndefined();
+    show({ game: game({ idle: [1] }) });
+    expect(button()!.textContent).toContain("自動で進行中");
+    expect(spoken()).toContain("「操作に戻る」で戻れます");
+    act(() => button()!.click());
+    expect(onBack).toHaveBeenCalledOnce();
+    show({ game: game({ idle: [1, 2, 3], remainingMs: null }) });
+    expect(button()!.textContent).toContain("止まっています");
+    expect(mounted!.container.textContent).toContain("停止中");
+    show({ game: game({ idle: [1], step: "over" }) });
+    expect(button()).toBeUndefined();
   });
 
   it("keeps the result of a turn secret until it has been shown", () => {
@@ -213,7 +272,7 @@ describe("on screen", () => {
     const dialog = document.createElement("dialog");
     dialog.setAttribute("open", "");
     document.body.append(dialog);
-    const inside = mountReact(createElement(DecisionClock, { answerBy, step: "choose" }));
+    const inside = mountReact(createElement(DecisionClock, { answerBy, step: "choose", onLeave: null }));
     dialog.append(inside.container);
     show({ answerBy });
     await pass(2100);
@@ -253,7 +312,7 @@ describe("on screen", () => {
   it("has no clock without a limit, and one for the dialogs that says what happens", () => {
     mounted = mountReact(createElement(AnswerClock, { answerBy: null }));
     expect(mounted.container.textContent).toBe("");
-    act(() => mounted!.root.render(createElement(DecisionClock, { answerBy: performance.now() + 9500, step: "adjust" })));
+    act(() => mounted!.root.render(createElement(DecisionClock, { answerBy: performance.now() + 9500, step: "adjust", onLeave: null })));
     expect(mounted.container.textContent).toBe("残り10秒時間切れ：出目を変えない");
   });
 

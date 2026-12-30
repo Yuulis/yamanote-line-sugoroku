@@ -12,4 +12,5 @@ export interface Env {
   ADJUST_MS: number;
   DISCARD_MS: number;
   DISPLAY_MS: number;
+  IDLE_TURNS: number;
 }

@@ -53,6 +53,10 @@ describe("problemText", () => {
     expect(problemText("version-mismatch").remedy).toBe("reload");
     expect(problemText("room-full").remedy).toBe("retry");
     expect(problemText("room-not-found").remedy).toBeNull();
+    // Whoever was in the room must not be told to check the code.
+    expect(problemText("room-not-found", true)).toEqual(problemText("room-closed", true));
+    expect(problemText("room-not-found", true).title).toBe("部屋が閉じました");
+    expect(problemText("unreachable", true)).toEqual(problemText("unreachable"));
   });
 });
 

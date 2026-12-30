@@ -10,7 +10,7 @@ import { Client, newAddress, ORIGIN } from "./client";
 import { createServer, faultsOf, hibernate, newRoom } from "./harness";
 
 /** Short limits: after a few answered turns, they play the game to its end. */
-const server = createServer({ CHOOSE_MS: 50, ADJUST_MS: 20, DISCARD_MS: 20, DISPLAY_MS: 0 });
+const server = createServer({ CHOOSE_MS: 50, ADJUST_MS: 20, DISCARD_MS: 20, DISPLAY_MS: 0, IDLE_TURNS: 1000 });
 const network = gameNetwork();
 const RealWebSocket = globalThis.WebSocket;
 /** Answering without a pause for longer would exceed the messages a player may send. */
@@ -46,7 +46,7 @@ class AppPlayer {
 
   constructor(code: string, name: string) {
     this.connection = new RoomConnection({
-      serverUrl: url.href, code, versions: SERVER_VERSIONS, entry: { name },
+      serverUrl: url.href, code, versions: SERVER_VERSIONS, entry: { name }, tab: "app",
       onStatus: () => {}, onMessage: (message) => this.receive(message), onEnd: (reason) => { this.ended = reason; },
     });
   }

@@ -11,7 +11,7 @@ import { ITEM_GAME_CONFIG } from "../../src/features/game/gameConfig";
 import { transfersOfTurn } from "../../src/features/game/gameSummary";
 import { hasRollDecision } from "../../src/features/game/itemRollAdjust";
 import type {
-  Decision, GameStepName, GameView, PlayerDiscard, PlayerRecord, PublicPlayer, RankedPlayer,
+  Attendance, Decision, GameStepName, GameView, PlayerDiscard, PlayerRecord, PublicPlayer, RankedPlayer,
 } from "../../src/features/multiplayer/gameProtocol";
 import type { RoomError } from "../../src/features/multiplayer/protocol";
 import { rankPlayers } from "../../src/features/multiplayer/ranking";
@@ -24,11 +24,17 @@ export interface Limits {
   discard: number;
   /** Added to the first limit after a move, while the move is being shown. */
   display: number;
+  /** Turns in a row without an answer after which the game no longer waits for a connected player. */
+  idleTurns: number;
 }
 
 export interface MatchPlayer {
   id: number;
   name: string;
+  /** Turns in a row in which the time limit had to choose for them although they were connected. */
+  missed: number;
+  /** Left the game for good. The piece stays where it is. */
+  gone: boolean;
   /** Up to the last move. */
   transfers: number;
   /** The history only holds the turn in progress; finished turns are in the log. */
@@ -74,7 +80,7 @@ const NO_ITEMS: ItemTurnCommand = { items: [] };
 
 function awaitChoices(players: MatchPlayer[]): Pick<Match, "step" | "waiting" | "players"> {
   return {
-    step: "choose", waiting: players.map((player) => player.id),
+    step: "choose", waiting: players.filter(({ gone }) => !gone).map((player) => player.id),
     players: players.map((player) => ({ ...player, command: NO_ITEMS, rollDecision: null, discardId: null })),
   };
 }
@@ -82,13 +88,23 @@ function awaitChoices(players: MatchPlayer[]): Pick<Match, "step" | "waiting" | 
 /** Each player gets an own generator, so nobody's luck depends on another's choices. */
 export function createMatch(seats: readonly { id: number; name: string }[], seed: string, context: Context): Match {
   const players = seats.map(({ id, name }) => ({
-    id, name, transfers: 0, state: createItemGame(ITEM_GAME_CONFIG, `${seed}:${id}`, context.network), command: NO_ITEMS, rollDecision: null, discardId: null,
+    id, name, missed: 0, gone: false, transfers: 0, state: createItemGame(ITEM_GAME_CONFIG, `${seed}:${id}`, context.network), command: NO_ITEMS, rollDecision: null, discardId: null,
   }));
   return { startedAt: context.now, turn: 1, ...awaitChoices(players), deadline: context.now + context.limits.choose, ranking: null };
 }
 
 function withPlayer(match: Match, id: number, change: (player: MatchPlayer) => MatchPlayer): Match {
   return { ...match, players: match.players.map((player) => player.id === id ? change(player) : player) };
+}
+
+/** The same match if nothing changes. */
+function awaken(match: Match, id: number): Match {
+  return match.step !== "over" && match.players.some((player) => player.id === id && player.missed > 0) ? withPlayer(match, id, (player) => ({ ...player, missed: 0 })) : match;
+}
+
+/** Whether the game waits for this player when an answer of theirs is due. */
+function isAttentive({ id, gone, missed }: MatchPlayer, { connected, limits }: Context): boolean {
+  return !gone && connected.has(id) && missed < limits.idleTurns;
 }
 
 /** Apply an answer. The engine throws a GameEngineError when it is illegal. */
@@ -105,6 +121,11 @@ function answer(match: Match, id: number, decision: Decision, network: RailwayNe
     resolveItemDiscard(player.state, decision.instanceId);
     return { ...player, discardId: decision.instanceId };
   });
+}
+
+/** A die on the table that will not be played any more. */
+function withoutRoll(player: MatchPlayer): MatchPlayer {
+  return player.state.pending?.kind === "roll" ? { ...player, state: { ...player.state, pending: null } } : player;
 }
 
 /** Give up the chosen ticket, or the new one when the player did not choose. */
@@ -125,6 +146,12 @@ function coveredSections(state: Pick<ItemGameState, "config" | "completedSegment
   return targetSegmentIds(state.config, network).filter((id) => completed.has(id)).length;
 }
 
+function finalRanking(players: readonly MatchPlayer[], network: RailwayNetwork): RankedPlayer[] {
+  return rankPlayers(players.map(({ id, state, transfers, gone }) => ({
+    playerId: id, cleared: state.status === "completed", gone, coveredSections: coveredSections(state, network), transfers,
+  })));
+}
+
 /** Collects one or more steps into a single message. */
 class Run {
   private readonly records: PlayerRecord[] = [];
@@ -134,14 +161,26 @@ class Run {
 
   constructor(private match: Match, private readonly context: Context) {}
 
-  /** Move on for as long as no connected player has to answer. */
+  private get attentive(): number[] {
+    return this.match.players.filter((player) => isAttentive(player, this.context)).map(({ id }) => id);
+  }
+
+  /**
+   * Move on for as long as no attentive player has to answer. While there is
+   * none at all, the game stands still; then the step gets its full time again.
+   */
   settle(): Progress {
-    const { connected, now, limits } = this.context;
-    while (connected.size > 0 && this.match.step !== "over" && !this.match.waiting.some((id) => connected.has(id))) this.next();
-    if (this.stepped) {
-      const { step } = this.match;
-      const deadline = step === "over" ? null : now + limits[step] + (this.records.length > 0 ? limits.display : 0);
-      this.match = { ...this.match, deadline };
+    const { now, limits } = this.context;
+    while (this.match.step !== "over") {
+      const { attentive } = this;
+      if (attentive.length === 0 || this.match.waiting.some((id) => attentive.includes(id))) break;
+      this.next();
+    }
+    const { step } = this.match;
+    if (step === "over" || this.attentive.length === 0) {
+      if (this.match.deadline !== null) this.match = { ...this.match, deadline: null };
+    } else if (this.stepped || this.match.deadline === null) {
+      this.match = { ...this.match, deadline: now + limits[step] + (this.records.length > 0 ? limits.display : 0) };
     }
     return {
       match: this.match, stepped: this.stepped, records: this.records, discarded: this.discarded, finishedTurn: this.finishedTurn,
@@ -160,8 +199,11 @@ class Run {
   }
 
   private reveal(): void {
-    const { network } = this.context;
-    const players = this.match.players.map((player) => {
+    const { network, connected } = this.context;
+    const { waiting } = this.match;
+    const players = this.match.players.map((entry) => {
+      if (entry.gone) return entry;
+      const player = waiting.includes(entry.id) && connected.has(entry.id) ? { ...entry, missed: entry.missed + 1 } : entry;
       const { state } = beginItemTurn(player.state, player.command, network);
       // A ticket without a die has already moved here. Keep it back: everybody moves together.
       return state.pending?.kind === "roll" ? { ...player, state } : player;
@@ -174,12 +216,13 @@ class Run {
   private move(): void {
     const { network, lineGroups } = this.context;
     let players = this.match.players.map((player) => {
+      if (player.gone) return player;
       const moved = { ...player, state: (player.state.pending?.kind === "roll"
         ? finishItemTurn(player.state, player.rollDecision, network) : beginItemTurn(player.state, player.command, network)).state };
       const { transfers } = transfersOfTurn(currentRecord(moved).record, player.state.currentServiceId, lineGroups);
       return { ...moved, transfers: player.transfers + transfers };
     });
-    this.records.push(...players.map(currentRecord));
+    this.records.push(...players.filter(({ gone }) => !gone).map(currentRecord));
     // The last turn needs no more answers: a ticket no longer matters.
     if (players.some(({ state }) => state.status === "completed")) players = players.map(settleDiscard);
     const discarding = players.filter(({ state }) => state.pending?.kind === "discard").map((player) => player.id);
@@ -187,20 +230,32 @@ class Run {
     if (discarding.length === 0) this.finishTurn();
   }
 
-  private finishTurn(): void {
-    const { network } = this.context;
+  /** Settle what is left of a turn in which everybody has moved. */
+  private closeTurn(): MatchPlayer[] {
     const match = { ...this.match, players: this.match.players.map(settleDiscard) };
-    const records = match.players.map(currentRecord);
+    // Whoever left after the move has still moved.
+    const records = match.players.filter(({ state }) => state.movementHistory.length > 0).map(currentRecord);
     this.discarded.push(...records.flatMap(({ playerId, record }) =>
       record.discardedInstanceId === null ? [] : [{ playerId, instanceId: record.discardedInstanceId }]));
     this.finishedTurn = { turn: match.turn, records };
-    const players = match.players.map((player) => ({ ...player, state: { ...player.state, movementHistory: [] } }));
-    if (players.some(({ state }) => state.status === "completed")) {
-      const ranking = rankPlayers(players.map(({ id, state, transfers }) => ({
-        playerId: id, cleared: state.status === "completed", coveredSections: coveredSections(state, network), transfers,
-      })));
-      this.match = { ...match, step: "over", waiting: [], players, ranking };
-    } else this.match = { ...match, turn: match.turn + 1, ...awaitChoices(players) };
+    return match.players.map((player) => ({ ...player, state: { ...player.state, movementHistory: [] } }));
+  }
+
+  private finishTurn(): void {
+    const players = this.closeTurn();
+    if (players.some(({ state }) => state.status === "completed")) this.end(players, this.match.turn);
+    else this.match = { ...this.match, turn: this.match.turn + 1, ...awaitChoices(players) };
+  }
+
+  private end(players: MatchPlayer[], turn: number): void {
+    this.match = { ...this.match, turn, step: "over", waiting: [], players, ranking: finalRanking(players, this.context.network) };
+  }
+
+  /** End the game as it stands. A turn without a move does not count. */
+  stop(): void {
+    this.stepped = true;
+    if (this.match.step === "discard") this.end(this.closeTurn(), this.match.turn);
+    else this.end(this.match.players.map(withoutRoll), this.match.turn - 1);
   }
 }
 
@@ -209,7 +264,7 @@ export function isOverdue(match: Match, now: number): boolean {
   return match.deadline !== null && now >= match.deadline;
 }
 
-/** Take one player's answer; everybody moves once no connected player is left to wait for. */
+/** Take one player's answer; everybody moves once no attentive player is left to wait for. */
 export function submit(
   match: Match, playerId: number, decision: Decision, context: Context,
 ): ({ ok: true } & Progress) | { ok: false; error: RoomError } {
@@ -219,7 +274,7 @@ export function submit(
   }
   let answered: Match;
   try {
-    answered = answer(match, playerId, decision, context.network);
+    answered = answer(awaken(match, playerId), playerId, decision, context.network);
   } catch (error) {
     if (isGameEngineError(error)) return { ok: false, error: "illegal-decision" };
     throw error;
@@ -234,18 +289,33 @@ export function expire(match: Match, context: Context): Progress {
   return run.settle();
 }
 
-/** Somebody disconnected or returned: go on if only absent players are missing. */
+/** Somebody disconnected: go on if only absent players are missing. Keeps the match itself if nothing changes. */
 export function settleAbsent(match: Match, context: Context): Progress {
   return new Run(match, context).settle();
 }
 
-export function pause(match: Match): Match {
-  return { ...match, deadline: null };
+/** The player is here again, from a broken line or from doing nothing. A game that stood still goes on. */
+export function comeBack(match: Match, playerId: number, context: Context): Progress {
+  return new Run(awaken(match, playerId), context).settle();
 }
 
-/** Give the step its full time again. */
-export function unpause(match: Match, { now, limits }: Context): Match {
-  return match.step === "over" ? match : { ...match, deadline: now + limits[match.step] };
+/** The player leaves for good. A move already made still counts; a die on the table does not. */
+export function giveUp(match: Match, playerId: number, context: Context): Progress {
+  const left = withPlayer(match, playerId, (player) => ({ ...withoutRoll(player), gone: true }));
+  return new Run({ ...left, waiting: left.waiting.filter((id) => id !== playerId) }, context).settle();
+}
+
+/** The only one left may end the game here. */
+export function finish(match: Match, playerId: number, context: Context): ({ ok: true } & Progress) | { ok: false; error: RoomError } {
+  const staying = match.players.filter(({ gone }) => !gone);
+  if (match.step === "over" || staying.length !== 1 || staying[0]!.id !== playerId) return { ok: false, error: "stale-decision" };
+  const run = new Run(match, context);
+  run.stop();
+  return { ok: true, ...run.settle() };
+}
+
+export function pause(match: Match): Match {
+  return { ...match, deadline: null };
 }
 
 /** Built field by field, so that generator states cannot slip through. */
@@ -268,10 +338,19 @@ function publicPlayer({ id, name, transfers, state }: MatchPlayer, network: Rail
   };
 }
 
-export function viewMatch(match: Match, { now, network }: Context): GameView {
+export function attendanceOf({ players, waiting, deadline }: Match, { now, limits }: Context): Attendance {
+  const idsOf = (chosen: readonly MatchPlayer[]) => chosen.map(({ id }) => id);
   return {
-    startedAt: match.startedAt, turn: match.turn, step: match.step, remainingMs: match.deadline === null ? null : Math.max(0, match.deadline - now),
-    waiting: match.waiting, players: match.players.map((player) => publicPlayer(player, network)), ranking: match.ranking,
+    waiting, idle: idsOf(players.filter(({ gone, missed }) => !gone && missed >= limits.idleTurns)), gone: idsOf(players.filter(({ gone }) => gone)),
+    remainingMs: deadline === null ? null : Math.max(0, deadline - now),
+  };
+}
+
+export function viewMatch(match: Match, context: Context): GameView {
+  const { network } = context;
+  return {
+    startedAt: match.startedAt, turn: match.turn, step: match.step, ...attendanceOf(match, context),
+    players: match.players.map((player) => publicPlayer(player, network)), ranking: match.ranking,
   };
 }
 

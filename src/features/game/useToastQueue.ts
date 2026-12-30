@@ -19,11 +19,15 @@ export interface UseToastQueueOptions {
   obscured: boolean;
   /** Queued once per scope and key; a changed object with the same key is ignored. */
   notice?: NoticeToastInput | null;
+  /** More of the kind, each queued once. They need no acknowledgement. Keep the identity while nothing changes. */
+  announcements?: readonly NoticeToastInput[];
   /** Whether the game's status region can announce the notice now. Defaults to true. */
   announceable?: boolean;
   /** Fired once per notice, on its first display while unobscured, document-visible and announceable. */
   onNoticeShown?: (key: string) => void;
 }
+
+const NO_ANNOUNCEMENTS: readonly NoticeToastInput[] = [];
 
 interface ToastTimer {
   clock: ToastReadingClock;
@@ -47,13 +51,14 @@ function useDocumentVisible(): boolean {
 
 /** Owns the toasts used by both hint selection and the visual host. */
 export function useToastQueue({
-  sessionId, inputs, saveFailed, obscured, notice = null, announceable = true, onNoticeShown,
+  sessionId, inputs, saveFailed, obscured, notice = null, announcements = NO_ANNOUNCEMENTS, announceable = true, onNoticeShown,
 }: UseToastQueueOptions): readonly ToastInput[] {
   const [queue, setQueue] = useState(() => createToastQueue(sessionId));
   const [previousSaveFailed, setPreviousSaveFailed] = useState(false);
   const scopedQueue = queue.scope === sessionId ? queue : createToastQueue(sessionId);
   // Turn publication and save status can change in the same render as hint eligibility.
   let nextQueue = toastQueueReducer(scopedQueue, { type: "enqueue", scope: sessionId, inputs });
+  for (const announcement of announcements) nextQueue = toastQueueReducer(nextQueue, { type: "enqueueNotice", scope: sessionId, notice: announcement });
   // A scope reset clears the sticky toast when the failure flag still refers to the previous session.
   if (previousSaveFailed !== saveFailed) {
     setPreviousSaveFailed(saveFailed);

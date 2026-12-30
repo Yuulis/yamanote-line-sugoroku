@@ -33,10 +33,15 @@ export function writeSeat(storage: StorageLike | null, { code, key }: Seat, owne
   }
 }
 
+/** Whether another connection, in another tab, has sat down on this seat since. */
+export function isSeatTaken(storage: StorageLike | null, seat: Seat, owner: string): boolean {
+  const stored = readSeat(storage);
+  return stored?.key === seat.key && stored.owner !== owner;
+}
+
 /** Forget this seat. With an `owner`, only while that connection was the last to sit on it. */
 export function forgetSeat(storage: StorageLike | null, seat: Seat, owner?: string): void {
-  const stored = readSeat(storage);
-  if (stored?.key !== seat.key || (owner !== undefined && stored.owner !== owner)) return;
+  if (readSeat(storage)?.key !== seat.key || (owner !== undefined && isSeatTaken(storage, seat, owner))) return;
   try {
     storage?.removeItem(SEAT_STORAGE_KEY);
   } catch {

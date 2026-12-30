@@ -7,6 +7,7 @@ export { LineNotice } from "./components/LineNotice";
 export { DecisionClock } from "./components/AnswerClock";
 export { RaceBoard } from "./components/RaceBoard";
 export { newsToasts, rivalNews } from "./standings";
+export { isAlone, presenceToasts } from "./presence";
 export { RivalPieces } from "./components/RivalPieces";
 export { RoomScreen } from "./components/RoomScreen";
 export { RaceStandings } from "./components/RaceStandings";
