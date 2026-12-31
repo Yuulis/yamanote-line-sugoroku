@@ -128,7 +128,7 @@ test.describe("with the shipped lines", () => {
     await page.reload();
     await page.getByRole("button", { name: "記録", exact: true }).click();
     const operators = page.locator(".coverage__operators summary");
-    await expect(operators).toHaveCount(15);
+    await expect(operators).toHaveCount(16);
     await expect(page.locator(".coverage__lines").first()).toBeHidden();
     for (const operator of await operators.all()) {
       await operator.focus();
