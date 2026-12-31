@@ -1,6 +1,6 @@
 # マルチプレイのルール
 
-決定日：2026-12-25（[Issue #219](https://github.com/Yuulis/yamanote-line-sugoroku/issues/219)）。**まだ遊べません。** 最初の公開で作る内容を先に決めたもので、ターンの進行と判定はサーバー側に実装済みです（[サーバーの説明](../development/multiplayer-server.md)）。アプリがサーバーの結果で動く仕組みもできています（[アプリ側の説明](../development/multiplayer-client.md)）。部屋を立てて出発する画面、ほかの人の駒、順位と残り時間、結果の画面、切断や放置への対応もできました。公開はこれからです。全体の計画は [Issue #218](https://github.com/Yuulis/yamanote-line-sugoroku/issues/218) にあります。
+決定日：2026-12-25（[Issue #219](https://github.com/Yuulis/yamanote-line-sugoroku/issues/219)）。**本番ではまだ遊べません。** 実装は終わっていて、確認用のアプリで[試遊](playtest.md)をしてから公開します。仕組みは[サーバーの説明](../development/multiplayer-server.md)と[アプリ側の説明](../development/multiplayer-client.md)にあります。全体の計画は [Issue #218](https://github.com/Yuulis/yamanote-line-sugoroku/issues/218) にあります。
 
 2〜4人が同じ部屋に入り、山手線外回りの一周を競います。移動・抽選・アイテムの決まりは、1人プレイの[遊び方と現行ルール](../tokyo-suburban/rules.md)と同じです。1人プレイのルール・路線データ・セーブ形式は変えません。
 
