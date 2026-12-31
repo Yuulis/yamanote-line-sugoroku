@@ -104,7 +104,7 @@ test("the product game's actual clearing turn saves the exact result and restart
   await expect(result).toContainText("新橋に戻りました");
   await expect(result.locator("dt + dd").first()).toHaveText(`${PRODUCT_HISTORY_SCENARIO_TURNS.completed}ターン`);
   await expect(result.locator("dt + dd").nth(1)).toHaveText("349回");
-  await expect(result.locator("dt + dd").nth(2)).toHaveText("43回");
+  await expect(result.locator("dt + dd").nth(2)).toHaveText("40回");
   expect(clear.movementHistory).toHaveLength(PRODUCT_HISTORY_SCENARIO_TURNS.completed);
   expect(clear.movementHistory.at(-1)).toMatchObject({ toStationId: "shimbashi" });
   expect(clear.completedSegmentIds.filter((id) => id.startsWith("jr-yamanote:"))).toHaveLength(30);

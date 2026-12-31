@@ -30,10 +30,10 @@ import {
 test.use({ dataset: "real" });
 const SCREENSHOT_DIR = resolve(".claude/logs/s6/screenshots");
 /**
- * The overview leaves out a section shorter than its line simplification (under one pixel there), and this cable car
- * has only such sections. It is the one line checked after zooming in instead.
+ * The overview leaves out a section shorter than its line simplification, which is under one screen pixel. A line that
+ * has only such sections may therefore be missing there, and is checked after zooming in instead.
  */
-const LINE_BELOW_OVERVIEW_DETAIL = { id: "hakone-tozan-cable", stationId: "hakone-tozan-cable-naka-gora" } as const;
+const DRAWN_SECTION_MIN_PIXELS = 1;
 const OEDO_BEFORE_LOTTERY_SAVE = readFileSync(
   new URL("./fixtures/tokyo-suburban-oedo-before-lottery-save.json", import.meta.url),
   "utf8",
@@ -348,10 +348,28 @@ test("the shipped Tokyo suburban product network starts, moves and restores with
     const hook = (window as unknown as { __sugorokuE2E: { map: { queryRenderedFeatures(options: { layers: string[] }): { properties: { serviceId: string } }[] } } }).__sugorokuE2E;
     return [...new Set(hook.map.queryRenderedFeatures({ layers: [layer] }).map((feature) => feature.properties.serviceId))].sort();
   }, LAYER_IDS.services);
-  const expectedNonTargetServices = [...railwayBundle.network.servicesById.keys()]
-    .filter((serviceId) => serviceId !== DEFAULT_GAME_CONFIG.targetServiceId && serviceId !== LINE_BELOW_OVERVIEW_DETAIL.id)
+  const sectionEnds = [...railwayBundle.network.segmentsById.values()]
+    .filter((segment) => segment.serviceId !== DEFAULT_GAME_CONFIG.targetServiceId)
+    .map((segment) => ({
+      serviceId: segment.serviceId,
+      ends: [segment.from, segment.to]
+        .map((stationId) => railwayBundle.network.stationsById.get(stationId)!.coordinates),
+    }));
+  const longestSectionPixels = new Map(await page.evaluate((sections) => {
+    const hook = (window as unknown as { __sugorokuE2E: { map: { project(point: [number, number]): { x: number; y: number } } } }).__sugorokuE2E;
+    const longest = new Map<string, number>();
+    for (const { serviceId, ends } of sections) {
+      const [from, to] = ends.map((end) => hook.map.project(end as [number, number]));
+      longest.set(serviceId, Math.max(longest.get(serviceId) ?? 0, Math.hypot(from!.x - to!.x, from!.y - to!.y)));
+    }
+    return [...longest];
+  }, sectionEnds));
+  const nonTargetServices = [...railwayBundle.network.servicesById.keys()]
+    .filter((serviceId) => serviceId !== DEFAULT_GAME_CONFIG.targetServiceId)
     .sort();
-  expect(renderedServices).toEqual(expectedNonTargetServices);
+  expect(nonTargetServices).toEqual(expect.arrayContaining(renderedServices));
+  const linesBelowOverviewDetail = nonTargetServices.filter((serviceId) => !renderedServices.includes(serviceId));
+  expect(linesBelowOverviewDetail.filter((id) => longestSectionPixels.get(id)! >= DRAWN_SECTION_MIN_PIXELS)).toEqual([]);
   expect((await readMap(page))?.pendingRenderedIds.length).toBeGreaterThan(0);
   if (testInfo.project.name === "desktop-chromium" || testInfo.project.name === "phone-chromium") {
     mkdirSync(SCREENSHOT_DIR, { recursive: true });
@@ -369,14 +387,17 @@ test("the shipped Tokyo suburban product network starts, moves and restores with
     expect(zoomedFeatureCount).toBeGreaterThan(0);
     await page.screenshot({ path: resolve(SCREENSHOT_DIR, `ueno-zoom-${device}.png`) });
   }
-  await page.evaluate((center) => {
-    const hook = (window as unknown as { __sugorokuE2E: { map: { jumpTo(options: { center: [number, number]; zoom: number }): void } } }).__sugorokuE2E;
-    hook.map.jumpTo({ center, zoom: 14 });
-  }, railwayBundle.network.stationsById.get(LINE_BELOW_OVERVIEW_DETAIL.stationId)!.coordinates);
-  await expect.poll(() => page.evaluate((layer) => {
-    const hook = (window as unknown as { __sugorokuE2E: { map: { queryRenderedFeatures(options: { layers: string[] }): { properties: { serviceId: string } }[] } } }).__sugorokuE2E;
-    return hook.map.queryRenderedFeatures({ layers: [layer] }).map((feature) => feature.properties.serviceId);
-  }, LAYER_IDS.services)).toContain(LINE_BELOW_OVERVIEW_DETAIL.id);
+  for (const serviceId of linesBelowOverviewDetail) {
+    const { stationIds } = railwayBundle.network.servicesById.get(serviceId)!;
+    await page.evaluate((center) => {
+      const hook = (window as unknown as { __sugorokuE2E: { map: { jumpTo(options: { center: [number, number]; zoom: number }): void } } }).__sugorokuE2E;
+      hook.map.jumpTo({ center, zoom: 14 });
+    }, railwayBundle.network.stationsById.get(stationIds[Math.floor(stationIds.length / 2)]!)!.coordinates);
+    await expect.poll(() => page.evaluate((layer) => {
+      const hook = (window as unknown as { __sugorokuE2E: { map: { queryRenderedFeatures(options: { layers: string[] }): { properties: { serviceId: string } }[] } } }).__sugorokuE2E;
+      return hook.map.queryRenderedFeatures({ layers: [layer] }).map((feature) => feature.properties.serviceId);
+    }, LAYER_IDS.services)).toContain(serviceId);
+  }
   for (let turn = 0; turn < 3; turn += 1) await rollOnce(page);
   const saved = (await readSave(page))!;
   expect(saved.turn).toBe(3);

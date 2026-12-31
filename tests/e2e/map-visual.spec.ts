@@ -20,6 +20,8 @@ const MIN_COMPLETED_YAMANOTE_SEGMENTS = 4;
 const MAX_VISUAL_GAME_TURNS = 24;
 const MAX_VISUAL_GAME_SEEDS = 512;
 const MAX_THIRTY_SEGMENT_TURNS = 400;
+/** Rare enough to need a wider search than the other states: the shipped network reaches it at seed 644. */
+const MAX_THIRTY_SEGMENT_SEEDS = 1024;
 const REQUIRED_TARGET_SEGMENTS = 30;
 const MIN_COMPACT_GUIDANCE_FONT_SIZE_PX = 11;
 const PHONE_NARROW_VIEWPORT = { width: 320, height: 568 };
@@ -499,7 +501,7 @@ interface ThirtyOfThirtyTurn {
 /** First engine-played product game whose next turn completes every target segment away from the goal. */
 function turnCompletingThirtyOfThirty(bundle: RailwayBundle): ThirtyOfThirtyTurn {
   const targetCount = (game: ItemGameState): number => game.completedSegmentIds.filter((id) => id.startsWith(`${TARGET_SERVICE_ID}:`)).length;
-  for (let seed = 0; seed < MAX_VISUAL_GAME_SEEDS; seed += 1) {
+  for (let seed = 0; seed < MAX_THIRTY_SEGMENT_SEEDS; seed += 1) {
     let game = createItemGame(ITEM_GAME_CONFIG, seed.toString(16).padStart(32, "0"), bundle.network);
     for (let turn = 0; turn < MAX_THIRTY_SEGMENT_TURNS && game.status === "playing"; turn += 1) {
       const result = playItemTurn(game, {}, bundle.network).state;

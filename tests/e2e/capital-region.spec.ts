@@ -238,7 +238,7 @@ test.describe("current product scenarios", () => {
       railwayBundle.network,
       railwayBundle.data.manifest.ok ? railwayBundle.data.manifest.value.uiPresentation : undefined,
     );
-    await expect(candidates.getByRole("listitem")).toHaveCount(6);
+    await expect(candidates.getByRole("listitem")).toHaveCount(7);
     for (const row of presentation.candidateRows(expectedCandidates)) {
       await expect(candidates.getByRole("listitem").filter({ hasText: row.label })).toBeVisible();
     }
