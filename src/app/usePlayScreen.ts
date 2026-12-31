@@ -230,7 +230,7 @@ export function usePlayScreen({
   const turnDisplay = useMemo(() => turnResultDisplay && achievementToasts.length > 0 ? {
     ...turnResultDisplay,
     toastInputs: [...turnResultDisplay.toastInputs, ...achievementToasts],
-    announcement: [turnResultDisplay.announcement.replace(/。$/, ""), ...achievementToasts.map(({ text }) => text)]
+    announcement: [turnResultDisplay.announcement.replace(/。$/, ""), ...achievementToasts.map(({ text, detail }) => detail ? `${text}（${detail}）` : text)]
       .filter(Boolean).join("。"),
   } : turnResultDisplay, [turnResultDisplay, achievementToasts]);
   // Presented permissions, read at call time so a direct or stale invocation cannot bypass them.

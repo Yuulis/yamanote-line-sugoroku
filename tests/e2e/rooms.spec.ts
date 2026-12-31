@@ -17,9 +17,9 @@ const VIEWPORTS = [
   { width: 390, height: 844 }, { width: 844, height: 390 }, { width: 320, height: 568 }, { width: 568, height: 320 },
 ];
 
-const room = (page: Page) => page.getByRole("main", { name: `部屋コード ${SPACED_CODE}` });
+const room = (page: Page) => page.getByRole("main", { name: `ルームコード ${SPACED_CODE}` });
 const menu = (page: Page) => page.getByRole("main", { name: "みんなで遊ぶ" });
-const nameField = (page: Page) => page.getByRole("textbox", { name: /^名前/ });
+const nameField = (page: Page) => page.getByRole("textbox", { name: /^プレイヤー名/ });
 const button = (page: Page, name: string | RegExp) => page.getByRole("button", { name });
 const news = (page: Page) => page.locator("main > [role=status]");
 
@@ -32,7 +32,7 @@ async function openMenu(page: Page): Promise<void> {
 async function openRoom(page: Page, name = "あおい"): Promise<void> {
   await openMenu(page);
   await nameField(page).fill(name);
-  await button(page, "部屋を立てる").click();
+  await button(page, "ルームを作成").click();
   await expect(room(page)).toBeVisible();
 }
 
@@ -80,7 +80,7 @@ test("an invitation leads a second browser into the room and into the first turn
   await server.serve(friend);
   await friend.goto(`/#room=${ROOM_CODE}`);
   await nameField(friend).fill("けんた");
-  await button(friend, "この部屋に入る").click();
+  await button(friend, "このルームに参加").click();
   await expect(friend.getByText("あおいさんの出発を待っています")).toBeVisible();
   // The address no longer invites: a reload must not take a second seat.
   expect(new URL(friend.url()).hash).toBe("");
@@ -106,11 +106,11 @@ test("the room works by keyboard alone and tells who comes and goes", async ({ p
   await page.keyboard.press("Tab");
   await expect(nameField(page)).toBeFocused();
   await page.keyboard.press("Enter");
-  await expect(page.getByRole("alert")).toHaveText("名前は1〜12文字で入力してください。");
+  await expect(page.getByRole("alert")).toHaveText("プレイヤー名は1〜12文字で入力してください。");
   await expect(nameField(page)).toBeFocused();
   await page.keyboard.type("あおい");
   await page.keyboard.press("Enter");
-  await expect(page.getByRole("heading", { name: `部屋コード ${SPACED_CODE}` })).toBeFocused();
+  await expect(page.getByRole("heading", { name: `ルームコード ${SPACED_CODE}` })).toBeFocused();
 
   const mina = server.addPlayer("ミナ");
   await expect(news(page)).toHaveText("ミナさんが入りました。参加者は2人です。");
@@ -121,7 +121,7 @@ test("the room works by keyboard alone and tells who comes and goes", async ({ p
   server.removePlayer(mina);
   await expect(news(page)).toHaveText("ミナさんが抜けました。参加者は1人です。");
 
-  await button(page, "部屋を抜ける").focus();
+  await button(page, "ルームを抜ける").focus();
   await page.keyboard.press("Enter");
   await expect(button(page, /みんなで遊ぶ/)).toBeFocused();
   expect(server.playerNames).toEqual([]);
@@ -133,17 +133,17 @@ test("the name is kept, and a reload offers the way back to the seat", async ({ 
   await server.serve(page);
   await openRoom(page);
   await page.reload();
-  await button(page, "部屋に戻る").click();
+  await button(page, "ルームに戻る").click();
   await expect(room(page)).toBeVisible();
   expect(server.playerNames).toEqual(["ミナ", "あおい"]);
   // The same invitation once more: this browser already has a seat.
   await page.goto("about:blank");
   await page.goto(`/#room=${ROOM_CODE}`);
   await expect(nameField(page)).toHaveCount(0);
-  await button(page, "部屋に戻る").click();
-  await expect(button(page, "部屋を抜ける")).toBeVisible();
+  await button(page, "ルームに戻る").click();
+  await expect(button(page, "ルームを抜ける")).toBeVisible();
   expect(server.playerNames).toEqual(["ミナ", "あおい"]);
-  await button(page, "部屋を抜ける").click();
+  await button(page, "ルームを抜ける").click();
   await button(page, /みんなで遊ぶ/).click();
   await expect(nameField(page)).toHaveValue("あおい");
 });
@@ -153,24 +153,24 @@ test("every way of not getting in is explained and leaves playing alone possible
   await server.serve(page);
   await openMenu(page);
   await nameField(page).fill("あおい");
-  await page.getByRole("textbox", { name: /部屋コード/ }).fill("K7M");
-  await button(page, "入る").click();
-  await expect(page.getByRole("alert")).toContainText("部屋コードは6文字の英数字です");
-  await page.getByRole("textbox", { name: /部屋コード/ }).fill("bcd-fgh");
-  await button(page, "入る").click();
-  await expect(page.getByRole("heading", { name: "部屋が見つかりません" })).toBeFocused();
-  await button(page, "部屋を立てる・入る").click();
+  await page.getByRole("textbox", { name: /ルームコード/ }).fill("K7M");
+  await button(page, "参加").click();
+  await expect(page.getByRole("alert")).toContainText("ルームコードは6文字の英数字です");
+  await page.getByRole("textbox", { name: /ルームコード/ }).fill("bcd-fgh");
+  await button(page, "参加").click();
+  await expect(page.getByRole("heading", { name: "ルームが見つかりません" })).toBeFocused();
+  await button(page, "戻る").click();
 
   server.outage = "unavailable";
-  await button(page, "部屋を立てる").click();
-  await expect(page.getByRole("heading", { name: "いまは部屋を使えません" })).toBeVisible();
+  await button(page, "ルームを作成").click();
+  await expect(page.getByRole("heading", { name: "いまはルームを使えません" })).toBeVisible();
   server.outage = "unreachable";
   await button(page, "もう一度試す").click();
   await expect(page.getByRole("heading", { name: "サーバーにつながりません" })).toBeVisible();
   server.outage = null;
   for (const name of ["A", "B", "C", "D"]) server.addPlayer(name);
   await button(page, "もう一度試す").click();
-  await expect(page.getByRole("heading", { name: "この部屋は満員です" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "このルームは満員です" })).toBeVisible();
 
   await button(page, "1人で遊ぶ").click();
   await expect(titleScreen(page)).toBeVisible();
@@ -187,7 +187,7 @@ test("leaving a running game gives the seat up at once", async ({ page, railwayB
   await openGameMenu(page);
   await button(page, "タイトルに戻る").click();
   await button(page, "抜ける").click();
-  // Not 部屋に戻る, although the server still counts the player.
+  // Not ルームに戻る, although the server still counts the player.
   await expect(button(page, /みんなで遊ぶ/)).toBeFocused();
   expect(await page.evaluate((key) => localStorage.getItem(key), SEAT_STORAGE_KEY)).toBeNull();
   await button(page, "はじめから").click();
@@ -203,7 +203,7 @@ test("a broken line is announced and mended, in the room and in the game", async
   server.breakLines();
   await expect(page.getByText("つなぎ直しています…")).toBeVisible();
   // The focused button is gone.
-  await expect(page.getByRole("heading", { name: `部屋コード ${SPACED_CODE}` })).toBeFocused();
+  await expect(page.getByRole("heading", { name: `ルームコード ${SPACED_CODE}` })).toBeFocused();
   server.outage = null;
   await button(page, "2人で出発").click();
   await expect(gamePanel(page)).toBeVisible();
@@ -223,12 +223,12 @@ test("another invitation does not inherit the trouble of the one before", async 
   await server.serve(page);
   await page.goto("/#room=BCDFGH");
   await nameField(page).fill("あおい");
-  await button(page, "この部屋に入る").click();
-  await expect(page.getByRole("heading", { name: "部屋が見つかりません" })).toBeVisible();
+  await button(page, "このルームに参加").click();
+  await expect(page.getByRole("heading", { name: "ルームが見つかりません" })).toBeVisible();
   await page.evaluate((code) => { window.location.hash = `#room=${code}`; }, ROOM_CODE);
-  await expect(page.getByRole("heading", { name: `部屋コード ${SPACED_CODE}` })).toBeFocused();
-  await button(page, "この部屋に入る").click();
-  await expect(button(page, "部屋を抜ける")).toBeVisible();
+  await expect(page.getByRole("heading", { name: `ルームコード ${SPACED_CODE}` })).toBeFocused();
+  await button(page, "このルームに参加").click();
+  await expect(button(page, "ルームを抜ける")).toBeVisible();
   expect(server.playerNames).toEqual(["あおい"]);
 });
 
@@ -243,7 +243,7 @@ test("an invitation in the middle of a game alone keeps its save", async ({ page
   await button(page, "新しく始める").click();
   await expect(page.getByRole("alertdialog")).toBeVisible();
   await page.evaluate((code) => { window.location.hash = `#room=${code}`; }, ROOM_CODE);
-  await expect(button(page, "この部屋に入る")).toBeVisible();
+  await expect(button(page, "このルームに参加")).toBeVisible();
   // The question was about a game that is no longer on screen.
   await expect(page.getByRole("alertdialog")).toHaveCount(0);
   await button(page, "1人で遊ぶ").click();
@@ -278,7 +278,7 @@ test("the guide of a room speaks of racing, not of saves, and the name field of 
   await button(page, "タイトルへ戻る").click();
 
   await button(page, /みんなで遊ぶ/).click();
-  await expect(nameField(page)).toHaveAccessibleDescription(/ほかの参加者に見えます。本名は避けてください。/);
+  await expect(nameField(page)).toHaveAccessibleDescription(/プレイヤー名は他人に公開されます。/);
   await expect(page.getByRole("link", { name: "プライバシーポリシー" })).toHaveAttribute("href", "/privacy.html");
   await nameField(page).fill("あおい");
   await button(page, "遊び方").click();
@@ -286,7 +286,7 @@ test("the guide of a room speaks of racing, not of saves, and the name field of 
   await expect(heading("セーブ")).toHaveCount(0);
   await button(page, "戻る").click();
   await expect(nameField(page)).toHaveValue("あおい");
-  await button(page, "部屋を立てる").click();
+  await button(page, "ルームを作成").click();
 
   // Whoever reads in the lobby stays in the room, and the start ends the reading.
   await button(page, "遊び方").click();
@@ -319,7 +319,7 @@ test("leaving a running game asks first; leaving its result does not", async ({ 
   await expect(button(page, "新しく始める")).toHaveCount(0);
   await expect(page.getByText(/保存/)).toHaveCount(0);
   await button(page, "タイトルに戻る").click();
-  await expect(page.getByRole("alertdialog", { name: "部屋を抜けますか？" })).toBeVisible();
+  await expect(page.getByRole("alertdialog", { name: "ルームを抜けますか？" })).toBeVisible();
   await button(page, "キャンセル").click();
   await expect(gamePanel(page)).toBeVisible();
 
@@ -345,7 +345,7 @@ test.describe("with another goal chosen", () => {
     await expect(page.getByRole("combobox", { name: "目標", exact: true })).toHaveValue(OPERATOR_GOALS[0]!.id);
     await button(page, /みんなで遊ぶ/).click();
     await nameField(page).fill("あおい");
-    await button(page, "部屋を立てる").click();
+    await button(page, "ルームを作成").click();
     await expect(room(page)).toBeVisible();
     server.addPlayer("ミナ");
     await button(page, "2人で出発").click();
@@ -385,7 +385,7 @@ test("the longest problem fits every window", { tag: "@layout" }, async ({ page,
   await page.goto(`/#room=${ROOM_CODE}`);
   await nameField(page).fill(LONG_NAME);
   server.outage = "unavailable";
-  await button(page, "この部屋に入る").click();
-  await expect(page.getByRole("heading", { name: "いまは部屋を使えません" })).toBeVisible();
+  await button(page, "このルームに参加").click();
+  await expect(page.getByRole("heading", { name: "いまはルームを使えません" })).toBeVisible();
   await fitsEverywhere(page);
 });

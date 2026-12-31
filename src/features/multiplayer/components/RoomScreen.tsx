@@ -17,8 +17,8 @@ import { PlayerMark } from "./PlayerMark";
 import "./room.css";
 
 const HEADING_ID = "room-title";
-const NAME_ERROR = `名前は1〜${MAX_NAME_LENGTH}文字で入力してください。`;
-const CODE_ERROR = `部屋コードは${ROOM_CODE_LENGTH}文字の英数字です。もう一度確かめてください。`;
+const NAME_ERROR = `プレイヤー名は1〜${MAX_NAME_LENGTH}文字で入力してください。`;
+const CODE_ERROR = `ルームコードは${ROOM_CODE_LENGTH}文字の英数字です。もう一度確かめてください。`;
 
 export interface RoomScreenProps {
   readonly room: RoomControls;
@@ -134,7 +134,7 @@ function Route({ display, children }: { display: EditionDisplay; children: React
 }
 
 function RoomCode({ code }: { code: string }): React.JSX.Element {
-  return <><span className="room-code__label">部屋コード</span> <span className="room-code__value">{spacedCode(code)}</span></>;
+  return <><span className="room-code__label">ルームコード</span> <span className="room-code__value">{spacedCode(code)}</span></>;
 }
 
 interface FieldProps {
@@ -168,11 +168,11 @@ function Field({ label, value, onChange, error, hint, form, input }: FieldProps)
 
 const NAME_HINT = (
   <>
-    <PhraseText text="ほかの参加者に見えます。本名は避けてください。" />{" "}
+    <PhraseText text="プレイヤー名は他人に公開されます。" />{" "}
     <a href={PRIVACY_POLICY_URL} target="_blank" rel="noopener noreferrer">プライバシーポリシー</a>
   </>
 );
-const NAME_LABEL = `名前（${MAX_NAME_LENGTH}文字まで）`;
+const NAME_LABEL = `プレイヤー名（${MAX_NAME_LENGTH}文字まで）`;
 
 interface NameProps {
   readonly name: string;
@@ -219,21 +219,21 @@ function Menu({ room, display, headingRef, onClose, onOpenRules, onCreate, onJoi
         {name.field}
         <TicketJourney ticket={display.ticket} />
         <p className="room-ticket__note">
-          <PhraseText text={`${MIN_PLAYERS}〜${MAX_PLAYERS}人で`} /><wbr /><PhraseText text="山手線一周を競います。" /> <PhraseText text="登録はいりません。" />
+          <PhraseText text={`${MIN_PLAYERS}〜${MAX_PLAYERS}人で`} /><wbr /><PhraseText text="山手線一周を競います。" />
         </p>
       </Route>
       <TicketGate>
         <form id={createForm} onSubmit={create}>
           <button type="submit" className="button-primary room-main" aria-disabled={busy}>
-            {room.status === "creating" ? "部屋を立てています…" : "部屋を立てる"}
+            {room.status === "creating" ? "ルームを作成しています…" : "ルームを作成"}
           </button>
         </form>
-        <form className="room-join" onSubmit={join} aria-label="友達の部屋に入る">
-          <p className="room-join__lead">友達の部屋に入るとき</p>
-          <Field label={`部屋コード（${ROOM_CODE_LENGTH}文字）`} value={code} error={codeWrong ? CODE_ERROR : null}
+        <form className="room-join" onSubmit={join} aria-label="ルームに参加">
+          <p className="room-join__lead">ルームに参加</p>
+          <Field label={`ルームコード（${ROOM_CODE_LENGTH}文字）`} value={code} error={codeWrong ? CODE_ERROR : null}
             onChange={(value) => { setCodeWrong(false); setCode(value); }}
             input={{ placeholder: "例：K7M 4QX", autoCapitalize: "characters", spellCheck: false }} />
-          <button type="submit" className="room-line" aria-disabled={busy}>入る</button>
+          <button type="submit" className="room-line" aria-disabled={busy}>参加</button>
         </form>
       </TicketGate>
     </>
@@ -261,14 +261,14 @@ function Invited({ room: _room, display, headingRef, onClose, code, onJoin, onRe
         <h1 ref={headingRef} id={HEADING_ID} className="room-code" tabIndex={-1}><RoomCode code={code} /></h1>
         <TicketJourney ticket={display.ticket} />
         <p className="room-ticket__note">
-          <PhraseText text="最初に一周した人が" /><wbr /><PhraseText text="勝ち。" /> <PhraseText text="登録はいりません。" />
+          <PhraseText text="最初に一周した人が" /><wbr /><PhraseText text="勝ち。" />
         </p>
       </Route>
       <TicketGate>
         {!onReturn && name.field}
         <form id={form} onSubmit={submit}>
           <button type="submit" className="button-primary room-main" aria-disabled={busy}>
-            {busy ? "部屋に入っています…" : onReturn ? "部屋に戻る" : "この部屋に入る"}
+            {busy ? "ルームに参加しています…" : onReturn ? "ルームに戻る" : "このルームに参加"}
           </button>
         </form>
         <div className="title-ticket__guides">
@@ -285,7 +285,7 @@ function Returning({ display, headingRef, onClose }: ViewProps): React.JSX.Eleme
     <>
       <Route display={display}><TicketJourney ticket={display.ticket} /></Route>
       <TicketGate>
-        <h1 ref={headingRef} id={HEADING_ID} className="room-wait" tabIndex={-1}>部屋に戻っています…</h1>
+        <h1 ref={headingRef} id={HEADING_ID} className="room-wait" tabIndex={-1}>ルームに戻っています…</h1>
         <button type="button" className="room-link" onClick={onClose}>やめる</button>
       </TicketGate>
     </>
@@ -317,7 +317,7 @@ function Problem({ room, display, headingRef, onClose, problem, code, onRetry, o
           <p id="room-problem-detail"><PhraseText text={detail} /></p>
         </div>
         {offered?.act && <button type="button" className="button-primary room-main" onClick={offered.act}>{offered.label}</button>}
-        <button type="button" className="room-line" onClick={onMenu}>部屋を立てる・入る</button>
+        <button type="button" className="room-line" onClick={onMenu}>戻る</button>
         <button type="button" className="room-soft" onClick={onClose}>1人で遊ぶ</button>
       </TicketGate>
     </>
@@ -365,8 +365,8 @@ function Lobby({ room, view, display, headingRef, onClose, onOpenRules }: ViewPr
               <span className="room-player__state">
                 {!player.connected && <span>再接続中…</span>}
                 {player.connected && player.atResult && <span>結果を見ています</span>}
-                {player.connected && player.id === room.playerId && <span>あなた</span>}
-                {player.connected && player.id === hostId && <span>部屋主</span>}
+                {player.connected && player.id === room.playerId && player.id !== hostId && <span>あなた</span>}
+                {player.connected && player.id === hostId && <span>ホスト</span>}
               </span>
             </li>
           ))}
@@ -378,11 +378,11 @@ function Lobby({ room, view, display, headingRef, onClose, onOpenRules }: ViewPr
               onClick={notBack.length > 0 ? () => setAsking(true) : room.start}>
               {present < MIN_PLAYERS ? `あと${MIN_PLAYERS - present}人で出発できます` : `${present}人で出発`}
             </button>
-          ) : <p className="room-wait">{host?.name ?? "部屋主"}さんの出発を待っています</p>}
+          ) : <p className="room-wait">{host?.name ?? "ホスト"}さんの出発を待っています</p>}
         {online && room.refusal && <p className="room-refusal" role="alert">出発できませんでした。参加者を確かめて、もう一度押してください。</p>}
         <div className="room-links">
           <button type="button" className="room-link" onClick={onOpenRules}>遊び方</button>
-          <button type="button" className="room-link" onClick={onClose}>部屋を抜ける</button>
+          <button type="button" className="room-link" onClick={onClose}>ルームを抜ける</button>
         </div>
         {asking && (
           <ConfirmDialog

@@ -13,7 +13,6 @@ export interface AchievementsSectionProps {
 }
 
 const HIDDEN_NAME = "？？？";
-const HIDDEN_CONDITION = "達成するとわかります";
 
 function AchievementItem({ achievement, date, progress }: {
   achievement: Achievement;
@@ -25,7 +24,7 @@ function AchievementItem({ achievement, date, progress }: {
     <li className={`achievement${date === undefined ? "" : " achievement--achieved"}`}>
       <span className="achievement__mark" aria-hidden="true">{date === undefined ? "" : "✓"}</span>
       <span className="achievement__name"><PhraseText text={concealed ? HIDDEN_NAME : achievement.name} /></span>
-      <span className="achievement__condition"><PhraseText text={concealed ? HIDDEN_CONDITION : achievement.condition} /></span>
+      {!concealed && <span className="achievement__condition"><PhraseText text={achievement.condition} /></span>}
       <span className="achievement__state">{date === undefined ? progress : (
         <>
           <span className="visually-hidden">達成日 </span>

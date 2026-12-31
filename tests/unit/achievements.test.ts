@@ -95,6 +95,10 @@ describe("achievements", () => {
   it("names them in the order shown and skips unknown ids", () => {
     expect(achievementNames(["stop-choshi", "gone", "first-clear"])).toEqual(["はじめての一周", "銚子で途中下車"]);
   });
+
+  it("tells the condition of a hidden one with its name", () => {
+    expect(achievementNames(["over-200-turns"])).toEqual(["果てしない一周（200ターン以上かけて山手線一周をクリアする）"]);
+  });
 });
 
 describe("achievedByLatestTurn", () => {

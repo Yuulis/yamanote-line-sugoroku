@@ -183,8 +183,8 @@ export function GameApp({ data, network, edition, picker, turnMomentBoundary, in
   const news = useMemo(() => {
     if (!race || sessionId === null) return undefined;
     const { module, board, players, ownId } = race;
-    return module.newsToasts(module.rivalNews(board, { players, ownId, requiredCount: goal.requiredCount, goalStationName, stationName: stationLabel }), sessionId);
-  }, [race?.module, race?.board, race?.players, race?.ownId, sessionId, goal, goalStationName, stationLabel]);
+    return module.newsToasts(module.rivalNews(board, { players, ownId, requiredCount: goal.requiredCount, goalStationName }), sessionId);
+  }, [race?.module, race?.board, race?.players, race?.ownId, sessionId, goal, goalStationName]);
   const announcements = useMemo(() => race && room && sessionId !== null ? race.module.presenceToasts(room.presenceNews, sessionId) : undefined,
     [race?.module, room?.presenceNews, sessionId]);
   const screen = usePlayScreen({
@@ -382,7 +382,7 @@ export function GameApp({ data, network, edition, picker, turnMomentBoundary, in
       )}
       {confirm?.kind === "leave-room" && racing && !showClear && (
         <ConfirmDialog
-          title="部屋を抜けますか？"
+          title="ルームを抜けますか？"
           message="ゲームは残りの人で続きます。抜けると、この席には戻れません。"
           confirmLabel="抜ける"
           onConfirm={leaveRoom}

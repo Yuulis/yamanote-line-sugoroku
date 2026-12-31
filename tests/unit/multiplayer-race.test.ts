@@ -25,7 +25,7 @@ const placesOf = (spots: Record<number, Spot>): Board["players"] =>
 const boardOf = (before: Record<number, Spot>, after = before, moves: Record<number, ItemTurnRecord> = {}): Board => ({
   before: placesOf(before), players: placesOf(after), moves: Object.entries(moves).map(([id, move]) => ({ playerId: Number(id), record: move })),
 });
-const newsOf = (board: Board, ownId = 1) => rivalNews(board, { players: PLAYERS, ownId, requiredCount: REQUIRED, goalStationName: "新橋", stationName });
+const newsOf = (board: Board, ownId = 1) => rivalNews(board, { players: PLAYERS, ownId, requiredCount: REQUIRED, goalStationName: "新橋" });
 
 describe("the standings", () => {
   it("shares a rank between equal numbers and skips the next one", () => {
@@ -83,18 +83,18 @@ describe("who is there", () => {
 });
 
 describe("news of others", () => {
-  it("tells a relocation and the last section, but nothing of ordinary rides or of the own turn", () => {
+  it("tells the last section, but nothing of rides, relocations or the own turn", () => {
     const before: Record<number, Spot> = { 1: ["a", 29], 2: ["a", 28], 3: ["a", 5] };
     const after: Record<number, Spot> = { 1: ["b", 30], 2: ["b", 30], 3: ["c", 5] };
     const board = boardOf(before, after, { 1: record("deadhead", "b"), 2: record("item-ride", "b"), 3: record("deadhead", "c") });
     expect(newsOf(board).map(({ text, detail }) => [text, detail])).toEqual([
-      ["けんたさんが全30区間を踏破！", "新橋に着くとゴールです"], ["ミナさんが回送で渋谷へ", undefined],
+      ["けんたさんが全30区間を踏破！", "新橋に着くとゴールです"],
     ]);
     expect(newsOf(boardOf(after, after, { 2: record("item-ride", "b") }))).toEqual([]);
   });
 
   it("becomes toasts that come after the own ones and have keys of their own", () => {
-    const board = boardOf({ 2: ["a", 0], 3: ["a", 0] }, undefined, { 2: record("deadhead", "b"), 3: record("deadhead", "c") });
+    const board = boardOf({ 2: ["a", 29], 3: ["a", 29] }, { 2: ["b", 30], 3: ["c", 30] }, { 2: record("item-ride", "b"), 3: record("item-ride", "c") });
     const toasts = newsToasts(newsOf(board), 5);
     expect(toasts.map(({ sessionId, turn, sticky }) => [sessionId, turn, sticky])).toEqual([[5, 7, false], [5, 7, false]]);
     expect(toasts.every(({ eventIndex }) => eventIndex! >= 2000)).toBe(true);
@@ -222,7 +222,7 @@ describe("on screen", () => {
     expect(spoken()).toBe("");
     show({ board: next, turnShown: true });
     expect(labels()[0]).toContain("30区間のうち30区間");
-    expect(spoken()).toBe("けんたさんが全30区間を踏破！新橋に着くとゴールです。ミナさんが回送で渋谷へ。");
+    expect(spoken()).toBe("けんたさんが全30区間を踏破！新橋に着くとゴールです。");
   });
 
   it("does not give the end or the winner away before the last move", () => {

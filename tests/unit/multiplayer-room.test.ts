@@ -267,9 +267,9 @@ describe("playing in a room", () => {
     await startGame();
     const { sessionId } = room.play.session!;
     act(() => server.timeLimitPasses());
-    news = newsToasts([{ key: "2:deadhead", order: 2, turn: 1, text: "Bさんが回送で品川へ" }], sessionId);
+    news = newsToasts([{ key: "2:covered", order: 2, turn: 1, text: "Bさんが全30区間を踏破！" }], sessionId);
     await wait(100);
-    const NEWS = "Bさんが回送で品川へ";
+    const NEWS = "Bさんが全30区間を踏破！";
     const told = () => mounted!.container.querySelector(".toast-host")?.textContent ?? "";
     expect(screen.turnShown).toBe(false);
     expect(told()).not.toContain(NEWS);

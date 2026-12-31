@@ -10,8 +10,8 @@ export async function startGameOfFour(page: Page, server: TestRoom, name = "あ�
   await server.serve(page);
   await openTitle(page);
   await page.getByRole("button", { name: /みんなで遊ぶ/ }).click();
-  await page.getByRole("textbox", { name: /^名前/ }).fill(name);
-  await page.getByRole("button", { name: "部屋を立てる" }).click();
+  await page.getByRole("textbox", { name: /^プレイヤー名/ }).fill(name);
+  await page.getByRole("button", { name: "ルームを作成" }).click();
   await expect(page.getByRole("heading", { name: "参加者 1 / 4人" })).toBeVisible();
   for (const other of others) server.addPlayer(other);
   await page.getByRole("button", { name: "4人で出発" }).click();

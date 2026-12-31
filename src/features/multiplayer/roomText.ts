@@ -21,19 +21,19 @@ const PROBLEMS: Partial<Record<RoomProblem, ProblemText>> = {
     title: "招待リンクが正しくありません", detail: "リンクの一部が欠けているかもしれません。もう一度送ってもらってください。", remedy: null,
   },
   "room-not-found": {
-    title: "部屋が見つかりません", detail: "コードが違うか、部屋がもう閉じています。招待した人に確かめてください。", remedy: null,
+    title: "ルームが見つかりません", detail: "ルームコードが異なるか、そのルームが存在しません。", remedy: null,
   },
   "room-full": {
-    title: "この部屋は満員です", detail: `${MAX_PLAYERS}人そろっています。誰かが抜けると入れます。`, remedy: "retry",
+    title: "このルームは満員です", detail: `${MAX_PLAYERS}人そろっています。誰かが抜けると入れます。`, remedy: "retry",
   },
   "already-started": {
-    title: "もう出発しています", detail: "途中からは入れません。次の部屋に呼んでもらってください。", remedy: null,
+    title: "もう出発しています", detail: "途中からは入れません。次のルームに呼んでもらってください。", remedy: null,
   },
   "version-mismatch": {
     title: "新しい版が出ています", detail: "再読み込みすると入れます。変わらないときは、数分待ってから試してください。", remedy: "reload",
   },
   "seat-lost": { title: "席がなくなっていました", detail: "席が空いていれば、入り直せます。", remedy: null },
-  "room-closed": { title: "部屋が閉じました", detail: "全員が離れてしばらくたつか、時間の上限になると閉じます。", remedy: null },
+  "room-closed": { title: "ルームが閉じました", detail: "全員が離れてしばらくたつか、時間の上限になると閉じます。", remedy: null },
   replaced: {
     title: "ほかの画面で開いています", detail: "同じ席を、別のタブやウインドウで使っています。", remedy: "take-over",
   },
@@ -41,10 +41,10 @@ const PROBLEMS: Partial<Record<RoomProblem, ProblemText>> = {
     title: "サーバーにつながりません", detail: "通信の状態を確かめてください。", remedy: "retry",
   },
   unavailable: {
-    title: "いまは部屋を使えません", detail: "今日は混み合っています。時間をおいて試してください。", remedy: "retry",
+    title: "いまはルームを使えません", detail: "今日は混み合っています。時間をおいて試してください。", remedy: "retry",
   },
   suspended: {
-    title: "いまは新しい部屋を立てられません", detail: "一時的に止めています。1人では、いつもどおり遊べます。", remedy: null,
+    title: "いまは新しいルームを作成できません", detail: "一時的に止めています。1人では、いつもどおり遊べます。", remedy: null,
   },
   "too-many-requests": {
     title: "続けてつなぎすぎました", detail: "1分ほど待ってから、もう一度試してください。", remedy: "retry",
@@ -52,7 +52,7 @@ const PROBLEMS: Partial<Record<RoomProblem, ProblemText>> = {
 };
 
 const CLOSED: ProblemText = {
-  title: "部屋が閉じました", detail: "サーバーが更新されたか、時間の上限になりました。この部屋の続きは遊べません。", remedy: null,
+  title: "ルームが閉じました", detail: "サーバーが更新されたか、時間の上限になりました。このルームの続きは遊べません。", remedy: null,
 };
 
 /** The same problems for somebody who was already in the room. */
@@ -61,13 +61,13 @@ const INTERRUPTIONS: Partial<Record<RoomProblem, ProblemText>> = {
   "room-closed": CLOSED,
   "seat-lost": CLOSED,
   "already-started": {
-    title: "部屋は先に出発しました", detail: "離れているあいだに、次のゲームが始まりました。", remedy: null,
+    title: "ルームは先に出発しました", detail: "離れているあいだに、次のゲームが始まりました。", remedy: null,
   },
   "version-mismatch": {
-    title: "ゲームが新しくなりました", detail: "この部屋の続きは遊べません。再読み込みしてから、部屋を立て直してください。", remedy: "reload",
+    title: "ゲームが新しくなりました", detail: "このルームの続きは遊べません。再読み込みしてから、ルームを作り直してください。", remedy: "reload",
   },
   unavailable: {
-    title: "部屋が止まっています", detail: "サーバーが混み合っています。時間をおくと、続きから遊べることがあります。", remedy: "retry",
+    title: "ルームが止まっています", detail: "サーバーが混み合っています。時間をおくと、続きから遊べることがあります。", remedy: "retry",
   },
 };
 
@@ -94,6 +94,6 @@ export function lobbyNews(before: RoomView, now: RoomView, ownId: number | null)
     if (!now.players.some(({ id }) => id === player.id)) news.push(`${player.name}さんが抜けました`);
   }
   if (news.length > 0) news.push(`参加者は${now.players.length}人です`);
-  if (now.hostId === ownId && before.hostId !== ownId) news.push("あなたが部屋主になりました");
+  if (now.hostId === ownId && before.hostId !== ownId) news.push("あなたがホストになりました");
   return news.map((text) => `${text}。`).join("");
 }

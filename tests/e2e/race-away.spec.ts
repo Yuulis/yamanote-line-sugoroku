@@ -133,7 +133,7 @@ test("leaving without a line is over at once here, and the others hear of it lat
   await expect(page.getByText("つなぎ直しています。つながるまで操作できません。")).toBeVisible();
   await openGameMenu(page);
   await page.getByRole("button", { name: "タイトルに戻る" }).click();
-  await page.getByRole("alertdialog", { name: "部屋を抜けますか？" }).getByRole("button", { name: "抜ける" }).click();
+  await page.getByRole("alertdialog", { name: "ルームを抜けますか？" }).getByRole("button", { name: "抜ける" }).click();
   await expect(page.getByRole("button", { name: /みんなで遊ぶ/ })).toBeFocused();
   expect(server.playerNames).toContain("あおい");
   server.outage = null;
@@ -145,7 +145,7 @@ test("a decision that must be answered still lets the player leave without a lin
   // In this game the first player gets every kind of decision.
   const server = new TestRoom(railwayBundle.network, { seed: "seed-12" });
   await startGameOfFour(page, server);
-  const out = page.locator("dialog[open]").getByRole("button", { name: "部屋を抜ける" });
+  const out = page.locator("dialog[open]").getByRole("button", { name: "ルームを抜ける" });
   for (const step of ["adjust", "discard"] as const) {
     server.playUntil(() => server.step === step && server.waiting.includes(1));
     await expect(page.locator("dialog[open]")).toBeVisible();
@@ -158,7 +158,7 @@ test("a decision that must be answered still lets the player leave without a lin
     }
     await page.setViewportSize(size);
     await out.click();
-    const question = page.getByRole("alertdialog", { name: "部屋を抜けますか？" });
+    const question = page.getByRole("alertdialog", { name: "ルームを抜けますか？" });
     if (step === "adjust") {
       await question.getByRole("button", { name: "キャンセル" }).click();
       server.outage = null;
@@ -181,8 +181,8 @@ test("a room that ends under the players says so instead of doubting the code", 
   await startGameOfFour(page, server);
   server.breakLines();
   server.outage = "room-not-found";
-  await expect(page.getByRole("heading", { name: "部屋が閉じました" })).toBeFocused({ timeout: 15_000 });
-  await expect(page.getByText("この部屋の続きは遊べません。")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "ルームが閉じました" })).toBeFocused({ timeout: 15_000 });
+  await expect(page.getByText("このルームの続きは遊べません。")).toBeVisible();
   await page.getByRole("button", { name: "1人で遊ぶ" }).click();
   await expect(gamePanel(page)).toHaveCount(0);
   await expect(page.getByRole("button", { name: "はじめから" })).toBeVisible();

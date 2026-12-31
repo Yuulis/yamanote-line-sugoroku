@@ -191,6 +191,14 @@ export function achievedByLatestTurn(
   return ACHIEVEMENTS.filter(({ id }) => after.has(id) && !before.has(id) && !achievedIds.has(id));
 }
 
+/** The condition of a hidden achievement, to be told once it is reached; the others show theirs from the start. */
+export function revealedCondition({ group, condition }: Achievement): string | undefined {
+  return group === "hidden" ? condition : undefined;
+}
+
 export function achievementNames(ids: readonly string[]): string[] {
-  return ACHIEVEMENTS.filter(({ id }) => ids.includes(id)).map(({ name }) => name);
+  return ACHIEVEMENTS.filter(({ id }) => ids.includes(id)).map((achievement) => {
+    const condition = revealedCondition(achievement);
+    return condition ? `${achievement.name}（${condition}）` : achievement.name;
+  });
 }

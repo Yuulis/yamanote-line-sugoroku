@@ -344,7 +344,7 @@ export function TitleScreen(props: TitleScreenProps): React.JSX.Element {
                   <button ref={togetherButtonRef} data-title-trigger="together-trigger" type="button"
                     className="title-ticket__together" aria-disabled={together.opening}
                     onClick={together.opening ? undefined : together.onOpen}>
-                    {together.opening ? "準備中…" : together.seated ? "部屋に戻る" : "みんなで遊ぶ"}
+                    {together.opening ? "準備中…" : together.seated ? "ルームに戻る" : "みんなで遊ぶ"}
                     {!together.opening && !together.seated && <span> 2〜4人</span>}
                   </button>
                 )}
