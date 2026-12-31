@@ -58,7 +58,8 @@ for (const [firstPlayer, title] of [["wins", "1位"], ["comes-last", "4位"], ["
       await test.step(`${viewport.width}x${viewport.height}`, async () => {
         await expectResultFits(page);
         await again(page).scrollIntoViewIfNeeded();
-        await expect(again(page)).toBeInViewport({ ratio: 1 });
+        // The card scrolls by whole pixels and its text has a fractional height: less than half a pixel may stay outside.
+        await expect(again(page)).toBeInViewport({ ratio: 0.99 });
         await page.locator(".clear-screen").evaluate((card) => { card.scrollTop = 0; });
       });
     }

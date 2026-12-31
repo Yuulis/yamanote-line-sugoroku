@@ -46,7 +46,7 @@ const EVENT_FREE_TURNS = 5;
 /**
  * The pinned seed came from an ascending 128-bit hex search for a turn-1
  * transfer, turn-2 area boundary, turn-3 terminus, turn-5 direction draw,
- * event-free opening turns and completion. At the items-4 drop rate the match
+ * event-free opening turns and completion. At the shipped drop rate the match
  * lies past a million candidates, so this proves the pinned seed only.
  */
 function provenFixtureTrajectory(seed: string): FixtureTrajectory {
