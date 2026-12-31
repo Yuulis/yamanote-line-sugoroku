@@ -1,0 +1,12 @@
+from_id,to_id,n02_line,via,route,compose
+odawara,daiyuzan-midoricho,大雄山線,,,
+daiyuzan-midoricho,daiyuzan-isaida,大雄山線,,,
+daiyuzan-isaida,daiyuzan-gohyakurakan,大雄山線,,,
+daiyuzan-gohyakurakan,daiyuzan-anabe,大雄山線,,,
+daiyuzan-anabe,daiyuzan-iidaoka,大雄山線,,,
+daiyuzan-iidaoka,daiyuzan-sagami-numata,大雄山線,,,
+daiyuzan-sagami-numata,daiyuzan-iwahara,大雄山線,,,
+daiyuzan-iwahara,daiyuzan-tsukahara,大雄山線,,,
+daiyuzan-tsukahara,daiyuzan-wadagahara,大雄山線,,,
+daiyuzan-wadagahara,daiyuzan-fujifilm-mae,大雄山線,,,
+daiyuzan-fujifilm-mae,daiyuzan-daiyuzan,大雄山線,,,

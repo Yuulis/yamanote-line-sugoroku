@@ -128,13 +128,13 @@ test.describe("with the shipped lines", () => {
     await page.reload();
     await page.getByRole("button", { name: "記録", exact: true }).click();
     const operators = page.locator(".coverage__operators summary");
-    await expect(operators).toHaveCount(16);
+    await expect(operators).toHaveCount(46);
     await expect(page.locator(".coverage__lines").first()).toBeHidden();
     for (const operator of await operators.all()) {
       await operator.focus();
       await page.keyboard.press("Enter");
     }
-    await expect(page.locator(".coverage__lines > li")).toHaveCount(123);
+    await expect(page.locator(".coverage__lines > li")).toHaveCount(157);
     await expect(page.locator(".coverage__lines > li").filter({ hasText: "山手線" })).toContainText("踏破30/30");
     for (const viewport of VIEWPORTS) {
       await page.setViewportSize(viewport);

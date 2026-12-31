@@ -85,6 +85,17 @@ function line(id: string): Rule["progress"] {
   return allOf(({ operators }) => operators.flatMap(({ lines }) => lines).find((entry) => entry.id === id));
 }
 
+/** Several lines as one count: 東京都交通局 also runs a tram and a guideway line, which are no part of its subway. */
+function lines(ids: readonly string[]): Rule["progress"] {
+  return ({ coverage }) => {
+    const found = coverage.operators.flatMap((entry) => entry.lines).filter(({ id }) => ids.includes(id));
+    return {
+      value: found.reduce((sum, { covered }) => sum + covered, 0),
+      goal: found.reduce((sum, { total }) => sum + total, 0),
+    };
+  };
+}
+
 function share(percent: number): Rule["progress"] {
   return ({ coverage: { covered, total } }) => ({ value: covered, goal: Math.ceil((total * percent) / PERCENT) });
 }
@@ -107,6 +118,8 @@ function hitByEveryHarmfulItem(game: SavedGameState): boolean {
   const hit = new Set(itemEvents(game).flatMap((event) => event.type === "harmful-scheduled" ? [event.item] : []));
   return HARMFUL_ITEM_KINDS.every((kind) => hit.has(kind));
 }
+
+const TOEI_SUBWAY_LINE_IDS: readonly string[] = ["toei-asakusa", "toei-mita", "toei-shinjuku", "toei-oedo"];
 
 /** In the order shown. How often each one comes up was measured with simulated games (Issue #236). */
 export const ACHIEVEMENTS: readonly Achievement[] = [
@@ -133,7 +146,7 @@ export const ACHIEVEMENTS: readonly Achievement[] = [
     { id: "lines-50", name: "50路線を踏破", condition: "50路線の全区間に乗る", progress: wholeLines(50) },
     { id: "line-oedo", name: "大江戸線を踏破", condition: "大江戸線の全区間に乗る", progress: line("toei-oedo") },
     { id: "operator-metro", name: "東京メトロを踏破", condition: "東京メトロの全区間に乗る", progress: operator("東京地下鉄") },
-    { id: "operator-toei", name: "都営地下鉄を踏破", condition: "都営地下鉄の全区間に乗る", progress: operator("東京都交通局") },
+    { id: "operator-toei", name: "都営地下鉄を踏破", condition: "都営地下鉄の全区間に乗る", progress: lines(TOEI_SUBWAY_LINE_IDS) },
     { id: "coverage-25", name: "制覇率25%", condition: "全区間の25%に乗る", progress: share(25) },
     { id: "coverage-50", name: "制覇率50%", condition: "全区間の50%に乗る", progress: share(50) },
     { id: "coverage-75", name: "制覇率75%", condition: "全区間の75%に乗る", progress: share(75) },

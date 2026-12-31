@@ -1,0 +1,3 @@
+order,station_id,station_number,platform_selector,original_name,n02_name,n02_operator,source_reason
+0,keio-takaosanguchi,,,清滝,清滝,高尾登山電鉄,"Added for v3.0.0 (Issue #261); order, municipality and mileage checked against https://ja.wikipedia.org/wiki/高尾登山電鉄, platform name against N02."
+1,takao-cable-takaosan,,,高尾山,高尾山,高尾登山電鉄,"Added for v3.0.0 (Issue #261); order, municipality and mileage checked against https://ja.wikipedia.org/wiki/高尾登山電鉄, platform name against N02."

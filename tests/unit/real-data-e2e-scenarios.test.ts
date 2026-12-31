@@ -216,17 +216,17 @@ describe("current product E2E scenarios", () => {
       serviceCandidates: ["metro-marunouchi", "metro-namboku", "toei-mita", "toei-oedo"],
       serviceId: "toei-oedo",
       directionCandidates: [4, -2],
-      direction: 4,
+      direction: -2,
       changedService: true,
     });
     expect(next.record).toEqual(CURRENT_PRODUCT_RECORDS.korakuenNext);
 
   });
   it("has the catalogue counts and derives the six-candidate hub scenario by ascending seed search", () => {
-    expect(network.stationsById.size).toBe(1_698);
-    expect(network.servicesById.size).toBe(123);
-    expect(network.segmentsById.size).toBe(4_214);
-    expect(servicesData.services.reduce((sum, service) => sum + service.stationIds.length, 0)).toBe(2_242);
+    expect(network.stationsById.size).toBe(2_090);
+    expect(network.servicesById.size).toBe(157);
+    expect(network.segmentsById.size).toBe(5_080);
+    expect(servicesData.services.reduce((sum, service) => sum + service.stationIds.length, 0)).toBe(2_708);
 
     const scenario = findHubLotterySeed(Number.parseInt(PRODUCT_HUB_GAME_SEED, 16));
     expect(scenario.seed).toBe(PRODUCT_HUB_GAME_SEED);
@@ -266,9 +266,9 @@ describe("current product E2E scenarios", () => {
     expect(trajectory.reverse.result.record).toEqual(CURRENT_PRODUCT_RECORDS.composedReverse);
 
     expect(landingText(resumeSession(trajectory.forward.result.state, network).lastMove, network))
-      .toBe("横浜：10系統から抽選 → 京急本線 普通 ／ 方向抽選 → 泉岳寺方面");
+      .toBe("藤沢：東海道線・湘南新宿ライン 快速 (高崎線・東海道線系統)・小田急江ノ島線 各停・江ノ電から抽選 → 小田急江ノ島線 各停 ／ 方向抽選 → 片瀬江ノ島方面");
     expect(landingText(resumeSession(trajectory.reverse.result.state, network).lastMove, network))
-      .toBe("新宿：12系統から抽選 → 相鉄線直通 (JR区間) ／ 乗車方向は羽沢横浜国大方面のみ");
+      .toBe("大崎：6系統から抽選 → 相鉄線直通 (JR区間) ／ 方向抽選 → 新宿方面");
 
     const geometry = buildGeometryIndex(geometryData);
     for (const scenario of [trajectory.forward, trajectory.reverse]) {

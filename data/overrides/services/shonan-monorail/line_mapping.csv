@@ -1,0 +1,8 @@
+from_id,to_id,n02_line,via,route,compose
+ofuna,shonan-monorail-fujimicho,江の島線,,,
+shonan-monorail-fujimicho,shonan-monorail-shonan-machiya,江の島線,,,
+shonan-monorail-shonan-machiya,shonan-monorail-shonan-fukasawa,江の島線,,,
+shonan-monorail-shonan-fukasawa,shonan-monorail-nishi-kamakura,江の島線,,,
+shonan-monorail-nishi-kamakura,shonan-monorail-kataseyama,江の島線,,,
+shonan-monorail-kataseyama,shonan-monorail-mejiroyamashita,江の島線,,,
+shonan-monorail-mejiroyamashita,odakyu-katase-enoshima,江の島線,,,

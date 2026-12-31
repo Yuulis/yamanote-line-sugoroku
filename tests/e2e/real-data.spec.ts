@@ -29,6 +29,11 @@ import {
 
 test.use({ dataset: "real" });
 const SCREENSHOT_DIR = resolve(".claude/logs/s6/screenshots");
+/**
+ * The overview leaves out a section shorter than its line simplification (under one pixel there), and this cable car
+ * has only such sections. It is the one line checked after zooming in instead.
+ */
+const LINE_BELOW_OVERVIEW_DETAIL = { id: "hakone-tozan-cable", stationId: "hakone-tozan-cable-naka-gora" } as const;
 const OEDO_BEFORE_LOTTERY_SAVE = readFileSync(
   new URL("./fixtures/tokyo-suburban-oedo-before-lottery-save.json", import.meta.url),
   "utf8",
@@ -166,7 +171,7 @@ test("an arrival at 都庁前 draws one of the three ways the Oedo Line parts", 
     stationId: "toei-tochomae",
     serviceCandidates: ["toei-oedo"],
     directionCandidates: [1, 5, -4],
-    direction: 5,
+    direction: -4,
   });
 
   await openTitle(page);
@@ -179,14 +184,14 @@ test("an arrival at 都庁前 draws one of the three ways the Oedo Line parts", 
   await expect(panelStat(page, "現在駅")).toHaveText("都庁前");
   await openGameLog(page);
   await expect(gamePanel(page).locator(".game-panel__lottery"))
-    .toContainText("大江戸線のみ ／ 方向抽選 → 飯田橋・両国方面");
-  await expect(panelStat(page, "進行方向")).toHaveText("飯田橋・両国方面");
+    .toContainText("大江戸線のみ ／ 方向抽選 → 六本木・大門方面");
+  await expect(panelStat(page, "進行方向")).toHaveText("六本木・大門方面");
   await expect(panelStat(page, "乗車中")).toHaveText("大江戸線");
   await expect(gamePanel(page)).not.toContainText("toei-oedo");
   const next = playTurn(game, railwayBundle.network).state;
   await rollOnce(page);
   expect(await readSave(page)).toEqual(next);
-  expect(next.movementHistory.at(-1)!.resolvedRide).toEqual({ serviceId: "toei-oedo", direction: 5 });
+  expect(next.movementHistory.at(-1)!.resolvedRide).toEqual({ serviceId: "toei-oedo", direction: -4 });
   await expect(gamePanel(page)).not.toContainText("toei-oedo");
 });
 
@@ -227,17 +232,17 @@ test("operator and line filters hide, restore, and resolve a Fukutoshin shared p
 
 
 test("the shipped Tokyo suburban product network starts, moves and restores without console errors", { tag: "@layout" }, async ({ page, railwayBundle }, testInfo) => {
-  // One smoke over the full 1,698-station bundle with several reloads under
+  // One smoke over the full 2,090-station bundle with several reloads under
   // software WebGL; it measures 22-33 s locally, at the default 30 s limit.
   test.slow();
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
   page.on("console", (message) => { if (message.type() === "error") errors.push(message.text()); });
-  expect(railwayBundle.network.stationsById.size).toBe(1_698);
-  expect(railwayBundle.network.servicesById.size).toBe(123);
-  expect(railwayBundle.network.segmentsById.size).toBe(4_214);
+  expect(railwayBundle.network.stationsById.size).toBe(2_090);
+  expect(railwayBundle.network.servicesById.size).toBe(157);
+  expect(railwayBundle.network.segmentsById.size).toBe(5_080);
   if (!railwayBundle.data.services.ok) throw new Error("The shipped service catalogue did not load");
-  expect(railwayBundle.data.services.value.services.reduce((sum, service) => sum + service.stationIds.length, 0)).toBe(2_242);
+  expect(railwayBundle.data.services.value.services.reduce((sum, service) => sum + service.stationIds.length, 0)).toBe(2_708);
   await openTitle(page);
   await expect(page.getByText("東京近郊版", { exact: true })).toBeAttached();
   await page.evaluate(() => performance.mark("jrcr-s6-app-start"));
@@ -307,7 +312,7 @@ test("the shipped Tokyo suburban product network starts, moves and restores with
   await expectPlatformsInView(page, yamanotePoints);
   const allPlatforms = [...railwayBundle.network.servicesById.values()]
     .flatMap((service) => Object.values(service.platformCoordinates));
-  expect(railwayBundle.network.servicesById.size).toBe(123);
+  expect(railwayBundle.network.servicesById.size).toBe(157);
   await page.getByRole("button", { name: "全体", exact: true }).click();
   await expectPlatformsInView(page, allPlatforms);
   const canvas = page.locator("canvas.maplibregl-canvas");
@@ -344,7 +349,7 @@ test("the shipped Tokyo suburban product network starts, moves and restores with
     return [...new Set(hook.map.queryRenderedFeatures({ layers: [layer] }).map((feature) => feature.properties.serviceId))].sort();
   }, LAYER_IDS.services);
   const expectedNonTargetServices = [...railwayBundle.network.servicesById.keys()]
-    .filter((serviceId) => serviceId !== DEFAULT_GAME_CONFIG.targetServiceId)
+    .filter((serviceId) => serviceId !== DEFAULT_GAME_CONFIG.targetServiceId && serviceId !== LINE_BELOW_OVERVIEW_DETAIL.id)
     .sort();
   expect(renderedServices).toEqual(expectedNonTargetServices);
   expect((await readMap(page))?.pendingRenderedIds.length).toBeGreaterThan(0);
@@ -364,6 +369,14 @@ test("the shipped Tokyo suburban product network starts, moves and restores with
     expect(zoomedFeatureCount).toBeGreaterThan(0);
     await page.screenshot({ path: resolve(SCREENSHOT_DIR, `ueno-zoom-${device}.png`) });
   }
+  await page.evaluate((center) => {
+    const hook = (window as unknown as { __sugorokuE2E: { map: { jumpTo(options: { center: [number, number]; zoom: number }): void } } }).__sugorokuE2E;
+    hook.map.jumpTo({ center, zoom: 14 });
+  }, railwayBundle.network.stationsById.get(LINE_BELOW_OVERVIEW_DETAIL.stationId)!.coordinates);
+  await expect.poll(() => page.evaluate((layer) => {
+    const hook = (window as unknown as { __sugorokuE2E: { map: { queryRenderedFeatures(options: { layers: string[] }): { properties: { serviceId: string } }[] } } }).__sugorokuE2E;
+    return hook.map.queryRenderedFeatures({ layers: [layer] }).map((feature) => feature.properties.serviceId);
+  }, LAYER_IDS.services)).toContain(LINE_BELOW_OVERVIEW_DETAIL.id);
   for (let turn = 0; turn < 3; turn += 1) await rollOnce(page);
   const saved = (await readSave(page))!;
   expect(saved.turn).toBe(3);

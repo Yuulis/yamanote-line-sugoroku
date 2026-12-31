@@ -196,11 +196,10 @@ function validateSegment(
 ): void {
   const service = servicesById.get(segment.serviceId);
   if (!service) invalid(`Segment ${segment.id} references unknown service`);
+  // Either way round: trains may run a section one way only (the loop of ユーカリが丘線).
   const isServicePair = serviceCourses(service).some(({ direction }) =>
-    servicePairs(service, direction).some(
-      ([from, to]) => from === segment.from && to === segment.to,
-    ),
-  );
+    servicePairs(service, direction).some(([from, to]) =>
+      (from === segment.from && to === segment.to) || (from === segment.to && to === segment.from)));
   if (!isServicePair) {
     invalid(`Segment ${segment.id} does not join adjacent stations of its service`);
   }

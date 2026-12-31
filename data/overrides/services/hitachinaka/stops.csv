@@ -1,0 +1,12 @@
+order,station_id,station_number,platform_selector,original_name,n02_name,n02_operator,source_reason
+0,katsuta,,,勝田,勝田,ひたちなか海浜鉄道,"Added for v3.0.0 (Issue #261); order, municipality and mileage checked against https://ja.wikipedia.org/wiki/ひたちなか海浜鉄道湊線, platform name against N02."
+1,hitachinaka-kokimae,,,工機前,工機前,ひたちなか海浜鉄道,"Added for v3.0.0 (Issue #261); order, municipality and mileage checked against https://ja.wikipedia.org/wiki/ひたちなか海浜鉄道湊線, platform name against N02."
+2,hitachinaka-kaneage,,,金上,金上,ひたちなか海浜鉄道,"Added for v3.0.0 (Issue #261); order, municipality and mileage checked against https://ja.wikipedia.org/wiki/ひたちなか海浜鉄道湊線, platform name against N02."
+3,hitachinaka-nakane,,,中根,中根,ひたちなか海浜鉄道,"Added for v3.0.0 (Issue #261); order, municipality and mileage checked against https://ja.wikipedia.org/wiki/ひたちなか海浜鉄道湊線, platform name against N02."
+4,hitachinaka-takada-no-tekkyo,,,高田の鉄橋,高田の鉄橋,ひたちなか海浜鉄道,"Added for v3.0.0 (Issue #261); order, municipality and mileage checked against https://ja.wikipedia.org/wiki/ひたちなか海浜鉄道湊線, platform name against N02."
+5,hitachinaka-nakaminato,,,那珂湊,那珂湊,ひたちなか海浜鉄道,"Added for v3.0.0 (Issue #261); order, municipality and mileage checked against https://ja.wikipedia.org/wiki/ひたちなか海浜鉄道湊線, platform name against N02."
+6,hitachinaka-tonoyama,,,殿山,殿山,ひたちなか海浜鉄道,"Added for v3.0.0 (Issue #261); order, municipality and mileage checked against https://ja.wikipedia.org/wiki/ひたちなか海浜鉄道湊線, platform name against N02."
+7,hitachinaka-hiraiso,,,平磯,平磯,ひたちなか海浜鉄道,"Added for v3.0.0 (Issue #261); order, municipality and mileage checked against https://ja.wikipedia.org/wiki/ひたちなか海浜鉄道湊線, platform name against N02."
+8,hitachinaka-minohama-gakuen,,,美乃浜学園,美乃浜学園,ひたちなか海浜鉄道,"Added for v3.0.0 (Issue #261); order, municipality and mileage checked against https://ja.wikipedia.org/wiki/ひたちなか海浜鉄道湊線, platform name against N02."
+9,hitachinaka-isozaki,,,磯崎,磯崎,ひたちなか海浜鉄道,"Added for v3.0.0 (Issue #261); order, municipality and mileage checked against https://ja.wikipedia.org/wiki/ひたちなか海浜鉄道湊線, platform name against N02."
+10,hitachinaka-ajigaura,,,阿字ケ浦,阿字ヶ浦,ひたちなか海浜鉄道,"Added for v3.0.0 (Issue #261); order, municipality and mileage checked against https://ja.wikipedia.org/wiki/ひたちなか海浜鉄道湊線, platform name against N02."

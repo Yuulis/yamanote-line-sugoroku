@@ -1,0 +1,11 @@
+from_id,to_id,n02_line,via,route,compose
+katsuta,hitachinaka-kokimae,湊線,,,
+hitachinaka-kokimae,hitachinaka-kaneage,湊線,,,
+hitachinaka-kaneage,hitachinaka-nakane,湊線,,,
+hitachinaka-nakane,hitachinaka-takada-no-tekkyo,湊線,,,
+hitachinaka-takada-no-tekkyo,hitachinaka-nakaminato,湊線,,,
+hitachinaka-nakaminato,hitachinaka-tonoyama,湊線,,,
+hitachinaka-tonoyama,hitachinaka-hiraiso,湊線,,,
+hitachinaka-hiraiso,hitachinaka-minohama-gakuen,湊線,,,
+hitachinaka-minohama-gakuen,hitachinaka-isozaki,湊線,,,
+hitachinaka-isozaki,hitachinaka-ajigaura,湊線,,,

@@ -1,0 +1,10 @@
+from_id,to_id,n02_line,via,route,compose
+choshi,choden-nakanocho,銚子電気鉄道線,,,
+choden-nakanocho,choden-kannon,銚子電気鉄道線,,,
+choden-kannon,choden-moto-choshi,銚子電気鉄道線,,,
+choden-moto-choshi,choden-kasagami-kurohae,銚子電気鉄道線,,,
+choden-kasagami-kurohae,choden-nishi-ashikajima,銚子電気鉄道線,,,
+choden-nishi-ashikajima,choden-ashikajima,銚子電気鉄道線,,,
+choden-ashikajima,choden-kimigahama,銚子電気鉄道線,,,
+choden-kimigahama,choden-inubo,銚子電気鉄道線,,,
+choden-inubo,choden-tokawa,銚子電気鉄道線,,,

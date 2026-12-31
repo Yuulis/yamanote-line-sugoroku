@@ -1,0 +1,6 @@
+from_id,to_id,n02_line,via,route,compose
+mabashi,shim-matsudo,流山線,,,
+shim-matsudo,ryutetsu-kogane-joshi,流山線,,,
+ryutetsu-kogane-joshi,ryutetsu-hiregasaki,流山線,,,
+ryutetsu-hiregasaki,ryutetsu-heiwadai,流山線,,,
+ryutetsu-heiwadai,ryutetsu-nagareyama,流山線,,,

@@ -1,0 +1,5 @@
+order,station_id,station_number,platform_selector,original_name,n02_name,n02_operator,source_reason
+0,yukarigaoka-koen,,,公園,公園,山万,"Added for v3.0.0 (Issue #261); order, municipality and mileage checked against https://ja.wikipedia.org/wiki/山万ユーカリが丘線, platform name against N02."
+1,yukarigaoka-joshidai,,,女子大,女子大,山万,"Added for v3.0.0 (Issue #261); order, municipality and mileage checked against https://ja.wikipedia.org/wiki/山万ユーカリが丘線, platform name against N02."
+2,yukarigaoka-chugakko,,,中学校,中学校,山万,"Added for v3.0.0 (Issue #261); order, municipality and mileage checked against https://ja.wikipedia.org/wiki/山万ユーカリが丘線, platform name against N02."
+3,yukarigaoka-ino,,,井野,井野,山万,"Added for v3.0.0 (Issue #261); order, municipality and mileage checked against https://ja.wikipedia.org/wiki/山万ユーカリが丘線, platform name against N02."

@@ -116,13 +116,13 @@ describe("frozen Tokyo suburban runtime contract", () => {
     expect(data.services.ok).toBe(true);
     expect(data.manifest.ok).toBe(true);
     if (data.manifest.ok) expect(data.manifest.value.schemaVersion).toBe(3);
-    expect(catalogue.services).toHaveLength(136);
-    expect(network.stationsById.size).toBe(1_698);
+    expect(catalogue.services).toHaveLength(172);
+    expect(network.stationsById.size).toBe(2_090);
     const stationsByLine = new Map<string, Set<string>>();
     for (const { id, stationIds } of catalogue.services) {
       stationsByLine.set(lineIdOf(id), new Set([...stationsByLine.get(lineIdOf(id)) ?? [], ...stationIds]));
     }
-    expect(stationsByLine.size).toBe(123);
+    expect(stationsByLine.size).toBe(157);
     expect([...network.servicesById.keys()]).toEqual([...stationsByLine.keys()]);
     for (const { id, stationIds } of catalogue.services) {
       if (!lineOf.has(id)) expect(network.servicesById.get(id)!.stationIds).toEqual(stationIds);
@@ -140,7 +140,7 @@ describe("frozen Tokyo suburban runtime contract", () => {
       const pairCount = circular ? service.stationIds.length : service.stationIds.length - 1;
       return count + pairCount * (service.id === freeze.ruleset.targetServiceId ? 1 : 2);
     }, 0);
-    expect(expectedDirectedSegments).toBe(4_214);
+    expect(expectedDirectedSegments).toBe(5_080);
     expect(network.segmentsById.size).toBe(expectedDirectedSegments);
 
     for (const service of catalogue.services) {

@@ -1,0 +1,9 @@
+order,station_id,station_number,platform_selector,original_name,n02_name,n02_operator,source_reason
+0,ofuna,,,大船,大船,湘南モノレール,"Added for v3.0.0 (Issue #261); order, municipality and mileage checked against https://ja.wikipedia.org/wiki/湘南モノレール江の島線, platform name against N02."
+1,shonan-monorail-fujimicho,,,富士見町,富士見町,湘南モノレール,"Added for v3.0.0 (Issue #261); order, municipality and mileage checked against https://ja.wikipedia.org/wiki/湘南モノレール江の島線, platform name against N02."
+2,shonan-monorail-shonan-machiya,,,湘南町屋,湘南町屋,湘南モノレール,"Added for v3.0.0 (Issue #261); order, municipality and mileage checked against https://ja.wikipedia.org/wiki/湘南モノレール江の島線, platform name against N02."
+3,shonan-monorail-shonan-fukasawa,,,湘南深沢,湘南深沢,湘南モノレール,"Added for v3.0.0 (Issue #261); order, municipality and mileage checked against https://ja.wikipedia.org/wiki/湘南モノレール江の島線, platform name against N02."
+4,shonan-monorail-nishi-kamakura,,,西鎌倉,西鎌倉,湘南モノレール,"Added for v3.0.0 (Issue #261); order, municipality and mileage checked against https://ja.wikipedia.org/wiki/湘南モノレール江の島線, platform name against N02."
+5,shonan-monorail-kataseyama,,,片瀬山,片瀬山,湘南モノレール,"Added for v3.0.0 (Issue #261); order, municipality and mileage checked against https://ja.wikipedia.org/wiki/湘南モノレール江の島線, platform name against N02."
+6,shonan-monorail-mejiroyamashita,,,目白山下,目白山下,湘南モノレール,"Added for v3.0.0 (Issue #261); order, municipality and mileage checked against https://ja.wikipedia.org/wiki/湘南モノレール江の島線, platform name against N02."
+7,odakyu-katase-enoshima,,,湘南江の島,湘南江の島,湘南モノレール,"Added for v3.0.0 (Issue #261); order, municipality and mileage checked against https://ja.wikipedia.org/wiki/湘南モノレール江の島線, platform name against N02."

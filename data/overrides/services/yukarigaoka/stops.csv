@@ -1,0 +1,4 @@
+order,station_id,station_number,platform_selector,original_name,n02_name,n02_operator,source_reason
+0,keisei-yukarigaoka,,,ユーカリが丘,ユーカリが丘,山万,"Added for v3.0.0 (Issue #261); order, municipality and mileage checked against https://ja.wikipedia.org/wiki/山万ユーカリが丘線, platform name against N02."
+1,yukarigaoka-chiku-center,,,地区センター,地区センター,山万,"Added for v3.0.0 (Issue #261); order, municipality and mileage checked against https://ja.wikipedia.org/wiki/山万ユーカリが丘線, platform name against N02."
+2,yukarigaoka-koen,,,公園,公園,山万,"Added for v3.0.0 (Issue #261); order, municipality and mileage checked against https://ja.wikipedia.org/wiki/山万ユーカリが丘線, platform name against N02."

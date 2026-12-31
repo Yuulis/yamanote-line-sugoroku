@@ -1,0 +1,4 @@
+order,station_id,station_number,platform_selector,original_name,n02_name,n02_operator,source_reason
+0,ryugasakishi,,,佐貫,佐貫,関東鉄道,"Added for v3.0.0 (Issue #261); order, municipality and mileage checked against https://ja.wikipedia.org/wiki/関東鉄道竜ヶ崎線, platform name against N02."
+1,ryugasaki-ireji,,,入地,入地,関東鉄道,"Added for v3.0.0 (Issue #261); order, municipality and mileage checked against https://ja.wikipedia.org/wiki/関東鉄道竜ヶ崎線, platform name against N02."
+2,ryugasaki-ryugasaki,,,竜ケ崎,竜ヶ崎,関東鉄道,"Added for v3.0.0 (Issue #261); order, municipality and mileage checked against https://ja.wikipedia.org/wiki/関東鉄道竜ヶ崎線, platform name against N02."

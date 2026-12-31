@@ -1,0 +1,9 @@
+from_id,to_id,n02_line,via,route,compose
+tobu-shin-fujiwara,yagan-ryuokyo,会津鬼怒川線,,,
+yagan-ryuokyo,yagan-kawaji-onsen,会津鬼怒川線,,,
+yagan-kawaji-onsen,yagan-kawaji-yumoto,会津鬼怒川線,,,
+yagan-kawaji-yumoto,yagan-yunishigawa-onsen,会津鬼怒川線,,,
+yagan-yunishigawa-onsen,yagan-naka-miyori-onsen,会津鬼怒川線,,,
+yagan-naka-miyori-onsen,yagan-kami-miyori-shiobara-onsenguchi,会津鬼怒川線,,,
+yagan-kami-miyori-shiobara-onsenguchi,yagan-ojika-kogen,会津鬼怒川線,,,
+yagan-ojika-kogen,yagan-aizukogen-ozeguchi,会津鬼怒川線,,,

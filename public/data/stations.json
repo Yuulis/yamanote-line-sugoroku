@@ -13582,5 +13582,3141 @@
       140.29148,
       35.79956
     ]
+  },
+  {
+    "id": "yurikamome-takeshiba",
+    "name": "竹芝",
+    "coordinates": [
+      139.762015,
+      35.654065
+    ]
+  },
+  {
+    "id": "yurikamome-hinode",
+    "name": "日の出",
+    "coordinates": [
+      139.75916,
+      35.64926
+    ]
+  },
+  {
+    "id": "yurikamome-shibaura-futo",
+    "name": "芝浦ふ頭",
+    "coordinates": [
+      139.75787,
+      35.64222
+    ]
+  },
+  {
+    "id": "yurikamome-odaiba-kaihinkoen",
+    "name": "お台場海浜公園",
+    "coordinates": [
+      139.77853,
+      35.629805
+    ]
+  },
+  {
+    "id": "yurikamome-daiba",
+    "name": "台場",
+    "coordinates": [
+      139.771375,
+      35.62587
+    ]
+  },
+  {
+    "id": "yurikamome-tokyo-kokusai-cruise-terminal",
+    "name": "東京国際クルーズターミナル",
+    "coordinates": [
+      139.773103,
+      35.621357
+    ]
+  },
+  {
+    "id": "yurikamome-telecom-center",
+    "name": "テレコムセンター",
+    "coordinates": [
+      139.779665,
+      35.617725
+    ]
+  },
+  {
+    "id": "yurikamome-aomi",
+    "name": "青海",
+    "coordinates": [
+      139.781315,
+      35.6248
+    ]
+  },
+  {
+    "id": "yurikamome-tokyo-big-sight",
+    "name": "東京ビッグサイト",
+    "coordinates": [
+      139.7913,
+      35.63021
+    ]
+  },
+  {
+    "id": "yurikamome-ariake",
+    "name": "有明",
+    "coordinates": [
+      139.79334,
+      35.63455
+    ]
+  },
+  {
+    "id": "yurikamome-ariake-tennis-no-mori",
+    "name": "有明テニスの森",
+    "coordinates": [
+      139.788895,
+      35.63998
+    ]
+  },
+  {
+    "id": "yurikamome-shijomae",
+    "name": "市場前",
+    "coordinates": [
+      139.78565,
+      35.64569
+    ]
+  },
+  {
+    "id": "yurikamome-shin-toyosu",
+    "name": "新豊洲",
+    "coordinates": [
+      139.790115,
+      35.64871
+    ]
+  },
+  {
+    "id": "toneri-akado-shogakkomae",
+    "name": "赤土小学校前",
+    "coordinates": [
+      139.76913,
+      35.74306
+    ]
+  },
+  {
+    "id": "toneri-kumanomae",
+    "name": "熊野前",
+    "coordinates": [
+      139.769925,
+      35.748245
+    ]
+  },
+  {
+    "id": "toneri-adachi-odai",
+    "name": "足立小台",
+    "coordinates": [
+      139.770205,
+      35.754635
+    ]
+  },
+  {
+    "id": "toneri-ogi-ohashi",
+    "name": "扇大橋",
+    "coordinates": [
+      139.77085,
+      35.764135
+    ]
+  },
+  {
+    "id": "toneri-koya",
+    "name": "高野",
+    "coordinates": [
+      139.77072,
+      35.768255
+    ]
+  },
+  {
+    "id": "toneri-kohoku",
+    "name": "江北",
+    "coordinates": [
+      139.770345,
+      35.773785
+    ]
+  },
+  {
+    "id": "toneri-nishiaraidaishi-nishi",
+    "name": "西新井大師西",
+    "coordinates": [
+      139.77014,
+      35.78116
+    ]
+  },
+  {
+    "id": "toneri-yazaike",
+    "name": "谷在家",
+    "coordinates": [
+      139.7701,
+      35.78868
+    ]
+  },
+  {
+    "id": "toneri-toneri-koen",
+    "name": "舎人公園",
+    "coordinates": [
+      139.77012,
+      35.796665
+    ]
+  },
+  {
+    "id": "toneri-toneri",
+    "name": "舎人",
+    "coordinates": [
+      139.770135,
+      35.80572
+    ]
+  },
+  {
+    "id": "toneri-minumadai-shinsuikoen",
+    "name": "見沼代親水公園",
+    "coordinates": [
+      139.7707,
+      35.814605
+    ]
+  },
+  {
+    "id": "toden-arakawa-itchumae",
+    "name": "荒川一中前",
+    "coordinates": [
+      139.788805,
+      35.73369
+    ]
+  },
+  {
+    "id": "toden-arakawa-kuyakushomae",
+    "name": "荒川区役所前",
+    "coordinates": [
+      139.78601,
+      35.735365
+    ]
+  },
+  {
+    "id": "toden-arakawa-nichome",
+    "name": "荒川二丁目",
+    "coordinates": [
+      139.78469,
+      35.7386
+    ]
+  },
+  {
+    "id": "toden-arakawa-nanachome",
+    "name": "荒川七丁目",
+    "coordinates": [
+      139.784045,
+      35.742
+    ]
+  },
+  {
+    "id": "toden-machiya-nichome",
+    "name": "町屋二丁目",
+    "coordinates": [
+      139.776425,
+      35.743915
+    ]
+  },
+  {
+    "id": "toden-higashi-ogu-sanchome",
+    "name": "東尾久三丁目",
+    "coordinates": [
+      139.773849,
+      35.745624
+    ]
+  },
+  {
+    "id": "toden-miyanomae",
+    "name": "宮ノ前",
+    "coordinates": [
+      139.765765,
+      35.749885
+    ]
+  },
+  {
+    "id": "toden-odai",
+    "name": "小台",
+    "coordinates": [
+      139.761735,
+      35.75049
+    ]
+  },
+  {
+    "id": "toden-arakawa-yuenchimae",
+    "name": "荒川遊園地前",
+    "coordinates": [
+      139.757475,
+      35.750648
+    ]
+  },
+  {
+    "id": "toden-arakawa-shakomae",
+    "name": "荒川車庫前",
+    "coordinates": [
+      139.752805,
+      35.75086
+    ]
+  },
+  {
+    "id": "toden-kajiwara",
+    "name": "梶原",
+    "coordinates": [
+      139.7473,
+      35.75107
+    ]
+  },
+  {
+    "id": "toden-sakaecho",
+    "name": "栄町",
+    "coordinates": [
+      139.74222,
+      35.75084
+    ]
+  },
+  {
+    "id": "toden-asukayama",
+    "name": "飛鳥山",
+    "coordinates": [
+      139.73732,
+      35.750065
+    ]
+  },
+  {
+    "id": "toden-takinogawa-itchome",
+    "name": "滝野川一丁目",
+    "coordinates": [
+      139.735415,
+      35.7473
+    ]
+  },
+  {
+    "id": "toden-nishigahara-yonchome",
+    "name": "西ケ原四丁目",
+    "coordinates": [
+      139.732685,
+      35.744235
+    ]
+  },
+  {
+    "id": "toden-koshinzuka",
+    "name": "庚申塚",
+    "coordinates": [
+      139.729555,
+      35.739125
+    ]
+  },
+  {
+    "id": "toden-sugamo-shinden",
+    "name": "巣鴨新田",
+    "coordinates": [
+      139.72791,
+      35.73516
+    ]
+  },
+  {
+    "id": "toden-mukohara",
+    "name": "向原",
+    "coordinates": [
+      139.724805,
+      35.728765
+    ]
+  },
+  {
+    "id": "toden-zoshigaya",
+    "name": "都電雑司ケ谷",
+    "coordinates": [
+      139.717823,
+      35.72408
+    ]
+  },
+  {
+    "id": "toden-gakushuinshita",
+    "name": "学習院下",
+    "coordinates": [
+      139.71231,
+      35.71575
+    ]
+  },
+  {
+    "id": "toden-omokagebashi",
+    "name": "面影橋",
+    "coordinates": [
+      139.714675,
+      35.712855
+    ]
+  },
+  {
+    "id": "toden-waseda",
+    "name": "早稲田",
+    "coordinates": [
+      139.719055,
+      35.711875
+    ]
+  },
+  {
+    "id": "seaside-nambu-shijo",
+    "name": "南部市場",
+    "coordinates": [
+      139.633205,
+      35.380185
+    ]
+  },
+  {
+    "id": "seaside-torihama",
+    "name": "鳥浜",
+    "coordinates": [
+      139.6418,
+      35.37718
+    ]
+  },
+  {
+    "id": "seaside-namiki-kita",
+    "name": "並木北",
+    "coordinates": [
+      139.64273,
+      35.372015
+    ]
+  },
+  {
+    "id": "seaside-namiki-chuo",
+    "name": "並木中央",
+    "coordinates": [
+      139.642985,
+      35.36545
+    ]
+  },
+  {
+    "id": "seaside-sachiura",
+    "name": "幸浦",
+    "coordinates": [
+      139.64369,
+      35.358395
+    ]
+  },
+  {
+    "id": "seaside-sangyo-shinko-center",
+    "name": "産業振興センター",
+    "coordinates": [
+      139.646325,
+      35.353425
+    ]
+  },
+  {
+    "id": "seaside-fukuura",
+    "name": "福浦",
+    "coordinates": [
+      139.648535,
+      35.34961
+    ]
+  },
+  {
+    "id": "seaside-shidai-igakubu",
+    "name": "市大医学部",
+    "coordinates": [
+      139.65013,
+      35.343905
+    ]
+  },
+  {
+    "id": "seaside-hakkeijima",
+    "name": "八景島",
+    "coordinates": [
+      139.64083,
+      35.340895
+    ]
+  },
+  {
+    "id": "seaside-uminokoen-shibaguchi",
+    "name": "海の公園柴口",
+    "coordinates": [
+      139.63591,
+      35.34212
+    ]
+  },
+  {
+    "id": "seaside-uminokoen-minamiguchi",
+    "name": "海の公園南口",
+    "coordinates": [
+      139.63214,
+      35.3372
+    ]
+  },
+  {
+    "id": "seaside-nojimakoen",
+    "name": "野島公園",
+    "coordinates": [
+      139.631555,
+      35.330595
+    ]
+  },
+  {
+    "id": "new-shuttle-tetsudo-hakubutsukan",
+    "name": "鉄道博物館",
+    "coordinates": [
+      139.617825,
+      35.920265
+    ]
+  },
+  {
+    "id": "new-shuttle-kamonomiya",
+    "name": "加茂宮",
+    "coordinates": [
+      139.616935,
+      35.93577
+    ]
+  },
+  {
+    "id": "new-shuttle-higashi-miyahara",
+    "name": "東宮原",
+    "coordinates": [
+      139.618225,
+      35.942685
+    ]
+  },
+  {
+    "id": "new-shuttle-konba",
+    "name": "今羽",
+    "coordinates": [
+      139.61961,
+      35.950005
+    ]
+  },
+  {
+    "id": "new-shuttle-yoshinohara",
+    "name": "吉野原",
+    "coordinates": [
+      139.620905,
+      35.95701
+    ]
+  },
+  {
+    "id": "new-shuttle-haraichi",
+    "name": "原市",
+    "coordinates": [
+      139.622185,
+      35.96384
+    ]
+  },
+  {
+    "id": "new-shuttle-shonan",
+    "name": "沼南",
+    "coordinates": [
+      139.62352,
+      35.971025
+    ]
+  },
+  {
+    "id": "new-shuttle-maruyama",
+    "name": "丸山",
+    "coordinates": [
+      139.62454,
+      35.9796
+    ]
+  },
+  {
+    "id": "new-shuttle-shiku",
+    "name": "志久",
+    "coordinates": [
+      139.6222,
+      35.991025
+    ]
+  },
+  {
+    "id": "new-shuttle-ina-chuo",
+    "name": "伊奈中央",
+    "coordinates": [
+      139.61703,
+      35.999455
+    ]
+  },
+  {
+    "id": "new-shuttle-hanuki",
+    "name": "羽貫",
+    "coordinates": [
+      139.60852,
+      36.00716
+    ]
+  },
+  {
+    "id": "new-shuttle-uchijuku",
+    "name": "内宿",
+    "coordinates": [
+      139.59998,
+      36.013805
+    ]
+  },
+  {
+    "id": "yukarigaoka-chiku-center",
+    "name": "地区センター",
+    "coordinates": [
+      140.15515,
+      35.72618
+    ]
+  },
+  {
+    "id": "yukarigaoka-koen",
+    "name": "公園",
+    "coordinates": [
+      140.153726,
+      35.730738
+    ]
+  },
+  {
+    "id": "yukarigaoka-joshidai",
+    "name": "女子大",
+    "coordinates": [
+      140.155155,
+      35.73814
+    ]
+  },
+  {
+    "id": "yukarigaoka-chugakko",
+    "name": "中学校",
+    "coordinates": [
+      140.14846,
+      35.740125
+    ]
+  },
+  {
+    "id": "yukarigaoka-ino",
+    "name": "井野",
+    "coordinates": [
+      140.148545,
+      35.7329
+    ]
+  },
+  {
+    "id": "tokyo-monorail-tennozu-isle",
+    "name": "天王洲アイル",
+    "coordinates": [
+      139.750905,
+      35.62287
+    ]
+  },
+  {
+    "id": "tokyo-monorail-oi-keibajomae",
+    "name": "大井競馬場前",
+    "coordinates": [
+      139.7472,
+      35.59503
+    ]
+  },
+  {
+    "id": "tokyo-monorail-ryutsu-center",
+    "name": "流通センター",
+    "coordinates": [
+      139.749185,
+      35.581445
+    ]
+  },
+  {
+    "id": "tokyo-monorail-showajima",
+    "name": "昭和島",
+    "coordinates": [
+      139.749912,
+      35.57062
+    ]
+  },
+  {
+    "id": "tokyo-monorail-seibijo",
+    "name": "整備場",
+    "coordinates": [
+      139.75336,
+      35.5551
+    ]
+  },
+  {
+    "id": "tokyo-monorail-shin-seibijo",
+    "name": "新整備場",
+    "coordinates": [
+      139.786829,
+      35.54282
+    ]
+  },
+  {
+    "id": "tokyo-monorail-haneda-airport-terminal-2",
+    "name": "羽田空港第2ターミナル",
+    "coordinates": [
+      139.7882,
+      35.550795
+    ]
+  },
+  {
+    "id": "tama-monorail-kamikitadai",
+    "name": "上北台",
+    "coordinates": [
+      139.415865,
+      35.74576
+    ]
+  },
+  {
+    "id": "tama-monorail-sakura-kaido",
+    "name": "桜街道",
+    "coordinates": [
+      139.416555,
+      35.739035
+    ]
+  },
+  {
+    "id": "tama-monorail-sunagawa-nanaban",
+    "name": "砂川七番",
+    "coordinates": [
+      139.418105,
+      35.723385
+    ]
+  },
+  {
+    "id": "tama-monorail-izumi-taiikukan",
+    "name": "泉体育館",
+    "coordinates": [
+      139.419565,
+      35.718845
+    ]
+  },
+  {
+    "id": "tama-monorail-tachihi",
+    "name": "立飛",
+    "coordinates": [
+      139.41707,
+      35.71427
+    ]
+  },
+  {
+    "id": "tama-monorail-takamatsu",
+    "name": "高松",
+    "coordinates": [
+      139.413275,
+      35.710045
+    ]
+  },
+  {
+    "id": "tama-monorail-tachikawa-minami",
+    "name": "立川南",
+    "coordinates": [
+      139.412575,
+      35.69617
+    ]
+  },
+  {
+    "id": "tama-monorail-shibasaki-taiikukan",
+    "name": "柴崎体育館",
+    "coordinates": [
+      139.40928,
+      35.6898
+    ]
+  },
+  {
+    "id": "tama-monorail-koshu-kaido",
+    "name": "甲州街道",
+    "coordinates": [
+      139.409155,
+      35.67825
+    ]
+  },
+  {
+    "id": "tama-monorail-manganji",
+    "name": "万願寺",
+    "coordinates": [
+      139.41986,
+      35.671315
+    ]
+  },
+  {
+    "id": "tama-monorail-hodokubo",
+    "name": "程久保",
+    "coordinates": [
+      139.410755,
+      35.65523
+    ]
+  },
+  {
+    "id": "tama-monorail-chuo-daigaku-meisei-daigaku",
+    "name": "中央大学・明星大学",
+    "coordinates": [
+      139.408725,
+      35.641885
+    ]
+  },
+  {
+    "id": "tama-monorail-otsuka-teikyo-daigaku",
+    "name": "大塚・帝京大学",
+    "coordinates": [
+      139.416445,
+      35.63686
+    ]
+  },
+  {
+    "id": "tama-monorail-matsugaya",
+    "name": "松が谷",
+    "coordinates": [
+      139.422035,
+      35.631795
+    ]
+  },
+  {
+    "id": "chiba-monorail-shiyakushomae",
+    "name": "市役所前",
+    "coordinates": [
+      140.107673,
+      35.607027
+    ]
+  },
+  {
+    "id": "chiba-monorail-sakaecho",
+    "name": "栄町",
+    "coordinates": [
+      140.11867,
+      35.612965
+    ]
+  },
+  {
+    "id": "chiba-monorail-yoshikawakoen",
+    "name": "葭川公園",
+    "coordinates": [
+      140.120075,
+      35.608865
+    ]
+  },
+  {
+    "id": "chiba-monorail-kenchomae",
+    "name": "県庁前",
+    "coordinates": [
+      140.12215,
+      35.6038
+    ]
+  },
+  {
+    "id": "chiba-monorail-chibakoen",
+    "name": "千葉公園",
+    "coordinates": [
+      140.11798,
+      35.61971
+    ]
+  },
+  {
+    "id": "chiba-monorail-sakusabe",
+    "name": "作草部",
+    "coordinates": [
+      140.11537,
+      35.625785
+    ]
+  },
+  {
+    "id": "chiba-monorail-tendai",
+    "name": "天台",
+    "coordinates": [
+      140.11284,
+      35.63147
+    ]
+  },
+  {
+    "id": "chiba-monorail-anagawa",
+    "name": "穴川",
+    "coordinates": [
+      140.111885,
+      35.63954
+    ]
+  },
+  {
+    "id": "chiba-monorail-sports-center",
+    "name": "スポーツセンター",
+    "coordinates": [
+      140.116245,
+      35.64334
+    ]
+  },
+  {
+    "id": "chiba-monorail-dobutsukoen",
+    "name": "動物公園",
+    "coordinates": [
+      140.125502,
+      35.642639
+    ]
+  },
+  {
+    "id": "chiba-monorail-mitsuwadai",
+    "name": "みつわ台",
+    "coordinates": [
+      140.13489,
+      35.638725
+    ]
+  },
+  {
+    "id": "chiba-monorail-sakuragi",
+    "name": "桜木",
+    "coordinates": [
+      140.160985,
+      35.6314
+    ]
+  },
+  {
+    "id": "chiba-monorail-oguradai",
+    "name": "小倉台",
+    "coordinates": [
+      140.17184,
+      35.627815
+    ]
+  },
+  {
+    "id": "chiba-monorail-chishirodai-kita",
+    "name": "千城台北",
+    "coordinates": [
+      140.18201,
+      35.627555
+    ]
+  },
+  {
+    "id": "chiba-monorail-chishirodai",
+    "name": "千城台",
+    "coordinates": [
+      140.188545,
+      35.622355
+    ]
+  },
+  {
+    "id": "shonan-monorail-fujimicho",
+    "name": "富士見町",
+    "coordinates": [
+      139.52932,
+      35.34535
+    ]
+  },
+  {
+    "id": "shonan-monorail-shonan-machiya",
+    "name": "湘南町屋",
+    "coordinates": [
+      139.52272,
+      35.337855
+    ]
+  },
+  {
+    "id": "shonan-monorail-shonan-fukasawa",
+    "name": "湘南深沢",
+    "coordinates": [
+      139.51891,
+      35.332975
+    ]
+  },
+  {
+    "id": "shonan-monorail-nishi-kamakura",
+    "name": "西鎌倉",
+    "coordinates": [
+      139.504333,
+      35.319413
+    ]
+  },
+  {
+    "id": "shonan-monorail-kataseyama",
+    "name": "片瀬山",
+    "coordinates": [
+      139.49627,
+      35.317315
+    ]
+  },
+  {
+    "id": "shonan-monorail-mejiroyamashita",
+    "name": "目白山下",
+    "coordinates": [
+      139.491515,
+      35.31407
+    ]
+  },
+  {
+    "id": "utsunomiya-lrt-higashi-shukugo",
+    "name": "東宿郷",
+    "coordinates": [
+      139.903016,
+      36.558329
+    ]
+  },
+  {
+    "id": "utsunomiya-lrt-ekihigashi-koemmae",
+    "name": "駅東公園前",
+    "coordinates": [
+      139.907261,
+      36.558015
+    ]
+  },
+  {
+    "id": "utsunomiya-lrt-mine",
+    "name": "峰",
+    "coordinates": [
+      139.914922,
+      36.557567
+    ]
+  },
+  {
+    "id": "utsunomiya-lrt-yoto-sanchome",
+    "name": "陽東3丁目",
+    "coordinates": [
+      139.922308,
+      36.557291
+    ]
+  },
+  {
+    "id": "utsunomiya-lrt-utsunomiya-daigaku-yoto-campus",
+    "name": "宇都宮大学陽東キャンパス",
+    "coordinates": [
+      139.929161,
+      36.557058
+    ]
+  },
+  {
+    "id": "utsunomiya-lrt-hiraishi",
+    "name": "平石",
+    "coordinates": [
+      139.939279,
+      36.554998
+    ]
+  },
+  {
+    "id": "utsunomiya-lrt-hiraishi-chuo-shogakkomae",
+    "name": "平石中央小学校前",
+    "coordinates": [
+      139.944689,
+      36.554821
+    ]
+  },
+  {
+    "id": "utsunomiya-lrt-tobiyama-joato",
+    "name": "飛山城跡",
+    "coordinates": [
+      139.963416,
+      36.54834
+    ]
+  },
+  {
+    "id": "utsunomiya-lrt-kiyohara-kokomae",
+    "name": "清陵高校前",
+    "coordinates": [
+      139.976308,
+      36.544928
+    ]
+  },
+  {
+    "id": "utsunomiya-lrt-kiyohara-chiku-shimin-centermae",
+    "name": "清原地区市民センター前",
+    "coordinates": [
+      139.984255,
+      36.547612
+    ]
+  },
+  {
+    "id": "utsunomiya-lrt-green-stadiummae",
+    "name": "グリーンスタジアム前",
+    "coordinates": [
+      139.982475,
+      36.555797
+    ]
+  },
+  {
+    "id": "utsunomiya-lrt-yuinomori-nishi",
+    "name": "ゆいの杜西",
+    "coordinates": [
+      139.986254,
+      36.567185
+    ]
+  },
+  {
+    "id": "utsunomiya-lrt-yuinomori-chuo",
+    "name": "ゆいの杜中央",
+    "coordinates": [
+      139.992026,
+      36.567737
+    ]
+  },
+  {
+    "id": "utsunomiya-lrt-yuinomori-higashi",
+    "name": "ゆいの杜東",
+    "coordinates": [
+      139.997775,
+      36.567628
+    ]
+  },
+  {
+    "id": "utsunomiya-lrt-hagadai",
+    "name": "芳賀台",
+    "coordinates": [
+      140.005399,
+      36.566405
+    ]
+  },
+  {
+    "id": "utsunomiya-lrt-hagamachi-kogyodanchi-kanri-centermae",
+    "name": "芳賀町工業団地管理センター前",
+    "coordinates": [
+      140.010657,
+      36.564957
+    ]
+  },
+  {
+    "id": "utsunomiya-lrt-kashinomori-koemmae",
+    "name": "かしの森公園前",
+    "coordinates": [
+      140.014588,
+      36.57239
+    ]
+  },
+  {
+    "id": "utsunomiya-lrt-haga-takanezawa-kogyodanchi",
+    "name": "芳賀・高根沢工業団地",
+    "coordinates": [
+      140.012047,
+      36.578482
+    ]
+  },
+  {
+    "id": "rinkai-shinonome",
+    "name": "東雲",
+    "coordinates": [
+      139.80416,
+      35.64082
+    ]
+  },
+  {
+    "id": "rinkai-tokyo-teleport",
+    "name": "東京テレポート",
+    "coordinates": [
+      139.77806,
+      35.627085
+    ]
+  },
+  {
+    "id": "rinkai-shinagawa-seaside",
+    "name": "品川シーサイド",
+    "coordinates": [
+      139.749795,
+      35.60979
+    ]
+  },
+  {
+    "id": "toyo-rapid-higashi-kaijin",
+    "name": "東海神",
+    "coordinates": [
+      139.980555,
+      35.70596
+    ]
+  },
+  {
+    "id": "toyo-rapid-hasama",
+    "name": "飯山満",
+    "coordinates": [
+      140.0223,
+      35.714
+    ]
+  },
+  {
+    "id": "toyo-rapid-funabashi-nichidaimae",
+    "name": "船橋日大前",
+    "coordinates": [
+      140.060075,
+      35.727245
+    ]
+  },
+  {
+    "id": "toyo-rapid-yachiyo-midorigaoka",
+    "name": "八千代緑が丘",
+    "coordinates": [
+      140.073205,
+      35.72894
+    ]
+  },
+  {
+    "id": "toyo-rapid-yachiyo-chuo",
+    "name": "八千代中央",
+    "coordinates": [
+      140.103305,
+      35.727875
+    ]
+  },
+  {
+    "id": "toyo-rapid-murakami",
+    "name": "村上",
+    "coordinates": [
+      140.118635,
+      35.72378
+    ]
+  },
+  {
+    "id": "saitama-rapid-kawaguchi-motogo",
+    "name": "川口元郷",
+    "coordinates": [
+      139.72996,
+      35.800081
+    ]
+  },
+  {
+    "id": "saitama-rapid-minami-hatogaya",
+    "name": "南鳩ケ谷",
+    "coordinates": [
+      139.736095,
+      35.81608
+    ]
+  },
+  {
+    "id": "saitama-rapid-hatogaya",
+    "name": "鳩ケ谷",
+    "coordinates": [
+      139.73616,
+      35.8308
+    ]
+  },
+  {
+    "id": "saitama-rapid-araijuku",
+    "name": "新井宿",
+    "coordinates": [
+      139.738115,
+      35.84295
+    ]
+  },
+  {
+    "id": "saitama-rapid-tozuka-angyo",
+    "name": "戸塚安行",
+    "coordinates": [
+      139.753775,
+      35.85907
+    ]
+  },
+  {
+    "id": "saitama-rapid-urawa-misono",
+    "name": "浦和美園",
+    "coordinates": [
+      139.727825,
+      35.893675
+    ]
+  },
+  {
+    "id": "enoden-ishigami",
+    "name": "石上",
+    "coordinates": [
+      139.48558,
+      35.33246
+    ]
+  },
+  {
+    "id": "enoden-yanagikoji",
+    "name": "柳小路",
+    "coordinates": [
+      139.485225,
+      35.32729
+    ]
+  },
+  {
+    "id": "enoden-kugenuma",
+    "name": "鵠沼",
+    "coordinates": [
+      139.48267,
+      35.3214
+    ]
+  },
+  {
+    "id": "enoden-shonan-kaigankoen",
+    "name": "湘南海岸公園",
+    "coordinates": [
+      139.48332,
+      35.3152
+    ]
+  },
+  {
+    "id": "enoden-koshigoe",
+    "name": "腰越",
+    "coordinates": [
+      139.493355,
+      35.30834
+    ]
+  },
+  {
+    "id": "enoden-kamakurakokomae",
+    "name": "鎌倉高校前",
+    "coordinates": [
+      139.500495,
+      35.30676
+    ]
+  },
+  {
+    "id": "enoden-shichirigahama",
+    "name": "七里ケ浜",
+    "coordinates": [
+      139.509996,
+      35.306273
+    ]
+  },
+  {
+    "id": "enoden-inamuragasaki",
+    "name": "稲村ケ崎",
+    "coordinates": [
+      139.522265,
+      35.30433
+    ]
+  },
+  {
+    "id": "enoden-gokurakuji",
+    "name": "極楽寺",
+    "coordinates": [
+      139.52853,
+      35.309205
+    ]
+  },
+  {
+    "id": "enoden-hase",
+    "name": "長谷",
+    "coordinates": [
+      139.53626,
+      35.311325
+    ]
+  },
+  {
+    "id": "enoden-yuigahama",
+    "name": "由比ケ浜",
+    "coordinates": [
+      139.541575,
+      35.31288
+    ]
+  },
+  {
+    "id": "enoden-wadazuka",
+    "name": "和田塚",
+    "coordinates": [
+      139.54538,
+      35.313745
+    ]
+  },
+  {
+    "id": "shibayama-shibayama-chiyoda",
+    "name": "芝山千代田",
+    "coordinates": [
+      140.39961,
+      35.75402
+    ]
+  },
+  {
+    "id": "ryutetsu-kogane-joshi",
+    "name": "小金城趾",
+    "coordinates": [
+      139.916875,
+      35.836025
+    ]
+  },
+  {
+    "id": "ryutetsu-hiregasaki",
+    "name": "鰭ケ崎",
+    "coordinates": [
+      139.911115,
+      35.84097
+    ]
+  },
+  {
+    "id": "ryutetsu-heiwadai",
+    "name": "平和台",
+    "coordinates": [
+      139.901225,
+      35.85112
+    ]
+  },
+  {
+    "id": "ryutetsu-nagareyama",
+    "name": "流山",
+    "coordinates": [
+      139.90183,
+      35.8558
+    ]
+  },
+  {
+    "id": "kominato-kazusa-murakami",
+    "name": "上総村上",
+    "coordinates": [
+      140.100425,
+      35.49612
+    ]
+  },
+  {
+    "id": "kominato-amaariki",
+    "name": "海士有木",
+    "coordinates": [
+      140.1243,
+      35.48173
+    ]
+  },
+  {
+    "id": "kominato-kazusa-mitsumata",
+    "name": "上総三又",
+    "coordinates": [
+      140.126755,
+      35.46592
+    ]
+  },
+  {
+    "id": "kominato-kazusa-yamada",
+    "name": "上総山田",
+    "coordinates": [
+      140.126165,
+      35.4541
+    ]
+  },
+  {
+    "id": "kominato-kofudai",
+    "name": "光風台",
+    "coordinates": [
+      140.114165,
+      35.43957
+    ]
+  },
+  {
+    "id": "kominato-umatate",
+    "name": "馬立",
+    "coordinates": [
+      140.11473,
+      35.42376
+    ]
+  },
+  {
+    "id": "kominato-kazusa-ushiku",
+    "name": "上総牛久",
+    "coordinates": [
+      140.142305,
+      35.4002
+    ]
+  },
+  {
+    "id": "kominato-kazusa-kawama",
+    "name": "上総川間",
+    "coordinates": [
+      140.151015,
+      35.388055
+    ]
+  },
+  {
+    "id": "kominato-kazusa-tsurumai",
+    "name": "上総鶴舞",
+    "coordinates": [
+      140.165033,
+      35.381337
+    ]
+  },
+  {
+    "id": "kominato-kazusa-kubo",
+    "name": "上総久保",
+    "coordinates": [
+      140.154445,
+      35.367455
+    ]
+  },
+  {
+    "id": "kominato-takataki",
+    "name": "高滝",
+    "coordinates": [
+      140.150275,
+      35.353085
+    ]
+  },
+  {
+    "id": "kominato-satomi",
+    "name": "里見",
+    "coordinates": [
+      140.145525,
+      35.33723
+    ]
+  },
+  {
+    "id": "kominato-itabu",
+    "name": "飯給",
+    "coordinates": [
+      140.14238,
+      35.320505
+    ]
+  },
+  {
+    "id": "kominato-tsukizaki",
+    "name": "月崎",
+    "coordinates": [
+      140.139605,
+      35.30213
+    ]
+  },
+  {
+    "id": "kominato-kazusa-okubo",
+    "name": "上総大久保",
+    "coordinates": [
+      140.14593,
+      35.28336
+    ]
+  },
+  {
+    "id": "kominato-yorokeikoku",
+    "name": "養老渓谷",
+    "coordinates": [
+      140.159395,
+      35.2664
+    ]
+  },
+  {
+    "id": "kominato-kazusa-nakano",
+    "name": "上総中野",
+    "coordinates": [
+      140.199595,
+      35.25004
+    ]
+  },
+  {
+    "id": "isumi-nishi-ohara",
+    "name": "西大原",
+    "coordinates": [
+      140.377975,
+      35.260515
+    ]
+  },
+  {
+    "id": "isumi-kazusa-azuma",
+    "name": "上総東",
+    "coordinates": [
+      140.344905,
+      35.26329
+    ]
+  },
+  {
+    "id": "isumi-nittano",
+    "name": "新田野",
+    "coordinates": [
+      140.328525,
+      35.27599
+    ]
+  },
+  {
+    "id": "isumi-kuniyoshi",
+    "name": "国吉",
+    "coordinates": [
+      140.31399,
+      35.280425
+    ]
+  },
+  {
+    "id": "isumi-kazusa-nakagawa",
+    "name": "上総中川",
+    "coordinates": [
+      140.28056,
+      35.282705
+    ]
+  },
+  {
+    "id": "isumi-shiromigaoka",
+    "name": "城見ケ丘",
+    "coordinates": [
+      140.252465,
+      35.29172
+    ]
+  },
+  {
+    "id": "isumi-otaki",
+    "name": "大多喜",
+    "coordinates": [
+      140.24384,
+      35.286535
+    ]
+  },
+  {
+    "id": "isumi-koyamatsu",
+    "name": "小谷松",
+    "coordinates": [
+      140.25104,
+      35.268975
+    ]
+  },
+  {
+    "id": "isumi-higashi-fusamoto",
+    "name": "東総元",
+    "coordinates": [
+      140.24763,
+      35.259445
+    ]
+  },
+  {
+    "id": "isumi-kugahara",
+    "name": "久我原",
+    "coordinates": [
+      140.247665,
+      35.25022
+    ]
+  },
+  {
+    "id": "isumi-fusamoto",
+    "name": "総元",
+    "coordinates": [
+      140.24036,
+      35.24057
+    ]
+  },
+  {
+    "id": "isumi-nishihata",
+    "name": "西畑",
+    "coordinates": [
+      140.215162,
+      35.250527
+    ]
+  },
+  {
+    "id": "choden-nakanocho",
+    "name": "仲ノ町",
+    "coordinates": [
+      140.833765,
+      35.728795
+    ]
+  },
+  {
+    "id": "choden-kannon",
+    "name": "観音",
+    "coordinates": [
+      140.839845,
+      35.728905
+    ]
+  },
+  {
+    "id": "choden-moto-choshi",
+    "name": "本銚子",
+    "coordinates": [
+      140.8473,
+      35.730945
+    ]
+  },
+  {
+    "id": "choden-kasagami-kurohae",
+    "name": "笠上黒生",
+    "coordinates": [
+      140.85694,
+      35.72837
+    ]
+  },
+  {
+    "id": "choden-nishi-ashikajima",
+    "name": "西海鹿島",
+    "coordinates": [
+      140.860215,
+      35.72508
+    ]
+  },
+  {
+    "id": "choden-ashikajima",
+    "name": "海鹿島",
+    "coordinates": [
+      140.863125,
+      35.72208
+    ]
+  },
+  {
+    "id": "choden-kimigahama",
+    "name": "君ケ浜",
+    "coordinates": [
+      140.860545,
+      35.71407
+    ]
+  },
+  {
+    "id": "choden-inubo",
+    "name": "犬吠",
+    "coordinates": [
+      140.86093,
+      35.70625
+    ]
+  },
+  {
+    "id": "choden-tokawa",
+    "name": "外川",
+    "coordinates": [
+      140.857345,
+      35.699315
+    ]
+  },
+  {
+    "id": "joso-nishi-toride",
+    "name": "西取手",
+    "coordinates": [
+      140.059435,
+      35.90859
+    ]
+  },
+  {
+    "id": "joso-terahara",
+    "name": "寺原",
+    "coordinates": [
+      140.054805,
+      35.91172
+    ]
+  },
+  {
+    "id": "joso-shin-toride",
+    "name": "新取手",
+    "coordinates": [
+      140.04216,
+      35.91766
+    ]
+  },
+  {
+    "id": "joso-yumemino",
+    "name": "ゆめみ野",
+    "coordinates": [
+      140.035132,
+      35.920914
+    ]
+  },
+  {
+    "id": "joso-inatoi",
+    "name": "稲戸井",
+    "coordinates": [
+      140.02269,
+      35.92612
+    ]
+  },
+  {
+    "id": "joso-togashira",
+    "name": "戸頭",
+    "coordinates": [
+      140.0143,
+      35.929365
+    ]
+  },
+  {
+    "id": "joso-minami-moriya",
+    "name": "南守谷",
+    "coordinates": [
+      140.00276,
+      35.93409
+    ]
+  },
+  {
+    "id": "joso-shin-moriya",
+    "name": "新守谷",
+    "coordinates": [
+      139.985776,
+      35.966406
+    ]
+  },
+  {
+    "id": "joso-kokinu",
+    "name": "小絹",
+    "coordinates": [
+      139.98335,
+      35.98114
+    ]
+  },
+  {
+    "id": "joso-mitsukaido",
+    "name": "水海道",
+    "coordinates": [
+      139.991395,
+      36.01782
+    ]
+  },
+  {
+    "id": "joso-kita-mitsukaido",
+    "name": "北水海道",
+    "coordinates": [
+      139.992835,
+      36.03209
+    ]
+  },
+  {
+    "id": "joso-nakatsuma",
+    "name": "中妻",
+    "coordinates": [
+      139.990705,
+      36.047275
+    ]
+  },
+  {
+    "id": "joso-mitsuma",
+    "name": "三妻",
+    "coordinates": [
+      139.983105,
+      36.07346
+    ]
+  },
+  {
+    "id": "joso-minami-ishige",
+    "name": "南石下",
+    "coordinates": [
+      139.973945,
+      36.102315
+    ]
+  },
+  {
+    "id": "joso-ishige",
+    "name": "石下",
+    "coordinates": [
+      139.974385,
+      36.117055
+    ]
+  },
+  {
+    "id": "joso-tamamura",
+    "name": "玉村",
+    "coordinates": [
+      139.969965,
+      36.135515
+    ]
+  },
+  {
+    "id": "joso-soudou",
+    "name": "宗道",
+    "coordinates": [
+      139.97059,
+      36.15362
+    ]
+  },
+  {
+    "id": "joso-shimotsuma",
+    "name": "下妻",
+    "coordinates": [
+      139.96448,
+      36.182285
+    ]
+  },
+  {
+    "id": "joso-daiho",
+    "name": "大宝",
+    "coordinates": [
+      139.97019,
+      36.20316
+    ]
+  },
+  {
+    "id": "joso-tobanoe",
+    "name": "騰波ノ江",
+    "coordinates": [
+      139.976285,
+      36.22323
+    ]
+  },
+  {
+    "id": "joso-kurogo",
+    "name": "黒子",
+    "coordinates": [
+      139.975,
+      36.2472
+    ]
+  },
+  {
+    "id": "joso-otago",
+    "name": "大田郷",
+    "coordinates": [
+      139.959715,
+      36.27827
+    ]
+  },
+  {
+    "id": "ryugasaki-ireji",
+    "name": "入地",
+    "coordinates": [
+      140.15724,
+      35.919015
+    ]
+  },
+  {
+    "id": "ryugasaki-ryugasaki",
+    "name": "竜ケ崎",
+    "coordinates": [
+      140.17889,
+      35.908555
+    ]
+  },
+  {
+    "id": "oarai-kashima-higashi-mito",
+    "name": "東水戸",
+    "coordinates": [
+      140.516061,
+      36.361776
+    ]
+  },
+  {
+    "id": "oarai-kashima-tsunezumi",
+    "name": "常澄",
+    "coordinates": [
+      140.558915,
+      36.34071
+    ]
+  },
+  {
+    "id": "oarai-kashima-oarai",
+    "name": "大洗",
+    "coordinates": [
+      140.562665,
+      36.315365
+    ]
+  },
+  {
+    "id": "oarai-kashima-hinuma",
+    "name": "涸沼",
+    "coordinates": [
+      140.527371,
+      36.266055
+    ]
+  },
+  {
+    "id": "oarai-kashima-kashima-asahi",
+    "name": "鹿島旭",
+    "coordinates": [
+      140.51264,
+      36.224495
+    ]
+  },
+  {
+    "id": "oarai-kashima-tokushuku",
+    "name": "徳宿",
+    "coordinates": [
+      140.514475,
+      36.19034
+    ]
+  },
+  {
+    "id": "oarai-kashima-shin-hokota",
+    "name": "新鉾田",
+    "coordinates": [
+      140.520395,
+      36.152665
+    ]
+  },
+  {
+    "id": "oarai-kashima-kitaura-kohan",
+    "name": "北浦湖畔",
+    "coordinates": [
+      140.536815,
+      36.120465
+    ]
+  },
+  {
+    "id": "oarai-kashima-taiyo",
+    "name": "大洋",
+    "coordinates": [
+      140.576465,
+      36.108295
+    ]
+  },
+  {
+    "id": "oarai-kashima-kashima-nada",
+    "name": "鹿島灘",
+    "coordinates": [
+      140.596815,
+      36.075575
+    ]
+  },
+  {
+    "id": "oarai-kashima-kashima-ono",
+    "name": "鹿島大野",
+    "coordinates": [
+      140.60986,
+      36.050715
+    ]
+  },
+  {
+    "id": "oarai-kashima-chojagahama-shiosai-hamanasu-koemmae",
+    "name": "長者ケ浜潮騒はまなす公園前",
+    "coordinates": [
+      140.618855,
+      36.03129
+    ]
+  },
+  {
+    "id": "oarai-kashima-koyadai",
+    "name": "荒野台",
+    "coordinates": [
+      140.625215,
+      36.016925
+    ]
+  },
+  {
+    "id": "hitachinaka-kokimae",
+    "name": "工機前",
+    "coordinates": [
+      140.52465,
+      36.388128
+    ]
+  },
+  {
+    "id": "hitachinaka-kaneage",
+    "name": "金上",
+    "coordinates": [
+      140.533925,
+      36.382426
+    ]
+  },
+  {
+    "id": "hitachinaka-nakane",
+    "name": "中根",
+    "coordinates": [
+      140.562095,
+      36.367452
+    ]
+  },
+  {
+    "id": "hitachinaka-takada-no-tekkyo",
+    "name": "高田の鉄橋",
+    "coordinates": [
+      140.580203,
+      36.352491
+    ]
+  },
+  {
+    "id": "hitachinaka-nakaminato",
+    "name": "那珂湊",
+    "coordinates": [
+      140.587663,
+      36.345535
+    ]
+  },
+  {
+    "id": "hitachinaka-tonoyama",
+    "name": "殿山",
+    "coordinates": [
+      140.601011,
+      36.349435
+    ]
+  },
+  {
+    "id": "hitachinaka-hiraiso",
+    "name": "平磯",
+    "coordinates": [
+      140.607584,
+      36.357515
+    ]
+  },
+  {
+    "id": "hitachinaka-minohama-gakuen",
+    "name": "美乃浜学園",
+    "coordinates": [
+      140.616912,
+      36.372109
+    ]
+  },
+  {
+    "id": "hitachinaka-isozaki",
+    "name": "磯崎",
+    "coordinates": [
+      140.617934,
+      36.37775
+    ]
+  },
+  {
+    "id": "hitachinaka-ajigaura",
+    "name": "阿字ケ浦",
+    "coordinates": [
+      140.612345,
+      36.383434
+    ]
+  },
+  {
+    "id": "moka-shimodate-nikomae",
+    "name": "下館二高前",
+    "coordinates": [
+      139.97208,
+      36.319325
+    ]
+  },
+  {
+    "id": "moka-orimoto",
+    "name": "折本",
+    "coordinates": [
+      139.971185,
+      36.340635
+    ]
+  },
+  {
+    "id": "moka-higuchi",
+    "name": "ひぐち",
+    "coordinates": [
+      139.970375,
+      36.358475
+    ]
+  },
+  {
+    "id": "moka-kugeta",
+    "name": "久下田",
+    "coordinates": [
+      139.97163,
+      36.376
+    ]
+  },
+  {
+    "id": "moka-terauchi",
+    "name": "寺内",
+    "coordinates": [
+      139.980115,
+      36.4109
+    ]
+  },
+  {
+    "id": "moka-moka",
+    "name": "真岡",
+    "coordinates": [
+      140.002625,
+      36.439135
+    ]
+  },
+  {
+    "id": "moka-kita-moka",
+    "name": "北真岡",
+    "coordinates": [
+      140.014015,
+      36.44907
+    ]
+  },
+  {
+    "id": "moka-nishidai",
+    "name": "西田井",
+    "coordinates": [
+      140.048645,
+      36.45333
+    ]
+  },
+  {
+    "id": "moka-kitayama",
+    "name": "北山",
+    "coordinates": [
+      140.067495,
+      36.45565
+    ]
+  },
+  {
+    "id": "moka-mashiko",
+    "name": "益子",
+    "coordinates": [
+      140.088535,
+      36.462855
+    ]
+  },
+  {
+    "id": "moka-nanai",
+    "name": "七井",
+    "coordinates": [
+      140.094335,
+      36.491795
+    ]
+  },
+  {
+    "id": "moka-tatara",
+    "name": "多田羅",
+    "coordinates": [
+      140.089845,
+      36.51598
+    ]
+  },
+  {
+    "id": "moka-ichihana",
+    "name": "市塙",
+    "coordinates": [
+      140.110195,
+      36.53812
+    ]
+  },
+  {
+    "id": "moka-sasaharada",
+    "name": "笹原田",
+    "coordinates": [
+      140.14474,
+      36.53396
+    ]
+  },
+  {
+    "id": "moka-tenyaba",
+    "name": "天矢場",
+    "coordinates": [
+      140.15601,
+      36.52932
+    ]
+  },
+  {
+    "id": "moka-motegi",
+    "name": "茂木",
+    "coordinates": [
+      140.181425,
+      36.530815
+    ]
+  },
+  {
+    "id": "watarase-shimo-shinden",
+    "name": "下新田",
+    "coordinates": [
+      139.315076,
+      36.407769
+    ]
+  },
+  {
+    "id": "watarase-undokoen",
+    "name": "運動公園",
+    "coordinates": [
+      139.30086,
+      36.42041
+    ]
+  },
+  {
+    "id": "watarase-omama",
+    "name": "大間々",
+    "coordinates": [
+      139.27755,
+      36.434615
+    ]
+  },
+  {
+    "id": "watarase-kamikambai",
+    "name": "上神梅",
+    "coordinates": [
+      139.257725,
+      36.47007
+    ]
+  },
+  {
+    "id": "watarase-motojuku",
+    "name": "本宿",
+    "coordinates": [
+      139.259345,
+      36.481425
+    ]
+  },
+  {
+    "id": "watarase-mizunuma",
+    "name": "水沼",
+    "coordinates": [
+      139.277595,
+      36.49985
+    ]
+  },
+  {
+    "id": "watarase-hanawa",
+    "name": "花輪",
+    "coordinates": [
+      139.3077,
+      36.52083
+    ]
+  },
+  {
+    "id": "watarase-nakano",
+    "name": "中野",
+    "coordinates": [
+      139.317165,
+      36.524275
+    ]
+  },
+  {
+    "id": "watarase-konaka",
+    "name": "小中",
+    "coordinates": [
+      139.337795,
+      36.535655
+    ]
+  },
+  {
+    "id": "watarase-godo",
+    "name": "神戸",
+    "coordinates": [
+      139.356565,
+      36.537505
+    ]
+  },
+  {
+    "id": "watarase-sori",
+    "name": "沢入",
+    "coordinates": [
+      139.396285,
+      36.58063
+    ]
+  },
+  {
+    "id": "watarase-haramuko",
+    "name": "原向",
+    "coordinates": [
+      139.42053,
+      36.61731
+    ]
+  },
+  {
+    "id": "watarase-tsudo",
+    "name": "通洞",
+    "coordinates": [
+      139.43965,
+      36.636865
+    ]
+  },
+  {
+    "id": "watarase-ashio",
+    "name": "足尾",
+    "coordinates": [
+      139.447775,
+      36.641915
+    ]
+  },
+  {
+    "id": "watarase-mato",
+    "name": "間藤",
+    "coordinates": [
+      139.45009,
+      36.65354
+    ]
+  },
+  {
+    "id": "joshin-minami-takasaki",
+    "name": "南高崎",
+    "coordinates": [
+      139.012355,
+      36.31242
+    ]
+  },
+  {
+    "id": "joshin-sano-no-watashi",
+    "name": "佐野のわたし",
+    "coordinates": [
+      139.018292,
+      36.302518
+    ]
+  },
+  {
+    "id": "joshin-negoya",
+    "name": "根小屋",
+    "coordinates": [
+      139.019055,
+      36.29115
+    ]
+  },
+  {
+    "id": "joshin-takasaki-shoka-daigakumae",
+    "name": "高崎商科大学前",
+    "coordinates": [
+      139.029385,
+      36.28446
+    ]
+  },
+  {
+    "id": "joshin-yamana",
+    "name": "山名",
+    "coordinates": [
+      139.0381,
+      36.277705
+    ]
+  },
+  {
+    "id": "joshin-nishi-yamana",
+    "name": "西山名",
+    "coordinates": [
+      139.03207,
+      36.27082
+    ]
+  },
+  {
+    "id": "joshin-maniwa",
+    "name": "馬庭",
+    "coordinates": [
+      139.00964,
+      36.26147
+    ]
+  },
+  {
+    "id": "joshin-yoshii",
+    "name": "吉井",
+    "coordinates": [
+      138.98437,
+      36.25609
+    ]
+  },
+  {
+    "id": "joshin-nishi-yoshii",
+    "name": "西吉井",
+    "coordinates": [
+      138.965865,
+      36.25578
+    ]
+  },
+  {
+    "id": "joshin-joshu-niiya",
+    "name": "上州新屋",
+    "coordinates": [
+      138.951825,
+      36.256035
+    ]
+  },
+  {
+    "id": "joshin-joshu-fukushima",
+    "name": "上州福島",
+    "coordinates": [
+      138.929485,
+      36.25641
+    ]
+  },
+  {
+    "id": "joshin-higashi-tomioka",
+    "name": "東富岡",
+    "coordinates": [
+      138.901685,
+      36.26082
+    ]
+  },
+  {
+    "id": "joshin-joshu-tomioka",
+    "name": "上州富岡",
+    "coordinates": [
+      138.891935,
+      36.26051
+    ]
+  },
+  {
+    "id": "joshin-nishi-tomioka",
+    "name": "西富岡",
+    "coordinates": [
+      138.88278,
+      36.26016
+    ]
+  },
+  {
+    "id": "joshin-joshu-nanokaichi",
+    "name": "上州七日市",
+    "coordinates": [
+      138.87456,
+      36.25863
+    ]
+  },
+  {
+    "id": "joshin-joshu-ichinomiya",
+    "name": "上州一ノ宮",
+    "coordinates": [
+      138.864049,
+      36.253088
+    ]
+  },
+  {
+    "id": "joshin-kanohara",
+    "name": "神農原",
+    "coordinates": [
+      138.843845,
+      36.24259
+    ]
+  },
+  {
+    "id": "joshin-nanjai",
+    "name": "南蛇井",
+    "coordinates": [
+      138.81388,
+      36.238175
+    ]
+  },
+  {
+    "id": "joshin-sendaira",
+    "name": "千平",
+    "coordinates": [
+      138.798527,
+      36.230018
+    ]
+  },
+  {
+    "id": "joshin-shimonita",
+    "name": "下仁田",
+    "coordinates": [
+      138.78668,
+      36.210505
+    ]
+  },
+  {
+    "id": "jomo-chuo-maebashi",
+    "name": "中央前橋",
+    "coordinates": [
+      139.075365,
+      36.390925
+    ]
+  },
+  {
+    "id": "jomo-joto",
+    "name": "城東",
+    "coordinates": [
+      139.081187,
+      36.391212
+    ]
+  },
+  {
+    "id": "jomo-mitsumata",
+    "name": "三俣",
+    "coordinates": [
+      139.0892,
+      36.393725
+    ]
+  },
+  {
+    "id": "jomo-katakai",
+    "name": "片貝",
+    "coordinates": [
+      139.09567,
+      36.393895
+    ]
+  },
+  {
+    "id": "jomo-kamiizumi",
+    "name": "上泉",
+    "coordinates": [
+      139.10656,
+      36.39418
+    ]
+  },
+  {
+    "id": "jomo-akasaka",
+    "name": "赤坂",
+    "coordinates": [
+      139.11734,
+      36.397235
+    ]
+  },
+  {
+    "id": "jomo-shinzo-kekkan-center",
+    "name": "心臓血管センター",
+    "coordinates": [
+      139.12896,
+      36.405235
+    ]
+  },
+  {
+    "id": "jomo-egi",
+    "name": "江木",
+    "coordinates": [
+      139.133395,
+      36.4072
+    ]
+  },
+  {
+    "id": "jomo-ogo",
+    "name": "大胡",
+    "coordinates": [
+      139.15629,
+      36.412695
+    ]
+  },
+  {
+    "id": "jomo-higoshi",
+    "name": "樋越",
+    "coordinates": [
+      139.173275,
+      36.415485
+    ]
+  },
+  {
+    "id": "jomo-kitahara",
+    "name": "北原",
+    "coordinates": [
+      139.18461,
+      36.41364
+    ]
+  },
+  {
+    "id": "jomo-araya",
+    "name": "新屋",
+    "coordinates": [
+      139.19659,
+      36.4137
+    ]
+  },
+  {
+    "id": "jomo-kasukawa",
+    "name": "粕川",
+    "coordinates": [
+      139.21091,
+      36.41681
+    ]
+  },
+  {
+    "id": "jomo-zen",
+    "name": "膳",
+    "coordinates": [
+      139.22206,
+      36.41695
+    ]
+  },
+  {
+    "id": "jomo-niisato",
+    "name": "新里",
+    "coordinates": [
+      139.236975,
+      36.41855
+    ]
+  },
+  {
+    "id": "jomo-nikkawa",
+    "name": "新川",
+    "coordinates": [
+      139.257584,
+      36.418228
+    ]
+  },
+  {
+    "id": "jomo-higashi-nikkawa",
+    "name": "東新川",
+    "coordinates": [
+      139.26769,
+      36.421975
+    ]
+  },
+  {
+    "id": "jomo-kiryu-kyujomae",
+    "name": "桐生球場前",
+    "coordinates": [
+      139.297841,
+      36.419201
+    ]
+  },
+  {
+    "id": "jomo-tennojuku",
+    "name": "天王宿",
+    "coordinates": [
+      139.30815,
+      36.414925
+    ]
+  },
+  {
+    "id": "jomo-fujiyamashita",
+    "name": "富士山下",
+    "coordinates": [
+      139.315845,
+      36.413995
+    ]
+  },
+  {
+    "id": "jomo-maruyamashita",
+    "name": "丸山下",
+    "coordinates": [
+      139.321318,
+      36.416819
+    ]
+  },
+  {
+    "id": "chichibu-railway-nishi-hanyu",
+    "name": "西羽生",
+    "coordinates": [
+      139.52446,
+      36.176585
+    ]
+  },
+  {
+    "id": "chichibu-railway-shingo",
+    "name": "新郷",
+    "coordinates": [
+      139.510495,
+      36.17126
+    ]
+  },
+  {
+    "id": "chichibu-railway-bushu-araki",
+    "name": "武州荒木",
+    "coordinates": [
+      139.48857,
+      36.16253
+    ]
+  },
+  {
+    "id": "chichibu-railway-higashi-gyoda",
+    "name": "東行田",
+    "coordinates": [
+      139.468325,
+      36.14733
+    ]
+  },
+  {
+    "id": "chichibu-railway-gyodashi",
+    "name": "行田市",
+    "coordinates": [
+      139.4588,
+      36.14363
+    ]
+  },
+  {
+    "id": "chichibu-railway-mochida",
+    "name": "持田",
+    "coordinates": [
+      139.4416,
+      36.137615
+    ]
+  },
+  {
+    "id": "chichibu-railway-socio-ryutsu-center",
+    "name": "ソシオ流通センター",
+    "coordinates": [
+      139.424511,
+      36.136506
+    ]
+  },
+  {
+    "id": "chichibu-railway-kami-kumagaya",
+    "name": "上熊谷",
+    "coordinates": [
+      139.38079,
+      36.14308
+    ]
+  },
+  {
+    "id": "chichibu-railway-ishiwara",
+    "name": "石原",
+    "coordinates": [
+      139.369005,
+      36.14756
+    ]
+  },
+  {
+    "id": "chichibu-railway-hirose-yacho-no-mori",
+    "name": "ひろせ野鳥の森",
+    "coordinates": [
+      139.351865,
+      36.146165
+    ]
+  },
+  {
+    "id": "chichibu-railway-oasa",
+    "name": "大麻生",
+    "coordinates": [
+      139.331905,
+      36.144625
+    ]
+  },
+  {
+    "id": "chichibu-railway-akedo",
+    "name": "明戸",
+    "coordinates": [
+      139.30329,
+      36.1429
+    ]
+  },
+  {
+    "id": "chichibu-railway-takekawa",
+    "name": "武川",
+    "coordinates": [
+      139.28174,
+      36.142195
+    ]
+  },
+  {
+    "id": "chichibu-railway-nagata",
+    "name": "永田",
+    "coordinates": [
+      139.25951,
+      36.13538
+    ]
+  },
+  {
+    "id": "chichibu-railway-fukaya-hanazono",
+    "name": "ふかや花園",
+    "coordinates": [
+      139.248367,
+      36.130704
+    ]
+  },
+  {
+    "id": "chichibu-railway-omaeda",
+    "name": "小前田",
+    "coordinates": [
+      139.22239,
+      36.12893
+    ]
+  },
+  {
+    "id": "chichibu-railway-sakurazawa",
+    "name": "桜沢",
+    "coordinates": [
+      139.20824,
+      36.12872
+    ]
+  },
+  {
+    "id": "chichibu-railway-hagure",
+    "name": "波久礼",
+    "coordinates": [
+      139.15812,
+      36.126805
+    ]
+  },
+  {
+    "id": "chichibu-railway-higuchi",
+    "name": "樋口",
+    "coordinates": [
+      139.12262,
+      36.131075
+    ]
+  },
+  {
+    "id": "chichibu-railway-nogami",
+    "name": "野上",
+    "coordinates": [
+      139.11087,
+      36.11161
+    ]
+  },
+  {
+    "id": "chichibu-railway-nagatoro",
+    "name": "長瀞",
+    "coordinates": [
+      139.11231,
+      36.0955
+    ]
+  },
+  {
+    "id": "chichibu-railway-kami-nagatoro",
+    "name": "上長瀞",
+    "coordinates": [
+      139.113251,
+      36.086227
+    ]
+  },
+  {
+    "id": "chichibu-railway-oyahana",
+    "name": "親鼻",
+    "coordinates": [
+      139.10618,
+      36.077615
+    ]
+  },
+  {
+    "id": "chichibu-railway-minano",
+    "name": "皆野",
+    "coordinates": [
+      139.093995,
+      36.06862
+    ]
+  },
+  {
+    "id": "chichibu-railway-wado-kuroya",
+    "name": "和銅黒谷",
+    "coordinates": [
+      139.101695,
+      36.04676
+    ]
+  },
+  {
+    "id": "chichibu-railway-onohara",
+    "name": "大野原",
+    "coordinates": [
+      139.09411,
+      36.018645
+    ]
+  },
+  {
+    "id": "chichibu-railway-chichibu",
+    "name": "秩父",
+    "coordinates": [
+      139.086025,
+      35.998795
+    ]
+  },
+  {
+    "id": "chichibu-railway-kagemori",
+    "name": "影森",
+    "coordinates": [
+      139.068385,
+      35.971995
+    ]
+  },
+  {
+    "id": "chichibu-railway-urayamaguchi",
+    "name": "浦山口",
+    "coordinates": [
+      139.05814,
+      35.96392
+    ]
+  },
+  {
+    "id": "chichibu-railway-bushu-nakagawa",
+    "name": "武州中川",
+    "coordinates": [
+      139.035435,
+      35.958375
+    ]
+  },
+  {
+    "id": "chichibu-railway-bushu-hino",
+    "name": "武州日野",
+    "coordinates": [
+      139.022015,
+      35.953865
+    ]
+  },
+  {
+    "id": "chichibu-railway-shiroku",
+    "name": "白久",
+    "coordinates": [
+      138.99328,
+      35.958915
+    ]
+  },
+  {
+    "id": "chichibu-railway-mitsumineguchi",
+    "name": "三峰口",
+    "coordinates": [
+      138.97773,
+      35.960175
+    ]
+  },
+  {
+    "id": "hakone-tozan-hakone-itabashi",
+    "name": "箱根板橋",
+    "coordinates": [
+      139.145185,
+      35.245155
+    ]
+  },
+  {
+    "id": "hakone-tozan-kazamatsuri",
+    "name": "風祭",
+    "coordinates": [
+      139.12916,
+      35.24624
+    ]
+  },
+  {
+    "id": "hakone-tozan-iriuda",
+    "name": "入生田",
+    "coordinates": [
+      139.12106,
+      35.24078
+    ]
+  },
+  {
+    "id": "hakone-tozan-hakone-yumoto",
+    "name": "箱根湯本",
+    "coordinates": [
+      139.10395,
+      35.23354
+    ]
+  },
+  {
+    "id": "hakone-tozan-tonosawa",
+    "name": "塔ノ沢",
+    "coordinates": [
+      139.094025,
+      35.23446
+    ]
+  },
+  {
+    "id": "hakone-tozan-ohiradai",
+    "name": "大平台",
+    "coordinates": [
+      139.07386,
+      35.239065
+    ]
+  },
+  {
+    "id": "hakone-tozan-miyanoshita",
+    "name": "宮ノ下",
+    "coordinates": [
+      139.063025,
+      35.24199
+    ]
+  },
+  {
+    "id": "hakone-tozan-kowakidani",
+    "name": "小涌谷",
+    "coordinates": [
+      139.053185,
+      35.240345
+    ]
+  },
+  {
+    "id": "hakone-tozan-chokoku-no-mori",
+    "name": "彫刻の森",
+    "coordinates": [
+      139.05076,
+      35.24665
+    ]
+  },
+  {
+    "id": "hakone-tozan-gora",
+    "name": "強羅",
+    "coordinates": [
+      139.048251,
+      35.250904
+    ]
+  },
+  {
+    "id": "hakone-tozan-cable-koenshimo",
+    "name": "公園下",
+    "coordinates": [
+      139.046035,
+      35.250075
+    ]
+  },
+  {
+    "id": "hakone-tozan-cable-koenkami",
+    "name": "公園上",
+    "coordinates": [
+      139.04333,
+      35.249136
+    ]
+  },
+  {
+    "id": "hakone-tozan-cable-naka-gora",
+    "name": "中強羅",
+    "coordinates": [
+      139.04032,
+      35.24808
+    ]
+  },
+  {
+    "id": "hakone-tozan-cable-kami-gora",
+    "name": "上強羅",
+    "coordinates": [
+      139.037725,
+      35.24714
+    ]
+  },
+  {
+    "id": "hakone-tozan-cable-sounzan",
+    "name": "早雲山",
+    "coordinates": [
+      139.035825,
+      35.24646
+    ]
+  },
+  {
+    "id": "daiyuzan-midoricho",
+    "name": "緑町",
+    "coordinates": [
+      139.15861,
+      35.25927
+    ]
+  },
+  {
+    "id": "daiyuzan-isaida",
+    "name": "井細田",
+    "coordinates": [
+      139.157395,
+      35.26897
+    ]
+  },
+  {
+    "id": "daiyuzan-gohyakurakan",
+    "name": "五百羅漢",
+    "coordinates": [
+      139.15556,
+      35.275165
+    ]
+  },
+  {
+    "id": "daiyuzan-anabe",
+    "name": "穴部",
+    "coordinates": [
+      139.14878,
+      35.27986
+    ]
+  },
+  {
+    "id": "daiyuzan-iidaoka",
+    "name": "飯田岡",
+    "coordinates": [
+      139.13932,
+      35.287905
+    ]
+  },
+  {
+    "id": "daiyuzan-sagami-numata",
+    "name": "相模沼田",
+    "coordinates": [
+      139.133905,
+      35.292345
+    ]
+  },
+  {
+    "id": "daiyuzan-iwahara",
+    "name": "岩原",
+    "coordinates": [
+      139.12881,
+      35.29883
+    ]
+  },
+  {
+    "id": "daiyuzan-tsukahara",
+    "name": "塚原",
+    "coordinates": [
+      139.12672,
+      35.301345
+    ]
+  },
+  {
+    "id": "daiyuzan-wadagahara",
+    "name": "和田河原",
+    "coordinates": [
+      139.118212,
+      35.315954
+    ]
+  },
+  {
+    "id": "daiyuzan-fujifilm-mae",
+    "name": "富士フイルム前",
+    "coordinates": [
+      139.109505,
+      35.317704
+    ]
+  },
+  {
+    "id": "daiyuzan-daiyuzan",
+    "name": "大雄山",
+    "coordinates": [
+      139.103712,
+      35.319045
+    ]
+  },
+  {
+    "id": "yagan-ryuokyo",
+    "name": "龍王峡",
+    "coordinates": [
+      139.718583,
+      36.860934
+    ]
+  },
+  {
+    "id": "yagan-kawaji-onsen",
+    "name": "川治温泉",
+    "coordinates": [
+      139.70374,
+      36.884145
+    ]
+  },
+  {
+    "id": "yagan-kawaji-yumoto",
+    "name": "川治湯元",
+    "coordinates": [
+      139.702768,
+      36.895195
+    ]
+  },
+  {
+    "id": "yagan-yunishigawa-onsen",
+    "name": "湯西川温泉",
+    "coordinates": [
+      139.68861,
+      36.929545
+    ]
+  },
+  {
+    "id": "yagan-naka-miyori-onsen",
+    "name": "中三依温泉",
+    "coordinates": [
+      139.699325,
+      36.9852
+    ]
+  },
+  {
+    "id": "yagan-kami-miyori-shiobara-onsenguchi",
+    "name": "上三依塩原温泉口",
+    "coordinates": [
+      139.7273,
+      37.01438
+    ]
+  },
+  {
+    "id": "yagan-ojika-kogen",
+    "name": "男鹿高原",
+    "coordinates": [
+      139.72392,
+      37.047875
+    ]
+  },
+  {
+    "id": "yagan-aizukogen-ozeguchi",
+    "name": "会津高原尾瀬口",
+    "coordinates": [
+      139.705129,
+      37.090027
+    ]
+  },
+  {
+    "id": "takao-cable-takaosan",
+    "name": "高尾山",
+    "coordinates": [
+      139.256075,
+      35.631075
+    ]
   }
 ]

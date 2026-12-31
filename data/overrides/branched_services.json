@@ -238,6 +238,43 @@
           {"serviceId": "tobu-koizumi-ota", "direction": -1, "from": "tobu-higashi-koizumi", "to": "tobu-ota"}
         ]}
       ]
+    },
+    {
+      "id": "yukarigaoka",
+      "name": "ユーカリが丘線",
+      "members": ["yukarigaoka", "yukarigaoka-loop"],
+      "courses": [
+        {"direction": -1, "label": "ユーカリが丘方面", "end": "terminus", "legs": [
+          {"serviceId": "yukarigaoka-loop", "direction": 1, "from": "yukarigaoka-joshidai", "to": "yukarigaoka-koen"},
+          {"serviceId": "yukarigaoka", "direction": -1, "from": "yukarigaoka-koen", "to": "keisei-yukarigaoka"}
+        ]},
+        {"direction": 1, "label": "公園・女子大方面", "end": "terminus", "legs": [
+          {"serviceId": "yukarigaoka", "direction": 1, "from": "keisei-yukarigaoka", "to": "yukarigaoka-koen"},
+          {"serviceId": "yukarigaoka-loop", "direction": 1, "from": "yukarigaoka-koen", "to": "yukarigaoka-koen"},
+          {"serviceId": "yukarigaoka", "direction": -1, "from": "yukarigaoka-koen", "to": "keisei-yukarigaoka"}
+        ]}
+      ]
+    },
+    {
+      "id": "chiba-monorail",
+      "name": "千葉モノレール",
+      "members": ["chiba-monorail", "chiba-monorail-2"],
+      "courses": [
+        {"direction": 1, "label": "県庁前方面", "end": "terminus", "legs": [
+          {"serviceId": "chiba-monorail", "direction": 1, "from": "chibaminato", "to": "chiba-monorail-kenchomae"}
+        ]},
+        {"direction": -1, "label": "千葉みなと方面", "end": "terminus", "legs": [
+          {"serviceId": "chiba-monorail", "direction": -1, "from": "chiba-monorail-kenchomae", "to": "chibaminato"}
+        ]},
+        {"direction": 2, "label": "千城台方面", "end": "terminus", "legs": [
+          {"serviceId": "chiba-monorail", "direction": 1, "from": "chibaminato", "to": "chiba"},
+          {"serviceId": "chiba-monorail-2", "direction": 1, "from": "chiba", "to": "chiba-monorail-chishirodai"}
+        ]},
+        {"direction": -2, "label": "千葉みなと方面", "end": "terminus", "legs": [
+          {"serviceId": "chiba-monorail-2", "direction": -1, "from": "chiba-monorail-chishirodai", "to": "chiba"},
+          {"serviceId": "chiba-monorail", "direction": -1, "from": "chiba", "to": "chibaminato"}
+        ]}
+      ]
     }
   ]
 }

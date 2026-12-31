@@ -1,0 +1,10 @@
+order,station_id,station_number,platform_selector,original_name,n02_name,n02_operator,source_reason
+0,nishi-funabashi,TR01,,西船橋,西船橋,東葉高速鉄道,"Added for v3.0.0 (Issue #261); order, municipality and mileage checked against https://ja.wikipedia.org/wiki/東葉高速鉄道東葉高速線, platform name against N02."
+1,toyo-rapid-higashi-kaijin,TR02,,東海神,東海神,東葉高速鉄道,"Added for v3.0.0 (Issue #261); order, municipality and mileage checked against https://ja.wikipedia.org/wiki/東葉高速鉄道東葉高速線, platform name against N02."
+2,toyo-rapid-hasama,TR03,,飯山満,飯山満,東葉高速鉄道,"Added for v3.0.0 (Issue #261); order, municipality and mileage checked against https://ja.wikipedia.org/wiki/東葉高速鉄道東葉高速線, platform name against N02."
+3,keisei-kita-narashino,TR04,,北習志野,北習志野,東葉高速鉄道,"Added for v3.0.0 (Issue #261); order, municipality and mileage checked against https://ja.wikipedia.org/wiki/東葉高速鉄道東葉高速線, platform name against N02."
+4,toyo-rapid-funabashi-nichidaimae,TR05,,船橋日大前,船橋日大前,東葉高速鉄道,"Added for v3.0.0 (Issue #261); order, municipality and mileage checked against https://ja.wikipedia.org/wiki/東葉高速鉄道東葉高速線, platform name against N02."
+5,toyo-rapid-yachiyo-midorigaoka,TR06,,八千代緑が丘,八千代緑が丘,東葉高速鉄道,"Added for v3.0.0 (Issue #261); order, municipality and mileage checked against https://ja.wikipedia.org/wiki/東葉高速鉄道東葉高速線, platform name against N02."
+6,toyo-rapid-yachiyo-chuo,TR07,,八千代中央,八千代中央,東葉高速鉄道,"Added for v3.0.0 (Issue #261); order, municipality and mileage checked against https://ja.wikipedia.org/wiki/東葉高速鉄道東葉高速線, platform name against N02."
+7,toyo-rapid-murakami,TR08,,村上,村上,東葉高速鉄道,"Added for v3.0.0 (Issue #261); order, municipality and mileage checked against https://ja.wikipedia.org/wiki/東葉高速鉄道東葉高速線, platform name against N02."
+8,keisei-katsutadai,TR09,,東葉勝田台,東葉勝田台,東葉高速鉄道,"Added for v3.0.0 (Issue #261); order, municipality and mileage checked against https://ja.wikipedia.org/wiki/東葉高速鉄道東葉高速線, platform name against N02."

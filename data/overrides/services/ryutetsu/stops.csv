@@ -1,0 +1,7 @@
+order,station_id,station_number,platform_selector,original_name,n02_name,n02_operator,source_reason
+0,mabashi,,,馬橋,馬橋,流鉄,"Added for v3.0.0 (Issue #261); order, municipality and mileage checked against https://ja.wikipedia.org/wiki/流鉄流山線, platform name against N02."
+1,shim-matsudo,,,幸谷,幸谷,流鉄,"Added for v3.0.0 (Issue #261); order, municipality and mileage checked against https://ja.wikipedia.org/wiki/流鉄流山線, platform name against N02."
+2,ryutetsu-kogane-joshi,,,小金城趾,小金城趾,流鉄,"Added for v3.0.0 (Issue #261); order, municipality and mileage checked against https://ja.wikipedia.org/wiki/流鉄流山線, platform name against N02."
+3,ryutetsu-hiregasaki,,,鰭ケ崎,鰭ヶ崎,流鉄,"Added for v3.0.0 (Issue #261); order, municipality and mileage checked against https://ja.wikipedia.org/wiki/流鉄流山線, platform name against N02."
+4,ryutetsu-heiwadai,,,平和台,平和台,流鉄,"Added for v3.0.0 (Issue #261); order, municipality and mileage checked against https://ja.wikipedia.org/wiki/流鉄流山線, platform name against N02."
+5,ryutetsu-nagareyama,,,流山,流山,流鉄,"Added for v3.0.0 (Issue #261); order, municipality and mileage checked against https://ja.wikipedia.org/wiki/流鉄流山線, platform name against N02."

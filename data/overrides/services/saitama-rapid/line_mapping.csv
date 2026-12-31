@@ -1,0 +1,8 @@
+from_id,to_id,n02_line,via,route,compose
+metro-akabane-iwabuchi,saitama-rapid-kawaguchi-motogo,埼玉高速鉄道線,,,
+saitama-rapid-kawaguchi-motogo,saitama-rapid-minami-hatogaya,埼玉高速鉄道線,,,
+saitama-rapid-minami-hatogaya,saitama-rapid-hatogaya,埼玉高速鉄道線,,,
+saitama-rapid-hatogaya,saitama-rapid-araijuku,埼玉高速鉄道線,,,
+saitama-rapid-araijuku,saitama-rapid-tozuka-angyo,埼玉高速鉄道線,,,
+saitama-rapid-tozuka-angyo,higashi-kawaguchi,埼玉高速鉄道線,,,
+higashi-kawaguchi,saitama-rapid-urawa-misono,埼玉高速鉄道線,,,

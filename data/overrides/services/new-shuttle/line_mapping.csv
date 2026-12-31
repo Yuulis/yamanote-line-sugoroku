@@ -1,0 +1,13 @@
+from_id,to_id,n02_line,via,route,compose
+omiya,new-shuttle-tetsudo-hakubutsukan,伊奈線,,,
+new-shuttle-tetsudo-hakubutsukan,new-shuttle-kamonomiya,伊奈線,,,
+new-shuttle-kamonomiya,new-shuttle-higashi-miyahara,伊奈線,,,
+new-shuttle-higashi-miyahara,new-shuttle-konba,伊奈線,,,
+new-shuttle-konba,new-shuttle-yoshinohara,伊奈線,,,
+new-shuttle-yoshinohara,new-shuttle-haraichi,伊奈線,,,
+new-shuttle-haraichi,new-shuttle-shonan,伊奈線,,,
+new-shuttle-shonan,new-shuttle-maruyama,伊奈線,,,
+new-shuttle-maruyama,new-shuttle-shiku,伊奈線,,,
+new-shuttle-shiku,new-shuttle-ina-chuo,伊奈線,,,
+new-shuttle-ina-chuo,new-shuttle-hanuki,伊奈線,,,
+new-shuttle-hanuki,new-shuttle-uchijuku,伊奈線,,,

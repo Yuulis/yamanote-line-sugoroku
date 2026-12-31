@@ -521,18 +521,12 @@ def test_load_overrides_with_catalogue_mismatch_raises(core_copy: Path) -> None:
         load_overrides(core_copy)
 
 
-def test_load_overrides_with_start_at_linear_endpoint_raises(core_copy: Path) -> None:
-    rewrite(
-        core_copy / KEIYO_DIR / config.STOPS_OVERRIDE_FILE, "0,tokyo,", "0,shimbashi,"
-    )
-    rewrite(
-        core_copy / KEIYO_DIR / config.LINE_MAPPING_OVERRIDE_FILE,
-        "tokyo,kasai",
-        "shimbashi,kasai",
-    )
+def test_load_overrides_accepts_a_line_that_ends_at_the_start_station(
+    installed_product_overrides: Overrides,
+) -> None:
+    line = installed_product_overrides.service("yurikamome")
 
-    with pytest.raises(OverrideError, match="is an endpoint of jr-keiyo"):
-        load_overrides(core_copy)
+    assert line.station_ids[0] == installed_product_overrides.dataset.start_station_id
 
 
 def test_load_overrides_with_linear_service_without_endpoints_raises(

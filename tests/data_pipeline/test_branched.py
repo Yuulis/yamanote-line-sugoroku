@@ -51,8 +51,8 @@ def test_every_reviewed_line_passes_its_checks(
     branched.check_branched_services(installed_product_overrides)
 
     assert lines == installed_product_overrides.branched_services
-    assert len(lines) == 10
-    assert sum(len(line.members) - 1 for line in lines) == 13
+    assert len(lines) == 12
+    assert sum(len(line.members) - 1 for line in lines) == 15
 
 
 def test_oedo_course_runs_through_the_junction_twice(
@@ -71,6 +71,37 @@ def test_oedo_course_runs_through_the_junction_twice(
     assert stops[-1] == "toei-tochomae"
     assert len(stops) == 39
     assert len(branched.merged_stops(oedo, installed_product_overrides)) == 38
+
+
+def test_yukarigaoka_trains_run_round_the_loop_one_way_only(
+    installed_product_overrides: Overrides,
+) -> None:
+    line = next(
+        line
+        for line in installed_product_overrides.branched_services
+        if line.id == "yukarigaoka"
+    )
+    runs = [
+        branched.course_stops(course, installed_product_overrides, line.id)
+        for course in line.courses
+    ]
+
+    ridden = {pair for run in runs for pair in zip(run, run[1:], strict=False)}
+
+    assert ("yukarigaoka-koen", "yukarigaoka-joshidai") in ridden
+    assert ("yukarigaoka-ino", "yukarigaoka-koen") in ridden
+    assert ("yukarigaoka-joshidai", "yukarigaoka-koen") not in ridden
+
+
+def test_check_rejects_a_loop_section_without_any_train(
+    table: dict[str, Any], installed_product_overrides: Overrides
+) -> None:
+    line = _line(table, "yukarigaoka")
+    round_trip = next(c for c in line["courses"] if c["direction"] == 1)
+    round_trip["legs"] = round_trip["legs"][:1]
+
+    with pytest.raises(OverrideError, match="no course over yukarigaoka-koen"):
+        _check(line, installed_product_overrides)
 
 
 @pytest.mark.parametrize(
@@ -284,7 +315,7 @@ def test_presentation_shows_one_group_per_line(
 
     merged = branched.merge_presentation(reviewed, installed_product_overrides)
 
-    assert len(merged["lineGroups"]) == 123
+    assert len(merged["lineGroups"]) == 157
     oedo = next(group for group in merged["lineGroups"] if group["id"] == "toei-oedo")
     assert (oedo["name"], oedo["serviceIds"]) == ("大江戸線", ["toei-oedo"])
     known = {group["id"] for group in merged["lineGroups"]}

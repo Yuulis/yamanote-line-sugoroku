@@ -1,0 +1,7 @@
+order,station_id,station_number,platform_selector,original_name,n02_name,n02_operator,source_reason
+0,hakone-tozan-gora,OH57,,強羅,強羅,小田急箱根,"Added for v3.0.0 (Issue #261); order, municipality and mileage checked against https://ja.wikipedia.org/wiki/小田急箱根鋼索線, platform name against N02."
+1,hakone-tozan-cable-koenshimo,OH58,,公園下,公園下,小田急箱根,"Added for v3.0.0 (Issue #261); order, municipality and mileage checked against https://ja.wikipedia.org/wiki/小田急箱根鋼索線, platform name against N02."
+2,hakone-tozan-cable-koenkami,OH59,,公園上,公園上,小田急箱根,"Added for v3.0.0 (Issue #261); order, municipality and mileage checked against https://ja.wikipedia.org/wiki/小田急箱根鋼索線, platform name against N02."
+3,hakone-tozan-cable-naka-gora,OH60,,中強羅,中強羅,小田急箱根,"Added for v3.0.0 (Issue #261); order, municipality and mileage checked against https://ja.wikipedia.org/wiki/小田急箱根鋼索線, platform name against N02."
+4,hakone-tozan-cable-kami-gora,OH61,,上強羅,上強羅,小田急箱根,"Added for v3.0.0 (Issue #261); order, municipality and mileage checked against https://ja.wikipedia.org/wiki/小田急箱根鋼索線, platform name against N02."
+5,hakone-tozan-cable-sounzan,OH62,,早雲山,早雲山,小田急箱根,"Added for v3.0.0 (Issue #261); order, municipality and mileage checked against https://ja.wikipedia.org/wiki/小田急箱根鋼索線, platform name against N02."

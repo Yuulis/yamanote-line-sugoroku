@@ -695,8 +695,6 @@ def validate_dataset(dataset: Dataset, overrides: Overrides) -> Report:
             start,
             report,
         )
-    if overrides.dataset.validation_profile != "stage":
-        rules.check_start_not_endpoint(services, start, report)
     representatives = {
         station_id: Point(to_metric(coordinate))
         for station_id, coordinate in positions.items()

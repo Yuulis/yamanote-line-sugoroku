@@ -1,0 +1,6 @@
+from_id,to_id,n02_line,via,route,compose
+chibaminato,chiba-monorail-shiyakushomae,1号線,,,
+chiba-monorail-shiyakushomae,chiba,1号線,,,
+chiba,chiba-monorail-sakaecho,1号線,,,
+chiba-monorail-sakaecho,chiba-monorail-yoshikawakoen,1号線,,,
+chiba-monorail-yoshikawakoen,chiba-monorail-kenchomae,1号線,,,
