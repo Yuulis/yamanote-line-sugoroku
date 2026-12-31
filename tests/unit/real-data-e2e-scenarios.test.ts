@@ -70,14 +70,14 @@ function seedText(candidate: number): string {
   return candidate.toString(16).padStart(32, "0");
 }
 
-/** The first game whose first roll reaches Shinagawa and draws another line there, and the direction on it. */
+/** The first game whose first roll reaches Shinagawa and draws another line there, and the direction on it, without an item. */
 function findHubLotterySeed(maxCandidate: number): { seed: string; result: ProductTurnResult } {
   for (let candidate = 0; candidate <= maxCandidate; candidate += 1) {
     const seed = seedText(candidate);
     const result = playTurn(createGame(DEFAULT_GAME_CONFIG, seed, network), network);
     const landing = result.events.find((event) => event.type === "landing-resolved");
     if (landing?.type === "landing-resolved" && landing.stationId === "shinagawa" && landing.serviceCandidates.length === 7 &&
-      landing.changedService && landing.directionDrawRequired) {
+      landing.changedService && landing.directionDrawRequired && result.record.itemEvents.length === 0) {
       return { seed, result };
     }
   }
@@ -240,12 +240,12 @@ describe("current product E2E scenarios", () => {
       serviceId: "keikyu-main",
       serviceDrawRequired: true,
       directionCandidates: [1, -1],
-      direction: -1,
+      direction: 1,
       directionDrawRequired: true,
       changedService: true,
     });
     expect(landingText(resumeSession(scenario.result.state, network).lastMove, network))
-      .toBe("品川：7系統から抽選 → 京急本線 普通 ／ 方向抽選 → 泉岳寺方面");
+      .toBe("品川：7系統から抽選 → 京急本線 普通 ／ 方向抽選 → 浦賀方面");
   });
 
   it("derives the first ascending seed that reaches Ueno on Joban Rapid", () => {
