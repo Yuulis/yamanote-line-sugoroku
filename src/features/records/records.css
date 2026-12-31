@@ -21,7 +21,6 @@
   overscroll-behavior: contain;
 }
 
-.records-screen__note { margin: 0 0 12px; font-size: 14px; }
 
 .records-screen__section h2 {
   margin: 0 0 8px;
@@ -238,6 +237,5 @@ details[open] > .coverage__row .coverage__name::before { transform: translateY(-
   .records-screen { gap: 0; min-height: 0; max-height: none; }
   .records-screen__body { padding: 24px var(--guide-pad) 40px; }
   .records-screen__body:focus-visible { outline-offset: -3px; }
-  .records-screen__note { font-size: 15px; }
   .records-screen__section h2 { font-size: 21px; }
 }

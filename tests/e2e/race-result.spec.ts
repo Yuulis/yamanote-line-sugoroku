@@ -101,7 +101,7 @@ test("the same people play again without a new code, each when they are done wit
   await expect(standings(page).getByRole("listitem").filter({ hasText: "そら" })).toHaveCount(1);
   await again(page).click();
 
-  await expect(page.getByRole("main", { name: `部屋コード ${ROOM_CODE.slice(0, 3)} ${ROOM_CODE.slice(3)}` })).toBeVisible();
+  await expect(page.getByRole("main", { name: `ルームコード ${ROOM_CODE.slice(0, 3)} ${ROOM_CODE.slice(3)}` })).toBeVisible();
   await expect(page.getByRole("heading", { name: "参加者 3 / 4人" })).toBeVisible();
   await expect(page.getByRole("listitem").filter({ hasText: "ミナ" })).toContainText("結果を見ています");
   await page.getByRole("button", { name: "2人で出発" }).click();
@@ -133,7 +133,7 @@ test("a result outlives the room, and says why nobody can play again", async ({ 
   await playToResult(page, server);
   for (const id of [2, 3]) server.returnPlayer(id);
   server.startAs(2);
-  await expect(page.getByText("次のゲームが始まっています。この部屋にはもう戻れません。").first()).toBeVisible();
+  await expect(page.getByText("次のゲームが始まっています。このルームにはもう戻れません。").first()).toBeVisible();
   await expect(again(page)).toBeDisabled();
   await expect(standings(page).getByRole("listitem")).toHaveCount(4);
   await page.getByRole("button", { name: "タイトルへ" }).click();

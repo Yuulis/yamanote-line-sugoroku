@@ -71,10 +71,10 @@ export function raceResult(
 
 /** What stands under 「同じメンバーでもう一度」; empty when there is nothing to know. */
 export function againNote({ players }: Pick<RoomView, "players">, ownId: number, failure: RoomFailure | null): string {
-  if (failure === "already-started") return "次のゲームが始まっています。この部屋にはもう戻れません。";
-  if (failure) return `${problemText(failure).title}。この部屋にはもう戻れません。`;
+  if (failure === "already-started") return "次のゲームが始まっています。このルームにはもう戻れません。";
+  if (failure) return `${problemText(failure).title}。このルームにはもう戻れません。`;
   const others = players.filter(({ id }) => id !== ownId);
-  if (others.length === 0) return "ほかの人は部屋を抜けました。";
+  if (others.length === 0) return "ほかの人はルームを抜けました。";
   const back = others.filter(({ connected, atResult }) => connected && !atResult);
   if (back.length === 0) return "";
   return `${back.length === 1 ? `${back[0]!.name}さん` : `${back.length}人`}が待合室で待っています。`;

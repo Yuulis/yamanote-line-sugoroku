@@ -53,27 +53,19 @@ interface NewsContext {
   readonly ownId: number;
   readonly requiredCount: number;
   readonly goalStationName: string;
-  readonly stationName: (stationId: string) => string;
 }
 
-export type RivalNews = Pick<ToastInput, "text" | "detail" | "itemKind" | "milestone"> & { readonly turn: number; readonly key: string; readonly order: number };
+export type RivalNews = Pick<ToastInput, "text" | "detail" | "milestone"> & { readonly turn: number; readonly key: string; readonly order: number };
 
-/** The turns of others worth a word: a relocation, and the last section of the loop. */
-export function rivalNews(board: Board, { players, ownId, requiredCount, goalStationName, stationName }: NewsContext): RivalNews[] {
+/** The turns of others worth a word: the last section of the loop. */
+export function rivalNews(board: Board, { players, ownId, requiredCount, goalStationName }: NewsContext): RivalNews[] {
   return players.flatMap(({ id, name }, index): RivalNews[] => {
     const record = board.moves.find(({ playerId }) => playerId === id)?.record;
     if (id === ownId || !record) return [];
     const covered = (places: Board["players"]) => places.find((place) => place.id === id)?.coveredSections ?? 0;
-    const base = { turn: record.turn };
-    const news: RivalNews[] = [];
-    if (record.kind === "deadhead") {
-      news.push({ ...base, key: `${id}:deadhead`, order: index * 2, itemKind: "deadhead", text: `${name}さんが回送で${stationName(record.toStationId)}へ` });
-    }
-    if (covered(board.before) < requiredCount && covered(board.players) >= requiredCount) {
-      news.push({ ...base, key: `${id}:covered`, order: index * 2 + 1, milestone: true, text: `${name}さんが全${requiredCount}区間を踏破！`,
-        detail: `${goalStationName}に着くとゴールです` });
-    }
-    return news;
+    if (covered(board.before) >= requiredCount || covered(board.players) < requiredCount) return [];
+    return [{ turn: record.turn, key: `${id}:covered`, order: index, milestone: true, text: `${name}さんが全${requiredCount}区間を踏破！`,
+      detail: `${goalStationName}に着くとゴールです` }];
   });
 }
 

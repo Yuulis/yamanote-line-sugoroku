@@ -88,11 +88,11 @@ describe("what to know before playing again", () => {
     expect(note(seat(2, false), seat(3, true))).toBe("けんたさんが待合室で待っています。");
     expect(note(seat(2, false), seat(3, false))).toBe("2人が待合室で待っています。");
     expect(note(seat(2, false, false))).toBe("");
-    expect(note()).toBe("ほかの人は部屋を抜けました。");
+    expect(note()).toBe("ほかの人はルームを抜けました。");
   });
 
   it("explains why there is no way back", () => {
     expect(againNote({ players: [] }, 1, "already-started")).toContain("次のゲームが始まっています");
-    expect(againNote({ players: [] }, 1, "room-not-found")).toContain("部屋が見つかりません");
+    expect(againNote({ players: [] }, 1, "room-not-found")).toContain("ルームが見つかりません");
   });
 });

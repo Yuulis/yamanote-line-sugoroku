@@ -70,7 +70,7 @@ describe("TitleScreen playing together", () => {
   it("opens the rooms, or leads back to the seat this browser has", () => {
     const onOpen = vi.fn();
     expect(togetherButton({ seated: false, opening: false, onOpen })).toBe("みんなで遊ぶ 2〜4人");
-    expect(togetherButton({ seated: true, opening: false, onOpen })).toBe("部屋に戻る");
+    expect(togetherButton({ seated: true, opening: false, onOpen })).toBe("ルームに戻る");
     expect(onOpen).toHaveBeenCalledTimes(2);
   });
 

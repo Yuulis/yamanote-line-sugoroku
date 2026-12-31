@@ -36,7 +36,7 @@ export function InviteButton({ code, primary }: { code: string; primary: boolean
   const invite = async (): Promise<void> => {
     if (!byTouch) return copy();
     try {
-      await navigator.share({ title: "山手線すごろく", text: `山手線すごろくで一緒に遊ぼう！ 部屋コード ${spacedCode(code)}`, url });
+      await navigator.share({ title: "山手線すごろく", text: `山手線すごろくで一緒に遊ぼう！ ルームコード ${spacedCode(code)}`, url });
     } catch (error) {
       if (!(error instanceof Error && error.name === "AbortError")) await copy();
     }

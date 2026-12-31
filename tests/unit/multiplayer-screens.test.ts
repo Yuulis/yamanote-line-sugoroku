@@ -37,7 +37,7 @@ describe("lobbyNews", () => {
 
   it("tells the player who becomes the host", () => {
     const news = lobbyNews(lobby([AOI, KENTA]), lobby([KENTA], 2), 2);
-    expect(news).toBe("あおいさんが抜けました。参加者は1人です。あなたが部屋主になりました。");
+    expect(news).toBe("あおいさんが抜けました。参加者は1人です。あなたがホストになりました。");
   });
 });
 
@@ -55,7 +55,7 @@ describe("problemText", () => {
     expect(problemText("room-not-found").remedy).toBeNull();
     // Whoever was in the room must not be told to check the code.
     expect(problemText("room-not-found", true)).toEqual(problemText("room-closed", true));
-    expect(problemText("room-not-found", true).title).toBe("部屋が閉じました");
+    expect(problemText("room-not-found", true).title).toBe("ルームが閉じました");
     expect(problemText("unreachable", true)).toEqual(problemText("unreachable"));
   });
 });

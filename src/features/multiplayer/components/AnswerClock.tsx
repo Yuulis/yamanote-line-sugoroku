@@ -63,7 +63,7 @@ export function DecisionClock({ answerBy, step, onLeave }: DecisionClockProps): 
   if (onLeave) {
     return (
       <div className="decision-clock">
-        <span role="status">つなぎ直しています</span><button type="button" onClick={onLeave}>部屋を抜ける</button>
+        <span role="status">つなぎ直しています</span><button type="button" onClick={onLeave}>ルームを抜ける</button>
       </div>
     );
   }

@@ -43,16 +43,16 @@ test("two browsers play from the invitation to the result and return to the room
   await test.step("a room, and a friend who follows the invitation", async () => {
     await openTitle(page);
     await button(page, /みんなで遊ぶ/).click();
-    await page.getByRole("textbox", { name: /^名前/ }).fill("あおい");
-    await button(page, "部屋を立てる").click();
-    const heading = page.getByRole("heading", { name: /^部屋コード/ });
+    await page.getByRole("textbox", { name: /^プレイヤー名/ }).fill("あおい");
+    await button(page, "ルームを作成").click();
+    const heading = page.getByRole("heading", { name: /^ルームコード/ });
     await expect(heading).toBeVisible();
-    const code = (await heading.textContent())!.replace(/^部屋コード|\s/g, "");
+    const code = (await heading.textContent())!.replace(/^ルームコード|\s/g, "");
     expect(code).toMatch(/^[0-9A-Z]{6}$/);
 
     await friend.goto(`/#room=${code}`);
-    await friend.getByRole("textbox", { name: /^名前/ }).fill("けんた");
-    await button(friend, "この部屋に入る").click();
+    await friend.getByRole("textbox", { name: /^プレイヤー名/ }).fill("けんた");
+    await button(friend, "このルームに参加").click();
     await expect(friend.getByText("あおいさんの出発を待っています")).toBeVisible();
     await button(page, "2人で出発").click();
     for (const player of players) await expect(gamePanel(player)).toBeVisible();
@@ -73,7 +73,7 @@ test("two browsers play from the invitation to the result and return to the room
 
   await test.step("a reloaded page returns to its seat", async () => {
     await friend.reload();
-    await button(friend, "部屋に戻る").click();
+    await button(friend, "ルームに戻る").click();
     await expect(gamePanel(friend)).toBeVisible();
     expect(await turnOf(friend)).toBe(await turnOf(page));
     await playTurn(players);
@@ -82,7 +82,7 @@ test("two browsers play from the invitation to the result and return to the room
   await test.step("the friend leaves, and the game ends with a result", async () => {
     await openGameMenu(friend);
     await button(friend, "タイトルに戻る").click();
-    await friend.getByRole("alertdialog", { name: "部屋を抜けますか？" }).getByRole("button", { name: "抜ける" }).click();
+    await friend.getByRole("alertdialog", { name: "ルームを抜けますか？" }).getByRole("button", { name: "抜ける" }).click();
     await expect(button(friend, /みんなで遊ぶ/)).toBeVisible();
     await page.getByRole("alertdialog", { name: "ほかの人が全員抜けました" }).getByRole("button", { name: "ここで終わる" }).click();
     const rows = page.getByRole("region", { name: "1位", exact: true }).getByRole("list", { name: "順位" }).getByRole("listitem");

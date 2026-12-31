@@ -69,7 +69,7 @@ export function RaceBoard({
   const paused = game.step !== "over" && game.remainingMs === null;
   const note = playing ? "" : paused ? "操作に戻ると再開します" : mustAnswer ? timeoutText(game.step) : waitingText(game, players, ownId);
   const lastCall = useLastCall(answerBy, game.step, mustAnswer, noDialogOpen);
-  const news = spoken(rivalNews(shownBoard, { players, ownId, requiredCount, goalStationName, stationName }));
+  const news = spoken(rivalNews(shownBoard, { players, ownId, requiredCount, goalStationName }));
   const idle = game.step !== "over" && game.idle.includes(ownId);
 
   const listShown = !compact || open;

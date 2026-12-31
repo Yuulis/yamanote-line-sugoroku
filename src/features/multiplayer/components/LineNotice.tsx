@@ -14,7 +14,7 @@ function OutageText(): React.JSX.Element {
   return (
     <p>
       <PhraseText text="つなぎ直しています。つながるまで操作できません。" />
-      {long && <><br /><PhraseText text="ずっと続くときは、メニューから部屋を抜けると、1人で遊べます。" /></>}
+      {long && <><br /><PhraseText text="ずっと続くときは、メニューからルームを抜けると、1人で遊べます。" /></>}
     </p>
   );
 }

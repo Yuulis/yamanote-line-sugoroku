@@ -2,7 +2,7 @@ import { useMemo } from "react";
 import { isItemSave, type RailwayNetwork, type SavedGameState } from "../game/engine";
 import type { PresentationResolver } from "../game/presentationResolver";
 import { achievementToasts, type ToastInput } from "../game/toastQueue";
-import { achievedByLatestTurn } from "./achievements";
+import { achievedByLatestTurn, revealedCondition } from "./achievements";
 import { cumulativeRecords, type PlayerRecords } from "./playerRecords";
 
 const NO_TOASTS: readonly ToastInput[] = [];
@@ -29,6 +29,7 @@ export function useTurnAchievements({
     if (sessionId === null || !game || !records || !published || game.status !== "playing" || game.turn <= entryTurn
       || (isItemSave(game) && game.pending?.kind === "discard")) return NO_TOASTS;
     const achieved = achievedByLatestTurn(game, cumulativeRecords(records), network, presentation);
-    return achieved.length === 0 ? NO_TOASTS : achievementToasts(sessionId, game.turn, achieved);
+    return achieved.length === 0 ? NO_TOASTS : achievementToasts(sessionId, game.turn,
+      achieved.map((achievement) => ({ id: achievement.id, name: achievement.name, condition: revealedCondition(achievement) })));
   }, [sessionId, game, records, published, entryTurn, network, presentation]);
 }

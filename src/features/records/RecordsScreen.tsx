@@ -1,6 +1,5 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import { ConfirmDialog } from "../game/components/ConfirmDialog";
-import { PhraseText } from "../game/components/PhraseText";
 import { AchievementsSection } from "./AchievementsSection";
 import { CoverageSection, type CoverageSectionProps } from "./CoverageSection";
 import { type PersonalBest, personalBest } from "./playerRecords";
@@ -75,7 +74,6 @@ export function RecordsScreen({ controls, bestKey, goals = NO_GOALS, network, pr
         <button type="button" onClick={onBack}>タイトルへ戻る</button>
       </header>
       <div className="records-screen__body" tabIndex={0}>
-        <p className="records-screen__note"><PhraseText text="記録は、クリアしたときに残ります。途中でやめたゲームも、再開してクリアすれば数えます。" /></p>
         {!kept && (
           <p className="title-screen__notice" role="status">この環境では記録を保存できません。ページを閉じると消えます。</p>
         )}

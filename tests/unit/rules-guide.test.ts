@@ -71,7 +71,7 @@ describe("rules guide model", () => {
     const figure = (name: string) => Number(new RegExp(`"${name}": (\\d+)`).exec(settings)![1]);
     expect(together).toContain(`${MIN_PLAYERS}〜${MAX_PLAYERS}人`);
     expect(together).toContain(`振るまでの制限時間は${figure("CHOOSE_MS") / 1000}秒`);
-    expect(together).toContain(`移動を見る時間を除いて${figure("ADJUST_MS") / 1000}秒`);
+    expect(together).toContain(`移動の演出を除いて${figure("ADJUST_MS") / 1000}秒`);
     expect(figure("DISCARD_MS")).toBe(figure("ADJUST_MS"));
     expect(together).toContain(`${figure("IDLE_TURNS")}ターン続けて`);
   });
@@ -187,7 +187,7 @@ describe("rules guide model", () => {
     );
     const items = text(model, "items");
 
-    expect(items).toContain("有利なアイテムは4個まで持てます");
+    expect(items).toContain("有利なアイテムは4個まで持つことができます");
     expect(items).toContain("1ターンに2個まで");
   });
 

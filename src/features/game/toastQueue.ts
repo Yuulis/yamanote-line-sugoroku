@@ -197,14 +197,16 @@ const FIRST_ACHIEVEMENT_EVENT_INDEX = 1000;
 export function achievementToasts(
   sessionId: number,
   turn: number,
-  achievements: readonly { readonly id: string; readonly name: string }[],
+  /** `condition` only for what was hidden until now. */
+  achievements: readonly { readonly id: string; readonly name: string; readonly condition?: string | undefined }[],
 ): ToastInput[] {
-  return achievements.map(({ id, name }, index) => ({
+  return achievements.map(({ id, name, condition }, index) => ({
     key: `${sessionId}:achievement:${id}`,
     sessionId,
     turn,
     eventIndex: FIRST_ACHIEVEMENT_EVENT_INDEX + index,
     text: `実績：${name}`,
+    ...(condition && { detail: condition }),
     tone: "good",
     achievement: true,
     sticky: false,
