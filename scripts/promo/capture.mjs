@@ -20,6 +20,7 @@ import { setTimeout as delay } from "node:timers/promises";
 import { parseArgs } from "node:util";
 import { chromium } from "@playwright/test";
 import { build, preview, runnerImport } from "vite";
+import { appFontConfig, OUT_DIR } from "./layout.mjs";
 
 const ROOT = resolve(import.meta.dirname, "../..");
 const APP_DIR = join(ROOT, "node_modules/.cache/sugoroku-promo-dist");
@@ -412,18 +413,6 @@ async function captureScene(browser, format, scene, save) {
   console.log(`${format}/${scene}: ${stage.frame} frames in ${Math.round((Date.now() - startedAt) / 1000)} s`);
 }
 
-/** Draws the app with Noto Sans JP, as many players see it, whatever this machine has installed. */
-function fontConfig() {
-  const path = join(ROOT, ".claude/logs/promo-v2/fonts.conf");
-  mkdirSync(join(ROOT, ".claude/logs/promo-v2"), { recursive: true });
-  const aliases = ["system-ui", "sans-serif", "Arial", "Helvetica"].map((family) =>
-    `<match target="pattern"><test name="family"><string>${family}</string></test>` +
-    `<edit name="family" mode="assign" binding="strong"><string>Noto Sans JP</string></edit></match>`);
-  writeFileSync(path, `<?xml version="1.0"?><!DOCTYPE fontconfig SYSTEM "fonts.dtd"><fontconfig>` +
-    `<dir>${resolve(args.fonts)}</dir><cachedir>${join(ROOT, ".claude/logs/promo-v2/font-cache")}</cachedir>${aliases.join("")}</fontconfig>`);
-  return path;
-}
-
 async function main() {
   // Without the font the app is recorded with no text at all, and nothing else fails.
   if (!args.fonts || !existsSync(join(args.fonts, "NotoSansJP.ttf"))) {
@@ -438,7 +427,7 @@ async function main() {
   const saves = await buildSaves(scenes);
   const server = await preview({ root: ROOT, mode: "e2e", logLevel: "error", build: { outDir: APP_DIR },
     preview: { port: PORT, strictPort: true, host: "localhost" } });
-  const fonts = fontConfig();
+  const fonts = appFontConfig(args.fonts, OUT_DIR);
   const workers = Array.from({ length: Math.min(Number(args.jobs), tasks.length) }, async () => {
     const browser = await chromium.launch({ env: { ...process.env, FONTCONFIG_FILE: fonts } });
     for (let task = tasks.shift(); task; task = tasks.shift()) {

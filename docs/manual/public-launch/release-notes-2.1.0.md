@@ -49,7 +49,7 @@
 1. 作者が Vercel の Production に `VITE_ROOM_SERVER_URL`（`https://yamanote-line-sugoroku-rooms.yuulis.workers.dev`）を登録する。
 2. `develop` から `master` への PR をマージする。サーバーとアプリが公開される。サーバーの公開が終わるまでの数分は、「みんなで遊ぶ」がつながらないことがある。
 3. サーバーの自動確認（`npm run test:live`）の成功を見てから、本番で2人のゲームを試す。
-4. GitHub Releases に本文を載せ、リポジトリの説明の「1人用」を直す。
+4. GitHub Releases に本文を載せ、リポジトリの説明の「1人用」を直す。 作者が X に投稿する（[素材と文面](announcement-play-together.md)）。
 5. 作者が GA4 に項目を登録し（[手順](race-analytics.md)、[`release` と `layout`](analytics-and-credits.md)）、そのあとで Google シグナルを有効にする。
 6. 1週間は、使用量とエラーを毎日見る（[見る場所](../development/multiplayer-operation.md#使用量とエラーを見る)）。
 
