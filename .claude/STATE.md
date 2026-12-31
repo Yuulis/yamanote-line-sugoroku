@@ -45,3 +45,27 @@ Rolling progress summary (latest 5 checkpoints): [PROGRESS.md](../PROGRESS.md)
 - #229: done on `develop` (deployment, two-browser test `tests/e2e-rooms/`). Tried on staging: the rate limit works on the Free plan but only approximately, closing new rooms and rolling back work. The first deployment of production happens with the release PR.
 - #230 is done (PR #285: privacy policy, guide section, hint below the name; PR #286: analytics of races, `roomMeter.ts`). After the release, register the new GA4 dimensions (`docs/manual/public-launch/race-analytics.md`). It must be public no later than the entrance. On release day also change the description of the GitHub repository ("1人用").
 - #231: playtested 2026-12-31 (two devices; four players, 13 minutes, 40-50 turns), results in `docs/manual/multiplayer/playtest.md`: time limits stay, fixes merged (#290-#292), usage within the estimate of #220. Next is the release. Do not merge into `develop` while a playtest runs: a server deployment cuts every connection. #232 (sabotage items) is the second stage.
+
+---
+
+## Current Feature: Kanto lines (Issue #261, v3.0.0)
+<!-- orchestra:block-id: kanto-lines-issue-261-v3-0-0 -->
+
+### Context
+
+- Goal: every railway line of the seven prefectures, lines on to their real end, and split lines joined into one. Ships as v3.0.0; saves cannot be resumed.
+- A stack of five draft PRs: #301 engine courses, #302 merged lines, #303 extensions, #304 additions, and `feature/261-finish` (docs, version, coverage check).
+- Key files: `data/overrides/`, `data/overrides/branched_services.json`, `data/n02_left_out.csv`, `scripts/data_pipeline/line_coverage.py`, `src/features/game/engine/{network,landing,movement}.ts`, `src/features/editions/operatorGoals.ts`.
+- Complexity: COMPLEX
+
+### Decisions
+
+- A line that parts is one line with one lottery slot; the destination is drawn at every landing, and a change of destination is no transfer.
+- Left out: Shinkansen (#238), Disney Resort Line, the Kururi Line beyond Kururi, three cable cars without a railway station, seasonal stops, private railways outside the prefectures.
+- `jr-tohoku` (Kuroiso to Shin-Shirakawa) was added because three stations of Tochigi were missing (2026-12-31).
+- `uv run python -m scripts.data_pipeline.line_coverage` proves that nothing is forgotten; it needs the raw N02 data.
+
+### Next
+
+- Nothing of the stack goes into `develop` before v2.1.0 is released (2027-01-01).
+- The release day of v3.0.0 and its announcement are open: `docs/manual/public-launch/release-notes-3.0.0.md`. Set the date in `releaseNotes.ts` on release day.
