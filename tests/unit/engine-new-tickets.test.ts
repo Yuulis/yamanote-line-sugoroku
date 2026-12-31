@@ -221,10 +221,10 @@ describe("saves of the new tickets", () => {
   });
 });
 
-it("ships the three new tickets at the common weight in the items-4 pool", () => {
+it("ships the three new tickets at the common weight in the item pool", () => {
   const { beneficialKinds, beneficialWeights, dropChancePerMille, harmfulChancePercent, inventoryCapacity } = ITEM_GAME_CONFIG.itemPolicy!;
   for (const kind of ["reroll", "transfer-guide", "local"] as const) expect(beneficialWeights[beneficialKinds.indexOf(kind)], kind).toBe(6);
   expect(beneficialWeights).toHaveLength(beneficialKinds.length);
   expect({ dropChancePerMille, harmfulChancePercent, inventoryCapacity }).toEqual({ dropChancePerMille: 600, harmfulChancePercent: 30, inventoryCapacity: 3 });
-  expect(ITEM_GAME_CONFIG.rulesetVersion).toBe("tokyo-suburban-items-4");
+  expect(ITEM_GAME_CONFIG.rulesetVersion).toBe("tokyo-suburban-items-5");
 });

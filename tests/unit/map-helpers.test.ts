@@ -97,7 +97,7 @@ describe("buildStationCollection", () => {
 
     expect(collection.features.find((feature) => feature.id === "hamamatsucho")?.properties.name).toBe("浜松町・大門");
     expect(index.lineGroups.filter((group) => group.name === "大江戸線")).toEqual([
-      expect.objectContaining({ serviceIds: ["toei-oedo-loop", "toei-oedo-radial"] }),
+      expect.objectContaining({ serviceIds: ["toei-oedo"] }),
     ]);
     expect(collection.features.find((feature) => feature.id === "toei-tochomae")?.properties.lineNames.match(/大江戸線/g)).toHaveLength(1);
   });

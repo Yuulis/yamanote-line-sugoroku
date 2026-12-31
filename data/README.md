@@ -1,19 +1,21 @@
 # Tokyo suburban game data pipeline
 
 `public/data/*` is generated deterministically from MLIT N02 2025 and reviewed
-`data/overrides` tables. The current Tokyo suburban bundle contains 135 engine
+`data/overrides` tables. The current Tokyo suburban bundle contains 122 engine
 services, 1,586 station identities and 3,988 directed gameplay segments across
-11 prefectures. It has 2,142 service-stop rows, 3,994 geometry references and a
-maximum chain length of 3. The manifest groups services into 134 UI line groups
-across 15 operators; 大江戸線 is one UI line backed by two engine services. The
-five public files total 2,577,364 raw bytes and 413,592 gzip bytes (level 9,
+11 prefectures. It has 2,128 service-stop rows, 3,994 geometry references and a
+maximum chain length of 3. The override tables hold 135 services: 10 lines that
+part (大江戸線, 武蔵野線 and others) are joined from their 23 parts at export
+([Lines with branches](#lines-with-branches)). The manifest has one UI line group
+per engine service, across 15 operators. The
+five public files total 2,595,407 raw bytes and 414,497 gzip bytes (level 9,
 mtime 0), within the `capital-region` profile caps of 3,145,728 raw and 921,600
-gzip bytes. GeoJSON is 1,288,259 raw / 265,508 gzip bytes. Totals include
+gzip bytes. GeoJSON is 1,287,340 raw / 265,411 gzip bytes. Totals include
 `uiPresentation` in `manifest.json`. The product stop order is pinned by the reviewed
 `data/overrides/expected-catalog.json` (SHA-256
 `42bcd19b8407c6d80d45622f0589268b2b0dc7970fdd63fc6f3cc7352ba2a231`); there
 is no live timetable lookup. Gameplay starts at 新橋. The playable edition uses
-`tokyo-suburban-items-4`.
+`tokyo-suburban-items-5`.
 
 ## Edition data directories
 
@@ -78,13 +80,13 @@ uv run pytest -q
 
 Build options: `--raw-dir`, `--overrides-dir`, `--out-dir`, `--quiet`.
 
-## Current Tokyo suburban edition (current bundle `n02-2025-7974da15af8e`)
+## Current Tokyo suburban edition (current bundle `n02-2025-7cd91034ea66`)
 
-The shipped catalogue has 135 services and 1,586 station identities in product
+The reviewed catalogue has 135 services, published as 122, and 1,586 station identities in product
 order across 11 prefectures, with 3,988 directed segments and 30 target
 segments. `data/overrides/dataset.json` pins its reviewed expected catalogue;
-the live bundle is identified by `dataVersion` `n02-2025-7974da15af8e`. The
-previous bundle id `n02-2025-8a0970069659` is historical. Issue #62 corrected
+the live bundle is identified by `dataVersion` `n02-2025-7cd91034ea66`. The
+bundle ids `n02-2025-7974da15af8e` (up to v2.1.0) and `n02-2025-8a0970069659` are historical. Issue #62 corrected
 10 non-circular services' direction labels to match their displayed endpoint
 stop names. The validator now checks that, for gameplay datasets with
 `uiPresentation`, each
@@ -92,7 +94,7 @@ non-circular service's forward and backward labels equal the displayed name of
 the corresponding endpoint stop plus `方面`; this uses service-stop display
 overrides when present. The bundle starts at `shimbashi`, targets
 `jr-yamanote`, uses the `capital-region` budget profile
-and simplifies geometry by 1 m. The playable ruleset is `tokyo-suburban-items-4`: when Yamanote
+and simplifies geometry by 1 m. The playable ruleset is `tokyo-suburban-items-5`: when Yamanote
 is among at least two service candidates it receives 1/2 of the draw; the
 remaining probability is split equally among other services. `local` and
 `rapid` services have equal base weights. On a non-target service with two
@@ -101,7 +103,7 @@ available directions, the closer and farther directions have weights 3:2
 60% probability; 30% of drops are harmful. Players hold up to three beneficial
 items and actively use at most one per turn. See the
 [current rules](../docs/manual/tokyo-suburban/rules.md) for timing and discard choices.
-The UI presentation catalogue has 15 operators and 134 line groups; 46 station
+The UI presentation catalogue has 15 operators and 122 line groups; 46 station
 aliases and 90 service stop-name overrides preserve reviewed identities and
 labels (including 22 small-ヶ originals).
 
@@ -284,6 +286,7 @@ gameplay checks before publishing a fresh v3 build. Never relabel a stage manife
 | `services/<id>/scope.csv` | Independent reviewed served-stop order, with first excluded neighbours at area boundaries |
 | `services/<id>/line_mapping.csv` | Physical N02 line per contiguous run, optional via hints or explicit multi-line `route` |
 | `services/<id>/sections.csv` | Optional reviewed track-section allow/deny constraints |
+| `branched_services.json` | Lines published from several services: the parts, and the courses (through trains) a passenger can board |
 | `offset_exceptions.csv` | Reviewed large platform offsets, currently Tokyo on Keiyo |
 | `detour_exceptions.csv` | Optional reviewed per-forward-pair detour limits with reasons (currently empty) |
 | `platform_transfers.csv` | Optional reviewed stops where a service departs from another N02 platform feature (currently absent) |
@@ -294,6 +297,27 @@ The initial 2026-10-12 23-ward release listed Yamanote, Keihin-Tohoku
 catalogue excluded Joban local, Joban rapid, Yokosuka/Sobu rapid and other
 rapid/through services. The current 135-service Tokyo suburban product catalogue described above
 supersedes that historical release scope.
+
+### Lines with branches
+
+`branched_services.json` joins several reviewed services into one published line.
+The tables stay split, so each part is still routed, measured and checked on its own.
+`branched.merge` runs as the last export step and `branched.split` takes a published
+bundle apart again before the validator runs its rules on the parts.
+
+- `members`: the parts, the main one first. It gives the operator, colour, line id and
+  the place in the lottery order. Parts must share operator and kind, and the target
+  service cannot be one.
+- `courses`: `{direction, label, end, legs}`. `direction` is a number other than 0 that
+  is unique within the line; `label` is what the player sees; `legs` name stretches of
+  the parts in riding order. Together the courses must ride every section both ways.
+- At each stop, courses that ride on over the same stops count as one ride, and the
+  first in the list gives it its label. Different rides from one stop need different
+  labels. 大江戸線 uses this to name its trains by where they are boarded.
+- Segment and feature ids keep the part as their prefix (`toei-oedo-loop:…`): players'
+  coverage records refer to them. Only `serviceId` and `lineId` name the line.
+- Parts may use platforms up to 50 m apart where they meet; the published track is led
+  to the main part's platform (浅野 on 鶴見線, 36 m).
 
 ### Historical regional preparation (S3a; superseded by the current Tokyo suburban product)
 
@@ -384,7 +408,7 @@ Composition DAGs, primitive anchors, shared owners and dataset budgets follow in
    paths are simplified by 1 m. `dataVersion` hashes the four game files in filename
    order. `updatedAt` records the refresh date without changing the content hash.
 
-A directed segment id is `<service>:<from>:<to>`. Linear services have both directions;
+A directed segment id is `<service>:<from>:<to>`, with the part as the service on a line with branches. Linear services have both directions;
 Yamanote has outer only. Segments carry a non-empty `geometryFeatureIds` chain in travel order. Reverse
 segments carry the reversed list. The historical 23-ward bundle used one-element chains; the current Tokyo suburban bundle
 uses chains of up to 3 primitives. Features are service-owned primitives with
@@ -394,10 +418,11 @@ Animation orients each primitive by station identity, concatenates exact joints 
 and follows the complete chain rather than jumping between the consumer's stops.
 `services.json` is the `{ lines, services }` envelope. Lines have `id/name/color`;
 services require `kind` (`local | rapid`) and non-empty `lineIds`, plus
-`directionLabels`, `platformCoordinates`, and (if linear) `endpoints.first/last`
+`platformCoordinates`, and either `courses` (a line with branches: `direction`, `label`,
+`stationIds`, `end` each) or `directionLabels` and (if linear) `endpoints.first/last`
 (`terminus`, `area-boundary`, or `service-boundary`, displayed as 「系統の端」).
 Legacy v2 bundles are rejected by the runtime guards. `segments.json` is compact,
-with one object per line. The current live bundle uses the approved 135-service stop order and the `tokyo-suburban-items-4` gameplay rules.
+with one object per line. The current live bundle uses the approved 135-service stop order, published as 122 lines, and the `tokyo-suburban-items-5` gameplay rules.
 
 The validator checks the strict five-file schema, registry/area/catalogue,
 metadata/stop order, pair coverage and walks, platforms/representatives and reviewed

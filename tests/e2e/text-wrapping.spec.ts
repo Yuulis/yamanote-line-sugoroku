@@ -1,13 +1,13 @@
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 import type { Locator, Page } from "@playwright/test";
-import { nextStationId, restoreGame as restoreSavedGame, serializeGame } from "../../src/features/game/engine";
+import { nextStationId, restoreGame as restoreSavedGame, serializeGame, serviceCourses } from "../../src/features/game/engine";
 import { ITEM_GAME_CONFIG } from "../../src/features/game/gameConfig";
 import { COMPACT_HUD_MEDIA_QUERY } from "../../src/features/map/mapConfig";
 import type { ItemGameState } from "../../src/types/network";
 import { expect, test } from "./fixtures";
 import type { RailwayBundle } from "./fixtures/bundle";
-import { longestRideState, longestDirectionState, longLineLotteryState } from "./support/textWrappingState";
+import { longestDrawnRideState, longestRideState, longestDirectionState, longLineLotteryState } from "./support/textWrappingState";
 import { createGame as createProductGame, playTurn as playProductTurn } from "./fixtures/productGame";
 import { itemScenario } from "./fixtures/itemScenarios";
 import { PRODUCT_HISTORY_GAME_SEED, PRODUCT_HISTORY_SCENARIO_TURNS } from "./fixtures/seeds";
@@ -67,9 +67,9 @@ const CLEAR_SCREEN_VIEWPORT = { width: 320, height: 568 } as const;
 const CLEAR_SCREEN_WIDE_VIEWPORT = { width: 1280, height: 800 } as const;
 const CLEAR_HISTORY_PAGE_COUNT = 5;
 const CLEAR_SCREEN_SUMMARY_TEXT = "山手線の外回り全30区間を踏破し、新橋に戻りました。";
-const CLEAR_SCREEN_GOAL_ANNOUNCEMENT = "87ターン目：出目4（4マス、1駅移動、残り3は使わず）、新橋に到着。ゴールに到着しました。踏破 30/30 はじめての記録です！実績を3個達成！";
+const CLEAR_SCREEN_GOAL_ANNOUNCEMENT = "88ターン目：出目4（4マス、1駅移動、残り3は使わず）、新橋に到着。ゴールに到着しました。踏破 30/30 はじめての記録です！実績を3個達成！";
 const CLEAR_SCREEN_GOAL_HISTORY = {
-  turn: "87ターン目",
+  turn: "88ターン目",
   roll: "出目4",
   move: "有楽町・日比谷 → 新橋（1駅）",
   line: "山手線・外回り",
@@ -78,7 +78,6 @@ const CLEAR_SCREEN_GOAL_HISTORY = {
 const CLEAR_HISTORY_TARGET_PX = 44;
 const PANEL_CANDIDATE_MINIMUM = 5;
 const CROWDED_PHONE_VIEWPORT = { width: 390, height: 844 } as const;
-const VALID_DIRECTION_VALUES = [-1, 1] as const;
 const MAP_CONTROL_TARGET_SIZE_PX = 44;
 /** The zoom buttons and the overview buttons share one column width. */
 const MAP_CONTROL_WIDTH_PX = 56;
@@ -572,10 +571,10 @@ async function expectRestoredTurnRoundTrip(page: Page, bundle: RailwayBundle, ga
   expect(saved.turn).toBe(turnBefore + 1);
   expect(saved.movementHistory).toHaveLength(saved.turn);
   expect(saved.pending).toBeNull();
-  expect(VALID_DIRECTION_VALUES).toContain(saved.direction);
-  const service = bundle.network.servicesById.get(saved.currentServiceId);
+  const service = bundle.network.servicesById.get(saved.currentServiceId)!;
   expect(service).toBeDefined();
-  expect(service?.stationIds).toContain(saved.currentStationId);
+  expect(serviceCourses(service).map(({ direction }) => direction)).toContain(saved.direction);
+  expect(service.stationIds).toContain(saved.currentStationId);
   expect(nextStationId(bundle.network, saved.currentServiceId, saved.currentStationId, saved.direction)).toBeDefined();
 
   const serialized: string = serializeGame(saved);
@@ -628,7 +627,7 @@ for (const [name, stateFor] of [["ride", longestRideState], ["direction", longes
 }
 
 test("fallback wrapping", { tag: "@layout" }, async ({ page, railwayBundle }, testInfo) => {
-  const state = longestRideState(railwayBundle);
+  const state = longestDrawnRideState(railwayBundle);
   await page.setViewportSize(FALLBACK_TEXT_VIEWPORT);
   await restoreGame(page, state.game);
 

@@ -1,7 +1,7 @@
 # Save fixture provenance
 
 Product scenarios use `DEFAULT_GAME_CONFIG` (`ITEM_GAME_CONFIG`,
-`tokyo-suburban-items-4`) and the real engine. `productGame.ts` never stages a
+`tokyo-suburban-items-5`) and the real engine. `productGame.ts` never stages a
 beneficial ticket, declines the after-roll
 decision (adjustment and reroll), and discards the incoming ticket
 on overflow. Harmful effects and passive certificates remain fully active.
@@ -10,7 +10,8 @@ other choices separately. Saves contain real item records and both RNG streams.
 
 `seeds.ts` pins 128-bit hexadecimal seeds, verified in
 `tests/unit/e2e-fixture-seeds.test.ts` and `real-data-e2e-scenarios.test.ts`.
-All were searched again on 2026-12-27 for `tokyo-suburban-items-4`; a pin
+The small-bundle seeds were searched on 2026-12-27, the real-bundle ones again on
+2026-12-31 for the merged lines of `tokyo-suburban-items-5`; a pin
 satisfies the predicate in its test and is not necessarily the lowest such seed:
 
 - Small bundle: roll 4 transferring to fixture-south; rolls 3 hitting the area
@@ -18,17 +19,18 @@ satisfies the predicate in its test and is not necessarily the lowest such seed:
   fixture-oimachi on turn 5; no pickup or effect in turns 1-5; completion on
   turn 13: `16aaba`.
 - The very-fast overflow/adjustment continuation uses `2aa5c`, turn 7.
-- Real bundle: hub `09`; the composed rapid hop in both directions `1f` (turns
-  69/145); a reverse rapid arrival onto Fukutoshin `63a`, turn 65;
-  cross-operator Korakuen transfer `04`, turn 217; Ueno on Joban Rapid `05`.
-- Completed history uses `88f`, turn 87: the last ride is 有楽町 → 新橋 on
+- Real bundle: hub `09`; the composed rapid hop in both directions `04` (turns
+  87/29); a reverse rapid arrival at 池袋 onto Fukutoshin `267`, turn 244, with an
+  oversleep picked up; cross-operator Korakuen transfer onto the Oedo Line `03`,
+  turn 241; Ueno on Joban Rapid `05`.
+- Completed history uses `85f`, turn 88: the last ride is 有楽町 → 新橋 on
   山手線 with raw 4, no event, and no ticket that opens the after-roll dialog.
-  The Oedo grouped-candidate arrival uses `00`, turn 101. Accessibility's
+  The first arrival at 都庁前, where the Oedo Line parts, uses `00`, turn 58. Accessibility's
   repeated-roll announcement uses `9e`.
 - `itemScenarios.ts` pins one small-bundle seed per item scenario.
 
 The three current `tokyo-suburban-*-save.json` files were regenerated on
-2026-12-27 at turns 86, 216 and 100. `item-saves.provenance.json` records seed,
+2026-12-31 at turns 87, 240 and 57. `item-saves.provenance.json` records seed,
 turn, ruleset/data versions, the SHA-256 of every bundle file and saved file.
 The script also regenerates `tests/unit/fixtures/edition-save-compatibility.json`
 from the before-clear save and its next production turn, plus

@@ -17,14 +17,14 @@ import math
 import re
 import sys
 from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any
 
 from pyproj import Transformer
 from shapely.geometry import LineString, Point
 
-from scripts.data_pipeline import config, rules
+from scripts.data_pipeline import branched, config, rules
 from scripts.data_pipeline.budgets import BUDGET_PROFILES, budget_errors, size_report
 from scripts.data_pipeline.composition_validate import (
     check_composed_artifacts,
@@ -622,8 +622,19 @@ def check_manifest(
 
 
 def validate_dataset(dataset: Dataset, overrides: Overrides) -> Report:
-    """Run all seventeen v3 rules without the raw N02 download."""
+    """Run all seventeen v3 rules without the raw N02 download.
+
+    A line published from several parts is checked as its parts.
+    """
     report = Report()
+    published = dataset
+    services_doc, segments_doc, geojson_doc, errors = branched.split(
+        published.services, published.segments, published.geojson, overrides
+    )
+    report.errors.extend(errors)
+    dataset = replace(
+        published, services=services_doc, segments=segments_doc, geojson=geojson_doc
+    )
     positions = check_stations(
         dataset.stations,
         official_station_order(overrides),
@@ -700,13 +711,14 @@ def validate_dataset(dataset: Dataset, overrides: Overrides) -> Report:
         overrides.dataset.updated_at,
         overrides.dataset.validation_profile,
         overrides.dataset.stage_start_station_id,
-        overrides.dataset.ui_presentation,
+        overrides.dataset.ui_presentation
+        and branched.merge_presentation(overrides.dataset.ui_presentation, overrides),
     )
     documents = {
         config.STATIONS_FILE: dataset.stations,
-        config.SERVICES_FILE: dataset.services,
-        config.SEGMENTS_FILE: dataset.segments,
-        config.SEGMENTS_GEOJSON_FILE: dataset.geojson,
+        config.SERVICES_FILE: published.services,
+        config.SEGMENTS_FILE: published.segments,
+        config.SEGMENTS_GEOJSON_FILE: published.geojson,
     }
     for name, document in documents.items():
         payload = dataset.payloads.get(name, "")

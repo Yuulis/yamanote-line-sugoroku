@@ -301,6 +301,32 @@ class ServiceOverrides:
 
 
 @dataclass(frozen=True)
+class CourseLeg:
+    """A run along one part; ``direction`` 1 follows its stop order."""
+
+    service_id: str
+    direction: int
+    from_id: str
+    to_id: str
+
+
+@dataclass(frozen=True)
+class Course:
+    direction: int
+    label: str
+    end: str
+    legs: tuple[CourseLeg, ...]
+
+
+@dataclass(frozen=True)
+class BranchedService:
+    id: str
+    name: str
+    members: tuple[str, ...]
+    courses: tuple[Course, ...]
+
+
+@dataclass(frozen=True)
 class Overrides:
     dataset: DatasetOverride
     registry: Registry
@@ -309,6 +335,7 @@ class Overrides:
     lines: tuple[LineMetadata, ...]
     detour_exceptions: tuple[DetourException, ...] = ()
     platform_transfers: tuple[PlatformTransfer, ...] = ()
+    branched_services: tuple[BranchedService, ...] = ()
 
     def service(self, service_id: str) -> ServiceOverrides:
         for service in self.services:

@@ -158,15 +158,17 @@ describe("current product E2E scenarios", () => {
     }
   });
 
-  it("finds the first grouped Oedo arrival under item rules", () => {
+  it("finds the first arrival at 都庁前, where the Oedo Line parts three ways", () => {
     let found: { seed: string; turn: number } | undefined;
     for (let candidate = 0; candidate <= Number.parseInt(PRODUCT_OEDO_GAME_SEED, 16) && !found; candidate++) {
       let game = createGame(DEFAULT_GAME_CONFIG, seedText(candidate), network);
       while (game.status === "playing" && game.turn < 5_000) {
         const result = playTurn(game, network);
-        const candidates = result.record.landingSnapshot?.services.map((service) => service.serviceId) ?? [];
         game = result.state;
-        if (result.record.toStationId === "toei-tochomae" && candidates.includes("toei-oedo-loop") && candidates.includes("toei-oedo-radial")) {
+        if (result.record.toStationId === "toei-tochomae") {
+          expect(result.record.landingSnapshot?.services).toEqual([
+            { serviceId: "toei-oedo", weight: 1, directions: [1, 5, -4], directionWeights: [2, 2, 3] },
+          ]);
           found = { seed: seedText(candidate), turn: game.turn };
           break;
         }
@@ -211,8 +213,10 @@ describe("current product E2E scenarios", () => {
     expect(scenario.result.events.at(-1)).toMatchObject({
       type: "landing-resolved",
       stationId: "metro-korakuen",
-      serviceCandidates: ["metro-marunouchi", "metro-namboku", "toei-mita", "toei-oedo-loop"],
-      serviceId: "metro-namboku",
+      serviceCandidates: ["metro-marunouchi", "metro-namboku", "toei-mita", "toei-oedo"],
+      serviceId: "toei-oedo",
+      directionCandidates: [4, -2],
+      direction: 4,
       changedService: true,
     });
     expect(next.record).toEqual(CURRENT_PRODUCT_RECORDS.korakuenNext);
@@ -220,9 +224,9 @@ describe("current product E2E scenarios", () => {
   });
   it("uses the frozen catalogue counts and derives the six-candidate hub scenario by ascending seed search", () => {
     expect(network.stationsById.size).toBe(1_586);
-    expect(network.servicesById.size).toBe(135);
+    expect(network.servicesById.size).toBe(122);
     expect(network.segmentsById.size).toBe(3_988);
-    expect(servicesData.services.reduce((sum, service) => sum + service.stationIds.length, 0)).toBe(2_142);
+    expect(servicesData.services.reduce((sum, service) => sum + service.stationIds.length, 0)).toBe(2_128);
 
     const scenario = findHubLotterySeed(Number.parseInt(PRODUCT_HUB_GAME_SEED, 16));
     expect(scenario.seed).toBe(PRODUCT_HUB_GAME_SEED);
@@ -262,9 +266,9 @@ describe("current product E2E scenarios", () => {
     expect(trajectory.reverse.result.record).toEqual(CURRENT_PRODUCT_RECORDS.composedReverse);
 
     expect(landingText(resumeSession(trajectory.forward.result.state, network).lastMove, network))
-      .toBe("大船：5系統から抽選 → 京浜東北線・根岸線 ／ 乗車方向は大宮方面のみ");
+      .toBe("横浜：10系統から抽選 → 京急本線 普通 ／ 方向抽選 → 泉岳寺方面");
     expect(landingText(resumeSession(trajectory.reverse.result.state, network).lastMove, network))
-      .toBe("大崎：5系統から抽選 → 山手線 ／ 外回りに固定");
+      .toBe("新宿：12系統から抽選 → 相鉄線直通 (JR区間) ／ 乗車方向は羽沢横浜国大方面のみ");
 
     const geometry = buildGeometryIndex(geometryData);
     for (const scenario of [trajectory.forward, trajectory.reverse]) {

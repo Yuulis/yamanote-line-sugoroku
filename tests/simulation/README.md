@@ -171,7 +171,8 @@ Counters prefixed `consumed:` count active uses; `event:cancelled-by-certificate
 counts passive certificate uses. Beneficial drops are `event:pickup-retained`
 plus `event:pickup-pending-discard`; harmful drops are `event:harmful-scheduled`
 plus `event:cancelled-by-certificate`. `event:discarded` counts resolved discards.
-`oedoOversleepTurns` counts six-hop sleeps on `toei-oedo-loop`.
+`oedoOversleepTurns` counts sleeps on `toei-oedo`, which go to the end of
+the line (up to `items-4` its loop was a service of its own, with six hops).
 
 The first 20 seeds per policy retain complete histories. A revealed roll after
 turn 3, the first pending discard (when reached), and the completed game are

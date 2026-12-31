@@ -161,7 +161,14 @@ def test_historical_fixtures_and_installed_product_fixtures_are_separate(
     product_service_ids = [
         service["id"] for service in installed_product_dataset.service_patterns
     ]
-    assert installed_service_ids == product_service_ids
+    line_of = {
+        member: line.id
+        for line in installed_product_overrides.branched_services
+        for member in line.members
+    }
+    assert product_service_ids == list(
+        dict.fromkeys(line_of.get(part, part) for part in installed_service_ids)
+    )
 
 
 def test_repository_archive_matches_all_saved_s2_and_s3_baselines() -> None:
