@@ -30,6 +30,7 @@ function chainData(): RailwayData {
   const data = appData();
   if (!data.services.ok || !data.segments.ok || !data.geometry.ok) throw new Error("Invalid fixture");
   const owner = data.services.value.services[0]!;
+  if (owner.courses) throw new Error("Expected a fixture without branches");
   const [first, second] = data.geometry.value.features.slice(1, 3);
   if (!first || !second) throw new Error("Missing fixture geometry");
   const from = first.properties.from, to = second.properties.to;
@@ -38,7 +39,7 @@ function chainData(): RailwayData {
   data.services.value.services.push({ ...owner, id: ownerId, circular: false,
     stationIds: [second.properties.from, to],
     platformCoordinates: { [second.properties.from]: owner.platformCoordinates[second.properties.from]!, [to]: owner.platformCoordinates[to]! },
-    endpoints: { first: "terminus", last: "terminus" } });
+    endpoints: { first: "terminus" as const, last: "terminus" as const } });
   data.geometry.value.features.push({ ...structuredClone(second), id: ownerFeatureId,
     properties: { ...second.properties, featureId: ownerFeatureId, serviceId: ownerId } });
   data.segments.value.push(
@@ -47,7 +48,7 @@ function chainData(): RailwayData {
   );
   data.services.value.services.push({ ...owner, id: "rapid-chain", kind: "rapid", circular: false,
     stationIds: [from, to], platformCoordinates: { [from]: owner.platformCoordinates[from]!, [to]: owner.platformCoordinates[to]! },
-    endpoints: { first: "service-boundary", last: "area-boundary" } });
+    endpoints: { first: "service-boundary" as const, last: "area-boundary" as const } });
   data.segments.value.push(
     { id: `rapid-chain:${from}:${to}`, serviceId: "rapid-chain", from, to, geometryFeatureIds: [first.id, ownerFeatureId] },
     { id: `rapid-chain:${to}:${from}`, serviceId: "rapid-chain", from: to, to: from, geometryFeatureIds: [ownerFeatureId, first.id] },
@@ -100,6 +101,7 @@ describe("v3 network ownership and geometry identity", () => {
   it("deep copies nested service metadata and geometry chains", () => {
     const input = multiServiceInput();
     const line = input.services[1]!;
+    if (line.courses) throw new Error("Expected a fixture without branches");
     const network = buildRailwayNetwork(input);
     const before = structuredClone(network.servicesById.get(M_LINE));
     line.platformCoordinates.b![0] += 1;
@@ -134,6 +136,24 @@ describe("v3 network ownership and geometry identity", () => {
 
   it("accepts composed rapid chains in both directions without an owned rapid feature", () => {
     expect(networkFromData(chainData()).ok).toBe(true);
+  });
+
+  it("accepts geometry drawn along any course of a branched service, and only along one", () => {
+    const branch = (reach: (ids: string[]) => string[]) => {
+      const data = chainData();
+      if (!data.services.ok) throw new Error("Invalid fixture");
+      const { services } = data.services.value;
+      const index = services.findIndex(({ id }) => id === "second-owner");
+      const { directionLabels: _labels, endpoints: _endpoints, courses: _courses, ...owner } = services[index]!;
+      const back = [...owner.stationIds].reverse();
+      services[index] = { ...owner, circular: false, courses: [
+        { direction: 1, label: "back", stationIds: back, end: "terminus" },
+        { direction: 2, label: "out", stationIds: reach(owner.stationIds), end: "terminus" },
+      ] };
+      return networkFromData(data).ok;
+    };
+    expect(branch((ids) => ids)).toBe(true);
+    expect(branch((ids) => [...ids].reverse())).toBe(false);
   });
 
   it("rejects individually contiguous chains whose reverse ids are not the exact forward reversal", () => {

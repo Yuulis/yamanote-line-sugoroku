@@ -61,6 +61,11 @@ function asCount(value: unknown, path: string): number {
 }
 
 function asDirection(value: unknown, path: string): Direction {
+  if (!Number.isSafeInteger(value) || value === 0) invalid(`${path} must be a non-zero integer`);
+  return value as Direction;
+}
+
+function asLoopDirection(value: unknown, path: string): GameConfig["targetDirection"] {
   if (value !== 1 && value !== -1) invalid(`${path} must be 1 or -1`);
   return value;
 }
@@ -96,7 +101,7 @@ function parseConfig(value: unknown): GameConfig {
     rulesetVersion: asString(raw.rulesetVersion, "config.rulesetVersion"),
     targetServiceId: asString(raw.targetServiceId, "config.targetServiceId"),
     startStationId: asString(raw.startStationId, "config.startStationId"),
-    targetDirection: asDirection(raw.targetDirection, "config.targetDirection"),
+    targetDirection: asLoopDirection(raw.targetDirection, "config.targetDirection"),
     goalArrivalPolicy: policy as GameConfig["goalArrivalPolicy"],
     ...lotteries,
     ...(Object.hasOwn(raw, "coverServiceIds")

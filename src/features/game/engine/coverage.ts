@@ -3,7 +3,7 @@
 
 import type { Direction, GameConfig, SegmentId, ServiceId, StationId } from "../../../types/network";
 import { GameEngineError } from "./errors";
-import { DIRECTIONS, findSegment, nextStationId, type RailwayNetwork, requiredSegmentIds } from "./network";
+import { findSegment, movableDirections, nextStationId, type RailwayNetwork, serviceSections } from "./network";
 import { hopDistancesTo } from "./proximity";
 
 export interface CoverageSection {
@@ -46,13 +46,18 @@ export function coverageSections(config: GameConfig, network: RailwayNetwork): r
   const key = JSON.stringify(serviceIds);
   const cached = sectionCache.get(network)?.get(key);
   if (cached) return cached;
-  const sections = serviceIds.flatMap((serviceId) =>
-    requiredSegmentIds(network, serviceId, 1).map((forward): CoverageSection => {
-      const { from, to } = network.segmentsById.get(forward)!;
-      const backward = findSegment(network, serviceId, to, from);
-      if (!backward) throw new GameEngineError("INVALID_NETWORK", `Service ${serviceId} has no segment ${to} -> ${from}`);
-      return { serviceId, from, to, segmentIds: [forward, backward.id] };
+  const segmentId = (serviceId: ServiceId, from: StationId, to: StationId): SegmentId => {
+    const segment = findSegment(network, serviceId, from, to);
+    if (!segment) throw new GameEngineError("INVALID_NETWORK", `Service ${serviceId} has no segment ${from} -> ${to}`);
+    return segment.id;
+  };
+  const sections = serviceIds.flatMap((serviceId) => {
+    const service = network.servicesById.get(serviceId);
+    if (!service) throw new GameEngineError("INVALID_NETWORK", `Unknown service ${serviceId}`);
+    return serviceSections(service).map(([from, to]): CoverageSection => ({
+      serviceId, from, to, segmentIds: [segmentId(serviceId, from, to), segmentId(serviceId, to, from)],
     }));
+  });
   const byGoal = sectionCache.get(network) ?? new Map<string, readonly CoverageSection[]>();
   byGoal.set(key, sections);
   sectionCache.set(network, byGoal);
@@ -112,7 +117,7 @@ export function openRideAt(
   stationId: StationId,
 ): { serviceId: ServiceId; direction: Direction } | undefined {
   for (const serviceId of config.coverServiceIds ?? []) {
-    for (const direction of DIRECTIONS) {
+    for (const direction of movableDirections(network, serviceId, stationId)) {
       if (rideHopsToOpenSection(outlook, network, serviceId, stationId, direction) === 0) return { serviceId, direction };
     }
   }

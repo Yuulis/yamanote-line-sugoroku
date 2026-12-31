@@ -54,7 +54,7 @@ function service(
     platformCoordinates: Object.fromEntries(stationIds.map((id, i) => [id, station(id, i).coordinates])),
   };
   return circular ? { ...base, circular: true } : {
-    ...base, circular: false, endpoints: { first: "terminus", last: "area-boundary" },
+    ...base, circular: false, endpoints: { first: "terminus" as const, last: "area-boundary" as const },
   };
 }
 

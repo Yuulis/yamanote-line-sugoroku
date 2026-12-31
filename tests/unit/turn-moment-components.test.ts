@@ -813,7 +813,7 @@ function inventoryView(inventory: ItemSessionView["inventory"]): ItemSessionView
     })),
     hints: {
       routes: [],
-      direction: { directions: [], closerDirection: null },
+      direction: { directions: [], closerDirections: [] },
       rapidHeadsTowardTarget: false,
       deadheadDestination: null,
       deadheadRecommended: false,
@@ -1407,8 +1407,10 @@ describe("S14 LotteryReveal", () => {
     /** Same shape as multiServiceInput, but every service gets its own direction labels. */
     function labeledNetwork(): ReturnType<typeof buildRailwayNetwork> {
       const input = multiServiceInput();
-      return buildRailwayNetwork({ ...input, services: input.services.map((svc) => (
-        { ...svc, directionLabels: { forward: `${svc.id}-前方面`, backward: `${svc.id}-後方面` } })) });
+      return buildRailwayNetwork({ ...input, services: input.services.map((svc) => {
+        if (svc.courses) throw new Error("Expected a fixture without branches");
+        return { ...svc, directionLabels: { forward: `${svc.id}-前方面`, backward: `${svc.id}-後方面` } };
+      }) });
     }
     const landingFor = (serviceId: string, overrides: Partial<Landing> = {}): Landing => ({
       type: "landing-resolved", stationId: "b", serviceId, direction: 1, serviceCandidates: ["m-loop", "m-line", "m-spur"],

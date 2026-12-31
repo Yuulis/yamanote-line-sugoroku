@@ -215,7 +215,7 @@ export function moveByRoll(
 
 /**
  * Seeded turn: roll the die, advance, draw the landing (service draw iff
- * k >= 2, then direction draw iff two movable directions), settle. The RNG
+ * k >= 2, then direction draw iff several movable directions), settle. The RNG
  * advances only when a turn is actually played.
  *
  * @throws GameEngineError `GAME_NOT_PLAYING`, `INVALID_RNG_STATE`, `INVALID_STATE`

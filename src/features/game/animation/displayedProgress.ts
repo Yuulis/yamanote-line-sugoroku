@@ -12,6 +12,8 @@ import { type AnimationFrame, visibleCompletedSegmentIds } from "./timeline";
 export interface DisplayedProgress {
   /** The last station the marker has reached. */
   stationId: StationId;
+  /** The station before it on this move; tells the two calls of a train that stops there twice apart. */
+  previousStationId?: StationId | undefined;
   position: Position | null;
   completedSegmentIds: readonly string[];
   /** Hops of the current move already shown (0 when idle). */
@@ -55,13 +57,15 @@ export function displayedProgress(
   }
   const { steps, frame, fromStationId } = animation;
   const stepsCompleted = Math.min(frame?.stepsCompleted ?? 0, steps.length);
-  const stationId = steps[stepsCompleted - 1]?.toStationId ?? fromStationId;
+  const lastStep = steps[stepsCompleted - 1];
+  const stationId = lastStep?.toStationId ?? fromStationId;
   const record = game.movementHistory?.at(-1);
   const ridingServiceId = record && "kind" in record
     ? record.kind === "deadhead" ? record.relocation.serviceId : record.resolvedRide.serviceId
     : record?.serviceId ?? game.currentServiceId;
   return {
     stationId,
+    previousStationId: lastStep?.fromStationId,
     position: frame?.position ?? platformPosition(network, ridingServiceId, stationId),
     completedSegmentIds: visibleCompletedSegmentIds(
       game.completedSegmentIds,

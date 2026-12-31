@@ -116,7 +116,9 @@ function parseItem(value: unknown): PreRollItemCommand | null {
   const { instanceId } = value;
   if (value.kind === "route-ticket") return isId(value.serviceId) ? { kind: value.kind, instanceId, serviceId: value.serviceId } : null;
   if (value.kind === "direction-ticket") {
-    return value.direction === 1 || value.direction === -1 ? { kind: value.kind, instanceId, direction: value.direction } : null;
+    // Any course number; the engine refuses one the service does not have.
+    return typeof value.direction === "number" && Number.isSafeInteger(value.direction) && value.direction !== 0
+      ? { kind: value.kind, instanceId, direction: value.direction } : null;
   }
   const kind = SIMPLE_KINDS.find((known) => known === value.kind);
   return kind ? { kind, instanceId } : null;

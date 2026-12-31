@@ -6,7 +6,7 @@ import type {
   SegmentFeatureCollection,
   UiPresentation,
 } from "../types/data";
-import { SERVICE_KINDS, type LineMetadata, type ServicesData, type Segment, type ServicePattern, type Station } from "../types/network";
+import { SERVICE_KINDS, type LineMetadata, type ServiceCourse, type ServicesData, type Segment, type ServicePattern, type Station } from "../types/network";
 
 const MAX_LONGITUDE = 180;
 const MAX_LATITUDE = 90;
@@ -56,7 +56,7 @@ export function isStation(value: unknown): value is Station {
 
 export function isServicePattern(value: unknown): value is ServicePattern {
   if (!isRecord(value)) return false;
-  const { directionLabels, platformCoordinates, stationIds, endpoints } = value;
+  const { platformCoordinates, stationIds } = value;
   if (!SERVICE_KINDS.some((kind) => kind === value.kind)) return false;
   if (!isNonEmptyArray(value.lineIds) || !value.lineIds.every(isNonEmptyString)) return false;
   if (new Set(value.lineIds).size !== value.lineIds.length) return false;
@@ -64,26 +64,32 @@ export function isServicePattern(value: unknown): value is ServicePattern {
   if (new Set(stationIds).size !== stationIds.length) return false;
   if (typeof value.circular !== "boolean" || stationIds.length < (value.circular ? 3 : 2)) return false;
   if (
-    !isRecord(directionLabels) ||
-    !isNonEmptyString(directionLabels.forward) ||
-    !isNonEmptyString(directionLabels.backward)
-  ) return false;
-  if (
     !isRecord(platformCoordinates) ||
     Object.keys(platformCoordinates).length !== stationIds.length ||
     !stationIds.every((id) => Object.hasOwn(platformCoordinates, id) && isPosition(platformCoordinates[id]))
   ) return false;
-  if (value.circular) {
-    if (endpoints !== undefined) return false;
-  } else if (
-    !isRecord(endpoints) || !isEndpointKind(endpoints.first) || !isEndpointKind(endpoints.last)
-  ) return false;
-  return (
+  return hasDirections(value) && (
     isNonEmptyString(value.id) &&
     isNonEmptyString(value.name) &&
     isNonEmptyString(value.operator) &&
     isNonEmptyString(value.color)
   );
+}
+
+/** Two labelled directions and, off a loop, how each end stops; or the courses of a branched service. */
+function hasDirections({ circular, courses, directionLabels, endpoints }: Record<string, unknown>): boolean {
+  if (courses !== undefined) {
+    return !circular && directionLabels === undefined && endpoints === undefined && isNonEmptyArrayOf(courses, isServiceCourse);
+  }
+  if (!isRecord(directionLabels) || !isNonEmptyString(directionLabels.forward) || !isNonEmptyString(directionLabels.backward)) return false;
+  if (circular) return endpoints === undefined;
+  return isRecord(endpoints) && isEndpointKind(endpoints.first) && isEndpointKind(endpoints.last);
+}
+
+/** Shape only; the engine checks the stops against the service. */
+function isServiceCourse(value: unknown): value is ServiceCourse {
+  return isRecord(value) && Number.isSafeInteger(value.direction) && value.direction !== 0 && isNonEmptyString(value.label) &&
+    isNonEmptyArray(value.stationIds) && value.stationIds.every(isNonEmptyString) && isEndpointKind(value.end);
 }
 
 function isEndpointKind(value: unknown): boolean {

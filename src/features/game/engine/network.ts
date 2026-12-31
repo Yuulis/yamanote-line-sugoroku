@@ -5,6 +5,7 @@ import type {
   Direction,
   Segment,
   SegmentId,
+  ServiceCourse,
   ServiceId,
   ServicePattern,
   Station,
@@ -59,8 +60,8 @@ export interface TransferOption {
   boardingStationId: StationId;
 }
 
-/** Canonical direction order for candidates and lotteries. */
-export const DIRECTIONS: readonly Direction[] = [1, -1];
+/** The two directions of a service without branches, in canonical order. */
+export const DIRECTIONS: readonly (1 | -1)[] = [1, -1];
 
 const MIN_LOOP_STOPS = 3;
 const MIN_LINEAR_STOPS = 2;
@@ -89,12 +90,38 @@ function indexUnique<T extends { id: string }>(
   return byId;
 }
 
-/** Station ids in travel order for `direction` (+1 = stationIds order). */
-function orderedStationIds(
-  service: ServicePattern,
-  direction: Direction,
-): StationId[] {
-  return direction === 1 ? [...service.stationIds] : [...service.stationIds].reverse();
+// Services are immutable by contract, so their courses never change.
+const courseCache = new WeakMap<ServicePattern, readonly ServiceCourse[]>();
+
+/**
+ * Every course of a service, in canonical order: its own list when it has
+ * branches, otherwise `stationIds` forward (1) and backward (-1).
+ */
+export function serviceCourses(service: ServicePattern): readonly ServiceCourse[] {
+  if (service.courses) return service.courses;
+  const cached = courseCache.get(service);
+  if (cached) return cached;
+  const { stationIds, directionLabels, endpoints } = service;
+  const courses: readonly ServiceCourse[] = [
+    { direction: 1, label: directionLabels.forward, stationIds, end: endpoints?.last ?? "terminus" },
+    { direction: -1, label: directionLabels.backward, stationIds: [...stationIds].reverse(), end: endpoints?.first ?? "terminus" },
+  ];
+  courseCache.set(service, courses);
+  return courses;
+}
+
+export function serviceCourse(service: ServicePattern, direction: Direction): ServiceCourse | undefined {
+  return serviceCourses(service).find((course) => course.direction === direction);
+}
+
+/**
+ * Where a passenger at `stationId` is on a course, or -1. A course may pass a
+ * station twice: it is the first call, unless they just came from `cameFrom`.
+ */
+export function courseStopIndex({ stationIds }: ServiceCourse, stationId: StationId, cameFrom?: StationId): number {
+  const arrived = cameFrom === undefined ? -1
+    : stationIds.findIndex((id, index) => id === stationId && stationIds[index - 1] === cameFrom);
+  return arrived >= 0 ? arrived : stationIds.indexOf(stationId);
 }
 
 /** Consecutive (from, to) pairs a train on `service` runs in `direction`. */
@@ -102,13 +129,45 @@ export function servicePairs(
   service: ServicePattern,
   direction: Direction,
 ): [StationId, StationId][] {
-  const ids = orderedStationIds(service, direction);
+  const ids = serviceCourse(service, direction)?.stationIds ?? [];
   const pairCount = service.circular ? ids.length : ids.length - 1;
   return Array.from({ length: Math.max(pairCount, 0) }, (_, index) => {
     const from = ids[index] as StationId;
     const to = ids[(index + 1) % ids.length] as StationId;
     return [from, to];
   });
+}
+
+/** The sections of a service, each once whichever way it is ridden, as first met along its courses. */
+export function serviceSections(service: ServicePattern): [StationId, StationId][] {
+  const seen = new Set<string>();
+  return serviceCourses(service).flatMap(({ direction }) => servicePairs(service, direction)).filter(([from, to]) => {
+    const key = JSON.stringify(from < to ? [from, to] : [to, from]);
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+}
+
+function validateCourses(service: ServicePattern, courses: readonly ServiceCourse[]): void {
+  if (courses.length === 0) invalid(`Service ${service.id} has no courses`);
+  if (new Set(courses.map(({ direction }) => direction)).size !== courses.length) {
+    invalid(`Service ${service.id} numbers two courses alike`);
+  }
+  const stops = new Set(service.stationIds);
+  for (const { direction, stationIds } of courses) {
+    if (!Number.isSafeInteger(direction) || direction === 0) invalid(`Service ${service.id} has an invalid course number`);
+    if (stationIds.length < MIN_LINEAR_STOPS) invalid(`Service ${service.id} course ${direction} is too short`);
+    if (stationIds.some((id, index) => !stops.has(id) || id === stationIds[index + 1])) {
+      invalid(`Service ${service.id} course ${direction} does not run between stops of the service`);
+    }
+  }
+  // Whoever lands on a service must be able to leave on it.
+  const stranded = service.stationIds.find((id) => !courses.some(({ stationIds }) => {
+    const index = stationIds.indexOf(id);
+    return index >= 0 && index < stationIds.length - 1;
+  }));
+  if (stranded !== undefined) invalid(`Service ${service.id} has no course leaving ${stranded}`);
 }
 
 function validateService(
@@ -128,6 +187,7 @@ function validateService(
       invalid(`Service ${service.id} references unknown station ${stationId}`);
     }
   }
+  if (service.courses) validateCourses(service, service.courses);
 }
 
 function validateSegment(
@@ -136,8 +196,8 @@ function validateSegment(
 ): void {
   const service = servicesById.get(segment.serviceId);
   if (!service) invalid(`Segment ${segment.id} references unknown service`);
-  const isServicePair = [1, -1].some((direction) =>
-    servicePairs(service, direction as Direction).some(
+  const isServicePair = serviceCourses(service).some(({ direction }) =>
+    servicePairs(service, direction).some(
       ([from, to]) => from === segment.from && to === segment.to,
     ),
   );
@@ -187,14 +247,18 @@ function copyService(service: ServicePattern): ServicePattern {
     ...service,
     stationIds: [...service.stationIds],
     lineIds: [...service.lineIds] as ServicePattern["lineIds"],
-    directionLabels: { ...service.directionLabels },
     platformCoordinates: Object.fromEntries(Object.entries(service.platformCoordinates).map(
       ([id, point]) => [id, [...point] as Station["coordinates"]],
     )),
   };
+  if (service.courses) {
+    const courses = service.courses.map((course) => ({ ...course, stationIds: [...course.stationIds] }));
+    return { ...base, circular: false, courses: courses as typeof service.courses, directionLabels: undefined, endpoints: undefined };
+  }
+  const directionLabels = { ...service.directionLabels };
   return service.circular
-    ? { ...base, circular: true, endpoints: undefined }
-    : { ...base, circular: false, endpoints: { ...service.endpoints } };
+    ? { ...base, circular: true, directionLabels, endpoints: undefined, courses: undefined }
+    : { ...base, circular: false, directionLabels, endpoints: { ...service.endpoints }, courses: undefined };
 }
 
 /** Ids follow the data's `<service>:<from>:<to>` rule (data/README.md). */
@@ -296,23 +360,37 @@ export function platformPosition(
 }
 
 /**
- * The next stop after `stationId` on `serviceId` in `direction`, or
- * `undefined` at the end of a non-circular service.
+ * The stops ahead of a passenger who boards at `stationId`, or who is passing
+ * it from `cameFrom`, in order; endless on a circular service. Follow a ride
+ * with this, never with repeated {@link nextStationId} calls: a course may
+ * pass a station twice.
  */
+export function* stopsAhead(
+  network: RailwayNetwork,
+  serviceId: ServiceId,
+  stationId: StationId,
+  direction: Direction,
+  cameFrom?: StationId,
+): Generator<StationId, void, undefined> {
+  const service = network.servicesById.get(serviceId);
+  const course = service && serviceCourse(service, direction);
+  if (!course) return;
+  const ids = course.stationIds;
+  const position = courseStopIndex(course, stationId, cameFrom);
+  if (position < 0) return;
+  for (let index = position + 1; service.circular || index < ids.length; index += 1) {
+    yield ids[index % ids.length]!;
+  }
+}
+
+/** The first stop after boarding at `stationId`, or `undefined` where the course ends. */
 export function nextStationId(
   network: RailwayNetwork,
   serviceId: ServiceId,
   stationId: StationId,
   direction: Direction,
 ): StationId | undefined {
-  const service = network.servicesById.get(serviceId);
-  if (!service) return undefined;
-  const ids = service.stationIds;
-  const index = ids.indexOf(stationId);
-  if (index < 0) return undefined;
-  const nextIndex = index + direction;
-  if (service.circular) return ids[(nextIndex + ids.length) % ids.length];
-  return ids[nextIndex];
+  return stopsAhead(network, serviceId, stationId, direction).next().value ?? undefined;
 }
 
 /**
@@ -345,16 +423,26 @@ export function transferOptions(
 }
 
 /**
- * Directions in `[1, -1]` order in which `serviceId` has a next stop after
- * `stationId` (structural: a circular service is movable both ways). Empty
- * when the service does not stop there.
+ * Directions in course order in which `serviceId` has a next stop after
+ * `stationId` (structural: a circular service is movable both ways). Courses
+ * that only differ behind the passenger are one ride and count once, as the
+ * first of them. Empty when the service does not stop there.
  */
 export function movableDirections(
   network: RailwayNetwork,
   serviceId: ServiceId,
   stationId: StationId,
 ): Direction[] {
-  return DIRECTIONS.filter(
-    (direction) => nextStationId(network, serviceId, stationId, direction) !== undefined,
-  );
+  const service = network.servicesById.get(serviceId);
+  if (!service) return [];
+  const movable = serviceCourses(service).map(({ direction }) => direction)
+    .filter((direction) => nextStationId(network, serviceId, stationId, direction) !== undefined);
+  if (!service.courses) return movable;
+  const rides = new Set<string>();
+  return movable.filter((direction) => {
+    const ride = JSON.stringify([...stopsAhead(network, serviceId, stationId, direction)]);
+    if (rides.has(ride)) return false;
+    rides.add(ride);
+    return true;
+  });
 }

@@ -3,8 +3,9 @@ import type { ServicePattern } from "../../src/types/network";
 import type { RailwayNetwork } from "../../src/features/game/engine";
 import { deriveRouteRail } from "../../src/features/game/routeRail";
 
-const LINEAR = { id: "linear", stationIds: ["a", "b", "c", "d", "e", "f", "g"], circular: false };
-const LOOP = { id: "loop", stationIds: ["a", "b", "c", "d", "e", "f"], circular: true };
+const directionLabels = { forward: "forward", backward: "backward" };
+const LINEAR = { id: "linear", stationIds: ["a", "b", "c", "d", "e", "f", "g"], circular: false, directionLabels };
+const LOOP = { id: "loop", stationIds: ["a", "b", "c", "d", "e", "f"], circular: true, directionLabels };
 const network = {
   servicesById: new Map([LINEAR, LOOP].map((service) => [service.id, service as unknown as ServicePattern])),
 } as unknown as RailwayNetwork;

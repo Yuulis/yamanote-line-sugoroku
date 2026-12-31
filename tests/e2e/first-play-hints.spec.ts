@@ -701,7 +701,7 @@ test("ClearScreen discards queued hints without marking them seen", async ({ pag
   const clearedGame = await readSave(page);
   const queuedTerminusEvidence = clearedGame?.movementHistory.find((record) =>
     record.kind === "item-ride" && record.stopReason === "endpoint" && record.unusedPips > 0
-      && endpointKindAt(railwayBundle.network, record.resolvedRide.serviceId, record.toStationId) === "terminus");
+      && endpointKindAt(railwayBundle.network, record.resolvedRide, record) === "terminus");
   expect(queuedTerminusEvidence, "an eligible terminus event was queued behind the visible lottery hint before ClearScreen")
     .toBeDefined();
 });

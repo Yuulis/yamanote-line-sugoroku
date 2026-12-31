@@ -8,9 +8,11 @@
 //   network (services.json) order, the ridden service included.
 // - k >= 2 candidates: policy-weighted service draw; k = 1: no draw.
 // - Target service of a loop goal: always `config.targetDirection`, no draw.
-// - Any other service: movable directions in [1, -1] order; two movable:
-//   policy-weighted direction draw (re-drawn at every landing, even when the service
-//   is unchanged: rule R1-a); one movable: forced, no draw.
+// - Any other service: movable directions in course order; several: one
+//   direction draw (re-drawn at every landing, even when the service is
+//   unchanged: rule R1-a); one movable: forced, no draw.
+// - Direction weights: the policy weighs the next stops against each other,
+//   and the directions that share a next stop share its weight evenly.
 // - Coverage goal: the target share is split between the goal services that
 //   still have an open section, and "toward" means nearer to an open section.
 // - Draw order per turn: rollDie (game.ts), service draw, direction draw.
@@ -41,7 +43,7 @@ export interface LandingOptions {
   /** Positive integer weights aligned with services (no GCD normalization). */
   serviceWeights: readonly number[];
   serviceDrawRequired: boolean;
-  /** Fixed-direction target -> [targetDirection]; others -> movable directions in [1, -1] order. */
+  /** Fixed-direction target -> [targetDirection]; others -> movable directions in course order. */
   directionsByService: ReadonlyMap<ServiceId, readonly Direction[]>;
   /** Weights aligned with each service's direction candidates. */
   directionWeightsByService: ReadonlyMap<ServiceId, readonly number[]>;
@@ -129,6 +131,17 @@ function coverageServiceWeights(
   return bases.map((base, index) => base * (isGoal[index] ? goalFactor : otherFactor));
 }
 
+function greatestCommonDivisor(a: number, b: number): number {
+  return b === 0 ? a : greatestCommonDivisor(b, a % b);
+}
+
+/** Split each next stop's weight evenly among the directions that go there, in whole numbers. */
+function shareByNextStop(nextStops: readonly (StationId | undefined)[], stopWeights: readonly number[]): number[] {
+  const sharing = nextStops.map((stop) => nextStops.filter((other) => other === stop).length);
+  const parts = sharing.reduce((all, count) => (all * count) / greatestCommonDivisor(all, count), 1);
+  return stopWeights.map((weight, index) => (weight * parts) / sharing[index]!);
+}
+
 function directionWeights(
   directions: readonly Direction[],
   serviceId: ServiceId,
@@ -139,18 +152,20 @@ function directionWeights(
 ): number[] {
   const towardWeight = config.directionLottery.towardTargetWeight;
   const awayWeight = config.directionLottery.awayFromTargetWeight ?? 1;
-  if ((towardWeight === 1 && awayWeight === 1) || directions.length < LOTTERY_MIN) return directions.map(() => 1);
+  if (directions.length < LOTTERY_MIN) return directions.map(() => 1);
+  const nextStops = directions.map((direction) => nextStationId(network, serviceId, stationId, direction));
+  if (towardWeight === 1 && awayWeight === 1) return shareByNextStop(nextStops, directions.map(() => 1));
   const distances = outlook === null ? targetHopDistances(network, config.targetServiceId) : null;
-  const nextDistances = directions.map((direction) => {
+  const nextDistances = directions.map((direction, index) => {
     if (distances === null) return rideHopsToOpenSection(outlook!, network, serviceId, stationId, direction);
-    const next = nextStationId(network, serviceId, stationId, direction);
+    const next = nextStops[index];
     return next === undefined ? Infinity : distances.get(next) ?? Infinity;
   });
-  const [first = Infinity, second = Infinity] = nextDistances;
-  if (first === second) return [1, 1];
-  return nextDistances.map((distance) => distance < Math.max(first, second)
-    ? towardWeight
-    : awayWeight);
+  const nearest = Math.min(...nextDistances);
+  const stopWeights = nextDistances.every((distance) => distance === nearest)
+    ? directions.map(() => 1)
+    : nextDistances.map((distance) => distance === nearest ? towardWeight : awayWeight);
+  return shareByNextStop(nextStops, stopWeights);
 }
 
 /**
@@ -288,7 +303,7 @@ export function resolveLandingEvent(
 
 /**
  * Draw the landing outcome from the seeded RNG: a service draw iff k >= 2,
- * then a direction draw iff the chosen service has two candidate directions.
+ * then a direction draw iff the chosen service has several candidate directions.
  * Forced choices consume no draws.
  *
  * @throws GameEngineError `INVALID_RNG_STATE`, `INVALID_STATE`

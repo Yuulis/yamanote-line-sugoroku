@@ -1,7 +1,7 @@
 import type { Position } from "../../types/data";
 import type { Direction, RollAdjustDelta } from "../../types/network";
 import type { DisplayedProgress } from "./animation/displayedProgress";
-import { nextStationId, platformPosition, type RailwayNetwork } from "./engine";
+import { courseStopIndex, platformPosition, serviceCourse, stopsAhead, type RailwayNetwork } from "./engine";
 import { advance, assertSettledPosition, type GamePosition } from "./engine/movement";
 import { adjustedPips } from "./itemPresentation";
 import type { PresentationResolver } from "./presentationResolver";
@@ -31,7 +31,6 @@ const HALF_CIRCLE_DEGREES = 180;
 const FULL_CIRCLE_DEGREES = 360;
 const RADIANS_PER_DEGREE = Math.PI / HALF_CIRCLE_DEGREES;
 const DEGREES_PER_RADIAN = HALF_CIRCLE_DEGREES / Math.PI;
-const REVERSE_DIRECTIONS: Readonly<Record<Direction, Direction>> = { 1: -1, [-1]: 1 };
 
 function radians(degrees: number): number {
   return degrees * RADIANS_PER_DEGREE;
@@ -58,11 +57,11 @@ function bearingBetween(from: Position | null, to: Position | null): number | nu
 
 /** Bearing for the revealed ride, falling back to its incoming heading at a terminus. */
 export function displayedHeading(
-  progress: Pick<DisplayedProgress, "stationId">,
+  progress: Pick<DisplayedProgress, "stationId" | "previousStationId">,
   ride: DisplayRide,
   network: RailwayNetwork,
 ): number | null {
-  const nextStation = nextStationId(network, ride.serviceId, progress.stationId, ride.direction);
+  const nextStation = stopsAhead(network, ride.serviceId, progress.stationId, ride.direction, progress.previousStationId).next().value;
   if (nextStation) {
     return bearingBetween(
       platformPosition(network, ride.serviceId, progress.stationId),
@@ -70,12 +69,9 @@ export function displayedHeading(
     );
   }
 
-  const previousStation = nextStationId(
-    network,
-    ride.serviceId,
-    progress.stationId,
-    REVERSE_DIRECTIONS[ride.direction],
-  );
+  const service = network.servicesById.get(ride.serviceId);
+  const course = service && serviceCourse(service, ride.direction);
+  const previousStation = course?.stationIds[courseStopIndex(course, progress.stationId, progress.previousStationId) - 1];
   if (!previousStation) return null;
   return bearingBetween(
     platformPosition(network, ride.serviceId, previousStation),

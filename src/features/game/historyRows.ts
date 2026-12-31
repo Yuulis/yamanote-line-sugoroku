@@ -122,7 +122,7 @@ function classicRow(
   const transition = landingTransitionText(record, network, presentation);
   if (transition) notes.push({ kind: "transfer", label: null, text: transition });
   const station = presentation.serviceStationName(record.serviceId, record.toStationId);
-  const endpointKind = endpointKindAt(network, record.serviceId, record.toStationId);
+  const endpointKind = endpointKindAt(network, record, record);
   const truncation = truncationText(station, record.roll - record.traversedSegmentIds.length, record.stopReason,
     endpointKind === null ? null : endpointKindLabel(endpointKind));
   if (truncation !== null) notes.push({ kind: "truncation", label: TRUNCATION_LABEL, text: truncation });
@@ -171,7 +171,7 @@ function itemRow(
     notes.push({ kind: "landing", label: LANDING_LABEL, text: landingText(move, network, presentation) });
   }
   if (!isDeadhead) {
-    const endpointKind = endpointKindAt(network, move.serviceId, record.toStationId);
+    const endpointKind = endpointKindAt(network, move, record);
     const truncation = truncationText(toStationName, record.unusedPips, record.stopReason,
       endpointKind === null ? null : endpointKindLabel(endpointKind));
     if (truncation !== null) notes.push({ kind: "truncation", label: TRUNCATION_LABEL, text: truncation });

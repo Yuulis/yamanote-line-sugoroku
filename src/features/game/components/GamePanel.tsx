@@ -1,6 +1,6 @@
 import { memo, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import type { ItemKind, ItemRollDecision, ItemTurnCommand, LineMetadata, PreRollItemCommand } from "../../../types/network";
-import { nextStationId, type RailwayNetwork } from "../engine";
+import { stopsAhead, type RailwayNetwork } from "../engine";
 import { createGoalModel, goalLineProgress } from "../goalModel";
 import type { AnimationSpeedId } from "../gameConfig";
 import type { PresentationLevel } from "../gameSettings";
@@ -296,18 +296,19 @@ export const GamePanel = memo(function GamePanel(props: GamePanelProps) {
   );
   const upcomingStations = useMemo(() => {
     const ids: string[] = [];
-    let current = turnDisplay.progress.stationId;
-    for (let index = 0; index < UPCOMING_STATION_COUNT; index += 1) {
-      const next = nextStationId(network, ride.serviceId, current, ride.direction);
-      if (!next) break;
+    const { stationId, previousStationId } = turnDisplay.progress;
+    for (const next of stopsAhead(network, ride.serviceId, stationId, ride.direction, previousStationId)) {
+      if (ids.length === UPCOMING_STATION_COUNT) break;
       ids.push(next);
-      current = next;
     }
     return ids;
-  }, [network, turnDisplay.progress.stationId, ride.direction, ride.serviceId]);
+  }, [network, turnDisplay.progress.stationId, turnDisplay.progress.previousStationId, ride.direction, ride.serviceId]);
   const rail = useMemo(
-    () => deriveRouteRail({ serviceId: ride.serviceId, stationId: turnDisplay.progress.stationId, direction: ride.direction }, network),
-    [network, ride.serviceId, ride.direction, turnDisplay.progress.stationId],
+    () => deriveRouteRail({
+      serviceId: ride.serviceId, stationId: turnDisplay.progress.stationId,
+      previousStationId: turnDisplay.progress.previousStationId, direction: ride.direction,
+    }, network),
+    [network, ride.serviceId, ride.direction, turnDisplay.progress.stationId, turnDisplay.progress.previousStationId],
   );
   const panelRef = useRef<HTMLElement>(null);
   const logRegionId = useId();

@@ -87,9 +87,9 @@ describe("short turn result ride", () => {
     expect(unknown.text).toBe("乗車: 路線不明・方向不明");
     expect(unknown.lineBadge.name).toBe("路線不明");
     const service = network.servicesById.get("jr-yamanote");
-    if (!service) throw new Error("Missing fixture service");
-    const incompleteNetwork = { ...network, servicesById: new Map([...network.servicesById].map(([id, value]) =>
-      [id, id === service.id ? { ...value, directionLabels: { forward: "1", backward: "-1" } } : value] as const)) };
+    if (!service || service.courses) throw new Error("Missing fixture service");
+    const incompleteNetwork = { ...network, servicesById: new Map([...network.servicesById,
+      [service.id, { ...service, directionLabels: { forward: "1", backward: "-1" } }] as const]) };
     expect(shortTurnResultRide(move({ direction: -1 }), incompleteNetwork, presentation).directionText).toBe("方向不明");
   });
 });

@@ -1,5 +1,5 @@
 import type { Direction, GameConfig } from "../../types/network";
-import { isCoverageGoal, nextStationId, targetHopDistances, type RailwayNetwork } from "./engine";
+import { isCoverageGoal, stopsAhead, targetHopDistances, type RailwayNetwork } from "./engine";
 import { LOOP_GOAL_COPY } from "./goalCopy";
 import { goalDistances, type GoalModel } from "./goalModel";
 
@@ -20,6 +20,8 @@ export interface TargetProximity {
 
 export interface TargetProximityInput {
   readonly stationId: string;
+  /** The station before it on the ride, for a train that calls there twice. */
+  readonly previousStationId?: string | undefined;
   readonly ride: Readonly<{ serviceId: string; direction: Direction }>;
   readonly targetServiceId: string;
   readonly targetComplete: boolean;
@@ -35,7 +37,7 @@ export function deriveTargetProximity(
 
 /** Distance to the goal's line, or under a coverage goal to the nearest section still to be covered. */
 export function deriveGoalProximity(
-  input: Pick<TargetProximityInput, "stationId" | "ride"> & {
+  input: Pick<TargetProximityInput, "stationId" | "previousStationId" | "ride"> & {
     readonly config: GameConfig;
     readonly goal: GoalModel;
     readonly completedSegmentIds: readonly string[];
@@ -51,14 +53,14 @@ export function deriveGoalProximity(
 }
 
 function proximityFrom(
-  input: Pick<TargetProximityInput, "stationId" | "ride">,
+  input: Pick<TargetProximityInput, "stationId" | "previousStationId" | "ride">,
   distances: ReadonlyMap<string, number>,
   label: string,
   network: RailwayNetwork,
 ): TargetProximity | null {
   const hops = distances.get(input.stationId);
   if (hops === undefined || hops === TARGET_DISTANCE) return null;
-  const nextStation = nextStationId(network, input.ride.serviceId, input.stationId, input.ride.direction);
+  const nextStation = stopsAhead(network, input.ride.serviceId, input.stationId, input.ride.direction, input.previousStationId).next().value;
   const nextDistance = nextStation === undefined ? undefined : distances.get(nextStation);
   const trend = nextDistance === undefined ? null
     : nextDistance < hops ? "closer" : nextDistance > hops ? "farther" : null;

@@ -4,7 +4,7 @@ import { directionLabel, itemEventTexts, serviceName } from "./presentation";
 import { ITEM_DESCRIPTIONS, ITEM_SHORT_NAMES } from "./itemPresentation";
 import { isRollAdjustKind } from "./itemRollAdjust";
 import { lineBadgeFor, type LineBadgeModel } from "./lineBadge";
-import type { RailwayNetwork } from "./engine";
+import { serviceCourse, type RailwayNetwork } from "./engine";
 import type { PresentationResolver } from "./presentationResolver";
 export type TurnResultRecord = DeepReadonly<MoveRecord | ItemTurnRecord>;
 
@@ -254,7 +254,7 @@ export function shortTurnResultRide(
   const direction = landing?.direction ?? move.direction;
   const service = network.servicesById.get(serviceId);
   const resolvedServiceName = service ? serviceName(network, serviceId, presentation) : UNKNOWN_SERVICE;
-  const directionMetadata = direction === 1 ? service?.directionLabels?.forward : service?.directionLabels?.backward;
+  const directionMetadata = service && serviceCourse(service, direction)?.label;
   const resolvedDirection = directionMetadata && directionMetadata !== String(direction)
     ? directionLabel(network, serviceId, direction) : UNKNOWN_DIRECTION;
   const prefix = landing?.serviceDrawRequired || landing?.directionDrawRequired ? "抽選" : "乗車";

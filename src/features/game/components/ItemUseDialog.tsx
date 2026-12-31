@@ -48,7 +48,7 @@ function handleCancel(event: SyntheticEvent, onClose: () => void): void {
 /** The sentence assistive technology hears; sighted players read the same facts from the pill. */
 function guidanceText(hint: DirectionHint, option: DirectionOption, copy: GoalCopy): string {
   if (hint.directions.length < 2) return `${copy.directionDistance(option.targetHops)}。向きは固定です`;
-  return directionGuidance(option.targetHops, hint.closerDirection === option.direction, hint.closerDirection !== null, copy);
+  return directionGuidance(option.targetHops, hint.closerDirections.includes(option.direction), hint.closerDirections.length > 0, copy);
 }
 
 function distanceText(targetHops: number, copy: GoalCopy): string {
@@ -58,8 +58,8 @@ function distanceText(targetHops: number, copy: GoalCopy): string {
 
 /** The fill alone tells nearer from farther, like the HUD pill; no fill when the directions do not differ. */
 function pillClass(hint: DirectionHint, option: DirectionOption): string {
-  if (hint.closerDirection === null) return "hud-pill";
-  return `hud-pill hud-pill--${hint.closerDirection === option.direction ? "closer" : "farther"}`;
+  if (hint.closerDirections.length === 0) return "hud-pill";
+  return `hud-pill hud-pill--${hint.closerDirections.includes(option.direction) ? "closer" : "farther"}`;
 }
 
 function lineColor(badge: LineBadgeModel): CSSProperties {

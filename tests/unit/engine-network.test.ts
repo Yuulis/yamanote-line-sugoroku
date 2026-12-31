@@ -228,7 +228,7 @@ describe("validateConfig: playable coverage", () => {
     expect(() => validateConfig(multiConfig(), network)).toThrowError(INVALID_CONFIG);
   });
 
-  it("rejects a start station at the end of a linear service", () => {
+  it("rejects a start station at the end of a linear service when only an exact stop counts", () => {
     const input = multiServiceInput();
     const stub = { ...input.services[1]!, id: "stub", stationIds: ["x", M_START] };
     const network = buildRailwayNetwork({
@@ -236,7 +236,8 @@ describe("validateConfig: playable coverage", () => {
       services: [...input.services, stub],
       segments: [...input.segments, ...bothWays("stub", ["x", M_START])],
     });
-    expect(() => validateConfig(multiConfig(), network)).toThrowError(INVALID_CONFIG);
+    expect(() => validateConfig(multiConfig("exact-stop"), network)).toThrowError(INVALID_CONFIG);
+    expect(() => validateConfig(multiConfig(), network)).not.toThrow();
   });
 
   it("accepts a target loop that only has segments in the -1 target direction", () => {

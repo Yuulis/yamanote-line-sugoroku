@@ -89,9 +89,9 @@ export function prepareItemTurn(state: ItemGameState, command: ItemTurnCommand, 
       }
       case "direction-ticket":
         if (hasFixedDirection(state.config, state.currentServiceId) ||
-            movableDirections(network, state.currentServiceId, state.currentStationId).length !== 2 ||
-            (action.direction !== 1 && action.direction !== -1)) {
-          invalidItemTurn("Direction ticket requires two movable directions on a service without a fixed one");
+            movableDirections(network, state.currentServiceId, state.currentStationId).length < 2 ||
+            !movableDirections(network, state.currentServiceId, state.currentStationId).includes(action.direction)) {
+          invalidItemTurn("Direction ticket requires a choice of movable directions on a service without a fixed one");
         }
         ride = { ...ride, direction: action.direction };
         break;

@@ -110,7 +110,7 @@ export function lastMoveOf(game: GameState, network: RailwayNetwork): LastMove |
     stopStationId: record.toStationId,
     serviceId: record.serviceId,
     direction: record.direction,
-    endpointKind: endpointKindAt(network, record.serviceId, record.toStationId),
+    endpointKind: endpointKindAt(network, record, record),
     landing,
   };
 }

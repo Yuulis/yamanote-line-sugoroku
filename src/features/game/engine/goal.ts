@@ -34,20 +34,22 @@ export function checkGoal(state: GameState, network: RailwayNetwork): boolean {
  * final rolled step always clears; mid-move arrival clears only under
  * `pass-through`, or under `truncate-on-target-service` while riding the
  * target service (the service that ran this step, not one chosen after
- * arrival). `isFinalRolledStep` means `step === roll`, never "the move
- * ended here": an endpoint truncation is not an exact stop.
+ * arrival) or a line that ends there: a train at its terminus carries nobody
+ * past the goal. `isFinalRolledStep` means `step === roll`, never "the move
+ * ended here": under `exact-stop` an endpoint truncation does not count.
  */
 export function stopsAtGoal(
   config: GameConfig,
   ridingServiceId: ServiceId,
   isFinalRolledStep: boolean,
+  isLineEnd = false,
 ): boolean {
   if (isFinalRolledStep) return true;
   switch (config.goalArrivalPolicy) {
     case "pass-through":
       return true;
     case "truncate-on-target-service":
-      return ridingServiceId === config.targetServiceId;
+      return isLineEnd || ridingServiceId === config.targetServiceId;
     case "exact-stop":
       return false;
   }

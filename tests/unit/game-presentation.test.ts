@@ -58,7 +58,7 @@ describe("legacy lottery and stop text", () => {
   it("labels a service boundary and retains stop/discard/reversal behavior", () => {
     const input = multiServiceInput();
     const spur = input.services.find((service) => service.id === M_SPUR)!;
-    if (spur.circular) throw new Error("Expected linear fixture");
+    if (!spur.endpoints) throw new Error("Expected linear fixture");
     spur.endpoints.last = "service-boundary";
     const multi = buildRailwayNetwork(input);
     const before = { ...createGame(multiConfig(), "service-boundary", multi), currentStationId: "s1", currentServiceId: M_SPUR, direction: 1 as const };

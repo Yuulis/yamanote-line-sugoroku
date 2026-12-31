@@ -55,7 +55,7 @@ function itemView(overrides: Partial<ItemSessionView> = {}): ItemSessionView {
     ],
     hints: {
       routes: [],
-      direction: { directions: [], closerDirection: null },
+      direction: { directions: [], closerDirections: [] },
       rapidHeadsTowardTarget: false,
       deadheadDestination: { fromStationId: "station-a", toStationId: "station-y", serviceId: "yamanote", direction: 1, distance: 2 },
       deadheadRecommended: true,

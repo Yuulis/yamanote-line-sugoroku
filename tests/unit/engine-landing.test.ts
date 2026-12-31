@@ -322,9 +322,7 @@ describe("unsettled positions are rejected", () => {
 });
 
 describe("goal precedence with endpoints", () => {
-  // Yamanote plus a 2-stop line ending at 新橋. validateConfig forbids this
-  // (the start may not be a linear endpoint), so the state is built by hand
-  // to pin the movement predicate itself.
+  // Yamanote plus a 2-stop line ending at 新橋, like ゆりかもめ.
   const STUB = "test-stub";
   const yamanote = buildRailwayNetwork(yamanoteInput());
   const base = yamanoteInput();
@@ -348,19 +346,24 @@ describe("goal precedence with endpoints", () => {
     };
   }
 
-  it("the data rules forbid the start station as a linear endpoint", () => {
-    expect(() => validateConfig(configWith("truncate-on-target-service"), stubNetwork)).toThrowError(
+  it("the data rules forbid the start station as a linear endpoint only under exact-stop", () => {
+    expect(() => validateConfig(configWith("exact-stop"), stubNetwork)).toThrowError(
       expect.objectContaining({ code: "INVALID_CONFIG" }),
     );
+    expect(() => validateConfig(configWith("truncate-on-target-service"), stubNetwork)).not.toThrow();
+  });
+
+  it("the terminus at 新橋 clears with pips to spare", () => {
+    const result = moveByRoll(onStub("truncate-on-target-service"), 3, stubNetwork, null);
+    expect(result.state.status).toBe("completed");
+    expect(result).toMatchObject({ stopReason: "goal", unusedPips: 2 });
   });
 
   it("endpoint truncation at 新橋 is not an exact stop", () => {
-    const result = moveByRoll(onStub("truncate-on-target-service"), 3, stubNetwork, choice(SERVICE_ID, 1));
+    const result = moveByRoll(onStub("exact-stop"), 3, stubNetwork, choice(SERVICE_ID, 1));
     expect(result.state.status).toBe("playing");
     expect(result).toMatchObject({ stopReason: "endpoint", unusedPips: 2 });
     expect(result.events.some((event) => event.type === "goal-reached")).toBe(false);
-    const exactOnly = moveByRoll(onStub("exact-stop"), 3, stubNetwork, choice(SERVICE_ID, 1));
-    expect(exactOnly.state.status).toBe("playing");
   });
 
   it("an exact stop at 新橋 still clears off the target service", () => {

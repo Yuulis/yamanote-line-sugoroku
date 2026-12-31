@@ -5,6 +5,8 @@ import {
   GameEngineError,
   isGameEngineError,
   type RailwayNetwork,
+  serviceCourses,
+  servicePairs,
   validateConfig,
 } from "./engine";
 import { EXPECTED_STATION_COUNTS, DEFAULT_GAME_CONFIG } from "./gameConfig";
@@ -43,10 +45,11 @@ export function networkFromData(
       for (const feature of features.values()) {
         const { serviceId, lineId, from, to } = feature.properties;
         const owner = network.servicesById.get(serviceId);
-        const index = owner?.stationIds.indexOf(from) ?? -1;
-        const next = owner?.stationIds[(index + 1) % owner.stationIds.length];
-        if (!owner || !lines.has(lineId) || !owner.lineIds.includes(lineId) || index < 0 ||
-            (!owner.circular && index === owner.stationIds.length - 1) || next !== to) {
+        // One feature serves both ways: it is drawn forward, or along any course of a branched service.
+        const drawn = owner?.courses ? serviceCourses(owner) : owner && [serviceCourses(owner)[0]!];
+        const isOwnerPair = owner && drawn?.some(({ direction }) =>
+          servicePairs(owner, direction).some((pair) => pair[0] === from && pair[1] === to));
+        if (!owner || !lines.has(lineId) || !owner.lineIds.includes(lineId) || !isOwnerPair) {
           throw new GameEngineError("INVALID_NETWORK", `Invalid geometry owner pair ${feature.id}`);
         }
       }

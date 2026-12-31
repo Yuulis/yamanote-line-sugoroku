@@ -127,11 +127,11 @@ describe("side-effect-free route and direction queries", () => {
   it("reports next-stop graph distances and the uniquely shorter direction", () => {
     expect(directionHint(at("s1", M_SPUR), network)).toEqual({
       directions: [{ direction: 1, nextStationId: "s2", targetHops: 2 }, { direction: -1, nextStationId: "b", targetHops: 0 }],
-      closerDirection: -1,
+      closerDirections: [-1],
     });
-    expect(directionHint(at("y", M_LINE), network).closerDirection).toBeNull();
+    expect(directionHint(at("y", M_LINE), network).closerDirections).toEqual([]);
     expect(directionHint(at("b"), network).directions.map((option) => option.direction)).toEqual([1]);
-    expect(directionHint(at("x", M_LINE), network).closerDirection).toBe(1);
+    expect(directionHint(at("x", M_LINE), network).closerDirections).toEqual([1]);
   });
 
   it("does not recommend one direction when both are unreachable", () => {
@@ -139,7 +139,7 @@ describe("side-effect-free route and direction queries", () => {
     const graph: RailwayNetwork = buildRailwayNetwork({ ...input, segments: input.segments.filter((segment) => segment.serviceId !== LONG_LINE) });
     const result = directionHint(at("m2", LONG_LINE), graph);
     expect(result.directions.map((option) => option.targetHops)).toEqual([Infinity, Infinity]);
-    expect(result.closerDirection).toBeNull();
+    expect(result.closerDirections).toEqual([]);
   });
 
   it("recommends rapid toward the target or on it, with no die or landing prediction", () => {
