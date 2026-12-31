@@ -8,7 +8,7 @@ import { M_LOOP, multiConfig, multiServiceInput } from "./fixtures/multiService"
 import { SERVICE_ID, START, yamanoteInput } from "./fixtures/yamanote";
 import { createPresentationResolver } from "../../src/features/game/presentationResolver";
 import { createElement } from "react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ClearScreen } from "../../src/features/game/components/ClearScreen";
 import type { GameState } from "../../src/types/network";
 import { EDITIONS } from "../../src/features/editions/registry";
@@ -287,7 +287,43 @@ describe("ClearScreen image sharing", () => {
   const textLink = (container: HTMLElement): HTMLAnchorElement | null => container.querySelector("a.clear-screen__x-text-link");
   const events = (): Array<Record<string, unknown>> => trackEventMock.mock.calls.map(([, params]) => params);
 
-  beforeEach(() => { trackEventMock.mockClear(); });
+  const CONTINUE = "画像をコピーしてXを開く";
+  /** Presses the button and, where the image must be pasted by hand, goes on from the explanation. */
+  async function shareByX(container: HTMLElement): Promise<void> {
+    await click(buttonByName(container, "Xでシェア"));
+    const go = buttonByName(container, CONTINUE);
+    if (go) await click(go);
+  }
+
+  beforeEach(() => {
+    trackEventMock.mockClear();
+    HTMLDialogElement.prototype.showModal = function () { this.open = true; };
+    HTMLDialogElement.prototype.close = function () { this.open = false; };
+  });
+  afterEach(() => {
+    Reflect.deleteProperty(HTMLDialogElement.prototype, "showModal");
+    Reflect.deleteProperty(HTMLDialogElement.prototype, "close");
+  });
+
+  it("explains on a computer that the image must be pasted, before X covers the page", async () => {
+    const log: string[] = [];
+    const mounted = mountImageScreen({ imageShareActions: stubImageActions(log) });
+    const dialog = () => mounted.container.querySelector("dialog");
+    buttonByName(mounted.container, "Xでシェア")!.focus();
+    await click(buttonByName(mounted.container, "Xでシェア"));
+    expect(dialog()?.textContent).toContain("Ctrl+V を押して、画像を貼り付けます。");
+    expect(dialog()?.querySelector("img")?.getAttribute("src")).toBe("blob:http://localhost/route");
+    expect(document.activeElement).toBe(buttonByName(mounted.container, CONTINUE));
+    await click(buttonByName(mounted.container, "キャンセル"));
+    expect(dialog()).toBeNull();
+    expect(document.activeElement).toBe(buttonByName(mounted.container, "Xでシェア"));
+    expect(log).toEqual([]);
+    expect(events()).toEqual([]);
+    await shareByX(mounted.container);
+    expect(dialog()).toBeNull();
+    expect(log).toEqual(["copyImageAndOpenX"]);
+    mounted.cleanup();
+  });
 
   it("keeps the image actions visible and disabled while the PNG is pending", () => {
     const mounted = mountImageScreen({ routeImage: { kind: "pending" } });
@@ -389,7 +425,7 @@ describe("ClearScreen image sharing", () => {
   it("starts the desktop copy-and-open in the click and shows the paste hint only after both succeed", async () => {
     const log: string[] = [];
     const mounted = mountImageScreen({ imageShareActions: stubImageActions(log), replayStore: replayStoreAt("playing", log) });
-    await click(buttonByName(mounted.container, "Xでシェア"));
+    await shareByX(mounted.container);
     expect(log).toEqual(["finish", "copyImageAndOpenX"]);
     expect(shareStatus(mounted.container)).toBe(PASTE_HINT);
     expect(liveRegions(mounted.container).map((region) => region.textContent)).toEqual([PASTE_HINT]);
@@ -400,7 +436,7 @@ describe("ClearScreen image sharing", () => {
   it("passes the original blob and the full unchanged text to the desktop path", async () => {
     const copyImageAndOpenX = vi.fn(() => ({ clipboard: Promise.resolve("copied" as const), navigation: "started" as const }));
     const mounted = mountImageScreen({ imageShareActions: stubImageActions([], { copyImageAndOpenX }) });
-    await click(buttonByName(mounted.container, "Xでシェア"));
+    await shareByX(mounted.container);
     expect(copyImageAndOpenX).toHaveBeenCalledWith(blob, X_TEXT);
     mounted.cleanup();
   });
@@ -414,7 +450,7 @@ describe("ClearScreen image sharing", () => {
     const mounted = mountImageScreen({
       imageShareActions: stubImageActions([], { copyImageAndOpenX: () => ({ clipboard: Promise.resolve(clipboard), navigation }) }),
     });
-    await click(buttonByName(mounted.container, "Xでシェア"));
+    await shareByX(mounted.container);
     expect(shareStatus(mounted.container)).toBe(message);
     expect(shareStatus(mounted.container)).not.toContain("貼り付けてください。");
     expect(events()).toEqual([{ method: "x", outcome: "failed" }]);
@@ -433,7 +469,7 @@ describe("ClearScreen image sharing", () => {
     });
     // The text-only native 共有 would repeat what the file share already does.
     expect(buttonByName(mounted.container, SHARE)).toBeUndefined();
-    await click(buttonByName(mounted.container, "Xでシェア"));
+    await shareByX(mounted.container);
     expect(log).toEqual(["finish", "shareFile"]);
     expect(shareFile).toHaveBeenCalledWith(file, X_TEXT);
     expect(copyImageAndOpenX).not.toHaveBeenCalled();
@@ -458,7 +494,7 @@ describe("ClearScreen image sharing", () => {
       imageShareActions: stubImageActions(log, { canShareFile: () => true, shareFile: () => Promise.resolve("cancelled") }),
       replayStore: replayStoreAt("playing", log),
     });
-    await click(buttonByName(mounted.container, "Xでシェア"));
+    await shareByX(mounted.container);
     expect(log).toEqual(["finish"]);
     expect(shareStatus(mounted.container)).toBe("");
     expect(liveRegions(mounted.container).map((region) => region.textContent)).toEqual([""]);
@@ -470,7 +506,7 @@ describe("ClearScreen image sharing", () => {
     const mounted = mountImageScreen({
       imageShareActions: stubImageActions([], { canShareFile: () => true, shareFile: () => Promise.resolve("failed") }),
     });
-    await click(buttonByName(mounted.container, "Xでシェア"));
+    await shareByX(mounted.container);
     expect(shareStatus(mounted.container)).toBe(
       "共有できませんでした。「画像を保存」してXの投稿に添付するか、「文面だけXに投稿」を使ってください。",
     );
@@ -481,7 +517,7 @@ describe("ClearScreen image sharing", () => {
   it("uses the desktop copy-and-open path when file sharing is not available", async () => {
     const log: string[] = [];
     const mounted = mountImageScreen({ imageShareActions: stubImageActions(log, { canShareFile: () => false }) });
-    await click(buttonByName(mounted.container, "Xでシェア"));
+    await shareByX(mounted.container);
     expect(log).toEqual(["copyImageAndOpenX"]);
     mounted.cleanup();
   });
@@ -494,7 +530,7 @@ describe("ClearScreen image sharing", () => {
         shareFile: () => new Promise((resolve) => { settle = resolve; }),
       }),
     });
-    await click(buttonByName(mounted.container, "Xでシェア"));
+    await shareByX(mounted.container);
     const container = mounted.container;
     mounted.cleanup();
     await act(async () => settle("failed"));
@@ -567,7 +603,7 @@ describe("ClearScreen image sharing", () => {
     const idleLog: string[] = [];
     const idle = mountImageScreen({ replayStore: replayStoreAt("idle", idleLog), imageShareActions: stubImageActions(idleLog) });
     await click(buttonByName(idle.container, COPY));
-    await click(buttonByName(idle.container, "Xでシェア"));
+    await shareByX(idle.container);
     await click(buttonByName(idle.container, "画像を保存"));
     expect(idleLog).toEqual(["copyImageAndOpenX", "saveImage"]);
     idle.cleanup();
@@ -592,7 +628,7 @@ describe("ClearScreen image sharing", () => {
       },
     });
     const mounted = mountImageScreen({ imageShareActions: actions });
-    await click(buttonByName(mounted.container, "Xでシェア"));
+    await shareByX(mounted.container);
     expect(log).toEqual(["item", "write", "open", `href=${X_INTENT}`]);
     expect(shareStatus(mounted.container)).toBe(PASTE_HINT);
     mounted.cleanup();

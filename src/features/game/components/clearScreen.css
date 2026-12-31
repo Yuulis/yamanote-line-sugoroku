@@ -509,6 +509,16 @@
   outline-offset: 2px;
 }
 
+.share-image { width: min(460px, calc(100% - 32px)); }
+.share-image__preview { display: block; width: auto; max-width: 100%; height: auto; max-height: 30dvh; margin-inline: auto; border: 1px solid var(--color-rule); border-radius: var(--radius-md); }
+.share-image__steps { margin: 12px 0; word-break: keep-all; overflow-wrap: anywhere; padding-left: 1.6em; line-height: 1.6; }
+.share-image__steps > li + li { margin-top: 4px; font-weight: 700; }
+@media (max-height: 500px) {
+  .share-image .dialog__body { padding: 10px 14px; }
+  .share-image__preview { max-height: 22dvh; }
+  .share-image__steps { margin-block: 6px; line-height: 1.4; }
+}
+
 .clear-screen__share-status {
   margin: 8px 0 0;
 }
