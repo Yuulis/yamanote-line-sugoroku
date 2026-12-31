@@ -40,7 +40,7 @@ PC でもスマートフォンでも、ブラウザだけで遊べます。無�
 
 ## 開発者向け
 
-React、TypeScript、MapLibre GL JS で作った静的サイトです。サーバーやデータベースは使っていません。
+React、TypeScript、MapLibre GL JS で作った静的サイトです。サーバーを使うのは「みんなで遊ぶ」だけで、Cloudflare Workers と Durable Objects で動かしています。
 Node.js 24 と npm があれば動かせます。
 
 ```bash
@@ -53,6 +53,7 @@ npm run build      # 本番ビルド
 
 | 知りたいこと | 文書 |
 | --- | --- |
+| 「みんなで遊ぶ」のサーバー | [マルチプレイのサーバー](docs/manual/development/multiplayer-server.md) |
 | E2E テストと CI | [テストと CI](docs/manual/development/testing-and-ci.md) |
 | 路線データの生成と検証 | [data/README.md](data/README.md)（英語） |
 | いまの実装の範囲と制約 | [実装状況](docs/manual/tokyo-suburban/implementation-status.md) |

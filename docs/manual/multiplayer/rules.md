@@ -1,6 +1,6 @@
 # マルチプレイのルール
 
-決定日：2026-12-25（[Issue #219](https://github.com/Yuulis/yamanote-line-sugoroku/issues/219)）。**本番ではまだ遊べません。** 実装は終わっていて、確認用のアプリで[試遊](playtest.md)をしてから公開します。仕組みは[サーバーの説明](../development/multiplayer-server.md)と[アプリ側の説明](../development/multiplayer-client.md)にあります。全体の計画は [Issue #218](https://github.com/Yuulis/yamanote-line-sugoroku/issues/218) にあります。
+決定日：2026-12-25（[Issue #219](https://github.com/Yuulis/yamanote-line-sugoroku/issues/219)）。v2.1.0 から遊べます。公開前の[試遊の記録](playtest.md)もあります。仕組みは[サーバーの説明](../development/multiplayer-server.md)と[アプリ側の説明](../development/multiplayer-client.md)にあります。全体の計画は [Issue #218](https://github.com/Yuulis/yamanote-line-sugoroku/issues/218) にあります。
 
 2〜4人が同じルームに入り、山手線外回りの一周を競います。移動・抽選・アイテムの決まりは、1人プレイの[遊び方と現行ルール](../tokyo-suburban/rules.md)と同じです。1人プレイのルール・路線データ・セーブ形式は変えません。
 
@@ -32,7 +32,7 @@
 
 ## 制限時間と時間切れ
 
-秒数は仮の値です。試遊（[Issue #231](https://github.com/Yuulis/yamanote-line-sugoroku/issues/231)）で直します。
+秒数は、[試遊](playtest.md)で困った人がいなかったので、最初に決めた値のままです（2026-12-31、[Issue #231](https://github.com/Yuulis/yamanote-line-sugoroku/issues/231)）。
 
 | 場面 | 制限時間 | 時間切れのとき |
 |---|---|---|
@@ -74,4 +74,4 @@ v2.0.0 のルール（`tokyo-suburban-items-4`）を実際のエンジンで各5
 | 3人 | 26 / 49 | 51 / 102 |
 | 4人 | 22 / 42 | 43 / 86 |
 
-人数が少ないほど長引きます。2人のときに長すぎないかは、試遊で確かめます。
+人数が少ないほど長引きます。4人の試遊は40〜50ターン、13分でした。2人と3人では、まだ最後まで試していません。

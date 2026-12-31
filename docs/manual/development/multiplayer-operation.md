@@ -51,9 +51,9 @@
 
 ### 3. Vercel にサーバーの場所を登録する
 
-Settings → Environment Variables で `VITE_ROOM_SERVER_URL` を足します。値は確認用のサーバー、対象は Preview のうち `develop` ブランチだけです。登録後のビルドから効きます。
+Settings → Environment Variables で `VITE_ROOM_SERVER_URL` を足します。確認用は、値を確認用のサーバー、対象を Preview のうち `develop` ブランチだけにします。本番は、値を本番のサーバー、対象を Production にします。登録後のビルドから効きます。
 
-本番（Production）に登録すると、公開中のアプリに「みんなで遊ぶ」が出ます。プライバシーポリシーの更新（[#230](https://github.com/Yuulis/yamanote-line-sugoroku/issues/230)）と試遊（[#231](https://github.com/Yuulis/yamanote-line-sugoroku/issues/231)）が済むまで登録しません。
+本番に登録すると、公開中のアプリに「みんなで遊ぶ」が出ます。
 
 ### 4. 確認用ページをほかの人も開けるようにする
 
