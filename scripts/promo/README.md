@@ -47,4 +47,4 @@ Output (not tracked): `.claude/logs/promo-race/stills/`. No room server is
 needed: its rules run inside the script (`TestRoom` of the E2E tests). The game
 is the fixed `SEED` in `race-capture.mjs`; after a change to the rules or the
 railway data, choose a seed and a turn with the four pieces apart again. The
-date is `RELEASE_LABELS` in `race-stills.mjs`.
+date is `RELEASE_LABEL` in `race-stills.mjs`.
