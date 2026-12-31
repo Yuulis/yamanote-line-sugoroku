@@ -24,8 +24,8 @@ const REQUIRED_TARGET_SEGMENTS = 30;
 const MIN_COMPACT_GUIDANCE_FONT_SIZE_PX = 11;
 const PHONE_NARROW_VIEWPORT = { width: 320, height: 568 };
 const GOAL_RING_VIEW_ZOOM = 13;
-/** Gotanda to Meguro from the public jr-yamanote platform coordinates. */
-const GOTANDA_OUTER_LOOP_BEARING = 316.6;
+/** Hamamatsucho to Tamachi from the public jr-yamanote platform coordinates. */
+const HAMAMATSUCHO_OUTER_LOOP_BEARING = 218.7;
 /** Allowed offset of the target line's centre from the free area's centre. */
 const CENTRE_TOLERANCE_SHARE = 0.12;
 /** Rounding between the solved camera and the projected platforms. */
@@ -416,11 +416,11 @@ test("pending guidance and heading", { tag: "@layout" }, async ({ page, railwayB
     { serviceId: game.currentServiceId, direction: game.direction },
     railwayBundle.network,
   );
-  expect(game.turn).toBe(4);
-  expect(game.currentStationId).toBe("gotanda");
+  expect(game.turn).toBe(3);
+  expect(game.currentStationId).toBe("hamamatsucho");
   expect(game.direction).toBe(1);
   expect(expectedBearing).not.toBeNull();
-  expect(expectedBearing).toBeCloseTo(GOTANDA_OUTER_LOOP_BEARING, 1);
+  expect(expectedBearing).toBeCloseTo(HAMAMATSUCHO_OUTER_LOOP_BEARING, 1);
   const snapshot = await readMap(page);
   expect(snapshot?.markerRendered).toBe(true);
   expect(snapshot?.headingMarker).not.toBeNull();
