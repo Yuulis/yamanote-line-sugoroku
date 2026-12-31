@@ -134,7 +134,7 @@ test.describe("with the shipped lines", () => {
       await operator.focus();
       await page.keyboard.press("Enter");
     }
-    await expect(page.locator(".coverage__lines > li")).toHaveCount(122);
+    await expect(page.locator(".coverage__lines > li")).toHaveCount(123);
     await expect(page.locator(".coverage__lines > li").filter({ hasText: "山手線" })).toContainText("踏破30/30");
     for (const viewport of VIEWPORTS) {
       await page.setViewportSize(viewport);

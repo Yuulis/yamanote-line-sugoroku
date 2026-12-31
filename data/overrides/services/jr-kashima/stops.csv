@@ -4,3 +4,4 @@ order,station_id,station_number,platform_selector,original_name,n02_name,n02_ope
 2,itako,,,潮来,潮来,東日本旅客鉄道,Frozen S0 catalog identifies the stop's N02 operator.
 3,nobukata,,,延方,延方,東日本旅客鉄道,Frozen S0 catalog identifies the stop's N02 operator.
 4,kashimajingu,,,鹿島神宮,鹿島神宮,東日本旅客鉄道,Frozen S0 catalog identifies the stop's N02 operator.
+5,kashima-soccer-stadium,,,鹿島サッカースタジアム,鹿島サッカースタジアム,東日本旅客鉄道,"Real terminus added for v3.0.0 (Issue #261); order, municipality and mileage checked against https://ja.wikipedia.org/wiki/鹿島線, platform name against N02."

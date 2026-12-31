@@ -75,6 +75,8 @@ ALLOWED_RAILWAY_PREFECTURES = (
     "茨城県",
     "長野県",
     "静岡県",
+    "宮城県",
+    "新潟県",
 )
 DEFAULT_OUTPUT_BBOX = (138.6, 34.8, 141.0, 36.8)
 DEFAULT_CANDIDATE_SEARCH_BBOX = (138.5, 34.65, 141.2, 37.0)

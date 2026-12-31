@@ -59,12 +59,11 @@ const { network, data } = await loadBundle("real");
 const freeze = JSON.parse(
   readFileSync(fileURLToPath(new URL("../../.claude/docs/plans/tokyo-suburban-s0-freeze.json", import.meta.url)), "utf8"),
 ) as FreezeContract;
-const catalogue = JSON.parse(
-  readFileSync(fileURLToPath(new URL("../../data/staging/tokyo-suburban-assembled/overrides/expected-catalog.json", import.meta.url)), "utf8"),
-) as ProductCatalog;
-const serviceEvidence = JSON.parse(
-  readFileSync(fileURLToPath(new URL("../../data/staging/tokyo-suburban-assembled/overrides/services.json", import.meta.url)), "utf8"),
-) as ServiceEvidence;
+const readTables = <T>(path: string): T => JSON.parse(readFileSync(fileURLToPath(new URL(`../../data/${path}`, import.meta.url)), "utf8")) as T;
+/** What v1.0.0 to v2.1.0 shipped, and what the bundle has now: more lines, and lines on to their real end (#261). */
+const frozenCatalogue = readTables<ProductCatalog>("staging/tokyo-suburban-assembled/overrides/expected-catalog.json");
+const catalogue = readTables<ProductCatalog>("overrides/expected-catalog.json");
+const serviceEvidence = readTables<ServiceEvidence>("overrides/services.json");
 /** The catalogue counts a line that parts as several services; the bundle joins them under the id of the line (#261). */
 const lineOf = new Map((JSON.parse(
   readFileSync(fileURLToPath(new URL("../../data/overrides/branched_services.json", import.meta.url)), "utf8"),
@@ -113,17 +112,17 @@ describe("frozen Tokyo suburban runtime contract", () => {
     expect(CLASSIC_GAME_CONFIG.goalArrivalPolicy).toBe("truncate-on-target-service");
   });
 
-  it("matches the frozen catalogue and directed-segment formula", () => {
+  it("matches the reviewed catalogue and directed-segment formula", () => {
     expect(data.services.ok).toBe(true);
     expect(data.manifest.ok).toBe(true);
     if (data.manifest.ok) expect(data.manifest.value.schemaVersion).toBe(3);
-    expect(catalogue.services).toHaveLength(freeze.counts.services);
-    expect(network.stationsById.size).toBe(freeze.counts.stationGroups);
+    expect(catalogue.services).toHaveLength(136);
+    expect(network.stationsById.size).toBe(1_698);
     const stationsByLine = new Map<string, Set<string>>();
     for (const { id, stationIds } of catalogue.services) {
       stationsByLine.set(lineIdOf(id), new Set([...stationsByLine.get(lineIdOf(id)) ?? [], ...stationIds]));
     }
-    expect(stationsByLine.size).toBe(freeze.counts.services - 13);
+    expect(stationsByLine.size).toBe(123);
     expect([...network.servicesById.keys()]).toEqual([...stationsByLine.keys()]);
     for (const { id, stationIds } of catalogue.services) {
       if (!lineOf.has(id)) expect(network.servicesById.get(id)!.stationIds).toEqual(stationIds);
@@ -134,14 +133,14 @@ describe("frozen Tokyo suburban runtime contract", () => {
     expect([...network.stationsById.keys()].sort()).toEqual([...catalogue.stationIds].sort());
 
     const circularById = new Map(serviceEvidence.services.map((service) => [service.id, service.circular]));
-    expect(circularById.size).toBe(freeze.counts.services);
+    expect(circularById.size).toBe(catalogue.services.length);
     const expectedDirectedSegments = catalogue.services.reduce((count, service) => {
       const circular = circularById.get(service.id);
       expect(circular).toBeDefined();
       const pairCount = circular ? service.stationIds.length : service.stationIds.length - 1;
       return count + pairCount * (service.id === freeze.ruleset.targetServiceId ? 1 : 2);
     }, 0);
-    expect(expectedDirectedSegments).toBe(freeze.counts.directedSegments);
+    expect(expectedDirectedSegments).toBe(4_214);
     expect(network.segmentsById.size).toBe(expectedDirectedSegments);
 
     for (const service of catalogue.services) {
@@ -156,6 +155,15 @@ describe("frozen Tokyo suburban runtime contract", () => {
         );
       }
     }
+  });
+
+  it("still has every station and section of the frozen catalogue, so records from before keep counting", () => {
+    expect(frozenCatalogue.services).toHaveLength(freeze.counts.services);
+    expect(frozenCatalogue.stationIds).toHaveLength(freeze.counts.stationGroups);
+    expect(frozenCatalogue.stationIds.filter((id) => !network.stationsById.has(id))).toEqual([]);
+    const lost = frozenCatalogue.services.flatMap(({ id, stationIds }) => stationIds.slice(1)
+      .map((to, index) => `${id}:${stationIds[index]!}:${to}`).filter((segmentId) => !network.segmentsById.has(segmentId)));
+    expect(lost).toEqual([]);
   });
 
   it("keeps the Yamanote one-way target and both directions all along the Oedo Line", () => {

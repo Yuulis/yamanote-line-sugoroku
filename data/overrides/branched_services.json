@@ -122,11 +122,11 @@
       "name": "水郡線",
       "members": ["jr-suigun", "jr-suigun-ota"],
       "courses": [
-        {"direction": 1, "label": "常陸大子方面", "end": "area-boundary", "legs": [
-          {"serviceId": "jr-suigun", "direction": 1, "from": "mito", "to": "hitachi-daigo"}
+        {"direction": 1, "label": "郡山方面", "end": "terminus", "legs": [
+          {"serviceId": "jr-suigun", "direction": 1, "from": "mito", "to": "koriyama"}
         ]},
         {"direction": -1, "label": "水戸方面", "end": "terminus", "legs": [
-          {"serviceId": "jr-suigun", "direction": -1, "from": "hitachi-daigo", "to": "mito"}
+          {"serviceId": "jr-suigun", "direction": -1, "from": "koriyama", "to": "mito"}
         ]},
         {"direction": 2, "label": "常陸太田方面", "end": "terminus", "legs": [
           {"serviceId": "jr-suigun", "direction": 1, "from": "mito", "to": "kami-sugaya"},

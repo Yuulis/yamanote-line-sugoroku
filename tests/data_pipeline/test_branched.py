@@ -284,7 +284,7 @@ def test_presentation_shows_one_group_per_line(
 
     merged = branched.merge_presentation(reviewed, installed_product_overrides)
 
-    assert len(merged["lineGroups"]) == 122
+    assert len(merged["lineGroups"]) == 123
     oedo = next(group for group in merged["lineGroups"] if group["id"] == "toei-oedo")
     assert (oedo["name"], oedo["serviceIds"]) == ("大江戸線", ["toei-oedo"])
     known = {group["id"] for group in merged["lineGroups"]}

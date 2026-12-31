@@ -1736,22 +1736,22 @@
     },
     {
       "id": "jr-joban-rapid",
-      "name": "常磐線快速・常磐線 (上野東京ライン) 品川–浪江",
+      "name": "常磐線快速・常磐線 (上野東京ライン) 品川–仙台",
       "color": "#00B261",
       "circular": false,
       "directionLabels": {
-        "forward": "浪江方面",
+        "forward": "仙台方面",
         "backward": "品川方面"
       },
       "endpoints": {
         "first": "service-boundary",
-        "last": "area-boundary"
+        "last": "terminus"
       },
-      "expectedStopCount": 59,
+      "expectedStopCount": 80,
       "lengthRef": {
-        "km": 281.305,
+        "km": 374.005,
         "toleranceKm": 1.5,
-        "source": "Integrated product run: reviewed stage mileage references (tokyo 17.8 km, chiba 18.3 km) plus 10.703 km raw-N02 paths for added +1 pairs; see jr-east-capital-region-s6.md. plus 234.505 km raw-N02 paths for 47 added pairs; see length-refs.csv."
+        "source": "Shinagawa–Namie 281.305 km as reviewed before, plus the operating distance Namie–Sendai 92.7 km (268.6 to 361.3 km, https://ja.wikipedia.org/wiki/常磐線)."
       },
       "kind": "rapid",
       "lineIds": [
@@ -1817,6 +1817,27 @@
           "",
           "",
           "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
           ""
         ],
         "reason": "Frozen JR stop order; shipped station numbers are retained and added stops are intentionally blank."
@@ -1833,7 +1854,8 @@
         "群馬県",
         "茨城県",
         "長野県",
-        "静岡県"
+        "静岡県",
+        "宮城県"
       ],
       "operator": "東日本旅客鉄道",
       "n02Operator": "東日本旅客鉄道"
@@ -2042,7 +2064,7 @@
     },
     {
       "id": "jr-kashima",
-      "name": "鹿島線 (香取–鹿島神宮)",
+      "name": "鹿島線",
       "kind": "local",
       "lineIds": [
         "jr-kashima"
@@ -2050,21 +2072,22 @@
       "color": "#9F7BB5",
       "circular": false,
       "directionLabels": {
-        "forward": "鹿島神宮方面",
+        "forward": "鹿島サッカースタジアム方面",
         "backward": "香取方面"
       },
       "endpoints": {
         "first": "service-boundary",
         "last": "terminus"
       },
-      "expectedStopCount": 5,
+      "expectedStopCount": 6,
       "lengthRef": {
-        "km": 14.216,
+        "km": 17.4,
         "toleranceKm": 1.5,
-        "source": "Integrated product run: reviewed stage mileage references (chiba 3.0 km) plus 0.000 km raw-N02 paths for added +1 pairs; see jr-east-capital-region-s6.md. plus 11.216 km raw-N02 paths for 3 added pairs; see length-refs.csv."
+        "source": "Operating distance Katori–Kashima-Soccer-Stadium 17.4 km (https://ja.wikipedia.org/wiki/鹿島線)."
       },
       "stationNumberRules": {
         "sequence": [
+          "",
           "",
           "",
           "",
@@ -2481,7 +2504,7 @@
     },
     {
       "id": "jr-koumi",
-      "name": "小海線 (小淵沢–野辺山)",
+      "name": "小海線",
       "kind": "local",
       "lineIds": [
         "jr-koumi"
@@ -2489,18 +2512,18 @@
       "color": "#808080",
       "circular": false,
       "directionLabels": {
-        "forward": "野辺山方面",
+        "forward": "小諸方面",
         "backward": "小淵沢方面"
       },
       "endpoints": {
         "first": "terminus",
-        "last": "area-boundary"
+        "last": "terminus"
       },
-      "expectedStopCount": 5,
+      "expectedStopCount": 31,
       "lengthRef": {
-        "km": 23.4,
+        "km": 78.9,
         "toleranceKm": 1.5,
-        "source": "Official operating distance 23.4 km (https://www.jreast.co.jp/fr/nagano/trip/nobeyama/index.html); raw N02 single-pair paths sum to 23.381 km; see length-refs.csv."
+        "source": "Operating distance Kobuchizawa–Komoro 78.9 km (https://ja.wikipedia.org/wiki/小海線)."
       },
       "scopeSource": "Hash-verified frozen JR research catalog; boundary witnesses are pinned in R1 evidence.",
       "areaPrefectures": [
@@ -2518,6 +2541,32 @@
       ],
       "stationNumberRules": {
         "sequence": [
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
           "",
           "",
           "",
@@ -2641,7 +2690,7 @@
     },
     {
       "id": "jr-oito",
-      "name": "大糸線 (松本–白馬)",
+      "name": "大糸線 (松本–南小谷)",
       "kind": "local",
       "lineIds": [
         "jr-oito"
@@ -2649,18 +2698,18 @@
       "color": "#808080",
       "circular": false,
       "directionLabels": {
-        "forward": "白馬方面",
+        "forward": "南小谷方面",
         "backward": "松本方面"
       },
       "endpoints": {
         "first": "terminus",
-        "last": "area-boundary"
+        "last": "terminus"
       },
-      "expectedStopCount": 29,
+      "expectedStopCount": 33,
       "lengthRef": {
-        "km": 59.7,
+        "km": 70.1,
         "toleranceKm": 1.5,
-        "source": "Official operating distance 59.7 km (https://www.jreast.co.jp/th/nagano/trip/hakuba/); raw N02 single-pair paths sum to 59.846 km; see length-refs.csv."
+        "source": "Operating distance Matsumoto–Minami-Otari 70.1 km, the end of JR East operation (https://ja.wikipedia.org/wiki/大糸線)."
       },
       "scopeSource": "Hash-verified frozen JR research catalog; boundary witnesses are pinned in R1 evidence.",
       "areaPrefectures": [
@@ -2678,6 +2727,10 @@
       ],
       "stationNumberRules": {
         "sequence": [
+          "",
+          "",
+          "",
+          "",
           "",
           "",
           "",
@@ -2768,7 +2821,7 @@
     },
     {
       "id": "jr-joetsu",
-      "name": "上越線 (高崎–水上)",
+      "name": "上越線",
       "kind": "local",
       "lineIds": [
         "jr-joetsu"
@@ -2776,18 +2829,18 @@
       "color": "#808080",
       "circular": false,
       "directionLabels": {
-        "forward": "水上方面",
+        "forward": "長岡方面",
         "backward": "高崎方面"
       },
       "endpoints": {
         "first": "terminus",
-        "last": "area-boundary"
+        "last": "terminus"
       },
-      "expectedStopCount": 14,
+      "expectedStopCount": 36,
       "lengthRef": {
-        "km": 59.1,
+        "km": 160.9,
         "toleranceKm": 1.5,
-        "source": "Official operating distance 59.1 km (https://ja.wikipedia.org/wiki/上越線); raw N02 single-pair paths sum to 59.048 km; see length-refs.csv."
+        "source": "Operating distance Takasaki–Nagaoka 165.6 km, the last 3.0 km on the Shin-etsu Line (https://ja.wikipedia.org/wiki/上越線). It follows the older up line; N02 paths use the straighter second track where the two part: Yubiso–Doai 3.7 instead of 6.6 km, Kita-Horinouchi–Echigo-Kawaguchi 3.7 instead of 4.7 km, Doai–Echigo-Nakazato 17.3 instead of 18.1 km. 165.6 - 2.9 - 1.0 - 0.8 = 160.9 km."
       },
       "scopeSource": "Hash-verified frozen JR research catalog; boundary witnesses are pinned in R1 evidence.",
       "areaPrefectures": [
@@ -2801,10 +2854,33 @@
         "群馬県",
         "茨城県",
         "長野県",
-        "静岡県"
+        "静岡県",
+        "新潟県"
       ],
       "stationNumberRules": {
         "sequence": [
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
           "",
           "",
           "",
@@ -3123,7 +3199,7 @@
     },
     {
       "id": "jr-suigun",
-      "name": "水郡線 (水戸–常陸大子)",
+      "name": "水郡線 (水戸–郡山)",
       "kind": "local",
       "lineIds": [
         "jr-suigun"
@@ -3131,18 +3207,18 @@
       "color": "#808080",
       "circular": false,
       "directionLabels": {
-        "forward": "常陸大子方面",
+        "forward": "郡山方面",
         "backward": "水戸方面"
       },
       "endpoints": {
         "first": "terminus",
-        "last": "area-boundary"
+        "last": "terminus"
       },
-      "expectedStopCount": 20,
+      "expectedStopCount": 41,
       "lengthRef": {
-        "km": 55.6,
+        "km": 142.4,
         "toleranceKm": 1.5,
-        "source": "Official operating distance 55.6 km (https://ja.wikipedia.org/wiki/水郡線); raw N02 single-pair paths sum to 55.533 km; see length-refs.csv."
+        "source": "Operating distance Mito–Koriyama 142.4 km, the last 4.9 km on the Tohoku Line (https://ja.wikipedia.org/wiki/水郡線)."
       },
       "scopeSource": "Hash-verified frozen JR research catalog; boundary witnesses are pinned in R1 evidence.",
       "areaPrefectures": [
@@ -3160,6 +3236,27 @@
       ],
       "stationNumberRules": {
         "sequence": [
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
           "",
           "",
           "",
@@ -3236,6 +3333,61 @@
       },
       "operator": "東日本旅客鉄道",
       "n02Operator": "東日本旅客鉄道"
+    },
+    {
+      "id": "jr-gotemba",
+      "name": "御殿場線",
+      "kind": "local",
+      "lineIds": [
+        "jr-gotemba"
+      ],
+      "color": "#40743C",
+      "circular": false,
+      "directionLabels": {
+        "forward": "沼津方面",
+        "backward": "国府津方面"
+      },
+      "endpoints": {
+        "first": "terminus",
+        "last": "terminus"
+      },
+      "expectedStopCount": 19,
+      "lengthRef": {
+        "km": 60.2,
+        "toleranceKm": 1.5,
+        "source": "Operating distance Kozu–Numazu 60.2 km (https://ja.wikipedia.org/wiki/御殿場線)."
+      },
+      "stationNumberRules": {
+        "sequence": [
+          "CB00",
+          "CB01",
+          "CB02",
+          "CB03",
+          "CB04",
+          "CB05",
+          "CB06",
+          "CB07",
+          "CB08",
+          "CB09",
+          "CB10",
+          "CB11",
+          "CB12",
+          "CB13",
+          "CB14",
+          "CB15",
+          "CB16",
+          "CB17",
+          "CB18"
+        ],
+        "reason": "JR Central station numbers CB00–CB18 in stop order."
+      },
+      "scopeSource": "Real termini of the line (Issue #261); scope.csv lists every stop.",
+      "operator": "東海旅客鉄道",
+      "n02Operator": "東海旅客鉄道",
+      "areaPrefectures": [
+        "神奈川県",
+        "静岡県"
+      ]
     },
     {
       "id": "metro-ginza",
@@ -7401,7 +7553,7 @@
     },
     {
       "id": "jr-kashima",
-      "name": "鹿島線 (香取–十二橋)",
+      "name": "鹿島線",
       "color": "#9F7BB5"
     },
     {
@@ -7441,7 +7593,7 @@
     },
     {
       "id": "jr-koumi",
-      "name": "小海線 (小淵沢–野辺山)",
+      "name": "小海線",
       "color": "#808080"
     },
     {
@@ -7456,7 +7608,7 @@
     },
     {
       "id": "jr-oito",
-      "name": "大糸線 (松本–白馬)",
+      "name": "大糸線 (松本–南小谷)",
       "color": "#808080"
     },
     {
@@ -7466,7 +7618,7 @@
     },
     {
       "id": "jr-joetsu",
-      "name": "上越線 (高崎–水上)",
+      "name": "上越線",
       "color": "#808080"
     },
     {
@@ -7496,13 +7648,18 @@
     },
     {
       "id": "jr-suigun",
-      "name": "水郡線 (水戸–常陸大子)",
+      "name": "水郡線 (水戸–郡山)",
       "color": "#808080"
     },
     {
       "id": "jr-suigun-ota",
       "name": "水郡線 常陸太田支線",
       "color": "#808080"
+    },
+    {
+      "id": "jr-gotemba",
+      "name": "御殿場線",
+      "color": "#40743C"
     },
     {
       "id": "metro-ginza",

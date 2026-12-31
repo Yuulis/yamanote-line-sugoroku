@@ -227,14 +227,14 @@ test("operator and line filters hide, restore, and resolve a Fukutoshin shared p
 
 
 test("the shipped Tokyo suburban product network starts, moves and restores without console errors", { tag: "@layout" }, async ({ page, railwayBundle }, testInfo) => {
-  // One smoke over the full 1,586-station bundle with several reloads under
+  // One smoke over the full 1,698-station bundle with several reloads under
   // software WebGL; it measures 22-33 s locally, at the default 30 s limit.
   test.slow();
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
   page.on("console", (message) => { if (message.type() === "error") errors.push(message.text()); });
   expect(railwayBundle.network.stationsById.size).toBe(1_586);
-  expect(railwayBundle.network.servicesById.size).toBe(122);
+  expect(railwayBundle.network.servicesById.size).toBe(123);
   expect(railwayBundle.network.segmentsById.size).toBe(3_988);
   if (!railwayBundle.data.services.ok) throw new Error("The shipped service catalogue did not load");
   expect(railwayBundle.data.services.value.services.reduce((sum, service) => sum + service.stationIds.length, 0)).toBe(2_128);
@@ -307,7 +307,7 @@ test("the shipped Tokyo suburban product network starts, moves and restores with
   await expectPlatformsInView(page, yamanotePoints);
   const allPlatforms = [...railwayBundle.network.servicesById.values()]
     .flatMap((service) => Object.values(service.platformCoordinates));
-  expect(railwayBundle.network.servicesById.size).toBe(122);
+  expect(railwayBundle.network.servicesById.size).toBe(123);
   await page.getByRole("button", { name: "全体", exact: true }).click();
   await expectPlatformsInView(page, allPlatforms);
   const canvas = page.locator("canvas.maplibregl-canvas");
