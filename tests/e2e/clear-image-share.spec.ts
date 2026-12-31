@@ -317,6 +317,10 @@ test.describe("image share and save", () => {
       for (const name of ["キャンセル", "画像をコピーしてXを開く"]) await expect(dialog.getByRole("button", { name })).toBeInViewport({ ratio: 1 });
       await expect(dialog.getByRole("img")).toBeInViewport({ ratio: 1 });
     }
+    // How to paste depends on the device, not on the width of the window.
+    const byTouch = await page.evaluate(() => matchMedia("(pointer: coarse)").matches);
+    await expect(dialog.getByRole("listitem").last()).toHaveText(byTouch
+      ? "投稿の入力欄を長押しして、画像を貼り付けます。" : /^投稿の入力欄で (Ctrl\+V|⌘V) を押して、画像を貼り付けます。$/);
     await page.keyboard.press("Escape");
     await expect(dialog).toHaveCount(0);
     await page.setViewportSize(PHONE_MEDIUM);
