@@ -1,6 +1,6 @@
 // What the trailer (compose.mjs) and the still images (stills.mjs) share: fonts, colours, the announced date, credits.
 
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -8,6 +8,8 @@ import { runnerImport } from "vite";
 
 export const ROOT = resolve(import.meta.dirname, "../..");
 export const OUT_DIR = join(ROOT, ".claude/logs/promo-v2");
+/** The pictures of "みんなで遊ぶ" (race-*.mjs). */
+export const RACE_OUT_DIR = join(ROOT, ".claude/logs/promo-race");
 /** The pictures speak of "v2" only, never of a minor version. */
 export const RELEASE_LABEL = "12月30日公開";
 export const SITE = "yamanote-line-sugoroku.vercel.app";
@@ -41,9 +43,21 @@ export async function itemIcons() {
 }
 
 export function requireFont(directory) {
-  if (!directory || !existsSync(join(directory, "ZenMaruGothic-Bold.ttf"))) {
-    throw new Error("--fonts <dir> with ZenMaruGothic-Bold.ttf is required (see scripts/promo/README.md)");
+  if (!directory || !["ZenMaruGothic-Bold.ttf", "NotoSansJP.ttf"].every((file) => existsSync(join(directory, file)))) {
+    throw new Error("--fonts <dir> with ZenMaruGothic-Bold.ttf and NotoSansJP.ttf is required (see scripts/promo/README.md)");
   }
+}
+
+/** Draws the app with Noto Sans JP, as many players see it, whatever this machine has installed. */
+export function appFontConfig(fonts, directory) {
+  const path = join(directory, "fonts.conf");
+  mkdirSync(directory, { recursive: true });
+  const aliases = ["system-ui", "sans-serif", "Arial", "Helvetica"].map((family) =>
+    `<match target="pattern"><test name="family"><string>${family}</string></test>` +
+    `<edit name="family" mode="assign" binding="strong"><string>Noto Sans JP</string></edit></match>`);
+  writeFileSync(path, `<?xml version="1.0"?><!DOCTYPE fontconfig SYSTEM "fonts.dtd"><fontconfig>` +
+    `<dir>${resolve(fonts)}</dir><cachedir>${join(directory, "font-cache")}</cachedir>${aliases.join("")}</fontconfig>`);
+  return path;
 }
 
 export function pageHtml(fonts, width, height, body) {

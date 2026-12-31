@@ -32,3 +32,19 @@ Output (not tracked) under `.claude/logs/promo-v2/`: `desktop.mp4`, `phone.mp4`,
   `tokyo-operators-1` (`GAMES` in `capture.mjs`). A change to the rules or the
   railway data changes their course: `capture.mjs` then fails or shows other
   stations, and the captions need other games.
+
+## 「みんなで遊ぶ」
+
+The still images of the game for 2 to 4 players (texts:
+`docs/manual/public-launch/announcement-play-together.md`). Same needs and fonts:
+
+```bash
+node scripts/promo/race-capture.mjs --fonts "$FONT_DIR"   # about 2 minutes
+node scripts/promo/race-stills.mjs --fonts "$FONT_DIR"
+```
+
+Output (not tracked): `.claude/logs/promo-race/stills/`. No room server is
+needed: its rules run inside the script (`TestRoom` of the E2E tests). The game
+is the fixed `SEED` in `race-capture.mjs`; after a change to the rules or the
+railway data, choose a seed and a turn with the four pieces apart again. The
+date is `RELEASE_LABELS` in `race-stills.mjs`.
