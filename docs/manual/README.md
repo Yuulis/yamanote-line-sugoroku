@@ -6,7 +6,7 @@
 
 - [遊び方と現行ルール](tokyo-suburban/rules.md)
 - [実装状況と制約](tokyo-suburban/implementation-status.md)
-- [マルチプレイのルール](multiplayer/rules.md)（実装済み・公開前）
+- [マルチプレイのルール](multiplayer/rules.md)
 - [マルチプレイの試遊](multiplayer/playtest.md)
 - [色覚特性別の路線色の確認](map-readability/colour-vision.md)
 

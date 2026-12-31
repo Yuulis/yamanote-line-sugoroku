@@ -204,7 +204,7 @@ describe("privacy policy", () => {
     expect(privacy).toContain(
       "プレイヤー名・ルームコード・セーブデータ・移動した経路・共有する文面と画像は、計測に含めません",
     );
-    expect(privacy).toContain("改定日: 2026-12-31");
+    expect(privacy).toContain("改定日: 2027-01-01");
   });
 
   it("tells what playing together sends, who sees it and when it is gone, as the server is set up", () => {
