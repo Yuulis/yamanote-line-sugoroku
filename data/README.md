@@ -1,19 +1,19 @@
 # Tokyo suburban game data pipeline
 
 `public/data/*` is generated deterministically from MLIT N02 2025 and reviewed
-`data/overrides` tables. The current Tokyo suburban bundle contains 158 engine
-services, 2,095 station identities and 5,090 directed gameplay segments across
-13 prefectures. It has 2,714 service-stop rows, 5,096 geometry references and a
-maximum chain length of 3. The override tables hold 173 services: 12 lines that
+`data/overrides` tables. The current Tokyo suburban bundle contains 185 engine
+services, 2,519 station identities and 6,106 directed gameplay segments across
+21 prefectures. It has 3,248 service-stop rows, 6,112 geometry references and a
+maximum chain length of 3. The override tables hold 200 services: 12 lines that
 part (大江戸線, 武蔵野線 and others) are joined from their 27 parts at export
 ([Lines with branches](#lines-with-branches)). The manifest has one UI line group
-per engine service, across 46 operators. The
-five public files total 3,384,139 raw bytes and 540,709 gzip bytes (level 9,
-mtime 0), within the `capital-region` profile caps of 3,670,016 raw and 921,600
-gzip bytes. GeoJSON is 1,669,165 raw / 343,873 gzip bytes. Totals include
+per engine service, across 48 operators. The
+five public files total 4,048,748 raw bytes and 659,215 gzip bytes (level 9,
+mtime 0), within the `capital-region` profile caps of 8,388,608 raw and 921,600
+gzip bytes. GeoJSON is 2,035,244 raw / 425,235 gzip bytes. Totals include
 `uiPresentation` in `manifest.json`. The product stop order is pinned by the reviewed
 `data/overrides/expected-catalog.json` (SHA-256
-`b09ba8bf14c6ab09be56dd4aa9abb6ae5058c5fd1fa475fe1ff352456d1d5504`); there
+`6b5361b42588587034197cc2e25f6ccbe47c00318dd9faa4dd297cd3e95bca0f`); there
 is no live timetable lookup. Gameplay starts at 新橋. The playable edition uses
 `tokyo-suburban-items-5`.
 
@@ -80,12 +80,12 @@ uv run pytest -q
 
 Build options: `--raw-dir`, `--overrides-dir`, `--out-dir`, `--quiet`.
 
-## Current Tokyo suburban edition (current bundle `n02-2025-4391bc774af8`)
+## Current Tokyo suburban edition (current bundle `n02-2025-18e84b5972e6`)
 
-The reviewed catalogue has 173 services, published as 158, and 2,095 station identities in product
-order across 13 prefectures, with 5,090 directed segments and 30 target
+The reviewed catalogue has 200 services, published as 185, and 2,519 station identities in product
+order across 21 prefectures, with 6,106 directed segments and 30 target
 segments. `data/overrides/dataset.json` pins its reviewed expected catalogue;
-the live bundle is identified by `dataVersion` `n02-2025-4391bc774af8`. The
+the live bundle is identified by `dataVersion` `n02-2025-18e84b5972e6`. The
 bundle ids `n02-2025-7974da15af8e` (up to v2.1.0) and `n02-2025-8a0970069659` are historical. Issue #62 corrected
 10 non-circular services' direction labels to match their displayed endpoint
 stop names. The validator now checks that, for gameplay datasets with
@@ -103,11 +103,11 @@ available directions, the closer and farther directions have weights 3:2
 60% probability; 30% of drops are harmful. Players hold up to three beneficial
 items and actively use at most one per turn. See the
 [current rules](../docs/manual/tokyo-suburban/rules.md) for timing and discard choices.
-The UI presentation catalogue has 46 operators and 158 line groups; 60 station
-aliases and 125 service stop-name overrides preserve reviewed identities and
+The UI presentation catalogue has 48 operators and 185 line groups; 70 station
+aliases and 141 service stop-name overrides preserve reviewed identities and
 labels (including 38 small-ヶ originals).
 
-The output has 5,090 directed segments and 5,096 geometry references; the maximum
+The output has 6,106 directed segments and 6,112 geometry references; the maximum
 chain is 3 primitives. One reviewed platform transfer is
 at 上野 for 常磐線快速 (maximum transfer 150 m; the maximum measured endpoint jump
 is 130.956 m). Reviewed platform-offset exceptions are 東京 on 京葉線 (up to 500 m)
@@ -294,7 +294,7 @@ The initial 2026-10-12 23-ward release listed Yamanote, Keihin-Tohoku
 (Akabane–Kamata), Chuo-Sobu local (Nishi-Ogikubo–Koiwa), Saikyo
 (Osaki–Ukima-Funado), and Keiyo (Tokyo–Kasai-Rinkai-Koen). That historical
 catalogue excluded Joban local, Joban rapid, Yokosuka/Sobu rapid and other
-rapid/through services. The current 173-service Tokyo suburban product catalogue described above
+rapid/through services. The current 200-service Tokyo suburban product catalogue described above
 supersedes that historical release scope.
 
 ### Lines to their real end, and lines added since v3.0.0
@@ -326,7 +326,7 @@ the stop order, municipalities, numbers and operating distance were compared wit
 - **Nothing forgotten**: `uv run python -m scripts.data_pipeline.line_coverage` checks that every
   N02 station around the seven prefectures is served or has a row, with its reason, in
   `n02_left_out.csv`. A row for nothing fails the check too.
-- **Left out**: Shinkansen lines, ディズニーリゾートライン, the other cable cars and ropeways, and
+- **Left out**: Shinkansen lines except the Tokaido Shinkansen, ディズニーリゾートライン, the other cable cars and ropeways, and
   seasonal stops (ガーラ湯沢, 偕楽園), and 久留里–上総亀山, which is to be abolished on 2027-04-01.
 - **Transfers on foot** were taken where an operator names them, or where a page of the
   line lists them: 江ノ島 / 湘南江の島 / 片瀬江ノ島, 西桐生 / 桐生, 幸谷 / 新松戸, 御花畑 / 西武秩父,
@@ -343,6 +343,27 @@ the stop order, municipalities, numbers and operating distance were compared wit
   were chosen to be told apart on the map.
 - Station numbers without letters (金沢シーサイドライン, 宇都宮ライトレール) or with one digit
   (湘南モノレール, 流鉄流山線) are blank in `stops.csv`; the game does not show them.
+
+### Kansai and the Tokaido Shinkansen
+
+Kansai is on the same network, not an edition of its own (Issue #238). A line runs to its
+real terminus, as in Kanto. So far the tables hold the trunk lines: 東海道新幹線, 18 services of
+JR West and the 8 lines of Osaka Metro.
+
+- **東海道新幹線** stops at all of its 17 stations, like the Kodama. It joins the lines at 東京,
+  品川, 新横浜, 小田原 and 熱海 to 米原, 京都 and 新大阪.
+- **新快速** (`jrw-special-rapid`, 米原–姫路, 23 stops) is the only skip-stop service, because it is
+  planned as a goal. The other rapid trains (大和路快速, 関空・紀州路快速, 丹波路快速) are not modelled.
+- **大阪環状線** is the second loop of the network. It has both directions, starts at 大阪 and lists
+  the outer track; 天王寺–今宮 is track of the 関西線.
+- **琵琶湖線, JR京都線 and JR神戸線** are one line, as are 学研都市線 and JR東西線, with their through trains.
+- **Transfers with different names** are one station: 大阪 / 梅田 / 東梅田 / 西梅田 / 北新地,
+  新今宮 / 動物園前, 野田 / 玉川, 野田阪神 / 海老江, 南森町 / 大阪天満宮, 天満 / 扇町,
+  心斎橋 / 四ツ橋, 難波 / JR難波, 高井田中央 / 高井田 and 野江内代 / JR野江. The platforms are up to 440 m
+  apart; `offset_exceptions.csv` has each distance. 高井田 on 大和路線 is another station.
+- **Lengths** are measured in the CRS of Tokyo, which adds about 0.2% at Osaka. Every line is
+  within the tolerance of its reference.
+- `line_coverage` does not look at Kansai yet; it will once the other lines are in.
 
 ### Lines with branches
 

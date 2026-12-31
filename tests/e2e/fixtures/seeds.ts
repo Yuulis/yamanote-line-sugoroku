@@ -21,25 +21,25 @@ export const LEGACY_FIXTURE_SCENARIO_TURNS = {
   completed: 15,
 } as const;
 
-// Ascending 128-bit-hex searches with item rules over the 158-line bundle,
+// Ascending 128-bit-hex searches with item rules over the 185-line bundle,
 // proved in tests/unit/real-data-e2e-scenarios.test.ts.
-export const PRODUCT_HUB_GAME_SEED = "00000000000000000000000000000009";
+export const PRODUCT_HUB_GAME_SEED = "0000000000000000000000000000001e";
 export const PRODUCT_ANNOUNCEMENT_GAME_SEED = "0000000000000000000000000000009e";
-export const PRODUCT_COMPOSED_GAME_SEED = "00000000000000000000000000000022";
-export const PRODUCT_REVERSE_LANDING_GAME_SEED = "00000000000000000000000000001474";
-export const PRODUCT_REVERSE_LANDING_TURN = 68;
-export const PRODUCT_HISTORY_GAME_SEED = "0000000000000000000000000000012e";
-export const PRODUCT_UENO_TRANSFER_SEED = "0000000000000000000000000000000b";
-export const PRODUCT_KORAKUEN_TRANSFER_SEED = "00000000000000000000000000000005";
-export const PRODUCT_KORAKUEN_TRANSFER_TURN = 134;
-export const PRODUCT_COMPOSED_SCENARIO_TURNS = { forward: 233, reverse: 173 } as const;
-export const PRODUCT_HISTORY_SCENARIO_TURNS = { completed: 91 } as const;
-/** Legs of the verified full route of the 91-turn clear; pinned by tests/unit/clear-route-real-data.test.ts. */
-export const PRODUCT_HISTORY_CLEAR_ROUTE_LEGS = 44;
+export const PRODUCT_COMPOSED_GAME_SEED = "0000000000000000000000000000007f";
+export const PRODUCT_REVERSE_LANDING_GAME_SEED = "000000000000000000000000000005a7";
+export const PRODUCT_REVERSE_LANDING_TURN = 49;
+export const PRODUCT_HISTORY_GAME_SEED = "000000000000000000000000000001fa";
+export const PRODUCT_UENO_TRANSFER_SEED = "00000000000000000000000000000017";
+export const PRODUCT_KORAKUEN_TRANSFER_SEED = "00000000000000000000000000000004";
+export const PRODUCT_KORAKUEN_TRANSFER_TURN = 47;
+export const PRODUCT_COMPOSED_SCENARIO_TURNS = { forward: 3, reverse: 215 } as const;
+export const PRODUCT_HISTORY_SCENARIO_TURNS = { completed: 98 } as const;
+/** Legs of the verified full route of the 98-turn clear; pinned by tests/unit/clear-route-real-data.test.ts. */
+export const PRODUCT_HISTORY_CLEAR_ROUTE_LEGS = 42;
 
 export const PRODUCT_OEDO_GAME_SEED = "00000000000000000000000000000005";
-export const PRODUCT_OEDO_LOTTERY_TURN = 239;
+export const PRODUCT_OEDO_LOTTERY_TURN = 91;
 
-/** First seed that covers Sotetsu, the shortest operator goal, within a dozen turns. */
-export const OPERATOR_GOAL_SEED = "00000000000000000000000000000013";
-export const OPERATOR_GOAL_SCENARIO_TURNS = { completed: 12 } as const;
+/** First seed that covers Sotetsu, the shortest operator goal, within 17 turns. */
+export const OPERATOR_GOAL_SEED = "00000000000000000000000000000029";
+export const OPERATOR_GOAL_SCENARIO_TURNS = { completed: 17 } as const;

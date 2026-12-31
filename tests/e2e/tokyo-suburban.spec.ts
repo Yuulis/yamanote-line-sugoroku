@@ -41,7 +41,7 @@ test("the real Korakuen transfer shows joined station names, candidates, platfor
   const before = stateAt(PRODUCT_KORAKUEN_TRANSFER_SEED, PRODUCT_KORAKUEN_TRANSFER_TURN - 1, railwayBundle.network);
   expect(serializeGame(before)).toBe(pinnedSave("tokyo-suburban-korakuen-before-transfer-save.json"));
   const expected = playTurn(before, railwayBundle.network).state;
-  expect(expected.movementHistory.at(-1)).toMatchObject({ toStationId: "metro-korakuen", landing: { serviceId: "toei-oedo", direction: -2 } });
+  expect(expected.movementHistory.at(-1)).toMatchObject({ toStationId: "metro-korakuen", landing: { serviceId: "metro-namboku", direction: 1 } });
 
   await openTitle(page);
   await writeSaveText(page, pinnedSave("tokyo-suburban-korakuen-before-transfer-save.json"));
@@ -52,8 +52,8 @@ test("the real Korakuen transfer shows joined station names, candidates, platfor
   await openGameLog(page);
   expect(await readSave(page)).toEqual(expected);
   await expect(panelStat(page, "現在駅")).toHaveText("後楽園・春日");
-  await expect(panelStat(page, "乗車中")).toHaveText("大江戸線");
-  await expect(panelStat(page, "進行方向")).toHaveText("両国・飯田橋方面");
+  await expect(panelStat(page, "乗車中")).toHaveText("東京メトロ南北線 各停");
+  await expect(panelStat(page, "進行方向")).toHaveText("赤羽岩淵方面");
   const lottery = gamePanel(page).locator(".game-panel__lottery");
   await expect(lottery).toContainText("後楽園・春日：");
   for (const candidate of ["東京メトロ丸ノ内線 各停", "東京メトロ南北線 各停", "都営三田線 各停", "大江戸線"]) {
@@ -72,9 +72,9 @@ test("the real Korakuen transfer shows joined station names, candidates, platfor
   expect(await readSave(page)).toEqual(next);
   expect(next.movementHistory.at(-1)).toMatchObject({
     turn: PRODUCT_KORAKUEN_TRANSFER_TURN + 1,
-    resolvedRide: { serviceId: "toei-oedo", direction: -2 },
+    resolvedRide: { serviceId: "metro-namboku", direction: 1 },
     fromStationId: "metro-korakuen",
-    toStationId: "iidabashi",
+    toStationId: "metro-nishigahara",
   });
 
   const smallKeStation = railwayBundle.network.stationsById.get("odakyu-shin-yurigaoka")!;
@@ -103,7 +103,7 @@ test("the product game's actual clearing turn saves the exact result and restart
   await expect(result).toBeVisible();
   await expect(result).toContainText("新橋に戻りました");
   await expect(result.locator("dt + dd").first()).toHaveText(`${PRODUCT_HISTORY_SCENARIO_TURNS.completed}ターン`);
-  await expect(result.locator("dt + dd").nth(1)).toHaveText("345回");
+  await expect(result.locator("dt + dd").nth(1)).toHaveText("349回");
   await expect(result.locator("dt + dd").nth(2)).toHaveText("43回");
   expect(clear.movementHistory).toHaveLength(PRODUCT_HISTORY_SCENARIO_TURNS.completed);
   expect(clear.movementHistory.at(-1)).toMatchObject({ toStationId: "shimbashi" });

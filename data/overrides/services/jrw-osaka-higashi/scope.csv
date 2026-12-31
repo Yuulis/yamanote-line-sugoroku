@@ -1,0 +1,16 @@
+station_id,prefecture,municipality,in_area
+osaka,大阪府,大阪市北区,true
+shin-osaka,大阪府,大阪市淀川区,true
+minami-suita,大阪府,吹田市,true
+jr-awaji,大阪府,大阪市東淀川区,true
+shirokitakoendori,大阪府,大阪市都島区,true
+noe-uchindai,大阪府,大阪市都島区,true
+shigino,大阪府,大阪市城東区,true
+hanaten,大阪府,大阪市鶴見区,true
+takaida-chuo,大阪府,東大阪市,true
+jr-kawachi-eiwa,大阪府,東大阪市,true
+jr-shuntokumichi,大阪府,東大阪市,true
+jr-nagase,大阪府,東大阪市,true
+kizuri-kamikita,大阪府,東大阪市,true
+shin-kami,大阪府,大阪市平野区,true
+kyuhoji,大阪府,八尾市,true

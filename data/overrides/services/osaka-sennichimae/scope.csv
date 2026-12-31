@@ -1,0 +1,15 @@
+station_id,prefecture,municipality,in_area
+noda-hanshin,大阪府,大阪市福島区,true
+noda-osaka,大阪府,大阪市福島区,true
+awaza,大阪府,大阪市西区,true
+nishi-nagahori,大阪府,大阪市西区,true
+sakuragawa,大阪府,大阪市浪速区,true
+osaka-namba,大阪府,大阪市中央区,true
+nippombashi,大阪府,大阪市中央区,true
+tanimachi-kyuchome,大阪府,大阪市天王寺区,true
+tsuruhashi,大阪府,大阪市天王寺区,true
+imazato,大阪府,大阪市東成区,true
+shin-fukae,大阪府,大阪市東成区,true
+shoji,大阪府,大阪市生野区,true
+kita-tatsumi,大阪府,大阪市生野区,true
+minami-tatsumi,大阪府,大阪市生野区,true

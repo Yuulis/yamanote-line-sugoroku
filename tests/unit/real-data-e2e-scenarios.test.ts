@@ -70,16 +70,18 @@ function seedText(candidate: number): string {
   return candidate.toString(16).padStart(32, "0");
 }
 
+/** The first game whose first roll reaches Shinagawa and draws another line there, and the direction on it. */
 function findHubLotterySeed(maxCandidate: number): { seed: string; result: ProductTurnResult } {
   for (let candidate = 0; candidate <= maxCandidate; candidate += 1) {
     const seed = seedText(candidate);
     const result = playTurn(createGame(DEFAULT_GAME_CONFIG, seed, network), network);
     const landing = result.events.find((event) => event.type === "landing-resolved");
-    if (landing?.type === "landing-resolved" && landing.stationId === "shinagawa" && landing.serviceCandidates.length === 6) {
+    if (landing?.type === "landing-resolved" && landing.stationId === "shinagawa" && landing.serviceCandidates.length === 7 &&
+      landing.changedService && landing.directionDrawRequired) {
       return { seed, result };
     }
   }
-  throw new Error(`No six-candidate Shinagawa arrival found through ${maxCandidate}`);
+  throw new Error(`No seven-candidate Shinagawa arrival found through ${maxCandidate}`);
 }
 
 function findComposedTrajectory(maxCandidate: number): ComposedTrajectory {
@@ -118,7 +120,7 @@ function findUenoTransferSeed(maxCandidate: number): string {
   for (let candidate = 0; candidate <= maxCandidate; candidate += 1) {
     const seed = seedText(candidate);
     let game = createGame(DEFAULT_GAME_CONFIG, seed, network);
-    while (game.status === "playing" && game.turn < 5_000) {
+    while (game.status === "playing" && game.turn < 250) {
       game = playTurn(game, network).state;
       if (game.currentStationId === "ueno" && game.currentServiceId === "jr-joban-rapid") return seed;
     }
@@ -162,7 +164,7 @@ describe("current product E2E scenarios", () => {
     let found: { seed: string; turn: number } | undefined;
     for (let candidate = 0; candidate <= Number.parseInt(PRODUCT_OEDO_GAME_SEED, 16) && !found; candidate++) {
       let game = createGame(DEFAULT_GAME_CONFIG, seedText(candidate), network);
-      while (game.status === "playing" && game.turn < 5_000) {
+      while (game.status === "playing" && game.turn < 250) { // a later arrival would make the browser test slow
         const result = playTurn(game, network);
         game = result.state;
         if (result.record.toStationId === "toei-tochomae") {
@@ -214,19 +216,19 @@ describe("current product E2E scenarios", () => {
       type: "landing-resolved",
       stationId: "metro-korakuen",
       serviceCandidates: ["metro-marunouchi", "metro-namboku", "toei-mita", "toei-oedo"],
-      serviceId: "toei-oedo",
-      directionCandidates: [4, -2],
-      direction: -2,
+      serviceId: "metro-namboku",
+      directionCandidates: [1, -1],
+      direction: 1,
       changedService: true,
     });
     expect(next.record).toEqual(CURRENT_PRODUCT_RECORDS.korakuenNext);
 
   });
-  it("has the catalogue counts and derives the six-candidate hub scenario by ascending seed search", () => {
-    expect(network.stationsById.size).toBe(2_095);
-    expect(network.servicesById.size).toBe(158);
-    expect(network.segmentsById.size).toBe(5_090);
-    expect(servicesData.services.reduce((sum, service) => sum + service.stationIds.length, 0)).toBe(2_714);
+  it("has the catalogue counts and derives the seven-candidate hub scenario by ascending seed search", () => {
+    expect(network.stationsById.size).toBe(2_519);
+    expect(network.servicesById.size).toBe(185);
+    expect(network.segmentsById.size).toBe(6_106);
+    expect(servicesData.services.reduce((sum, service) => sum + service.stationIds.length, 0)).toBe(3_248);
 
     const scenario = findHubLotterySeed(Number.parseInt(PRODUCT_HUB_GAME_SEED, 16));
     expect(scenario.seed).toBe(PRODUCT_HUB_GAME_SEED);
@@ -234,16 +236,16 @@ describe("current product E2E scenarios", () => {
     expect(scenario.result.events.at(-1)).toMatchObject({
       type: "landing-resolved",
       stationId: "shinagawa",
-      serviceCandidates: ["jr-yamanote", "jr-keihin-tohoku", "jr-tokaido", "jr-yokosuka", "jr-joban-rapid", "keikyu-main"],
+      serviceCandidates: ["jr-yamanote", "jr-keihin-tohoku", "jr-tokaido", "jr-yokosuka", "jr-joban-rapid", "keikyu-main", "tokaido-shinkansen"],
       serviceId: "keikyu-main",
       serviceDrawRequired: true,
       directionCandidates: [1, -1],
-      direction: 1,
+      direction: -1,
       directionDrawRequired: true,
       changedService: true,
     });
     expect(landingText(resumeSession(scenario.result.state, network).lastMove, network))
-      .toBe("品川：6系統から抽選 → 京急本線 普通 ／ 方向抽選 → 浦賀方面");
+      .toBe("品川：7系統から抽選 → 京急本線 普通 ／ 方向抽選 → 泉岳寺方面");
   });
 
   it("derives the first ascending seed that reaches Ueno on Joban Rapid", () => {
@@ -266,9 +268,9 @@ describe("current product E2E scenarios", () => {
     expect(trajectory.reverse.result.record).toEqual(CURRENT_PRODUCT_RECORDS.composedReverse);
 
     expect(landingText(resumeSession(trajectory.forward.result.state, network).lastMove, network))
-      .toBe("藤沢：東海道線・湘南新宿ライン 快速 (高崎線・東海道線系統)・小田急江ノ島線 各停・江ノ電から抽選 → 小田急江ノ島線 各停 ／ 方向抽選 → 片瀬江ノ島方面");
+      .toBe("横浜：10系統から抽選 → 横浜市営地下鉄ブルーライン 各停 ／ 方向抽選 → あざみ野方面");
     expect(landingText(resumeSession(trajectory.reverse.result.state, network).lastMove, network))
-      .toBe("大崎：6系統から抽選 → 相鉄線直通 (JR区間) ／ 方向抽選 → 新宿方面");
+      .toBe("大崎：6系統から抽選 → 山手線 ／ 外回りに固定");
 
     const geometry = buildGeometryIndex(geometryData);
     for (const scenario of [trajectory.forward, trajectory.reverse]) {
@@ -283,7 +285,7 @@ describe("current product E2E scenarios", () => {
     }
   }, 20_000);
 
-  it("finds the first seed that covers Sotetsu within a dozen turns", () => {
+  it("finds the first seed that covers Sotetsu within 17 turns", () => {
     const { config } = OPERATOR_GOALS.find(({ id }) => id === "sotetsu")!;
     const built = networkFromData(data, config);
     if (!built.ok) throw new Error(built.reason);
@@ -296,7 +298,7 @@ describe("current product E2E scenarios", () => {
     for (let candidate = 0; candidate < first; candidate += 1) expect(clearsInTime(seedText(candidate)), seedText(candidate)).toBeNull();
     const cleared = clearsInTime(OPERATOR_GOAL_SEED);
     expect(cleared?.turn).toBe(OPERATOR_GOAL_SCENARIO_TURNS.completed);
-    expect(cleared?.currentStationId).toBe("sotetsu-futamatagawa");
+    expect(cleared?.currentStationId).toBe("ebina");
   });
 
   it("pins a current-product completion with the full Yamanote target and strict restore", () => {

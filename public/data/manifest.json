@@ -1,6 +1,6 @@
 {
   "schemaVersion": 3,
-  "dataVersion": "n02-2025-4391bc774af8",
+  "dataVersion": "n02-2025-18e84b5972e6",
   "updatedAt": "2026-12-31",
   "source": {
     "name": "国土数値情報（鉄道データ）",
@@ -197,6 +197,14 @@
       {
         "id": "高尾登山電鉄",
         "name": "高尾登山電鉄"
+      },
+      {
+        "id": "西日本旅客鉄道",
+        "name": "西日本旅客鉄道"
+      },
+      {
+        "id": "大阪市高速電気軌道",
+        "name": "大阪市高速電気軌道"
       }
     ],
     "lineGroups": [
@@ -1621,6 +1629,249 @@
         "serviceIds": [
           "jr-tohoku"
         ]
+      },
+      {
+        "id": "jrw-osaka-loop",
+        "name": "大阪環状線",
+        "operatorId": "西日本旅客鉄道",
+        "color": "#E80000",
+        "serviceIds": [
+          "jrw-osaka-loop"
+        ]
+      },
+      {
+        "id": "jrw-kyoto-kobe",
+        "name": "琵琶湖・京都・神戸線",
+        "operatorId": "西日本旅客鉄道",
+        "color": "#0072BA",
+        "serviceIds": [
+          "jrw-kyoto-kobe"
+        ]
+      },
+      {
+        "id": "jrw-special-rapid",
+        "name": "新快速",
+        "operatorId": "西日本旅客鉄道",
+        "color": "#00508F",
+        "serviceIds": [
+          "jrw-special-rapid"
+        ]
+      },
+      {
+        "id": "jrw-kosei",
+        "name": "湖西線",
+        "operatorId": "西日本旅客鉄道",
+        "color": "#00ACD1",
+        "serviceIds": [
+          "jrw-kosei"
+        ]
+      },
+      {
+        "id": "jrw-gakkentoshi",
+        "name": "学研都市線・JR東西線",
+        "operatorId": "西日本旅客鉄道",
+        "color": "#FF1493",
+        "serviceIds": [
+          "jrw-gakkentoshi"
+        ]
+      },
+      {
+        "id": "jrw-takarazuka",
+        "name": "JR宝塚線・福知山線",
+        "operatorId": "西日本旅客鉄道",
+        "color": "#FFBA00",
+        "serviceIds": [
+          "jrw-takarazuka"
+        ]
+      },
+      {
+        "id": "jrw-nara",
+        "name": "奈良線",
+        "operatorId": "西日本旅客鉄道",
+        "color": "#AA731C",
+        "serviceIds": [
+          "jrw-nara"
+        ]
+      },
+      {
+        "id": "jrw-sagano",
+        "name": "嵯峨野線",
+        "operatorId": "西日本旅客鉄道",
+        "color": "#878DDC",
+        "serviceIds": [
+          "jrw-sagano"
+        ]
+      },
+      {
+        "id": "jrw-yamatoji",
+        "name": "大和路線",
+        "operatorId": "西日本旅客鉄道",
+        "color": "#00B17B",
+        "serviceIds": [
+          "jrw-yamatoji"
+        ]
+      },
+      {
+        "id": "jrw-hanwa",
+        "name": "阪和線",
+        "operatorId": "西日本旅客鉄道",
+        "color": "#FF8E1F",
+        "serviceIds": [
+          "jrw-hanwa"
+        ]
+      },
+      {
+        "id": "jrw-hagoromo",
+        "name": "羽衣線",
+        "operatorId": "西日本旅客鉄道",
+        "color": "#FFA94D",
+        "serviceIds": [
+          "jrw-hagoromo"
+        ]
+      },
+      {
+        "id": "jrw-kansai-airport",
+        "name": "関西空港線",
+        "operatorId": "西日本旅客鉄道",
+        "color": "#3399CC",
+        "serviceIds": [
+          "jrw-kansai-airport"
+        ]
+      },
+      {
+        "id": "jrw-osaka-higashi",
+        "name": "おおさか東線",
+        "operatorId": "西日本旅客鉄道",
+        "color": "#347293",
+        "serviceIds": [
+          "jrw-osaka-higashi"
+        ]
+      },
+      {
+        "id": "jrw-yumesaki",
+        "name": "JRゆめ咲線",
+        "operatorId": "西日本旅客鉄道",
+        "color": "#0A318E",
+        "serviceIds": [
+          "jrw-yumesaki"
+        ]
+      },
+      {
+        "id": "jrw-wakayama",
+        "name": "和歌山線",
+        "operatorId": "西日本旅客鉄道",
+        "color": "#F79FBA",
+        "serviceIds": [
+          "jrw-wakayama"
+        ]
+      },
+      {
+        "id": "jrw-manyo",
+        "name": "万葉まほろば線",
+        "operatorId": "西日本旅客鉄道",
+        "color": "#B31C31",
+        "serviceIds": [
+          "jrw-manyo"
+        ]
+      },
+      {
+        "id": "jrw-kakogawa",
+        "name": "加古川線",
+        "operatorId": "西日本旅客鉄道",
+        "color": "#00BAA5",
+        "serviceIds": [
+          "jrw-kakogawa"
+        ]
+      },
+      {
+        "id": "jrw-wadamisaki",
+        "name": "和田岬線",
+        "operatorId": "西日本旅客鉄道",
+        "color": "#5C88B8",
+        "serviceIds": [
+          "jrw-wadamisaki"
+        ]
+      },
+      {
+        "id": "osaka-midosuji",
+        "name": "御堂筋線",
+        "operatorId": "大阪市高速電気軌道",
+        "color": "#E5171F",
+        "serviceIds": [
+          "osaka-midosuji"
+        ]
+      },
+      {
+        "id": "osaka-tanimachi",
+        "name": "谷町線",
+        "operatorId": "大阪市高速電気軌道",
+        "color": "#522886",
+        "serviceIds": [
+          "osaka-tanimachi"
+        ]
+      },
+      {
+        "id": "osaka-yotsubashi",
+        "name": "四つ橋線",
+        "operatorId": "大阪市高速電気軌道",
+        "color": "#0078BA",
+        "serviceIds": [
+          "osaka-yotsubashi"
+        ]
+      },
+      {
+        "id": "osaka-chuo",
+        "name": "中央線",
+        "operatorId": "大阪市高速電気軌道",
+        "color": "#019A66",
+        "serviceIds": [
+          "osaka-chuo"
+        ]
+      },
+      {
+        "id": "osaka-sennichimae",
+        "name": "千日前線",
+        "operatorId": "大阪市高速電気軌道",
+        "color": "#E44D93",
+        "serviceIds": [
+          "osaka-sennichimae"
+        ]
+      },
+      {
+        "id": "osaka-sakaisuji",
+        "name": "堺筋線",
+        "operatorId": "大阪市高速電気軌道",
+        "color": "#814721",
+        "serviceIds": [
+          "osaka-sakaisuji"
+        ]
+      },
+      {
+        "id": "osaka-nagahori",
+        "name": "長堀鶴見緑地線",
+        "operatorId": "大阪市高速電気軌道",
+        "color": "#A9CC51",
+        "serviceIds": [
+          "osaka-nagahori"
+        ]
+      },
+      {
+        "id": "osaka-imazatosuji",
+        "name": "今里筋線",
+        "operatorId": "大阪市高速電気軌道",
+        "color": "#EE7B1A",
+        "serviceIds": [
+          "osaka-imazatosuji"
+        ]
+      },
+      {
+        "id": "tokaido-shinkansen",
+        "name": "東海道新幹線",
+        "operatorId": "東海旅客鉄道",
+        "color": "#0067C0",
+        "serviceIds": [
+          "tokaido-shinkansen"
+        ]
       }
     ],
     "stations": [
@@ -1988,6 +2239,69 @@
         "id": "yurikamome-ariake",
         "aliases": [
           "国際展示場"
+        ]
+      },
+      {
+        "id": "osaka",
+        "aliases": [
+          "北新地",
+          "梅田",
+          "東梅田",
+          "西梅田"
+        ]
+      },
+      {
+        "id": "temma",
+        "aliases": [
+          "扇町"
+        ]
+      },
+      {
+        "id": "shin-imamiya",
+        "aliases": [
+          "動物園前"
+        ]
+      },
+      {
+        "id": "noda-osaka",
+        "aliases": [
+          "玉川"
+        ]
+      },
+      {
+        "id": "minami-morimachi",
+        "aliases": [
+          "大阪天満宮"
+        ]
+      },
+      {
+        "id": "noda-hanshin",
+        "aliases": [
+          "海老江"
+        ]
+      },
+      {
+        "id": "osaka-namba",
+        "aliases": [
+          "JR難波"
+        ]
+      },
+      {
+        "id": "noe-uchindai",
+        "aliases": [
+          "JR野江"
+        ]
+      },
+      {
+        "id": "takaida-chuo",
+        "aliases": [
+          "高井田"
+        ]
+      },
+      {
+        "id": "shinsaibashi",
+        "aliases": [
+          "四ツ橋"
         ]
       }
     ],
@@ -2616,6 +2930,86 @@
         "serviceId": "takao-cable",
         "stationId": "keio-takaosanguchi",
         "name": "清滝"
+      },
+      {
+        "serviceId": "jrw-gakkentoshi",
+        "stationId": "minami-morimachi",
+        "name": "大阪天満宮"
+      },
+      {
+        "serviceId": "jrw-gakkentoshi",
+        "stationId": "osaka",
+        "name": "北新地"
+      },
+      {
+        "serviceId": "jrw-gakkentoshi",
+        "stationId": "noda-hanshin",
+        "name": "海老江"
+      },
+      {
+        "serviceId": "jrw-yamatoji",
+        "stationId": "osaka-namba",
+        "name": "JR難波"
+      },
+      {
+        "serviceId": "jrw-osaka-higashi",
+        "stationId": "noe-uchindai",
+        "name": "JR野江"
+      },
+      {
+        "serviceId": "osaka-midosuji",
+        "stationId": "osaka",
+        "name": "梅田"
+      },
+      {
+        "serviceId": "osaka-midosuji",
+        "stationId": "shin-imamiya",
+        "name": "動物園前"
+      },
+      {
+        "serviceId": "osaka-midosuji",
+        "stationId": "nakamozu",
+        "name": "なかもず"
+      },
+      {
+        "serviceId": "osaka-tanimachi",
+        "stationId": "osaka",
+        "name": "東梅田"
+      },
+      {
+        "serviceId": "osaka-tanimachi",
+        "stationId": "shitennoji-mae-yuhigaoka",
+        "name": "四天王寺前夕陽ヶ丘"
+      },
+      {
+        "serviceId": "osaka-yotsubashi",
+        "stationId": "osaka",
+        "name": "西梅田"
+      },
+      {
+        "serviceId": "osaka-yotsubashi",
+        "stationId": "shinsaibashi",
+        "name": "四ツ橋"
+      },
+      {
+        "serviceId": "osaka-chuo",
+        "stationId": "takaida-chuo",
+        "name": "高井田"
+      },
+      {
+        "serviceId": "osaka-sennichimae",
+        "stationId": "noda-osaka",
+        "name": "玉川"
+      },
+      {
+        "serviceId": "osaka-sakaisuji",
+        "stationId": "temma",
+        "name": "扇町"
+      },
+      {
+        "serviceId": "osaka-sakaisuji",
+        "stationId": "shin-imamiya",
+        "name": "動物園前"
       }
     ]
   }

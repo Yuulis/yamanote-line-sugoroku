@@ -220,7 +220,7 @@ test("the target line starts centred in the free map area and 全体 shows every
   const targetPoints = Object.values(railwayBundle.network.servicesById.get(TARGET_SERVICE_ID)!.platformCoordinates);
   const allPoints = services.flatMap((service) => Object.values(service.platformCoordinates));
   expect(services).toHaveLength(railwayBundle.network.servicesById.size);
-  for (const stationId of ["hakuba", "nagano", "namie", "ito"]) {
+  for (const stationId of ["hakuba", "namie", "himeji", "wakayama"]) {
     expect(railwayBundle.network.stationsById.has(stationId), `missing overview extreme ${stationId}`).toBe(true);
     expect(services.some((service) => stationId in service.platformCoordinates), `no platform for overview extreme ${stationId}`).toBe(true);
   }
@@ -252,7 +252,7 @@ test("phone 全体 fits the collapsed-legend map area and remains clear when exp
   test.skip(!isPhone(page), "Phone-specific overview fit assertion");
   const allPoints = [...railwayBundle.network.servicesById.values()]
     .flatMap((service) => Object.values(service.platformCoordinates));
-  for (const stationId of ["hakuba", "nagano", "namie", "ito"]) {
+  for (const stationId of ["hakuba", "namie", "himeji", "wakayama"]) {
     expect(railwayBundle.network.stationsById.has(stationId), `missing overview extreme ${stationId}`).toBe(true);
     expect([...railwayBundle.network.servicesById.values()].some((service) => stationId in service.platformCoordinates), `no platform for overview extreme ${stationId}`).toBe(true);
   }

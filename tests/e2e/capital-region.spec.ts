@@ -224,7 +224,7 @@ test.describe("current product scenarios", () => {
     await rollOnce(page);
     await openGameLog(page);
     const result = gamePanel(page).locator(".game-panel__lottery");
-    await expect(result).toHaveText("品川：6系統から抽選 → 京急本線 普通 ／ 方向抽選 → 浦賀方面");
+    await expect(result).toHaveText("品川：7系統から抽選 → 京急本線 普通 ／ 方向抽選 → 泉岳寺方面");
     const candidates = gamePanel(page).locator(".game-panel__candidates");
     await expect(candidates).not.toHaveAttribute("aria-live");
     await candidates.locator("summary").click();

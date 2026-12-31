@@ -167,6 +167,35 @@ export const LINE_BADGE_CODES: Readonly<Record<string, string>> = {
   "hakone-tozan": "OH",
   "hakone-tozan-cable": "OH",
   daiyuzan: "ID",
+  // Kansai (Issue #238), read the same way from the station tables. JR West writes the numbers with the prefix "JR-".
+  "jrw-osaka-loop": "O",
+  // jrw-kyoto-kobe, jrw-special-rapid: Partial. A01–A11 are north of Maibara and not on these lines.
+  "jrw-kyoto-kobe": "A",
+  "jrw-special-rapid": "A",
+  "jrw-kosei": "B",
+  "jrw-gakkentoshi": "H",
+  // jrw-takarazuka: Partial. Sasayamaguchi (G69) is the last numbered station on the way to Fukuchiyama.
+  "jrw-takarazuka": "G",
+  "jrw-nara": "D",
+  "jrw-sagano": "E",
+  "jrw-yamatoji": "Q",
+  "jrw-hanwa": "R",
+  "jrw-hagoromo": "R",
+  "jrw-kansai-airport": "S",
+  "jrw-osaka-higashi": "F",
+  "jrw-yumesaki": "P",
+  // These three have a letter for the line, but no station numbers.
+  "jrw-wakayama": "T",
+  "jrw-manyo": "U",
+  "jrw-kakogawa": "I",
+  "osaka-midosuji": "M",
+  "osaka-tanimachi": "T",
+  "osaka-yotsubashi": "Y",
+  "osaka-chuo": "C",
+  "osaka-sennichimae": "S",
+  "osaka-sakaisuji": "K",
+  "osaka-nagahori": "N",
+  "osaka-imazatosuji": "I",
 };
 
 export const NO_CODE_LINE_GROUP_IDS: ReadonlySet<string> = new Set([
@@ -205,6 +234,8 @@ export const NO_CODE_LINE_GROUP_IDS: ReadonlySet<string> = new Set([
   "jomo",
   "yagan",
   "takao-cable",
+  "jrw-wadamisaki",
+  "tokaido-shinkansen",
 ]);
 
 /**

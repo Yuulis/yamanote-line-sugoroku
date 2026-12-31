@@ -229,7 +229,8 @@ describe("playing in a room", () => {
   }, TEST_TIMEOUT_MS);
 
   it("closes the choice of a ticket when the time limit plays the turn", async () => {
-    await startGame();
+    // With this seed the ticket can be used after five turns.
+    await startGame("game-10");
     const { container } = mounted!;
     const choosable = () => room.play.itemView!.usableItems.some(({ kind, usable }) => usable && kind === "route-ticket");
     while (server.match!.step !== "choose" || !choosable()) {
