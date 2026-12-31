@@ -6,6 +6,7 @@ import { PHONE_MEDIA_QUERY } from "../../map/mapConfig";
 import { browserResultShareActions, type ResultShareActions } from "../resultShareActions";
 import { browserResultImageShareActions, buildXIntentUrl, type ResultImageShareActions } from "../resultImageShareActions";
 import { useClearImageShare } from "../useClearImageShare";
+import { ShareImageDialog } from "./ShareImageDialog";
 import type { RouteImageState } from "../../map/routeImage";
 import { type SaveWriteResult, saveStatusMessage } from "../store/persistence";
 import { stationName } from "../presentation";
@@ -324,6 +325,7 @@ export function ClearScreen({ game, network, presentation, result, historyRows, 
     image: routeImage, shareText, actions: imageActions, finishReplay,
     onMessage: showImageMessage, onDownloadStarted: onImageDownloadStarted, measured: !shared,
   });
+  const [sharingImage, setSharingImage] = useState(false);
   const copyResult = async () => {
     finishReplay();
     const copied = await shareActions.copy(shareText);
@@ -437,7 +439,7 @@ export function ClearScreen({ game, network, presentation, result, historyRows, 
               <button
                 type="button"
                 ref={shareToXRef}
-                onClick={imageShare.shareToX}
+                onClick={fileShareActive ? imageShare.shareToX : () => setSharingImage(true)}
                 disabled={imagePending}
                 aria-describedby={imagePending ? "clear-image-pending-note" : undefined}
               ><ActionIcon kind="x" />Xでシェア</button>
@@ -450,6 +452,13 @@ export function ClearScreen({ game, network, presentation, result, historyRows, 
             </>
           )}
         </div>
+        {sharingImage && routeImage.kind === "ready" && (
+          <ShareImageDialog
+            imageUrl={routeImage.image.url}
+            onContinue={() => { setSharingImage(false); imageShare.shareToX(); }}
+            onCancel={() => setSharingImage(false)}
+          />
+        )}
         <p className="clear-screen__share-status">{shareMessage}</p>
         {routeImage.kind === "failed" && <p className="clear-screen__image-note">{IMAGE_FAILED_NOTE}</p>}
         {showShareText && (

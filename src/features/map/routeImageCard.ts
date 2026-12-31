@@ -238,25 +238,82 @@ export function drawStops(context: CanvasRenderingContext2D, stops: readonly Poi
   }
 }
 
-/** The start and goal station: the position marker of the game with a name label right of it, or left at the edge. */
-export function drawGoal(context: CanvasRenderingContext2D, point: Point, name: string, canvasWidth: number): void {
-  circle(context, point, 11);
-  context.fillStyle = COLORS.white;
-  context.fill();
-  circle(context, point, 8.5);
-  context.fillStyle = COLORS.marker;
-  context.fill();
-  context.font = font(800, 16);
-  const width = context.measureText(name).width + 20;
-  const x = point.x + 18 + width <= canvasWidth ? point.x + 18 : point.x - 18 - width;
-  const y = point.y - 15;
-  roundedRect(context, x, y, width, 30, 10);
-  context.fillStyle = COLORS.cream;
-  context.fill();
-  context.lineWidth = 2.5;
-  context.strokeStyle = COLORS.brand;
-  context.stroke();
-  text(context, name, x + 10, point.y + 6, { size: 16, weight: 800 });
+export interface StationMark { readonly point: Point; readonly name: string }
+
+interface Box { readonly left: number; readonly top: number; readonly right: number; readonly bottom: number }
+
+const MARKER_RADIUS = 11;
+const LABEL = { height: 30, gap: 7, padding: 10, fontSize: 16 } as const;
+const LABEL_FONT = font(800, LABEL.fontSize);
+
+function overlapArea(one: Box, other: Box): number {
+  return Math.max(0, Math.min(one.right, other.right) - Math.max(one.left, other.left))
+    * Math.max(0, Math.min(one.bottom, other.bottom) - Math.max(one.top, other.top));
+}
+
+/** Where a label may stand around its marker, best first: beside it, above or below it, then at its corners. */
+function labelPlaces({ x, y }: Point, width: number): Box[] {
+  const { height, gap } = LABEL;
+  const away = MARKER_RADIUS + gap;
+  const middle = y - height / 2;
+  const [above, below] = [y - away - height, y + away];
+  return [
+    [x + away, middle], [x - away - width, middle],
+    [x - width / 2, above], [x - width / 2, below],
+    [x, above], [x, below], [x - width, above], [x - width, below],
+  ].map(([left, top]) => ({ left: left!, top: top!, right: left! + width, bottom: top! + height }));
+}
+
+/**
+ * A place for every label: together they cover as little as possible of each other, of the markers and of
+ * `obstacles`, and leave the free area as little as possible. Among equals the earlier place of a label wins.
+ */
+export function placeLabels(labels: readonly { readonly point: Point; readonly width: number }[], area: Box, obstacles: readonly Box[]): Box[] {
+  const markers = labels.map(({ point: { x, y } }): Box => (
+    { left: x - MARKER_RADIUS, top: y - MARKER_RADIUS, right: x + MARKER_RADIUS, bottom: y + MARKER_RADIUS }));
+  const size = (box: Box): number => (box.right - box.left) * (box.bottom - box.top);
+  let best: { readonly boxes: Box[]; readonly cost: number } | null = null;
+  const search = (boxes: Box[], cost: number): void => {
+    if (best && cost >= best.cost) return;
+    const label = labels[boxes.length];
+    if (!label) {
+      best = { boxes, cost };
+      return;
+    }
+    labelPlaces(label.point, label.width).forEach((box, rank) => {
+      const covered = [...obstacles, ...markers, ...boxes].reduce((sum, other) => sum + overlapArea(box, other), 0);
+      // A single covered pixel weighs more than the order of the places.
+      search([...boxes, box], cost + (covered + size(box) - overlapArea(box, area)) * 100 + rank);
+    });
+  };
+  search([], 0);
+  return best!.boxes;
+}
+
+/** The start and goal stations: the position marker of the game with a name label clear of the other one. */
+export function drawGoals(context: CanvasRenderingContext2D, marks: readonly StationMark[], canvas: { readonly width: number; readonly height: number }, credits: Box): void {
+  context.font = LABEL_FONT;
+  const labels = marks.map(({ point, name }) => ({ point, width: context.measureText(name).width + LABEL.padding * 2 }));
+  const cardRight = ROUTE_IMAGE_CARD.left + ROUTE_IMAGE_CARD.width;
+  const boxes = placeLabels(labels, { left: cardRight + 8, top: 8, right: canvas.width - 8, bottom: canvas.height - 8 }, [credits]);
+  for (const { point } of marks) {
+    circle(context, point, MARKER_RADIUS);
+    context.fillStyle = COLORS.white;
+    context.fill();
+    circle(context, point, 8.5);
+    context.fillStyle = COLORS.marker;
+    context.fill();
+  }
+  marks.forEach(({ name }, index) => {
+    const { left, top, right } = boxes[index]!;
+    roundedRect(context, left, top, right - left, LABEL.height, 10);
+    context.fillStyle = COLORS.cream;
+    context.fill();
+    context.lineWidth = 2.5;
+    context.strokeStyle = COLORS.brand;
+    context.stroke();
+    text(context, name, left + LABEL.padding, top + 21, { size: LABEL.fontSize, weight: 800 });
+  });
 }
 
 function wrapToWidth(context: CanvasRenderingContext2D, value: string, width: number): string[] {
@@ -275,8 +332,8 @@ function wrapToWidth(context: CanvasRenderingContext2D, value: string, width: nu
   return lines;
 }
 
-/** Credits on a light plate in the bottom-right corner, right of the card and always in full. */
-export function drawCredits(context: CanvasRenderingContext2D, credits: readonly string[], canvas: { readonly width: number; readonly height: number }): void {
+/** Credits on a light plate in the bottom-right corner, right of the card and always in full. Returns the plate. */
+export function drawCredits(context: CanvasRenderingContext2D, credits: readonly string[], canvas: { readonly width: number; readonly height: number }): Box {
   const { fontSize, lineHeight, padding, margin } = CREDIT;
   context.font = font(400, fontSize);
   const maxWidth = canvas.width - margin * 2 - padding * 2 - (ROUTE_IMAGE_CARD.left + ROUTE_IMAGE_CARD.width);
@@ -291,4 +348,5 @@ export function drawCredits(context: CanvasRenderingContext2D, credits: readonly
   lines.forEach((line, index) => {
     text(context, line, left + padding, top + padding + fontSize - 2 + index * lineHeight, { size: fontSize });
   });
+  return { left, top, right: left + width, bottom: top + height };
 }
