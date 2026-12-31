@@ -69,3 +69,24 @@ Rolling progress summary (latest 5 checkpoints): [PROGRESS.md](../PROGRESS.md)
 
 - Nothing of the stack goes into `develop` before v2.1.0 is released (2027-01-01).
 - The release day of v3.0.0 and its announcement are open: `docs/manual/public-launch/release-notes-3.0.0.md`. Set the date in `releaseNotes.ts` on release day.
+
+---
+
+## Current Feature: Kansai on the same network (Issue #238, v3.0.0)
+<!-- orchestra:block-id: kansai-on-the-same-network-issue-238-v3-0-0 -->
+
+### Context
+
+- Goal: Kansai joins the one network through the Tokaido Shinkansen, with goals of its own. Ships in v3.0.0 with #261.
+- Brief and scan: `.claude/docs/research/feature-kansai-edition-238-{brief,codebase}.md`.
+- Complexity: COMPLEX
+
+### Decisions
+
+- User, 2027-01-01: one network, no separate edition; every line through Keihanshin to its real terminus, trams and monorails included; goals are both loops, the Osaka Loop lap and the special rapid; rooms play Kansai goals from the first release.
+- User, 2027-01-01: the stack of #261 (#301-#306) goes into `develop` once v2.1.0 is released. Until v3.0.0, fixes for the public version branch from `master`.
+
+### Next
+
+- After v2.1.0: merge #300, then the stack of #261 with the full CI matrix (#302-#306 have only run the short one).
+- The plan waits for the user's approval; implementation has not started.
