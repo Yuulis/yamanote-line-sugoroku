@@ -188,7 +188,7 @@ export function GameApp({ data, network, edition, picker, turnMomentBoundary, in
   const announcements = useMemo(() => race && room && sessionId !== null ? race.module.presenceToasts(room.presenceNews, sessionId) : undefined,
     [race?.module, room?.presenceNews, sessionId]);
   const screen = usePlayScreen({
-    news, announcements,
+    news, announcements, oneToastAtATime: racing,
     play, network, geometry, goal, presentation, settings, reducedMotion, storage,
     records: racing ? null : playerRecords.records,
     confirmOpen, ticketTearing, turnMomentBoundary,
@@ -359,6 +359,7 @@ export function GameApp({ data, network, edition, picker, turnMomentBoundary, in
           goalStationName={goalStationName}
           stationName={stationLabel}
           onLocate={locate}
+          storage={storage}
           presenceNews={room.presenceNews}
           onBack={room.back}
         />

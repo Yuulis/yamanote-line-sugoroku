@@ -89,6 +89,28 @@ describe("toast queue notice entries", () => {
     expect(keys(visibleToasts(state))).toEqual([NOTICE_KEY, "c"]);
   });
 
+  it("shows one at a time when asked to, and drops what a later turn makes old", () => {
+    let state = enqueue(createToastQueue(7, 1), [toast("a", 1, 0), toast("b", 1, 1)]);
+    expect(keys(visibleToasts(state))).toEqual(["a"]);
+    state = enqueue(state, [toast("c", 2, 0)]);
+    expect(keys(state.items)).toEqual(["a", "c"]);
+    state = dispatch(state, { type: "saveFailed" });
+    expect(keys(visibleToasts(state))).toEqual(["a", saveFailureToast(7).key]);
+    expect(dispatch(state, { type: "resetScope", sessionId: 8 }).slots).toBe(1);
+  });
+
+  it("keeps only the latest waiting notice on a topic", () => {
+    let state = enqueue(createToastQueue(7, 1), [toast("a", 1, 0)]);
+    for (const [key, topic] of [["away", "p2"], ["other", "p3"], ["back", "p2"], ["plain", undefined]] as const) {
+      state = enqueueNotice(state, notice({ key, ...(topic && { topic }) }));
+    }
+    expect(keys(state.items)).toEqual(["a", "other", "back", "plain"]);
+    // What is on screen already stays.
+    state = dispatch(state, { type: "expire", key: "a" });
+    state = enqueueNotice(state, notice({ key: "gone", topic: "p3" }));
+    expect(keys(state.items)).toEqual(["other", "back", "plain", "gone"]);
+  });
+
   it("save failure retains its reserved slot", () => {
     let state = enqueue(createToastQueue(7), [toast("a", 1, 0)]);
     state = enqueue(enqueueNotice(state, notice()), [toast("b", 1, 1)]);

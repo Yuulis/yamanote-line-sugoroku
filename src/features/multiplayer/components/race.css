@@ -20,8 +20,11 @@
   box-shadow: var(--shadow-md);
 }
 
-.race-board__line { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 4px 14px; min-height: 34px; }
-.race-board__line > h2 { margin: 0; font-size: 14px; font-weight: 800; }
+.race-board__toggle { display: block; box-sizing: border-box; width: 100%; min-height: 44px; padding: 0; border: 0; border-radius: var(--radius-xl); background: none; color: inherit; text-align: left; }
+.race-board__toggle:hover { background: rgb(255 255 255 / 10%); }
+.race-board__line { display: flex; box-sizing: border-box; align-items: center; gap: 12px; padding: 4px 14px; min-height: 44px; }
+.race-board__title { margin-right: auto; font-size: 14px; font-weight: 800; }
+.race-board__title ~ .race-board__chevron { margin-left: 4px; }
 
 .answer-clock { flex: none; padding: 0 6px; border: 2px solid transparent; border-radius: var(--radius-md); font-size: 13px; font-weight: 700; white-space: nowrap; }
 .answer-clock > b { display: inline-block; min-width: 1.3em; margin: 0 3px; font-size: 1.6em; font-variant-numeric: tabular-nums; line-height: 1.2; text-align: center; }
@@ -81,15 +84,19 @@
 .race-board__idle { display: flex; container-type: inline-size; box-sizing: border-box; width: 100%; max-width: 100%; min-height: 44px; flex-wrap: wrap; align-items: center; justify-content: center; gap: 2px 12px; margin-top: 6px; padding: 6px 12px; border: 2px solid #ffffff; border-radius: var(--radius-xl); background: #b71c1c; box-shadow: var(--shadow-md); color: #ffffff; font-size: 13px; font-weight: 700; line-height: 1.3; }
 .race-board__idle > b { font-size: 15px; text-decoration: underline; text-underline-offset: 3px; }
 .race-board__idle:focus-visible { outline: 3px solid var(--color-board-lamp); outline-offset: 2px; }
-.race-board--compact .race-board__idle { max-width: 320px; }
+.race-board--line .race-board__idle { max-width: 320px; margin-inline: auto; }
+.race-board--compact .race-board__idle { margin-inline: 0; }
 @container (width < 120px) { .race-board__idle > span { display: none; } }
 
-/* The one line of small screens, beside the credit button and the map buttons. */
+/* Folded to one line. */
+.race-board--line .race-board__main { max-width: 320px; margin-inline: auto; }
+.race-board--line .race-board__toggle { container-type: inline-size; min-height: 52px; }
+.race-board--line .race-board__line { gap: 8px; padding: 3px 10px 0; min-height: 28px; }
+.race-board--line .answer-clock { padding: 0 4px; }
+.race-board--line .race-board__note { padding: 0 14px 5px; font-size: 11px; }
+/* On small screens it lies beside the credit button and the map buttons. */
 .race-board--compact { container-type: normal; width: auto; transform: none; right: calc(84px + env(safe-area-inset-right, 0px)); left: calc(62px + env(safe-area-inset-left, 0px)); top: calc(10px + env(safe-area-inset-top, 0px)); }
-.race-board--compact .race-board__toggle { container-type: inline-size; display: block; box-sizing: border-box; width: 100%; max-width: 320px; min-height: 52px; padding: 0; border: 0; color: inherit; text-align: left; }
-.race-board--compact .race-board__line { gap: 8px; padding: 3px 10px 0; min-height: 28px; justify-content: flex-start; }
-.race-board--compact .answer-clock { padding: 0 4px; }
-.race-board--compact .race-board__note { padding: 0 14px 5px; font-size: 11px; }
+.race-board--compact .race-board__main { margin-inline: 0; }
 .race-board__own { flex: none; font-size: 13px; font-weight: 700; white-space: nowrap; }
 .race-board__own > b { font-size: 19px; }
 .race-board__chevron { width: 8px; height: 8px; margin: -4px 4px 0 auto; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(45deg); }

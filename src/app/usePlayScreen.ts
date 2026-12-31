@@ -88,6 +88,8 @@ export interface PlayScreenOptions {
   readonly news?: readonly ToastInput[];
   /** Said at once, whatever is on screen. Keep the identity while nothing changes. */
   readonly announcements?: readonly NoticeToastInput[];
+  /** Others share the screen's upper edge: toasts come one after the other. */
+  readonly oneToastAtATime?: boolean;
 }
 
 /**
@@ -95,7 +97,7 @@ export interface PlayScreenOptions {
  * map. It only reads `play`, so it works for any source of results.
  */
 export function usePlayScreen({
-  play, network, geometry, goal, presentation, reducedMotion, storage, records, confirmOpen, ticketTearing, gameOver = false, turnMomentBoundary, news = NO_TOAST_INPUTS, announcements,
+  play, network, geometry, goal, presentation, reducedMotion, storage, records, confirmOpen, ticketTearing, gameOver = false, turnMomentBoundary, news = NO_TOAST_INPUTS, announcements, oneToastAtATime,
   settings: { settings: { speedId, follow, presentationLevel }, stopFollowing, resumeFollowing, beginAdjustmentPreview, endAdjustmentPreview },
 }: PlayScreenOptions) {
   const { session } = play;
@@ -422,6 +424,7 @@ export function usePlayScreen({
     obscured: toastObscured,
     notice: firstTurnNotice.notice,
     announcements,
+    oneAtATime: oneToastAtATime,
     announceable: panelShown && !toastObscured,
     onNoticeShown: handleNoticeShown,
   });

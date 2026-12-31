@@ -71,7 +71,7 @@ describe("who is there", () => {
     expect(texts(racers("here", "here", "idle"), racers("away", "away", "here"))).toEqual(["けんたさんの接続が切れました", "ミナさんが戻りました"]);
     expect(texts(racers("here", "here", "here"), racers("here", "idle", "gone"))).toEqual(["けんたさんを自動で進めます", "ミナさんが抜けました"]);
     expect(texts(racers("here", "away", "here"), racers("here", "away", "here"))).toEqual([]);
-    expect(presenceToasts([{ key: "1", text: "x" }], 4)).toMatchObject([{ key: "4:presence:1", sessionId: 4, text: "x", sticky: false }]);
+    expect(presenceToasts([{ playerId: 2, key: "1", text: "x", detail: "y" }], 4)).toMatchObject([{ key: "4:presence:1", sessionId: 4, text: "x", topic: "presence:2", sticky: false }]);
   });
 
   it("knows when nobody else is left, but not merely because lines broke", () => {
@@ -136,6 +136,7 @@ describe("on screen", () => {
   beforeEach(() => {
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "performance"] });
     compact = false;
+    localStorage.clear();
     vi.stubGlobal("matchMedia", (media: string) => ({ media, matches: compact, addEventListener: vi.fn(), removeEventListener: vi.fn() }));
     vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} });
   });
@@ -155,7 +156,7 @@ describe("on screen", () => {
   function show(changes: Partial<Props> = {}): void {
     const element = createElement(RaceBoard, {
       game: game(), board: REST, players: PLAYERS, ownId: 1, answered: false, answerBy: null, turnShown: true, requiredCount: REQUIRED,
-      goalStationName: "新橋", stationName, onLocate, presenceNews: [], onBack, ...changes,
+      goalStationName: "新橋", stationName, onLocate, storage: localStorage, presenceNews: [], onBack, ...changes,
     });
     if (mounted) act(() => mounted!.root.render(element));
     else mounted = mountReact(element);
@@ -314,6 +315,30 @@ describe("on screen", () => {
     expect(mounted.container.textContent).toBe("");
     act(() => mounted!.root.render(createElement(DecisionClock, { answerBy: performance.now() + 9500, step: "adjust", onLeave: null })));
     expect(mounted.container.textContent).toBe("残り10秒時間切れ：出目を変えない");
+  });
+
+  it("folds to one line with the own rank on a large screen too, and stays as the player left it", () => {
+    const toggle = () => mounted!.container.querySelector<HTMLButtonElement>(".race-board__toggle")!;
+    const list = () => mounted!.container.querySelector<HTMLElement>(".race-board__list")!;
+    show();
+    expect(list().hidden).toBe(false);
+    expect(toggle().textContent).not.toContain("2位/3人");
+    toggle().focus();
+    act(() => toggle().click());
+    expect(document.activeElement).toBe(toggle());
+    expect(toggle().getAttribute("aria-expanded")).toBe("false");
+    expect(list().hidden).toBe(true);
+    expect(toggle().textContent).toContain("2位/3人");
+    expect(note()).toBe(timeoutText("choose"));
+    // Neither a press on the map nor the next game opens or closes it.
+    act(() => { document.body.dispatchEvent(new Event("pointerdown", { bubbles: true })); });
+    mounted!.cleanup();
+    mounted = undefined;
+    show();
+    expect(list().hidden).toBe(true);
+    act(() => toggle().click());
+    act(() => { document.body.dispatchEvent(new Event("pointerdown", { bubbles: true })); });
+    expect(list().hidden).toBe(false);
   });
 
   it("folds to one line on a small screen and closes by Escape, a press outside or a choice", () => {

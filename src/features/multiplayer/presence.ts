@@ -20,9 +20,11 @@ export function presenceOf(id: number, { idle, gone }: Pick<Attendance, "idle" |
 }
 
 export interface PresenceNews {
+  readonly playerId: number;
   /** Differs for every piece of news of a page. */
   readonly key: string;
   readonly text: string;
+  /** Only read out: on screen the board says it. */
   readonly detail?: string;
 }
 
@@ -38,13 +40,13 @@ export function presenceNews(before: readonly Racer[], now: readonly Racer[], ow
     const earlier = before.find((racer) => racer.id === id);
     if (id === ownId || !earlier || earlier.presence === presence) return [];
     const { says, detail } = NEWS[presence];
-    return [{ text: `${name}さん${says}`, ...(detail && { detail }) }];
+    return [{ playerId: id, text: `${name}さん${says}`, ...(detail && { detail }) }];
   });
 }
 
 export function presenceToasts(news: readonly PresenceNews[], sessionId: number): NoticeToastInput[] {
-  return news.map(({ key, text, detail }) => ({
-    kind: "notice", key: `${sessionId}:presence:${key}`, sessionId, turn: null, eventIndex: null, text, ...(detail && { detail }), tone: "neutral", sticky: false,
+  return news.map(({ key, playerId, text }) => ({
+    kind: "notice", key: `${sessionId}:presence:${key}`, sessionId, turn: null, eventIndex: null, text, topic: `presence:${playerId}`, tone: "neutral", sticky: false,
   }));
 }
 
