@@ -11,7 +11,7 @@ Kansai joins the existing network through the Tokaido Shinkansen, and the player
 ### Scope
 - Include (user decisions 2027-01-01):
   - one network instead of a separate edition; it ships together with #261 as v3.0.0, so saves break once;
-  - Tokaido Shinkansen, Kodama and Nozomi;
+  - Tokaido Shinkansen as the Kodama only, calling at all 17 stations (user 2027-01-01, no Nozomi);
   - every line that runs through Keihanshin, to its real terminus, with trams, monorails and people movers: about 96 N02 lines and 1,180 stations;
   - goals: covering the Osaka Loop and the Yamanote (headline), one lap of the Osaka Loop, covering the special rapid (Himeji-Maibara);
   - Kansai goals in multiplayer rooms from the first release.
