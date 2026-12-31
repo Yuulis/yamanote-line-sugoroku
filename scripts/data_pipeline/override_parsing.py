@@ -337,6 +337,7 @@ def parse_service_definition(raw: Any) -> ServiceDefinition:
         operator=operator,
         n02_operator=n02_operator,
         area_prefectures=area_prefectures,
+        drawn_along=_optional_json_text(raw, "drawnAlong", where),
     )
 
 

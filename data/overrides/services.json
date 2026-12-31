@@ -9362,6 +9362,7 @@
         ],
         "reason": "Official station numbers in stop order; JR West numbers are written without the prefix JR-."
       },
+      "drawnAlong": "jrw-kyoto-kobe",
       "scopeSource": "Stops of the special rapid between 米原 and 姫路 all day (Issue #238); the trains that go on to 敦賀, 上郡 or 播州赤穂 are left out.",
       "operator": "西日本旅客鉄道",
       "n02Operator": "西日本旅客鉄道",

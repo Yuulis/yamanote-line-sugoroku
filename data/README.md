@@ -8,9 +8,9 @@ maximum chain length of 3. The override tables hold 200 services: 12 lines that
 part (大江戸線, 武蔵野線 and others) are joined from their 27 parts at export
 ([Lines with branches](#lines-with-branches)). The manifest has one UI line group
 per engine service, across 48 operators. The
-five public files total 4,048,748 raw bytes and 659,215 gzip bytes (level 9,
+five public files total 4,049,019 raw bytes and 659,098 gzip bytes (level 9,
 mtime 0), within the `capital-region` profile caps of 8,388,608 raw and 921,600
-gzip bytes. GeoJSON is 2,035,244 raw / 425,235 gzip bytes. Totals include
+gzip bytes. GeoJSON is 2,035,515 raw / 425,118 gzip bytes. Totals include
 `uiPresentation` in `manifest.json`. The product stop order is pinned by the reviewed
 `data/overrides/expected-catalog.json` (SHA-256
 `6b5361b42588587034197cc2e25f6ccbe47c00318dd9faa4dd297cd3e95bca0f`); there
@@ -80,12 +80,12 @@ uv run pytest -q
 
 Build options: `--raw-dir`, `--overrides-dir`, `--out-dir`, `--quiet`.
 
-## Current Tokyo suburban edition (current bundle `n02-2025-18e84b5972e6`)
+## Current Tokyo suburban edition (current bundle `n02-2025-8cb8291a6dfe`)
 
 The reviewed catalogue has 200 services, published as 185, and 2,519 station identities in product
 order across 21 prefectures, with 6,106 directed segments and 30 target
 segments. `data/overrides/dataset.json` pins its reviewed expected catalogue;
-the live bundle is identified by `dataVersion` `n02-2025-18e84b5972e6`. The
+the live bundle is identified by `dataVersion` `n02-2025-8cb8291a6dfe`. The
 bundle ids `n02-2025-7974da15af8e` (up to v2.1.0) and `n02-2025-8a0970069659` are historical. Issue #62 corrected
 10 non-circular services' direction labels to match their displayed endpoint
 stop names. The validator now checks that, for gameplay datasets with
@@ -473,7 +473,7 @@ Composition DAGs, primitive anchors, shared owners and dataset budgets follow in
    geometry between parallel services and does not distinguish every physical track.
 4. Emit `stations.json`, `services.json`, `segments.json`, `segments.geojson`, then
    `manifest.json` (`schemaVersion: 3`). Coordinates are rounded to six decimals;
-   paths are simplified by 1 m. `dataVersion` hashes the four game files in filename
+   paths are simplified by 1 m, each on its own unless `drawnAlong` is set. `dataVersion` hashes the four game files in filename
    order. `updatedAt` records the refresh date without changing the content hash.
 
 A directed segment id is `<service>:<from>:<to>`, with the part as the service on a line with branches. Linear services have both directions;
@@ -631,6 +631,12 @@ the existing files when they are omitted. `services.json` may set `operator`
 source value). Each defaults to the corresponding dataset value. A service may
 also set `areaPrefectures`, which must be a non-empty subset of the dataset's
 allowed prefectures.
+
+`drawnAlong` names a service on the same track that calls at more stops. Where both
+run together, the path then takes over the points of that service instead of being
+simplified on its own. The map draws two services side by side only where their
+edges are equal, and a skip-stop service would otherwise break into short pieces.
+The named service keeps its own path unchanged. 新快速 follows `jrw-kyoto-kobe`.
 
 `stations.csv` may add an `aliases` cell containing a JSON string array and an
 `n02_operator` cell. Aliases are retained as reviewed identity evidence; they

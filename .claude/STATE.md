@@ -91,6 +91,6 @@ Rolling progress summary (latest 5 checkpoints): [PROGRESS.md](../PROGRESS.md)
 - After v2.1.0: merge #300, then the stack of #261 with the full CI matrix (#302-#306 have only run the short one).
 - Plan approved 2027-01-01 (Shinkansen: Kodama only, all 17 stations). Five PRs, with a stop and a report after each:
   1. trunk lines (Tokaido Shinkansen, JR West, Osaka Metro) on `feature/238-kansai-trunk`: data and tests done; then the user checks loading and the map on a phone.
-  2. the other lines, `line_coverage` for Kansai, `n02_left_out.csv`. The GeoJSON gzip cap (460,800; 425,235 used) must rise.
+  2. the other lines, `line_coverage` for Kansai, `n02_left_out.csv`. The GeoJSON gzip cap (460,800; 425,118 used) must rise.
   3. goals and screens. 4. goals in rooms. 5. lengths, logo, guide, docs, release notes (counts in `README.md`, `rules.md`, `releaseNotes.ts` still describe Kanto only).
 - Before release, ask the user if the median of the Yamanote lap moves by more than 10%.
