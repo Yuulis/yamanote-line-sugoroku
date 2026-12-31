@@ -1,8 +1,10 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { COMPACT_HUD_MEDIA_QUERY } from "../../map/mapConfig";
+import type { StorageLike } from "../../game/store/persistence";
 import type { GameView } from "../gameProtocol";
 import type { Board } from "../pieces";
 import type { PresenceNews, Racer } from "../presence";
+import { readBoardFolded, writeBoardFolded } from "../raceBoardStore";
 import { rivalNews, type Standing, standingsOf, timeoutText, waitingText } from "../standings";
 import { AnswerClock, useLastCall } from "./AnswerClock";
 import { PlayerMark } from "./PlayerMark";
@@ -24,6 +26,7 @@ interface RaceBoardProps {
   readonly goalStationName: string;
   readonly stationName: (stationId: string) => string;
   readonly onLocate: (standing: Standing) => void;
+  readonly storage: StorageLike | null;
   readonly presenceNews: readonly PresenceNews[];
   /** Take part again after some turns without an answer. */
   readonly onBack: () => void;
@@ -49,12 +52,14 @@ function statusText({ presence, playerId }: Standing, { step, waiting }: GameVie
 /** An open dialog has the word: a modal one makes the board inert. */
 const noDialogOpen = (): boolean => document.querySelector("dialog[open]") === null;
 
-/** A departure board: who leads, where everybody is, whom the game waits for and how long. Small screens fold it to one line. */
+/** A departure board: who leads, where everybody is, whom the game waits for and how long. It folds to one line with the own rank: at the player's wish on large screens, from the start on small ones. */
 export function RaceBoard({
-  game, board, players, ownId, answered, answerBy, turnShown, requiredCount, goalStationName, stationName, onLocate, presenceNews, onBack,
+  game, board, players, ownId, answered, answerBy, turnShown, requiredCount, goalStationName, stationName, onLocate, storage, presenceNews, onBack,
 }: RaceBoardProps): React.JSX.Element {
   const compact = useSyncExternalStore(subscribeToLayout, isCompactLayout);
+  /** On small screens the list lies over the map, only for a look. */
   const [open, setOpen] = useState(false);
+  const [keptFolded, setKeptFolded] = useState(() => readBoardFolded(storage));
   const listId = useId();
   const root = useRef<HTMLElement>(null);
   const toggle = useRef<HTMLButtonElement>(null);
@@ -72,7 +77,13 @@ export function RaceBoard({
   const news = spoken(rivalNews(shownBoard, { players, ownId, requiredCount, goalStationName }));
   const idle = game.step !== "over" && game.idle.includes(ownId);
 
-  const listShown = !compact || open;
+  const listShown = compact ? open : !keptFolded;
+  const oneLine = compact || keptFolded;
+  const toggleList = (): void => {
+    if (compact) return setOpen(!open);
+    setKeptFolded(!keptFolded);
+    writeBoardFolded(storage, !keptFolded);
+  };
   useEffect(() => {
     if (!compact || !open) return;
     const close = (event: Event): void => {
@@ -137,25 +148,21 @@ export function RaceBoard({
     </ol>
   );
   return (
-    <section ref={root} data-map-top-cover="" className={`race-board${compact ? " race-board--compact" : ""}`} aria-label="順位と残り時間">
-      {compact ? (
-        <button ref={toggle} type="button" className="race-board__main race-board__toggle" aria-expanded={open} aria-controls={listId}
-          onClick={() => setOpen(!open)}>
+    <section ref={root} data-map-top-cover="" className={`race-board${compact ? " race-board--compact" : ""}${oneLine ? " race-board--line" : ""}`} aria-label="順位と残り時間">
+      <div className="race-board__main">
+        <button ref={toggle} type="button" className="race-board__toggle" aria-expanded={listShown} aria-controls={listId} onClick={toggleList}>
           <span className="race-board__line">
+            {!oneLine && <span className="race-board__title" aria-hidden="true">順位</span>}
             {clock}
-            {ownRank !== undefined && <span className="race-board__own"><b>{ownRank}</b>位<small>/{standings.length}人</small></span>}
+            {oneLine && ownRank !== undefined && <span className="race-board__own"><b>{ownRank}</b>位<small>/{standings.length}人</small></span>}
             <span className="race-board__chevron" aria-hidden="true" />
           </span>
-          <span className="race-board__note">{note}</span>
+          {oneLine && <span className="race-board__note">{note}</span>}
           <span className="visually-hidden">順位の一覧</span>
         </button>
-      ) : (
-        <div className="race-board__main">
-          <div className="race-board__line"><h2>順位</h2>{clock}</div>
-          {list}
-          <p className="race-board__note">{note}</p>
-        </div>
-      )}
+        {!compact && list}
+        {!oneLine && <p className="race-board__note">{note}</p>}
+      </div>
       {idle && (
         <button type="button" className="race-board__idle" onClick={onBack}>
           <span>{paused ? "操作がないので、止まっています" : "操作がないので、自動で進行中"}</span> <b>操作に戻る</b>

@@ -27,7 +27,7 @@ function faults(page: Page): Promise<string[]> {
     for (const { selector, rect: other } of others) {
       if (rect.left < other.right && other.left < rect.right && rect.top < other.bottom && other.top < rect.bottom) found.push(`the board meets ${selector}`);
     }
-    for (const selector of [".answer-clock", document.querySelector(".race-board--compact") ? ".race-board__own" : ".race-row--own .race-row__rank", ".race-board__note"]) {
+    for (const selector of [".answer-clock", document.querySelector(".race-board--line") ? ".race-board__own" : ".race-row--own .race-row__rank", ".race-board__note"]) {
       const inner = box(`.race-board ${selector}`)[0];
       if (!inner) found.push(`no ${selector}`);
       else if (inner.rect.left < rect.left || inner.rect.right > rect.right || inner.rect.bottom > rect.bottom) found.push(`${selector} is cut off`);
@@ -71,6 +71,43 @@ test.describe("for somebody new to the game", () => {
       });
     }
   });
+});
+
+test("the board folds to one line on large windows, and that is remembered", { tag: "@layout" }, async ({ page, railwayBundle }) => {
+  await page.setViewportSize(WIDE[1]!);
+  const server = new TestRoom(railwayBundle.network);
+  await startGameOfFour(page, server, LONG_NAME);
+  const open = (await board(page).boundingBox())!;
+  await expect(row(page, OTHERS[0]!)).toBeVisible();
+  await toggle(page).click();
+  for (const viewport of WIDE) {
+    await test.step(`${viewport.width}x${viewport.height}`, async () => {
+      await page.setViewportSize(viewport);
+      await expect(row(page, OTHERS[0]!)).toBeHidden();
+      await expect(board(page).locator(".race-board__own")).toHaveText("1位/4人");
+      await expect.poll(() => faults(page)).toEqual([]);
+      expect((await board(page).boundingBox())!.height).toBeLessThan(open.height / 3);
+    });
+  }
+  expect(await page.evaluate(() => localStorage.getItem("yamanote-line-sugoroku:race-board:v1"))).toBe("folded");
+  await toggle(page).click();
+  await expect(row(page, OTHERS[0]!)).toBeVisible();
+});
+
+test("two pieces of news come one after the other", { tag: "@layout" }, async ({ page, railwayBundle }) => {
+  const server = new TestRoom(railwayBundle.network);
+  await startGameOfFour(page, server);
+  const toasts = page.locator(".toast-host__toast");
+  server.disconnect(3);
+  server.disconnect(4);
+  await expect(toasts).toHaveCount(1);
+  const seen = new Set<string>();
+  await expect.poll(async () => {
+    const texts = await toasts.allTextContents();
+    expect(texts.length).toBeLessThanOrEqual(1);
+    if (texts[0]) seen.add(texts[0]);
+    return [...seen].filter((text) => text.includes("接続が切れました")).length;
+  }, { timeout: 12_000, intervals: [200] }).toBe(2);
 });
 
 test("the opened list fits every small window and names everybody", { tag: "@layout" }, async ({ page, railwayBundle }) => {
