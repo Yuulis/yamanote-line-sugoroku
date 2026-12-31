@@ -16718,5 +16718,45 @@
       139.256075,
       35.631075
     ]
+  },
+  {
+    "id": "takaku",
+    "name": "高久",
+    "coordinates": [
+      140.08735,
+      36.99651
+    ]
+  },
+  {
+    "id": "kurodahara",
+    "name": "黒田原",
+    "coordinates": [
+      140.120786,
+      37.023448
+    ]
+  },
+  {
+    "id": "toyohara",
+    "name": "豊原",
+    "coordinates": [
+      140.155077,
+      37.054973
+    ]
+  },
+  {
+    "id": "shirasaka",
+    "name": "白坂",
+    "coordinates": [
+      140.184705,
+      37.095275
+    ]
+  },
+  {
+    "id": "shin-shirakawa",
+    "name": "新白河",
+    "coordinates": [
+      140.187535,
+      37.12254
+    ]
   }
 ]

@@ -21,7 +21,7 @@ export const LEGACY_FIXTURE_SCENARIO_TURNS = {
   completed: 15,
 } as const;
 
-// Ascending 128-bit-hex searches with item rules over the 157-line bundle,
+// Ascending 128-bit-hex searches with item rules over the 158-line bundle,
 // proved in tests/unit/real-data-e2e-scenarios.test.ts.
 export const PRODUCT_HUB_GAME_SEED = "00000000000000000000000000000009";
 export const PRODUCT_ANNOUNCEMENT_GAME_SEED = "0000000000000000000000000000009e";

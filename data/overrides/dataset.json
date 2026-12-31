@@ -175,7 +175,8 @@
     "hakone-tozan-cable",
     "daiyuzan",
     "yagan",
-    "takao-cable"
+    "takao-cable",
+    "jr-tohoku"
   ],
   "reviewedDisconnectedServiceIds": [],
   "areaPrefectures": [
@@ -206,12 +207,12 @@
     38.6
   ],
   "expectedCatalogFile": "expected-catalog.json",
-  "expectedCatalogSha256": "6d9e851a8ea29a8f6db8402b9d5822599e6b7d378cdf1829165390e0ee5c4d9c",
+  "expectedCatalogSha256": "b09ba8bf14c6ab09be56dd4aa9abb6ae5058c5fd1fa475fe1ff352456d1d5504",
   "budgetProfile": "capital-region",
   "simplifyToleranceM": 1,
   "validationProfile": "gameplay",
   "startStationId": "shimbashi",
   "targetServiceId": "jr-yamanote",
   "uiPresentationFile": "ui-presentation.json",
-  "uiPresentationSha256": "3573941856e2b2aa55de058ddfb73c6ad44d08f99908cd4d0eedc4c92d338193"
+  "uiPresentationSha256": "601e3fdf10e8f98fca1465a968a7077982453578f0d6e17b9ae1fbd21ba64a04"
 }

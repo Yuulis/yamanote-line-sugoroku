@@ -188,6 +188,7 @@ export const NO_CODE_LINE_GROUP_IDS: ReadonlySet<string> = new Set([
   "jr-nikko",
   "jr-karasuyama",
   "jr-suigun",
+  "jr-tohoku",
   // Numbered stations without letters.
   "yokohama-seaside",
   "utsunomiya-lrt",

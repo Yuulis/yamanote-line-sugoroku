@@ -223,10 +223,10 @@ describe("current product E2E scenarios", () => {
 
   });
   it("has the catalogue counts and derives the six-candidate hub scenario by ascending seed search", () => {
-    expect(network.stationsById.size).toBe(2_090);
-    expect(network.servicesById.size).toBe(157);
-    expect(network.segmentsById.size).toBe(5_080);
-    expect(servicesData.services.reduce((sum, service) => sum + service.stationIds.length, 0)).toBe(2_708);
+    expect(network.stationsById.size).toBe(2_095);
+    expect(network.servicesById.size).toBe(158);
+    expect(network.segmentsById.size).toBe(5_090);
+    expect(servicesData.services.reduce((sum, service) => sum + service.stationIds.length, 0)).toBe(2_714);
 
     const scenario = findHubLotterySeed(Number.parseInt(PRODUCT_HUB_GAME_SEED, 16));
     expect(scenario.seed).toBe(PRODUCT_HUB_GAME_SEED);

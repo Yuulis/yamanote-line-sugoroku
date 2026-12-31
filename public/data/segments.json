@@ -5078,5 +5078,15 @@
 {"id":"yagan:yagan-ojika-kogen:yagan-aizukogen-ozeguchi","serviceId":"yagan","from":"yagan-ojika-kogen","to":"yagan-aizukogen-ozeguchi","geometryFeatureIds":["yagan:yagan-ojika-kogen~yagan-aizukogen-ozeguchi"]},
 {"id":"yagan:yagan-aizukogen-ozeguchi:yagan-ojika-kogen","serviceId":"yagan","from":"yagan-aizukogen-ozeguchi","to":"yagan-ojika-kogen","geometryFeatureIds":["yagan:yagan-ojika-kogen~yagan-aizukogen-ozeguchi"]},
 {"id":"takao-cable:keio-takaosanguchi:takao-cable-takaosan","serviceId":"takao-cable","from":"keio-takaosanguchi","to":"takao-cable-takaosan","geometryFeatureIds":["takao-cable:keio-takaosanguchi~takao-cable-takaosan"]},
-{"id":"takao-cable:takao-cable-takaosan:keio-takaosanguchi","serviceId":"takao-cable","from":"takao-cable-takaosan","to":"keio-takaosanguchi","geometryFeatureIds":["takao-cable:keio-takaosanguchi~takao-cable-takaosan"]}
+{"id":"takao-cable:takao-cable-takaosan:keio-takaosanguchi","serviceId":"takao-cable","from":"takao-cable-takaosan","to":"keio-takaosanguchi","geometryFeatureIds":["takao-cable:keio-takaosanguchi~takao-cable-takaosan"]},
+{"id":"jr-tohoku:kuroiso:takaku","serviceId":"jr-tohoku","from":"kuroiso","to":"takaku","geometryFeatureIds":["jr-tohoku:kuroiso~takaku"]},
+{"id":"jr-tohoku:takaku:kuroiso","serviceId":"jr-tohoku","from":"takaku","to":"kuroiso","geometryFeatureIds":["jr-tohoku:kuroiso~takaku"]},
+{"id":"jr-tohoku:takaku:kurodahara","serviceId":"jr-tohoku","from":"takaku","to":"kurodahara","geometryFeatureIds":["jr-tohoku:takaku~kurodahara"]},
+{"id":"jr-tohoku:kurodahara:takaku","serviceId":"jr-tohoku","from":"kurodahara","to":"takaku","geometryFeatureIds":["jr-tohoku:takaku~kurodahara"]},
+{"id":"jr-tohoku:kurodahara:toyohara","serviceId":"jr-tohoku","from":"kurodahara","to":"toyohara","geometryFeatureIds":["jr-tohoku:kurodahara~toyohara"]},
+{"id":"jr-tohoku:toyohara:kurodahara","serviceId":"jr-tohoku","from":"toyohara","to":"kurodahara","geometryFeatureIds":["jr-tohoku:kurodahara~toyohara"]},
+{"id":"jr-tohoku:toyohara:shirasaka","serviceId":"jr-tohoku","from":"toyohara","to":"shirasaka","geometryFeatureIds":["jr-tohoku:toyohara~shirasaka"]},
+{"id":"jr-tohoku:shirasaka:toyohara","serviceId":"jr-tohoku","from":"shirasaka","to":"toyohara","geometryFeatureIds":["jr-tohoku:toyohara~shirasaka"]},
+{"id":"jr-tohoku:shirasaka:shin-shirakawa","serviceId":"jr-tohoku","from":"shirasaka","to":"shin-shirakawa","geometryFeatureIds":["jr-tohoku:shirasaka~shin-shirakawa"]},
+{"id":"jr-tohoku:shin-shirakawa:shirasaka","serviceId":"jr-tohoku","from":"shin-shirakawa","to":"shirasaka","geometryFeatureIds":["jr-tohoku:shirasaka~shin-shirakawa"]}
 ]

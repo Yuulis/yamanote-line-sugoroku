@@ -1,19 +1,19 @@
 # Tokyo suburban game data pipeline
 
 `public/data/*` is generated deterministically from MLIT N02 2025 and reviewed
-`data/overrides` tables. The current Tokyo suburban bundle contains 157 engine
-services, 2,090 station identities and 5,080 directed gameplay segments across
-13 prefectures. It has 2,708 service-stop rows, 5,086 geometry references and a
-maximum chain length of 3. The override tables hold 172 services: 12 lines that
+`data/overrides` tables. The current Tokyo suburban bundle contains 158 engine
+services, 2,095 station identities and 5,090 directed gameplay segments across
+13 prefectures. It has 2,714 service-stop rows, 5,096 geometry references and a
+maximum chain length of 3. The override tables hold 173 services: 12 lines that
 part (大江戸線, 武蔵野線 and others) are joined from their 27 parts at export
 ([Lines with branches](#lines-with-branches)). The manifest has one UI line group
 per engine service, across 46 operators. The
-five public files total 3,375,802 raw bytes and 538,919 gzip bytes (level 9,
+five public files total 3,384,139 raw bytes and 540,709 gzip bytes (level 9,
 mtime 0), within the `capital-region` profile caps of 3,670,016 raw and 921,600
-gzip bytes. GeoJSON is 1,664,313 raw / 342,614 gzip bytes. Totals include
+gzip bytes. GeoJSON is 1,669,165 raw / 343,873 gzip bytes. Totals include
 `uiPresentation` in `manifest.json`. The product stop order is pinned by the reviewed
 `data/overrides/expected-catalog.json` (SHA-256
-`6d9e851a8ea29a8f6db8402b9d5822599e6b7d378cdf1829165390e0ee5c4d9c`); there
+`b09ba8bf14c6ab09be56dd4aa9abb6ae5058c5fd1fa475fe1ff352456d1d5504`); there
 is no live timetable lookup. Gameplay starts at 新橋. The playable edition uses
 `tokyo-suburban-items-5`.
 
@@ -80,12 +80,12 @@ uv run pytest -q
 
 Build options: `--raw-dir`, `--overrides-dir`, `--out-dir`, `--quiet`.
 
-## Current Tokyo suburban edition (current bundle `n02-2025-4c1379341d35`)
+## Current Tokyo suburban edition (current bundle `n02-2025-4391bc774af8`)
 
-The reviewed catalogue has 172 services, published as 157, and 2,090 station identities in product
-order across 13 prefectures, with 5,080 directed segments and 30 target
+The reviewed catalogue has 173 services, published as 158, and 2,095 station identities in product
+order across 13 prefectures, with 5,090 directed segments and 30 target
 segments. `data/overrides/dataset.json` pins its reviewed expected catalogue;
-the live bundle is identified by `dataVersion` `n02-2025-4c1379341d35`. The
+the live bundle is identified by `dataVersion` `n02-2025-4391bc774af8`. The
 bundle ids `n02-2025-7974da15af8e` (up to v2.1.0) and `n02-2025-8a0970069659` are historical. Issue #62 corrected
 10 non-circular services' direction labels to match their displayed endpoint
 stop names. The validator now checks that, for gameplay datasets with
@@ -103,11 +103,11 @@ available directions, the closer and farther directions have weights 3:2
 60% probability; 30% of drops are harmful. Players hold up to three beneficial
 items and actively use at most one per turn. See the
 [current rules](../docs/manual/tokyo-suburban/rules.md) for timing and discard choices.
-The UI presentation catalogue has 46 operators and 157 line groups; 60 station
+The UI presentation catalogue has 46 operators and 158 line groups; 60 station
 aliases and 125 service stop-name overrides preserve reviewed identities and
 labels (including 38 small-ヶ originals).
 
-The output has 5,080 directed segments and 5,086 geometry references; the maximum
+The output has 5,090 directed segments and 5,096 geometry references; the maximum
 chain is 3 primitives. One reviewed platform transfer is
 at 上野 for 常磐線快速 (maximum transfer 150 m; the maximum measured endpoint jump
 is 130.956 m). Reviewed platform-offset exceptions are 東京 on 京葉線 (up to 500 m)
@@ -294,7 +294,7 @@ The initial 2026-10-12 23-ward release listed Yamanote, Keihin-Tohoku
 (Akabane–Kamata), Chuo-Sobu local (Nishi-Ogikubo–Koiwa), Saikyo
 (Osaki–Ukima-Funado), and Keiyo (Tokyo–Kasai-Rinkai-Koen). That historical
 catalogue excluded Joban local, Joban rapid, Yokosuka/Sobu rapid and other
-rapid/through services. The current 172-service Tokyo suburban product catalogue described above
+rapid/through services. The current 173-service Tokyo suburban product catalogue described above
 supersedes that historical release scope.
 
 ### Lines to their real end, and lines added since v3.0.0
@@ -314,12 +314,18 @@ Each new section was compared with the operating distance of its line. N02 draws
 tracks of 上越線 apart in the mountains and the shorter, newer one is used, so its reference
 length is 160.9 km instead of 165.6 km (`services.json` has the sum).
 
+東北本線 beyond 黒磯 is a line of its own to 新白河 (22.1 km): every train of 宇都宮線 ends at
+黒磯, and the local trains from there end at 新白河.
+
 34 lines of the seven prefectures that were missing until then are at the end of the
 tables: the new transit systems and monorails, りんかい線, 東葉高速線, 埼玉高速鉄道線, the tram
 都電荒川線, 宇都宮ライトレール, the local private railways, and the two cable cars that go on
 from a railway station (箱根登山, 高尾山). `source_reason` in each `stops.csv` names the page
 the stop order, municipalities, numbers and operating distance were compared with.
 
+- **Nothing forgotten**: `uv run python -m scripts.data_pipeline.line_coverage` checks that every
+  N02 station around the seven prefectures is served or has a row, with its reason, in
+  `n02_left_out.csv`. A row for nothing fails the check too.
 - **Left out**: Shinkansen lines, ディズニーリゾートライン, the other cable cars and ropeways, and
   seasonal stops (ガーラ湯沢, 偕楽園), and 久留里–上総亀山, which is to be abolished on 2027-04-01.
 - **Transfers on foot** were taken where an operator names them, or where a page of the

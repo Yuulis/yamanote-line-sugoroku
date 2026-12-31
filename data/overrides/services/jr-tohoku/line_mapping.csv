@@ -1,0 +1,6 @@
+from_id,to_id,n02_line,via,route,compose
+kuroiso,takaku,東北線,,,
+takaku,kurodahara,東北線,,,
+kurodahara,toyohara,東北線,,,
+toyohara,shirasaka,東北線,,,
+shirasaka,shin-shirakawa,東北線,,,
