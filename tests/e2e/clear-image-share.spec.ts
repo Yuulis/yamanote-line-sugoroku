@@ -106,6 +106,18 @@ function intentUrl(text: string): string {
   return `https://x.com/intent/post?text=${encodeURIComponent(text)}`;
 }
 
+/** Where the image has to be pasted by hand, an explanation comes before X. */
+async function copyAndOpenX(clear: Locator): Promise<void> {
+  await clear.getByRole("button", { name: "Xでシェア" }).click();
+  const dialog = clear.page().getByRole("dialog", { name: "画像つきでXに投稿" });
+  await expect(dialog.getByRole("img", { name: "投稿する画像" })).toBeInViewport({ ratio: 1 });
+  const go = dialog.getByRole("button", { name: "画像をコピーしてXを開く" });
+  await expect(go).toBeInViewport({ ratio: 1 });
+  await expect(go).toBeFocused();
+  await go.click();
+  await expect(dialog).toHaveCount(0);
+}
+
 /** Calls other than the repeated capability probe, in order. */
 async function shareCalls(page: Page): Promise<ShareLogEntry[]> {
   return (await readShareLog(page)).filter((entry) => entry.call !== "canShare");
@@ -126,7 +138,7 @@ test.describe("image share and save", () => {
     await waitForImageActions(clear);
     const text = await expectedShareText(clear);
 
-    await clear.getByRole("button", { name: "Xでシェア" }).click();
+    await copyAndOpenX(clear);
     expect((await shareCalls(page)).slice(0, 5)).toEqual([
       { call: "ClipboardItem", types: ["image/png"], promiseValued: true },
       { call: "clipboard.write", items: 1 },
@@ -198,7 +210,7 @@ test.describe("image share and save", () => {
     await page.setViewportSize(DESKTOP);
     const clear = await clearWithOneRoll(page);
     await waitForImageActions(clear);
-    await clear.getByRole("button", { name: "Xでシェア" }).click();
+    await copyAndOpenX(clear);
     await expect(clear.locator(".clear-screen__share-status")).toHaveText(
       "Xを開きましたが、画像をコピーできませんでした。「画像を保存」して投稿に添付してください。",
     );
@@ -211,7 +223,7 @@ test.describe("image share and save", () => {
     await page.setViewportSize(DESKTOP);
     const clear = await clearWithOneRoll(page);
     await waitForImageActions(clear);
-    await clear.getByRole("button", { name: "Xでシェア" }).click();
+    await copyAndOpenX(clear);
     await expect(clear.locator(".clear-screen__share-status")).toHaveText(
       "画像をコピーしましたが、Xを開けませんでした。「文面だけXに投稿」から開いて貼り付けるか、「画像を保存」を使ってください。",
     );
@@ -235,7 +247,7 @@ test.describe("image share and save", () => {
       await clear.getByRole("button", { name: "結果を表示" }).click();
       await expect(clear.getByRole("button", { name: "Xでシェア" })).toBeVisible();
 
-      await clear.getByRole("button", { name: "Xでシェア" }).click();
+      await copyAndOpenX(clear);
       await expect(page.locator(".clear-replay-caption")).toHaveCount(0);
       await expect(clear.getByRole("button", { name: "一時停止" })).toHaveCount(0);
       await expect(clear.getByRole("button", { name: "軌跡を再生" })).toBeVisible();
@@ -299,6 +311,20 @@ test.describe("image share and save", () => {
     const clear = await clearWithOneRoll(page);
     await waitForImageActions(clear);
     await clear.getByRole("button", { name: "Xでシェア" }).click();
+    const dialog = page.getByRole("dialog", { name: "画像つきでXに投稿" });
+    for (const viewport of [PHONE_SMALL, { width: 844, height: 390 }, { width: 568, height: 320 }]) {
+      await page.setViewportSize(viewport);
+      for (const name of ["キャンセル", "画像をコピーしてXを開く"]) await expect(dialog.getByRole("button", { name })).toBeInViewport({ ratio: 1 });
+      await expect(dialog.getByRole("img")).toBeInViewport({ ratio: 1 });
+    }
+    // How to paste depends on the device, not on the width of the window.
+    const byTouch = await page.evaluate(() => matchMedia("(pointer: coarse)").matches);
+    await expect(dialog.getByRole("listitem").last()).toHaveText(byTouch
+      ? "投稿の入力欄を長押しして、画像を貼り付けます。" : /^投稿の入力欄で (Ctrl\+V|⌘V) を押して、画像を貼り付けます。$/);
+    await page.keyboard.press("Escape");
+    await expect(dialog).toHaveCount(0);
+    await page.setViewportSize(PHONE_MEDIUM);
+    await copyAndOpenX(clear);
     const calls = (await shareCalls(page)).map((entry) => entry.call);
     expect(calls.slice(0, 3)).toEqual(["ClipboardItem", "clipboard.write", "open"]);
     expect(calls).not.toContain("share");
@@ -418,7 +444,7 @@ test.describe("image share and save", () => {
       });
     }
     await page.setViewportSize(DESKTOP);
-    await clear.getByRole("button", { name: "Xでシェア" }).click();
+    await copyAndOpenX(clear);
     await expect(clear.locator(".clear-screen__share-status")).toHaveText(PASTE_HINT);
     await page.screenshot({ path: join(SCREENSHOT_DIR, "issue69-s7-paste-hint.png") });
   });

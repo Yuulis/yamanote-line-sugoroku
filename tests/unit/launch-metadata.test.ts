@@ -186,17 +186,53 @@ describe("privacy policy", () => {
     expect(privacy).toContain('href="https://tools.google.com/dlpage/gaoptout"');
   });
 
-  it("discloses the user-initiated x.com handoff and that share and save actions are measured", () => {
+  it("discloses the user-initiated x.com handoff and what is measured, and what is not", () => {
     const privacy = readFileSync(`${PUBLIC_DIR}/privacy.html`, "utf8");
-    expect(privacy).toContain("x.com");
-    expect(privacy).toContain("利用者が押したときに限り");
-    expect(privacy).toContain("共有・画像保存・エラーの件数");
-    expect(privacy).toContain("完了ターン数の段階（10/25/50/100/150）");
-    expect(privacy).toContain("クリアした対象区間数の段階（10/20/25/29）");
-    expect(privacy).toContain("再開時には、すでにクリアした対象区間数も10未満または10/20/25/29の段階で計測します");
-    expect(privacy).toContain("新規開始・再開の別と速度・追従・演出の設定値を計測します");
-    expect(privacy).toContain("速度・追従・演出の設定値はゲーム開始時の計測に含まれます");
-    expect(privacy).toContain("共有する文面、画像、セーブデータ、乱数の種、経路、移動履歴は送信しません");
-    expect(privacy).toContain("改定日: 2026-12-30");
+    expect(privacy).toContain("共有のボタンを押したときに限り、x.com の投稿画面を開きます");
+    expect(privacy).toContain("結果の文面は URL に含まれます");
+    for (const measured of [
+      "閲覧したページと参照元",
+      "端末・ブラウザーの種類とおおよその地域",
+      "アプリのバージョンと画面の配置（スマートフォン・タブレット・PC）",
+      "ゲームの開始・再開と、速度・追従・演出の設定",
+      "選んだ目標・進み具合・クリア時の成績",
+      "共有や画像保存の方法と結果",
+      "エラーの種類",
+      "「みんなで遊ぶ」でのルームへの入り方と結果",
+      "「みんなで遊ぶ」の人数・終わり方と、おおよそのターン数・時間・時間切れの回数・再接続の回数",
+    ]) expect(privacy).toContain(`<li>${measured}</li>`);
+    expect(privacy).toContain(
+      "プレイヤー名・ルームコード・セーブデータ・移動した経路・共有する文面と画像は、計測に含めません",
+    );
+    expect(privacy).toContain("改定日: 2027-01-01");
+  });
+
+  it("tells what playing together sends, who sees it and when it is gone, as the server is set up", () => {
+    const privacy = readFileSync(`${PUBLIC_DIR}/privacy.html`, "utf8");
+    const settings = readFileSync("server/wrangler.jsonc", "utf8");
+    const minutes = (name: string) => Number(new RegExp(`"${name}": (\\d+)`).exec(settings)![1]) / 60_000;
+    expect(privacy).toContain("<h2>みんなで遊ぶとき</h2>");
+    for (const sent of ["プレイヤー名とルームコード", "ゲームでの操作", "接続に伴う情報（IP アドレス・ブラウザーの種類など）"]) {
+      expect(privacy).toContain(`<li>${sent}</li>`);
+    }
+    expect(privacy).toContain("プレイヤー名・駒の場所・持っている券・順位は、同じルームの全員に見えます");
+    expect(privacy).toContain(`接続が切れたとき：${minutes("ROOM_EMPTY_MS") / 2}〜${minutes("ROOM_EMPTY_MS")}分後`);
+    expect(privacy).toContain(`ルームの作成から約${minutes("ROOM_MAX_AGE_MS") / 60}時間後`);
+    expect(privacy).toContain("復元用のデータに最大30日残ることがあります");
+    expect(privacy).toContain("サーバーのエラーは最大7日間記録します");
+    expect(privacy).toContain("Cloudflare：「みんなで遊ぶ」のサーバー");
+    expect(privacy).toContain("接続ごとの記録は残さない設定にしています");
+    expect(settings).toMatch(/"invocation_logs": false/);
+    expect(settings).toMatch(/"traces": \{ "enabled": false \}/);
+  });
+
+  it("discloses the use of Google signals and how to stop it", () => {
+    const privacy = readFileSync(`${PUBLIC_DIR}/privacy.html`, "utf8");
+    expect(privacy).toContain("<h2>Google シグナル</h2>");
+    expect(privacy).toContain("「ユーザー属性とインタレスト カテゴリのレポート」を使います");
+    expect(privacy).toContain("Google の Cookie などの識別子と本作の Cookie を組み合わせて集計されます");
+    expect(privacy).toContain("広告の表示や配信には使いません");
+    expect(privacy).toContain("欧州経済領域（EEA）・英国・スイスでは収集しません");
+    expect(privacy).toContain('href="https://myadcenter.google.com/"');
   });
 });

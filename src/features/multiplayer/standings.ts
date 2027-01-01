@@ -1,0 +1,79 @@
+/** What the race board says about a game. Pure. */
+import type { ToastInput } from "../game/toastQueue";
+import type { GameView } from "./gameProtocol";
+import type { Board } from "./pieces";
+import type { Presence, Racer } from "./presence";
+import { rankPlayers } from "./ranking";
+
+export interface Standing {
+  readonly playerId: number;
+  /** Place in the room, which picks the sign. */
+  readonly index: number;
+  readonly name: string;
+  readonly presence: Presence;
+  readonly rank: number;
+  readonly coveredSections: number;
+  readonly transfers: number;
+  readonly stationId: string;
+  readonly serviceId: string;
+}
+
+/** Best first; those with the same rank keep the order of the room. */
+export function standingsOf(board: Board, players: readonly Racer[], ranking: GameView["ranking"]): Standing[] {
+  const ranks = ranking ?? rankPlayers(board.players.map(({ id, coveredSections, transfers }) => ({
+    playerId: id, cleared: false, gone: players.some((player) => player.id === id && player.presence === "gone"), coveredSections, transfers,
+  })));
+  return ranks.flatMap(({ playerId, rank, coveredSections, transfers }): Standing[] => {
+    const index = players.findIndex(({ id }) => id === playerId);
+    const place = board.players.find(({ id }) => id === playerId);
+    if (index < 0 || !place) return [];
+    const { name, presence } = players[index]!;
+    return [{ playerId, index, name, presence, rank, coveredSections, transfers, stationId: place.stationId, serviceId: place.serviceId }];
+  });
+}
+
+const TIMEOUT_TEXT = {
+  choose: "時間切れ：券を使わずに振る", adjust: "時間切れ：出目を変えない", discard: "時間切れ：新しい券を捨てる", over: "",
+} as const;
+
+export function timeoutText(step: GameView["step"]): string {
+  return TIMEOUT_TEXT[step];
+}
+
+/** Whom the game waits for once the own answer is in. Nobody waits for those who are away or idle. */
+export function waitingText({ step, waiting }: Pick<GameView, "step" | "waiting">, players: readonly Racer[], ownId: number): string {
+  if (step === "over") return "";
+  const others = players.filter(({ id, presence }) => id !== ownId && presence === "here" && waiting.includes(id));
+  if (others.length === 0) return "";
+  return others.length === 1 ? `${others[0]!.name}さんを待っています` : `${others.length}人を待っています`;
+}
+
+interface NewsContext {
+  readonly players: readonly Racer[];
+  readonly ownId: number;
+  readonly requiredCount: number;
+  readonly goalStationName: string;
+}
+
+export type RivalNews = Pick<ToastInput, "text" | "detail" | "milestone"> & { readonly turn: number; readonly key: string; readonly order: number };
+
+/** The turns of others worth a word: the last section of the loop. */
+export function rivalNews(board: Board, { players, ownId, requiredCount, goalStationName }: NewsContext): RivalNews[] {
+  return players.flatMap(({ id, name }, index): RivalNews[] => {
+    const record = board.moves.find(({ playerId }) => playerId === id)?.record;
+    if (id === ownId || !record) return [];
+    const covered = (places: Board["players"]) => places.find((place) => place.id === id)?.coveredSections ?? 0;
+    if (covered(board.before) >= requiredCount || covered(board.players) < requiredCount) return [];
+    return [{ turn: record.turn, key: `${id}:covered`, order: index, milestone: true, text: `${name}さんが全${requiredCount}区間を踏破！`,
+      detail: `${goalStationName}に着くとゴールです` }];
+  });
+}
+
+/** After everything the own turn can say. */
+const FIRST_NEWS_EVENT_INDEX = 2000;
+
+export function newsToasts(news: readonly RivalNews[], sessionId: number): ToastInput[] {
+  return news.map(({ key, order, turn, ...content }) => ({
+    ...content, key: `${sessionId}:rival:${turn}:${key}`, sessionId, turn, eventIndex: FIRST_NEWS_EVENT_INDEX + order, tone: "neutral", sticky: false,
+  }));
+}

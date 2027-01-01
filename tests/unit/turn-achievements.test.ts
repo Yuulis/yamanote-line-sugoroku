@@ -40,6 +40,7 @@ describe("useTurnAchievements", () => {
   it.each([
     ["before the result is on screen", { published: false }],
     ["for the turn the session was entered with", { entryTurn: 2 }],
+    ["for a game that is not on record", { records: null }],
     ["outside a session", { sessionId: null }],
     ["on the clearing turn", { game: game(["a", "atami"], { status: "completed" }) }],
     ["while an item waits to be discarded", { game: game(["a", "atami"], { inventory: [], pending: { kind: "discard" }, config: { itemPolicy: {} } }) }],

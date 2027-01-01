@@ -159,8 +159,8 @@ describe("a game that covers an operator", { timeout: TEST_TIMEOUT_MS }, () => {
     const input = buildRouteImageInput({ game: cleared, result, network, presentation, display,
       railwayCredit: { source: "test", licenseName: "test", licenseUrl: null } })!;
     expect(input).toMatchObject({
-      headline: "相鉄", clearMark: `全${SOTETSU_SECTIONS}区間`, goalName: "横浜",
-      finishName: presentation.stationName(cleared.currentStationId),
+      headline: "相鉄", mark: { label: `全${SOTETSU_SECTIONS}区間`, value: "踏破" }, outcome: "クリア！", goalName: "横浜",
+      finishName: `クリア：${presentation.stationName(cleared.currentStationId)}`,
     });
     expect(input.targetLine).toMatchObject({ code: null, color: null });
   });

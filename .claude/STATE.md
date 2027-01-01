@@ -22,33 +22,26 @@ Rolling progress summary (latest 5 checkpoints): [PROGRESS.md](../PROGRESS.md)
 
 ---
 
-## Current Work: announcing v1.0.0
+## Current Work
 
-- v1.0.0 is in production (2026-12-25). The checklist for the public launch is GitHub issue #180; the open item is #179: the material is ready (`docs/manual/public-launch/announcement.md`), and the trial play and the posts are the user's.
-- The user planned the first post on X for 2026-12-27, so v2.0.0 (Issues #237 and #239, items-4 and tokyo-operators-1, save v6) was due on 2027-01-03 or later; since 2026-12-28 the plan is a notice on 2026-12-29 and the release on 2026-12-30. Texts and steps: `docs/manual/public-launch/release-notes-2.0.0.md`, `status.md`.
-- `develop` already refuses 1.x saves; until v2.0.0 is out, a 1.x fix branches from `master`.
-- Unchecked real-device items are listed in `docs/manual/public-launch/status.md`.
-- Work blocks of finished features, plans, prompts and handoffs are in the git tag `archive/dev-docs-2026-12-24`; `docs/manual/dev-story/sources.md` indexes them for a later article.
+- v2.0.0 (Issues #237 and #239, items-4 and tokyo-operators-1, save v6) is in production since 2026-12-30 (PR #266). Record and open items: `docs/manual/public-launch/status.md`.
+- Work blocks of finished features, plans, prompts and handoffs up to v1.0.0 are in the git tag `archive/dev-docs-2026-12-24`, the plans of v2.0.0 in the tag `v2.0.0`; `docs/manual/dev-story/sources.md` indexes them for a later article.
 
 ---
 
-## Current Feature: Personal records, coverage, achievements (Issue #236)
-<!-- orchestra:block-id: personal-records-coverage-achievements-issue-236 -->
+## Current Feature: Multiplayer (Issue #218)
+<!-- orchestra:block-id: multiplayer-issue-218 -->
 
 ### Context
 
-- Goal: keep personal bests, line coverage and 23 achievements across games, on this device only.
-- Key files: `src/features/records/`, `src/app/GameApp.tsx`, `src/features/game/components/ClearScreen.tsx`, `src/features/game/toastQueue.ts`.
-- Pull requests to `develop`, stacked: #240 (storage and bests), #241 (coverage), #242 (achievements).
+- #219-#228 are on `develop` since 2026-12-30 (PRs #264, #271, #265, #272-#277): room server, simultaneous turns, client, room screens, pieces, race board, result, players who are away. Their issues stay open until the release PR to `master` closes them.
+- Staging is deployed since 2026-12-31 (`develop`, `.github/workflows/deploy-rooms.yml`; runbook `docs/manual/development/multiplayer-operation.md`). Production has no server yet and no `VITE_ROOM_SERVER_URL`, so the public app shows no entrance.
+- Key files: `server/`, `src/features/multiplayer/`, `src/app/useMultiplayer.tsx`, `src/app/usePlayScreen.ts`, `tests/e2e/rooms.spec.ts`, `tests/e2e/race-*.spec.ts`.
+- Documents: `docs/manual/multiplayer/rules.md`, `docs/manual/development/multiplayer-client.md`, `docs/manual/development/multiplayer-server.md`, `docs/research/feature-multiplayer-*.md`, DESIGN.md from 2026-12-25 on.
 - Complexity: COMPLEX
 
-### Architecture
+### Next
 
-- Records live under their own localStorage key `yamanote-line-sugoroku:records:v1`; only a cleared game changes them, once per `rngSeed`.
-- Achievements derive from the finished game plus the cumulative records; ids in `achievements.ts` are stored and must stay stable.
-- A running game only announces achievements (`useTurnAchievements`); the clear confirms them.
-
-### Decisions
-
-- The first phone screen of the clear card has no spare height: on phones the record line replaces the summary, details go below the buttons.
-- Released as v1.1.0 on 2026-12-27 (#243, #244); plan files removed after the release, the simulated difficulty of each achievement stays in Issue #236's pull requests and git history.
+- #229: done on `develop` (deployment, two-browser test `tests/e2e-rooms/`). Tried on staging: the rate limit works on the Free plan but only approximately, closing new rooms and rolling back work. The first deployment of production happens with the release PR.
+- #230 is done (PR #285: privacy policy, guide section, hint below the name; PR #286: analytics of races, `roomMeter.ts`). After the release, register the new GA4 dimensions (`docs/manual/public-launch/race-analytics.md`). It must be public no later than the entrance. On release day also change the description of the GitHub repository ("1人用").
+- #231: playtested 2026-12-31 (two devices; four players, 13 minutes, 40-50 turns), results in `docs/manual/multiplayer/playtest.md`: time limits stay, fixes merged (#290-#292), usage within the estimate of #220. Next is the release. Do not merge into `develop` while a playtest runs: a server deployment cuts every connection. #232 (sabotage items) is the second stage.

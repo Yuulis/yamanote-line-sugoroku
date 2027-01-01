@@ -5,7 +5,7 @@ import { SHORT_SIDE_PANEL_MEDIA_QUERY } from "../../map/mapConfig";
 import type { RollAttempt } from "../animation/turnMoments";
 import type { TurnPublicationPhase, TurnRevealState } from "../turnMomentPresentation";
 import type { RouteRailModel } from "../routeRail";
-import { HUD_FLOATS_LAYOUT_EVENT, HUD_FLOATS_SELECTOR } from "../hudFloats";
+import { HUD_FLOATS_LAYOUT_EVENT, HUD_FLOATS_SELECTOR, MAP_TOP_COVER_SELECTOR } from "../hudFloats";
 import { RouteRail } from "./RouteRail";
 import { LotteryReveal, type LotteryRevealProps } from "./LotteryReveal";
 import { ItemPickupMoment } from "./ItemPickupMoment";
@@ -506,6 +506,12 @@ function sameRects(a: TurnMomentRects | null, b: TurnMomentRects): boolean {
     && a.attribution.length === b.attribution.length && a.attribution.every((rect, index) => sameBox(rect, b.attribution[index]!));
 }
 
+function belowCover(map: RectBox | null, cover: RectBox | null): RectBox | null {
+  if (!map || !cover) return map;
+  const top: number = Math.min(Math.max(map.top, cover.top + cover.height), map.top + map.height);
+  return { ...map, top, height: map.top + map.height - top };
+}
+
 /**
  * Measures the viewport, map and panel rectangles while `active`. Re-measures on window resize, any scroll (capture)
  * and size changes of the map and panel. It only reads layout; it never writes styles. Every listener and observer
@@ -521,13 +527,14 @@ export function useTurnMomentRects(active: boolean, sources: TurnMomentRectSourc
     }
     const mapElement: Element | null = resolveMap ? resolveMap() : document.querySelector(TURN_MOMENT_MAP_SELECTOR);
     const panelElement: Element | null = resolvePanel ? resolvePanel() : document.querySelector(TURN_MOMENT_PANEL_SELECTOR);
+    const coverElement: Element | null = document.querySelector(MAP_TOP_COVER_SELECTOR);
     const floatsElement: Element | null = resolveFloats ? resolveFloats() : document.querySelector(HUD_FLOATS_SELECTOR);
     const measure = (): void => {
       const controls: readonly RectBox[] = Array.from(document.querySelectorAll(
         ".map-overview, .maplibregl-ctrl-top-right .maplibregl-ctrl-group",
       ), (element) => element.matches(".map-overview") ? overviewFootprintBox(element, reserveThirdOverviewButton) : boxOf(element)).filter(isUsableRect);
       const attribution: readonly RectBox[] = Array.from(document.querySelectorAll(".maplibregl-ctrl-attrib"), boxOf).filter(isUsableRect);
-      const next: TurnMomentRects = { viewport: viewportBox(), map: boxOf(mapElement), panel: boxOf(panelElement),
+      const next: TurnMomentRects = { viewport: viewportBox(), map: belowCover(boxOf(mapElement), boxOf(coverElement)), panel: boxOf(panelElement),
         floats: visibleFloatsBox(floatsElement), controls, attribution };
       setRects((current: TurnMomentRects | null) => sameRects(current, next) ? current : next);
     };
@@ -539,6 +546,7 @@ export function useTurnMomentRects(active: boolean, sources: TurnMomentRectSourc
     if (mapElement) observer?.observe(mapElement);
     if (panelElement) observer?.observe(panelElement);
     if (floatsElement) observer?.observe(floatsElement);
+    if (coverElement) observer?.observe(coverElement);
     return () => {
       window.removeEventListener("resize", measure);
       window.removeEventListener("scroll", measure, { capture: true });

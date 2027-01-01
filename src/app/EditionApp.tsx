@@ -8,6 +8,7 @@ import { focusedTitleTrigger, TitleScreen, type TitleTrigger } from "../features
 import { reloadPage } from "./reloadPage";
 import { networkFromData } from "../features/game/networkFromData";
 import { buildRulesGuide } from "../features/game/rulesGuide";
+import { roomServerUrl } from "../features/multiplayer/loadMultiplayer";
 import { RailwayMap } from "../features/map/RailwayMap";
 import { DataErrorBanner } from "./DataErrorBanner";
 import { GameApp } from "./GameApp";
@@ -102,7 +103,7 @@ export function EditionApp({
     [data, edition],
   );
   // Without a loaded network there is no target count or display names; the model keeps its generic wording.
-  const rulesModel = useMemo(() => buildRulesGuide(edition.config), [edition.config]);
+  const rulesModel = useMemo(() => buildRulesGuide(edition.config, { play: roomServerUrl() === null ? "alone" : "either" }), [edition.config]);
   const onLoadingRulesViewChange = useCallback((open: boolean): void => {
     if (!open && loadingRulesOpen && (networkResult || timedOut)) setInitialTitleFocus("rules-trigger");
     setLoadingRulesOpen(open);

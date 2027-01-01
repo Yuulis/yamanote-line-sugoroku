@@ -14,15 +14,17 @@ export interface RouteImageCardInput {
   readonly collection: CollectionProgress;
   /** The line the game was about; it colours the head of the card. */
   readonly targetLine: LineBadgeModel;
-  /** Name of a goal that is not one line, written above 「クリア！」. */
+  /** Written above the outcome: the name of a goal that is not one line, or the number of players. */
   readonly headline: string | null;
-  /** 「全30区間」 on the head mark. */
-  readonly clearMark: string;
+  /** 「クリア！」, or the rank among several players. */
+  readonly outcome: string;
+  /** The two lines of the head mark, such as 「全30区間」 and 「踏破」. */
+  readonly mark: { readonly label: string; readonly value: string };
   /** Ridden lines in the order of their first ride. */
   readonly riddenLines: readonly LineBadgeModel[];
   /** Where the game started, and ended unless `finishName` says otherwise. */
   readonly goalName: string;
-  /** Where the last section was covered, for a goal without a return. */
+  /** 「クリア：」 or 「到着：」 and the last station, unless the game ended where it started. */
   readonly finishName: string | null;
   readonly siteLabel: string;
 }
@@ -37,6 +39,8 @@ export const ROUTE_IMAGE_CARD = { left: 20, top: 20, width: 372, height: 635 } a
 const CARD_PADDING = 24;
 const CARD_RADIUS = 16;
 const HEAD_HEIGHT = 76;
+/** From the line code to the head mark. */
+const OUTCOME_WIDTH = 146;
 const LEFT = ROUTE_IMAGE_CARD.left + CARD_PADDING;
 const RIGHT = ROUTE_IMAGE_CARD.left + ROUTE_IMAGE_CARD.width - CARD_PADDING;
 const BOTTOM = ROUTE_IMAGE_CARD.top + ROUTE_IMAGE_CARD.height;
@@ -96,7 +100,7 @@ function rule(context: CanvasRenderingContext2D, y: number): void {
   context.fillRect(LEFT, y, RIGHT - LEFT, 1);
 }
 
-function drawHead(context: CanvasRenderingContext2D, { targetLine, headline }: RouteImageCardInput): void {
+function drawHead(context: CanvasRenderingContext2D, { targetLine, headline, outcome }: RouteImageCardInput): void {
   const { left, top, width } = ROUTE_IMAGE_CARD;
   context.fillStyle = targetLine.color ?? COLORS.ink;
   context.fillRect(left, top, width, HEAD_HEIGHT);
@@ -113,14 +117,14 @@ function drawHead(context: CanvasRenderingContext2D, { targetLine, headline }: R
   const color = targetLine.textColor ?? COLORS.white;
   if (headline !== null) {
     text(context, headline, x, top + 27, { size: 17, weight: 700, color, maxWidth: 210 });
-    text(context, "クリア！", x, top + 62, { size: 30, weight: 800, color });
+    text(context, outcome, x, top + 62, { size: 30, weight: 800, color, maxWidth: OUTCOME_WIDTH });
     return;
   }
-  text(context, "クリア！", x, top + 51, { size: 36, weight: 800, color });
+  text(context, outcome, x, top + 51, { size: 36, weight: 800, color, maxWidth: OUTCOME_WIDTH });
 }
 
 /** The same commemorative head mark as on the clear screen. */
-function drawHeadMark(context: CanvasRenderingContext2D, clearMark: string): void {
+function drawHeadMark(context: CanvasRenderingContext2D, { label, value }: RouteImageCardInput["mark"]): void {
   const center = { x: RIGHT - 46, y: ROUTE_IMAGE_CARD.top + 66 };
   context.save();
   context.shadowColor = "rgb(0 0 0 / 30%)";
@@ -137,8 +141,8 @@ function drawHeadMark(context: CanvasRenderingContext2D, clearMark: string): voi
   context.lineWidth = 1.2;
   circle(context, center, 43);
   context.stroke();
-  text(context, clearMark, center.x, center.y - 10, { size: 13, weight: 700, color: COLORS.brand, align: "center" });
-  text(context, "踏破", center.x, center.y + 19, { size: 30, weight: 800, color: COLORS.brand, align: "center" });
+  text(context, label, center.x, center.y - 10, { size: 13, weight: 700, color: COLORS.brand, align: "center" });
+  text(context, value, center.x, center.y + 19, { size: 30, weight: 800, color: COLORS.brand, align: "center", maxWidth: 74 });
 }
 
 function drawTitle(context: CanvasRenderingContext2D, input: RouteImageCardInput, logo: CanvasImageSource | null): void {
@@ -216,7 +220,7 @@ export function drawResultCard(context: CanvasRenderingContext2D, input: RouteIm
   drawHead(context, input);
   context.restore();
   drawTitle(context, input, logo);
-  drawHeadMark(context, input.clearMark);
+  drawHeadMark(context, input.mark);
   drawStats(context, input);
   drawLineBadges(context, input.riddenLines);
   text(context, input.siteLabel, LEFT, BOTTOM - 20, { size: 14, weight: 700, color: COLORS.muted, maxWidth: RIGHT - LEFT });
@@ -234,25 +238,82 @@ export function drawStops(context: CanvasRenderingContext2D, stops: readonly Poi
   }
 }
 
-/** The start and goal station: the position marker of the game with a name label right of it. */
-export function drawGoal(context: CanvasRenderingContext2D, point: Point, name: string): void {
-  circle(context, point, 11);
-  context.fillStyle = COLORS.white;
-  context.fill();
-  circle(context, point, 8.5);
-  context.fillStyle = COLORS.marker;
-  context.fill();
-  context.font = font(800, 16);
-  const width = context.measureText(name).width + 20;
-  const x = point.x + 18;
-  const y = point.y - 15;
-  roundedRect(context, x, y, width, 30, 10);
-  context.fillStyle = COLORS.cream;
-  context.fill();
-  context.lineWidth = 2.5;
-  context.strokeStyle = COLORS.brand;
-  context.stroke();
-  text(context, name, x + 10, point.y + 6, { size: 16, weight: 800 });
+export interface StationMark { readonly point: Point; readonly name: string }
+
+interface Box { readonly left: number; readonly top: number; readonly right: number; readonly bottom: number }
+
+const MARKER_RADIUS = 11;
+const LABEL = { height: 30, gap: 7, padding: 10, fontSize: 16 } as const;
+const LABEL_FONT = font(800, LABEL.fontSize);
+
+function overlapArea(one: Box, other: Box): number {
+  return Math.max(0, Math.min(one.right, other.right) - Math.max(one.left, other.left))
+    * Math.max(0, Math.min(one.bottom, other.bottom) - Math.max(one.top, other.top));
+}
+
+/** Where a label may stand around its marker, best first: beside it, above or below it, then at its corners. */
+function labelPlaces({ x, y }: Point, width: number): Box[] {
+  const { height, gap } = LABEL;
+  const away = MARKER_RADIUS + gap;
+  const middle = y - height / 2;
+  const [above, below] = [y - away - height, y + away];
+  return [
+    [x + away, middle], [x - away - width, middle],
+    [x - width / 2, above], [x - width / 2, below],
+    [x, above], [x, below], [x - width, above], [x - width, below],
+  ].map(([left, top]) => ({ left: left!, top: top!, right: left! + width, bottom: top! + height }));
+}
+
+/**
+ * A place for every label: together they cover as little as possible of each other, of the markers and of
+ * `obstacles`, and leave the free area as little as possible. Among equals the earlier place of a label wins.
+ */
+export function placeLabels(labels: readonly { readonly point: Point; readonly width: number }[], area: Box, obstacles: readonly Box[]): Box[] {
+  const markers = labels.map(({ point: { x, y } }): Box => (
+    { left: x - MARKER_RADIUS, top: y - MARKER_RADIUS, right: x + MARKER_RADIUS, bottom: y + MARKER_RADIUS }));
+  const size = (box: Box): number => (box.right - box.left) * (box.bottom - box.top);
+  let best: { readonly boxes: Box[]; readonly cost: number } | null = null;
+  const search = (boxes: Box[], cost: number): void => {
+    if (best && cost >= best.cost) return;
+    const label = labels[boxes.length];
+    if (!label) {
+      best = { boxes, cost };
+      return;
+    }
+    labelPlaces(label.point, label.width).forEach((box, rank) => {
+      const covered = [...obstacles, ...markers, ...boxes].reduce((sum, other) => sum + overlapArea(box, other), 0);
+      // A single covered pixel weighs more than the order of the places.
+      search([...boxes, box], cost + (covered + size(box) - overlapArea(box, area)) * 100 + rank);
+    });
+  };
+  search([], 0);
+  return best!.boxes;
+}
+
+/** The start and goal stations: the position marker of the game with a name label clear of the other one. */
+export function drawGoals(context: CanvasRenderingContext2D, marks: readonly StationMark[], canvas: { readonly width: number; readonly height: number }, credits: Box): void {
+  context.font = LABEL_FONT;
+  const labels = marks.map(({ point, name }) => ({ point, width: context.measureText(name).width + LABEL.padding * 2 }));
+  const cardRight = ROUTE_IMAGE_CARD.left + ROUTE_IMAGE_CARD.width;
+  const boxes = placeLabels(labels, { left: cardRight + 8, top: 8, right: canvas.width - 8, bottom: canvas.height - 8 }, [credits]);
+  for (const { point } of marks) {
+    circle(context, point, MARKER_RADIUS);
+    context.fillStyle = COLORS.white;
+    context.fill();
+    circle(context, point, 8.5);
+    context.fillStyle = COLORS.marker;
+    context.fill();
+  }
+  marks.forEach(({ name }, index) => {
+    const { left, top, right } = boxes[index]!;
+    roundedRect(context, left, top, right - left, LABEL.height, 10);
+    context.fillStyle = COLORS.cream;
+    context.fill();
+    context.lineWidth = 2.5;
+    context.strokeStyle = COLORS.brand;
+    context.stroke();
+    text(context, name, left + LABEL.padding, top + 21, { size: LABEL.fontSize, weight: 800 });
+  });
 }
 
 function wrapToWidth(context: CanvasRenderingContext2D, value: string, width: number): string[] {
@@ -271,8 +332,8 @@ function wrapToWidth(context: CanvasRenderingContext2D, value: string, width: nu
   return lines;
 }
 
-/** Credits on a light plate in the bottom-right corner, right of the card and always in full. */
-export function drawCredits(context: CanvasRenderingContext2D, credits: readonly string[], canvas: { readonly width: number; readonly height: number }): void {
+/** Credits on a light plate in the bottom-right corner, right of the card and always in full. Returns the plate. */
+export function drawCredits(context: CanvasRenderingContext2D, credits: readonly string[], canvas: { readonly width: number; readonly height: number }): Box {
   const { fontSize, lineHeight, padding, margin } = CREDIT;
   context.font = font(400, fontSize);
   const maxWidth = canvas.width - margin * 2 - padding * 2 - (ROUTE_IMAGE_CARD.left + ROUTE_IMAGE_CARD.width);
@@ -287,4 +348,5 @@ export function drawCredits(context: CanvasRenderingContext2D, credits: readonly
   lines.forEach((line, index) => {
     text(context, line, left + padding, top + padding + fontSize - 2 + index * lineHeight, { size: fontSize });
   });
+  return { left, top, right: left + width, bottom: top + height };
 }

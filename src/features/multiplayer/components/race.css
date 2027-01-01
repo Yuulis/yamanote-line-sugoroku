@@ -1,0 +1,191 @@
+/* The race board looks like the departure board of a station. */
+:root { --color-board: #1b2529; --color-board-lamp: #ffd54a; }
+
+.race-board {
+  position: fixed;
+  z-index: var(--layer-panel);
+  top: calc(12px + env(safe-area-inset-top, 0px));
+  /* The free map to the right of the panel, like the toasts. */
+  left: calc(50vw + 130px);
+  width: min(460px, calc(100vw - 456px));
+  container-type: inline-size;
+  color: #ffffff;
+  transform: translateX(-50%);
+}
+
+.race-board__main {
+  overflow: hidden;
+  border-radius: var(--radius-xl);
+  background: var(--color-board);
+  box-shadow: var(--shadow-md);
+}
+
+.race-board__toggle { display: block; box-sizing: border-box; width: 100%; min-height: 44px; padding: 0; border: 0; border-radius: var(--radius-xl); background: none; color: inherit; text-align: left; }
+.race-board__toggle:hover { background: rgb(255 255 255 / 10%); }
+.race-board__line { display: flex; box-sizing: border-box; align-items: center; gap: 12px; padding: 4px 14px; min-height: 44px; }
+.race-board__title { margin-right: auto; font-size: 14px; font-weight: 800; }
+.race-board__title ~ .race-board__chevron { margin-left: 4px; }
+
+.answer-clock { flex: none; padding: 0 6px; border: 2px solid transparent; border-radius: var(--radius-md); font-size: 13px; font-weight: 700; white-space: nowrap; }
+.answer-clock > b { display: inline-block; min-width: 1.3em; margin: 0 3px; font-size: 1.6em; font-variant-numeric: tabular-nums; line-height: 1.2; text-align: center; }
+.race-board .answer-clock { color: var(--color-board-lamp); }
+/* A frame and a filled ground besides the colour. */
+.answer-clock.answer-clock--last { border-color: #ffffff; background: #b71c1c; color: #ffffff; }
+
+.race-board__list { margin: 0; padding: 0; list-style: none; }
+
+.race-row {
+  display: flex;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 44px;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 14px;
+  border: 0;
+  border-top: 1px solid rgb(255 255 255 / 18%);
+  border-radius: 0;
+  background: transparent;
+  color: inherit;
+  font-weight: 700;
+  text-align: left;
+}
+
+.race-row:hover { background: rgb(255 255 255 / 10%); }
+.race-row--own { background: rgb(255 255 255 / 16%); }
+.race-row:focus-visible, .race-board__toggle:focus-visible { outline: 3px solid var(--color-board-lamp); outline-offset: -3px; }
+.race-row .player-mark { width: 22px; height: 22px; flex: none; stroke: #ffffff; }
+.race-row__rank { flex: none; width: 34px; font-size: 11px; }
+.race-row__rank > b { font-size: 19px; }
+.race-row__who { display: flex; min-width: 0; flex: 1 1 0; align-items: baseline; gap: 10px; }
+.race-row__name, .race-row__station { overflow: hidden; min-width: 0; flex: 1 1 0; font-size: 14px; text-overflow: ellipsis; white-space: nowrap; }
+.race-row__station { color: var(--color-board-lamp); }
+.race-row__count { flex: none; font-size: 12px; font-variant-numeric: tabular-nums; }
+.race-row__count { display: grid; justify-items: end; line-height: 1.15; }
+.race-row__count b { font-size: 17px; }
+.race-row__count > small { font-size: 10.5px; opacity: 0.85; }
+.race-row__status { flex: none; width: 60px; color: #ffc2a1; font-size: 12px; text-align: right; white-space: nowrap; }
+.race-row__status--done { color: #a9e79b; }
+.race-row__status--done::before { content: "✓ "; }
+.race-row__status--absent { color: #ffffff; opacity: 0.8; }
+
+@container (width < 430px) {
+  .race-row__who { flex-direction: column; align-items: stretch; gap: 0; }
+  /* Whole pixels: Safari cuts the fractions of the rows off at the foot of the list. */
+  .race-row__name, .race-row__station { flex: none; line-height: 19px; }
+  .race-row__station { font-size: 12px; line-height: 16px; }
+}
+
+.race-board__note { display: block; overflow: hidden; margin: 0; padding: 3px 14px 6px; font-size: 12px; font-weight: 700; line-height: 1.4; text-overflow: ellipsis; white-space: nowrap; }
+/* Keeps the height while there is nothing to say. */
+.race-board__note:empty::before { content: "\200b"; }
+
+/* The way back for whoever is no longer waited for. */
+.race-board__idle { display: flex; container-type: inline-size; box-sizing: border-box; width: 100%; max-width: 100%; min-height: 44px; flex-wrap: wrap; align-items: center; justify-content: center; gap: 2px 12px; margin-top: 6px; padding: 6px 12px; border: 2px solid #ffffff; border-radius: var(--radius-xl); background: #b71c1c; box-shadow: var(--shadow-md); color: #ffffff; font-size: 13px; font-weight: 700; line-height: 1.3; }
+.race-board__idle > b { font-size: 15px; text-decoration: underline; text-underline-offset: 3px; }
+.race-board__idle:focus-visible { outline: 3px solid var(--color-board-lamp); outline-offset: 2px; }
+.race-board--line .race-board__idle { max-width: 320px; margin-inline: auto; }
+.race-board--compact .race-board__idle { margin-inline: 0; }
+@container (width < 120px) { .race-board__idle > span { display: none; } }
+
+/* Folded to one line. */
+.race-board--line .race-board__main { max-width: 320px; margin-inline: auto; }
+.race-board--line .race-board__toggle { container-type: inline-size; min-height: 52px; }
+.race-board--line .race-board__line { gap: 8px; padding: 3px 10px 0; min-height: 28px; }
+.race-board--line .answer-clock { padding: 0 4px; }
+.race-board--line .race-board__note { padding: 0 14px 5px; font-size: 11px; }
+/* On small screens it lies beside the credit button and the map buttons. */
+.race-board--compact { container-type: normal; width: auto; transform: none; right: calc(84px + env(safe-area-inset-right, 0px)); left: calc(62px + env(safe-area-inset-left, 0px)); top: calc(10px + env(safe-area-inset-top, 0px)); }
+.race-board--compact .race-board__main { margin-inline: 0; }
+.race-board__own { flex: none; font-size: 13px; font-weight: 700; white-space: nowrap; }
+.race-board__own > b { font-size: 19px; }
+.race-board__chevron { width: 8px; height: 8px; margin: -4px 4px 0 auto; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(45deg); }
+[aria-expanded="true"] .race-board__chevron { margin-top: 4px; transform: rotate(225deg); }
+
+@container (width < 200px) { .race-board__own > small { display: none; } }
+/* The narrow column of a small phone held sideways. */
+@container (width < 150px) {
+  .race-board--compact .race-board__line { flex-wrap: wrap; row-gap: 0; }
+  .race-board--compact .race-board__own { padding-left: 6px; }
+  .race-board--compact .race-board__own > small { display: inline; }
+  .race-board--compact .race-board__note { display: -webkit-box; padding-inline: 12px 6px; line-height: 1.3; white-space: normal; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+}
+
+.race-board--compact .race-board__list {
+  position: fixed;
+  overflow-y: auto;
+  top: calc(var(--race-board-bottom, 62px) + 6px);
+  right: calc(10px + env(safe-area-inset-right, 0px));
+  left: calc(10px + env(safe-area-inset-left, 0px));
+  max-width: 420px;
+  max-height: calc(100dvh - var(--race-board-bottom, 62px) - 16px - env(safe-area-inset-bottom, 0px));
+  margin-inline: auto;
+  border-radius: var(--radius-xl);
+  background: var(--color-board);
+  box-shadow: 0 4px 18px rgb(0 0 0 / 50%);
+  container-type: inline-size;
+}
+/* The opened list lies over the toasts too. */
+.race-board--compact:has(.race-board__list:not([hidden])) { z-index: calc(var(--layer-toast) + 1); }
+
+@media (min-width: 601px) and (max-height: 500px), (max-width: 600px) and (max-height: 500px) and (orientation: landscape) {
+  .race-board--compact { left: calc(12px + env(safe-area-inset-left, 0px) + var(--short-side-panel-width) + 8px); }
+}
+
+/* What else stands at the top of the map moves down. */
+#root:has(.race-board) :is(.toast-host, .map-error) { top: calc(var(--race-board-bottom, 0px) + 8px); }
+@media (min-width: 601px) and (max-height: 500px), (max-width: 600px) and (max-height: 500px) and (orientation: landscape) {
+  #root:has(.race-board) .toast-host { top: max(calc(106px + env(safe-area-inset-top, 0px)), calc(var(--race-board-bottom, 0px) + 8px)); }
+}
+
+/* The text of the opened map credit lies under its button, below the board, not beside the button. */
+#root:has(.race-board--compact) .map-container .maplibregl-ctrl-top-left > .maplibregl-ctrl-attrib.maplibregl-compact-show { padding: 56px 8px 6px; }
+
+/* There the map credit shares the column of the board; it goes to the foot of it. */
+@media (max-width: 600px) and (max-height: 500px) and (orientation: landscape) {
+  #root:has(.race-board) .maplibregl-ctrl-top-left { top: auto; bottom: 0; margin-top: 0; margin-bottom: env(safe-area-inset-bottom, 0px); }
+  #root:has(.race-board) .maplibregl-ctrl-top-left .maplibregl-ctrl-attrib { margin: 0 0 10px 10px; }
+  #root:has(.race-board) .maplibregl-ctrl-top-left .maplibregl-ctrl-attrib-button { top: auto; bottom: 0; }
+  #root:has(.race-board--compact) .map-container .maplibregl-ctrl-top-left > .maplibregl-ctrl-attrib.maplibregl-compact-show { padding: 4px 6px 44px; font-size: 11px; line-height: 1.3; }
+}
+
+/* The final result, inside the clear screen. */
+.race-standings { container-type: inline-size; margin-bottom: 12px; }
+.race-standings__list { overflow: hidden; margin: 0; padding: 0; border-radius: 10px; background: var(--color-board); color: #ffffff; list-style: none; }
+.race-standings__row { display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 2px 12px; font-size: 12px; font-weight: 700; white-space: nowrap; }
+.race-standings__row + .race-standings__row { border-top: 1px solid rgb(255 255 255 / 18%); }
+.race-standings__row--own { background: rgb(255 255 255 / 18%); }
+.race-standings__gone { padding: 1px 5px; border: 1px solid currentColor; border-radius: var(--radius-sm); font-size: 11px; }
+.race-standings__row > * { flex: none; }
+.race-standings__row .player-mark { width: 20px; height: 20px; stroke: #ffffff; }
+.race-standings__row b { font-size: 17px; font-variant-numeric: tabular-nums; }
+.race-standings__rank { min-width: 32px; }
+.race-standings__list:has(small) .race-standings__rank { min-width: 60px; }
+.race-standings__rank > small, .race-standings__lap { color: var(--color-board-lamp); font-size: 11px; }
+.race-standings__rank > small { margin-left: 4px; }
+.race-standings__row > .race-standings__who { display: flex; min-width: 0; flex: 1 1 0; align-items: center; gap: 6px; }
+.race-standings__name { overflow: hidden; min-width: 0; font-size: 15px; text-overflow: ellipsis; }
+.race-standings__own { flex: none; padding: 1px 5px; border-radius: var(--radius-sm); background: #ffffff; color: var(--color-ink); font-size: 11px; }
+.race-standings__count { min-width: 42px; text-align: right; }
+.race-standings__transfers { min-width: 58px; text-align: right; }
+.race-standings__transfers > b { margin: 0 1px; }
+.race-standings__note { margin: 6px 0 0; font-size: 12px; line-height: 1.4; }
+@container (width < 400px) {
+  .race-standings__row { gap: 6px; padding-inline: 10px; min-height: 34px; }
+  .race-standings__name { font-size: 14px; }
+  .race-standings__row b { font-size: 16px; }
+  .race-standings__transfers { min-width: 54px; font-size: 11px; }
+}
+@container (width < 330px) {
+  .race-standings__lap, .race-standings__row:has(.race-standings__gone) > .race-standings__transfers { display: none; }
+  /* The name needs the room. The own row still stands out, and screen readers still read the word. */
+  .race-standings__own { position: absolute; overflow: hidden; width: 1px; height: 1px; padding: 0; clip-path: inset(50%); }
+  /* The word for a tie goes under the rank. */
+  .race-standings__list:has(small) .race-standings__rank { min-width: 32px; }
+  .race-standings__rank > small { display: block; margin: -4px 0 0; line-height: 1.1; }
+}
+
+.decision-clock { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0; padding: 3px 10px; border-radius: var(--radius-md); background: var(--color-board); color: #ffffff; font-size: 12px; font-weight: 700; }
+.decision-clock > button { min-height: 44px; padding: 0 4px; border: 0; background: none; color: #ffffff; font-size: 13px; text-decoration: underline; text-underline-offset: 3px; }
+.decision-clock > .answer-clock { color: var(--color-board-lamp); }
+.decision-clock > .answer-clock--last { color: #ffffff; }

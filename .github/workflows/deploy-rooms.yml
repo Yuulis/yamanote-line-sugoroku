@@ -1,0 +1,87 @@
+name: Deploy room server
+
+# develop -> staging, master -> production. The rulesets let only commits with
+# green checks onto these branches, so this does not wait for CI again: Vercel
+# publishes the matching app within a minute or two, and the server should not
+# lag behind it. "Run workflow" is offered once this file is on master.
+on:
+  push:
+    branches: [develop, master]
+    # What the server bundles, and nothing else: each deployment restarts it.
+    paths:
+      - "server/**"
+      - "src/features/game/*.ts"
+      - "src/features/game/engine/**"
+      - "src/features/multiplayer/*.ts"
+      - "src/types/**"
+      - "public/data/**"
+      - ".github/workflows/deploy-rooms.yml"
+  workflow_dispatch:
+    inputs:
+      action:
+        description: "deploy: this branch, with the current value of NEW_ROOMS / rollback: the version before"
+        type: choice
+        options: [deploy, rollback]
+        default: deploy
+
+permissions:
+  contents: read
+
+# One at a time per server, never cut off half-way.
+concurrency:
+  group: deploy-rooms-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: ${{ github.ref == 'refs/heads/master' && 'Production' || 'Staging' }}
+    if: github.ref == 'refs/heads/master' || github.ref == 'refs/heads/develop'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # Each environment holds its own secrets and accepts only its own branch.
+    environment:
+      name: ${{ github.ref == 'refs/heads/master' && 'rooms-production' || 'rooms-staging' }}
+      url: ${{ vars.ROOM_SERVER_URL }}
+    defaults:
+      run:
+        working-directory: server
+    env:
+      TARGET: ${{ github.ref == 'refs/heads/master' && 'production' || 'staging' }}
+      # Environment variable of GitHub: "closed" stops new rooms, unset is open.
+      NEW_ROOMS: ${{ vars.NEW_ROOMS || 'open' }}
+      WRANGLER_SEND_METRICS: "false"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: server/package-lock.json
+      - run: npm ci
+      - name: Check NEW_ROOMS
+        run: |
+          case "$NEW_ROOMS" in
+            open | closed) ;;
+            *) echo "::error::NEW_ROOMS is '$NEW_ROOMS'; use open or closed"; exit 1 ;;
+          esac
+      - name: Deploy
+        if: inputs.action != 'rollback'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: npm run "deploy:$TARGET" -- --var "NEW_ROOMS:$NEW_ROOMS" --message "$GITHUB_SHA"
+      - name: Play a short game on the new version
+        if: inputs.action != 'rollback'
+        env:
+          ROOM_SERVER_URL: ${{ vars.ROOM_SERVER_URL }}
+          APP_ORIGIN: ${{ vars.APP_ORIGIN }}
+        run: npm run test:live
+      # The version before may speak an older protocol, so no game is tried here.
+      - name: Roll back
+        if: inputs.action == 'rollback'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: npm run "rollback:$TARGET" -- --message "rolled back by a workflow run" --yes

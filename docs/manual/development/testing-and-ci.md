@@ -10,6 +10,8 @@
 | 単体テスト（Vitest） | `npm test` |
 | 本番ビルド | `npm run build` |
 | E2E テスト（Playwright） | `npm run test:e2e` |
+| 本物のルームのサーバーを使う E2E | `npm run test:e2e:rooms`（初回は `server/` で `npm ci`） |
+| マルチプレイのサーバー | `server/` で `npm run typecheck` と `npm test`（[説明](multiplayer-server.md)）。アプリ側の接続コードも、ここで実際のサーバーにつないで確かめる |
 | ゲームバランスのシミュレーション | `npm run sim`（[説明](../../../tests/simulation/README.md)） |
 | データ生成側の lint と format | `uv run ruff check . && uv run ruff format --check .` |
 | データ生成側の型チェック | `uv run ty check scripts/` |
@@ -42,9 +44,18 @@ npx playwright test --project=desktop-chromium --grep @layout             # レ�
 - 画面幅、タッチ、配置に結果が左右されるテストには `test("…", { tag: "@layout" }, …)` を付けます。迷うものには付けます。
 - WebKit を手元で動かすには、`sudo npx playwright install-deps` を実行してから `E2E_WEBKIT=1` を付けます。
 
+### 本物のルームのサーバーを使うテスト
+
+`npm run test:e2e:rooms` は、アプリとルームのサーバーを手元で起動し、2つのブラウザで招待から結果まで遊びます。設定は `playwright.rooms.config.ts`、テストは `tests/e2e-rooms/` です。
+
+- 確かめるのは、アプリとサーバーがかみ合うことだけです。画面の見た目や珍しい場面は、サーバーをテストの中で動かす `tests/e2e/` で確かめます。
+- サイコロの目は毎回変わります。所要時間は20秒ほどで、券の選択が時間切れになるのを待つと1分を超えます。
+- `npm run test:e2e` と同じポートを使うので、同時には動かせません。ルームの作成は1分に3回までなので、続けて何度も動かすと失敗します。
+
 ### 知っておくとよいこと
 
 - 背景地図（スタイル・タイル・フォント）はテスト用の応答に差し替えています。インターネット接続は要りません。差し替えの対象にない外部通信があると、テストは失敗します。
+- タイトルの「みんなで遊ぶ」は、ルームのサーバーを指定したビルドにだけ出ます。テスト用のビルドには架空のサーバーを指定しているので、どのテストのタイトルにも出ます。
 - テスト用のビルドは `node_modules/.cache/sugoroku-e2e-dist/` に出力します。地図の状態を読むための `src/features/map/e2eHook.ts` はこのビルドでだけ有効で、`dist/` には入りません。
 - 配信の URL は既定で `[::1]:4319` です。WSL2 では `127.0.0.1` の空きポートの確認に約2分かかるためです。IPv6 が使えない環境では `E2E_HOST=127.0.0.1` を付けます。
 - 手元の並列数は2です。地図の描画が重く、メモリ7 GB の WSL2 で4に上げると時間切れやブラウザの終了が起きました。
@@ -53,11 +64,13 @@ npx playwright test --project=desktop-chromium --grep @layout             # レ�
 ## CI（GitHub Actions）
 
 設定は `.github/workflows/ci.yml` にあります。すべてのブランチへの push、`develop`・`master` 向けの PR、手動実行で動きます。
-デプロイは Vercel の Git 連携が行い、CI は品質の確認だけを受け持ちます。
+アプリのデプロイは Vercel の Git 連携が行い、CI は品質の確認だけを受け持ちます。マルチプレイのサーバーは、別のワークフロー `deploy-rooms.yml` が[公開します](multiplayer-operation.md)。
 
 | チェック名 | 内容 |
 | --- | --- |
 | Frontend | 型チェック、単体テスト、本番ビルド。本番の JS にテスト用のフック（`__sugorokuE2E`）がないことも確かめる |
+| E2E leg (room server) | 本物のルームのサーバーを起動し、2つのブラウザで招待から結果まで遊ぶ（`desktop-chromium` だけ）。「E2E (Playwright)」に含まれる |
+| Room server | `server/` の型チェックとテスト、公開する設定の確認（公開はしない） |
 | Data pipeline | ruff、ty、pytest、配布データの検証 |
 | E2E (Playwright) | 4つの project すべて。`develop`・`master` へのマージに必要 |
 | E2E quick (desktop-chromium) | 作業ブランチへの push だけで動く簡易版 |

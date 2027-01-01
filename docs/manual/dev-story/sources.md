@@ -10,6 +10,7 @@ v1.0.0 の公開後に、開発の裏側を記事に書くための索引です�
 外す直前の状態に、タグ `archive/dev-docs-2026-12-24` を付けてあります。
 
 - GitHub で見る：[タグの時点の `.claude/docs/`](https://github.com/Yuulis/yamanote-line-sugoroku/tree/archive/dev-docs-2026-12-24/.claude/docs)
+- v2.0.0 の計画（アイテムの見直し、鉄道会社の目標、1路線版の検討）は、タグ `v2.0.0` の `.claude/docs/plans/` と `.claude/docs/research/` にあります
 - 1つだけ手元で読む：`git show archive/dev-docs-2026-12-24:<パス>`
 - まとめて手元に取り出す：`git worktree add ../yamanote-archive archive/dev-docs-2026-12-24`
 

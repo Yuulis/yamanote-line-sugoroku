@@ -9,6 +9,8 @@
     body { max-width: 760px; margin: 32px auto; padding: 24px; background: #faf7ef; border-radius: 16px; line-height: 1.75; }
     h1 { font-size: 1.6rem; }
     h2 { margin-top: 1.5rem; font-size: 1.1rem; }
+    ul { padding-left: 1.4em; }
+    li { margin: 0.2em 0; }
     a { color: #b83f24; }
     a:hover { color: #7d2814; }
     @media (max-width: 600px) { body { margin: 0; border-radius: 0; padding: 20px; } }
@@ -18,23 +20,68 @@
   <main>
     <h1>プライバシーポリシー</h1>
     <p>本作は個人が運営する非公式のゲームです。</p>
-    <h2>取得する情報と目的</h2>
-    <p>Google Analytics 4 により、閲覧ページ、参照元、端末・ブラウザーの種類、おおよその地域、ゲームの開始・クリア・共有・画像保存・エラーの件数を取得し、利用状況の把握に使用します。ゲーム中は、そのセッションで新たに達した完了ターン数の段階（10/25/50/100/150）と、山手線一周ではクリアした対象区間数の段階（10/20/25/29）を計測します。山手線一周の再開時には、すでにクリアした対象区間数も10未満または10/20/25/29の段階で計測します。ゲーム開始時には、新規開始・再開の別と速度・追従・演出の設定値を計測します。ゲームの開始・途中の段階・クリアには、選んだ目標（山手線一周、東京メトロなど）を添えます。共有と画像保存については、操作の種類（コピー、共有、X、保存）と結果（成功、失敗、キャンセル）だけを数え、共有する文面、画像、セーブデータ、乱数の種、経路、移動履歴は送信しません。Cookie 等を使用します。広告および Google シグナルは無効です。</p>
-    <h2>計測の無効化</h2>
-    <p>クレジット画面の「アクセス解析を許可する」チェックを外すと無効になります。また、<a href="https://tools.google.com/dlpage/gaoptout" target="_blank" rel="noopener noreferrer">Google アナリティクス オプトアウト アドオン</a>を利用できます。</p>
-    <h2>Google のポリシー</h2>
-    <p><a href="https://policies.google.com/technologies/partner-sites" target="_blank" rel="noopener noreferrer">Google のサイトやアプリを使用するサイトやアプリから収集した情報の Google による使用</a>をご確認ください。</p>
-    <h2>端末内保存</h2>
-    <p>セーブデータ、設定、記録（自己記録、制覇率、実績）は端末内の localStorage に保存し、本作のサーバーへは送信しません。記録は、タイトル画面の「記録」から消せます。ただし、速度・追従・演出の設定値はゲーム開始時の計測に含まれます。</p>
-    <h2>X（旧 Twitter）への移動</h2>
-    <p>クリア画面の「Xでシェア」や「文面だけXに投稿」を利用者が押したときに限り、ブラウザーが x.com の投稿画面を開き、結果の文面がその URL に含まれます。「Xでシェア」では、結果の画像を端末のクリップボードへコピーするか、端末の共有機能へ渡します。画像と文面は端末内で作成し、本作のサーバーへは送信しません。投稿は利用者が X の画面で確認して行い、X での取り扱いは X のプライバシーポリシーに従います。「画像を保存」は画像を端末へ保存するだけで、外部へは送信しません。</p>
-    <h2>外部への通信</h2>
-    <p>地図タイルの取得先は OpenFreeMap、ホスティングは Vercel、計測は Google です。利用者が操作した場合に限り、X の投稿画面や作者のアカウント（x.com）、GitHub などの外部サイトへ移動します。</p>
-    <p>Google Analytics 4 への計測データ送信を除き、取得した情報を第三者へ提供しません。</p>
+    <h2>アクセス解析</h2>
+    <p>遊ばれ方を知るために Google アナリティクス 4 を使っています。Cookie などを使い、次の情報を計測します。</p>
+    <ul>
+      <li>閲覧したページと参照元</li>
+      <li>端末・ブラウザーの種類とおおよその地域</li>
+      <li>アプリのバージョンと画面の配置（スマートフォン・タブレット・PC）</li>
+      <li>ゲームの開始・再開と、速度・追従・演出の設定</li>
+      <li>選んだ目標・進み具合・クリア時の成績</li>
+      <li>共有や画像保存の方法と結果</li>
+      <li>エラーの種類</li>
+      <li>「みんなで遊ぶ」でのルームへの入り方と結果</li>
+      <li>「みんなで遊ぶ」の人数・終わり方と、おおよそのターン数・時間・時間切れの回数・再接続の回数</li>
+    </ul>
+    <p>プレイヤー名・ルームコード・セーブデータ・移動した経路・共有する文面と画像は、計測に含めません。</p>
+    <h2>Google シグナル</h2>
+    <p>年齢層・性別・興味や関心の傾向を知るために、Google アナリティクスの広告向け機能のうち「ユーザー属性とインタレスト カテゴリのレポート」を使います。対象は、Google アカウントにログインして広告のカスタマイズを有効にしている方です。Google の Cookie などの識別子と本作の Cookie を組み合わせて集計されます。</p>
+    <p>作者に見えるのは集計した値だけです。広告の表示や配信には使いません。欧州経済領域（EEA）・英国・スイスでは収集しません。</p>
+    <h2>計測を止める方法</h2>
+    <ul>
+      <li>すべて止める：クレジット画面の「アクセス解析を許可する」のチェックを外すか、<a href="https://tools.google.com/dlpage/gaoptout" target="_blank" rel="noopener noreferrer">Google アナリティクス オプトアウト アドオン</a>を使う</li>
+      <li>Google シグナルだけ止める：<a href="https://myadcenter.google.com/" target="_blank" rel="noopener noreferrer">Google のマイ アドセンター</a>で広告のカスタマイズを無効にする</li>
+    </ul>
+    <p>Google による情報の使い方は <a href="https://policies.google.com/technologies/partner-sites" target="_blank" rel="noopener noreferrer">Google の説明ページ</a>をご覧ください。</p>
+    <h2>みんなで遊ぶとき</h2>
+    <p>ルームを作成するか、ルームに参加すると、本作のサーバーに接続します。1人で遊ぶときは接続しません。サーバーには Cloudflare を使っていて、日本の外で処理されることがあります。</p>
+    <p>サーバーへ送る情報は次のとおりです。ゲームを進めるためと、短い時間に繰り返される接続を抑えるために使います。</p>
+    <ul>
+      <li>プレイヤー名とルームコード</li>
+      <li>ゲームでの操作</li>
+      <li>接続に伴う情報（IP アドレス・ブラウザーの種類など）</li>
+    </ul>
+    <p>接続ごとの記録は残さない設定にしています。</p>
+    <p>プレイヤー名・駒の場所・持っている券・順位は、同じルームの全員に見えます。招待リンクを受け取った人は誰でも参加できます。プレイヤー名に本名など個人が分かるものを入れないでください。</p>
+    <p>ルームの情報は次のときに消えます。</p>
+    <ul>
+      <li>全員がルームを抜けたとき：すぐ</li>
+      <li>全員の接続が切れたとき：15〜30分後</li>
+      <li>遊び続けているとき：ルームの作成から約6時間後（ゲームを終えて待合室に戻ると数え直します）</li>
+    </ul>
+    <p>消えた情報も、Cloudflare の復元用のデータに最大30日残ることがあります。サーバーのエラーは最大7日間記録します。この記録にはルームコードが含まれることがあります。</p>
+    <p>Cloudflare での取り扱いは <a href="https://www.cloudflare.com/ja-jp/privacypolicy/" target="_blank" rel="noopener noreferrer">Cloudflare のプライバシーポリシー</a>に従います。</p>
+    <h2>端末に保存する情報</h2>
+    <p>次の情報を端末内（localStorage）に保存します。</p>
+    <ul>
+      <li>セーブデータと設定</li>
+      <li>自己記録・制覇率・実績（タイトル画面の「記録」から消せます）</li>
+      <li>「みんなで遊ぶ」のプレイヤー名と、席に戻るための鍵</li>
+    </ul>
+    <h2>X への共有</h2>
+    <p>共有のボタンを押したときに限り、x.com の投稿画面を開きます。結果の文面は URL に含まれます。画像は端末のクリップボードか共有機能に渡します。文面も画像も端末内で作り、本作のサーバーへは送りません。X での取り扱いは X のプライバシーポリシーに従います。</p>
+    <h2>外部サービス</h2>
+    <p>本作は次のサービスと通信します。</p>
+    <ul>
+      <li>Vercel：ページの配信</li>
+      <li>OpenFreeMap：地図の表示</li>
+      <li>Google：アクセス解析</li>
+      <li>Cloudflare：「みんなで遊ぶ」のサーバー</li>
+    </ul>
+    <p>このページに書いたものを除き、取得した情報を第三者へ提供しません。</p>
     <h2>改定・お問い合わせ</h2>
-    <p>内容を改定する場合は本ページを更新します。お問い合わせは X の <a href="https://x.com/Yuulis04" target="_blank" rel="noopener noreferrer">@Yuulis04</a> または <a href="https://github.com/Yuulis/yamanote-line-sugoroku/issues" target="_blank" rel="noopener noreferrer">GitHub Issues</a>からお願いします。</p>
-    <p>制定日: 2026-10-21</p>
-    <p>改定日: 2026-12-30</p>
+    <p>内容を改定するときは、このページを更新します。お問い合わせは X の <a href="https://x.com/Yuulis04" target="_blank" rel="noopener noreferrer">@Yuulis04</a> か <a href="https://github.com/Yuulis/yamanote-line-sugoroku/issues" target="_blank" rel="noopener noreferrer">GitHub Issues</a> へお願いします。</p>
+    <p>制定日: 2026-10-21<br>改定日: 2027-01-01</p>
     <p><a href="/">山手線すごろくへ戻る</a></p>
   </main>
 </body>

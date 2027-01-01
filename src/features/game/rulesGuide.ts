@@ -4,7 +4,7 @@ import { PRESENTATION_LEVELS } from "./gameSettings";
 import { coverageGoalCopy, type GoalCopy, LOOP_GOAL_COPY } from "./goalCopy";
 import { ITEM_DESCRIPTIONS, itemEffectText, itemTiming } from "./itemPresentation";
 
-export type RulesSectionId = "goal" | "lottery" | "items" | "controls" | "save";
+export type RulesSectionId = "goal" | "lottery" | "items" | "controls" | "save" | "together";
 /** Child-facing opener: the opener comes from the activating event (`event.currentTarget`), never `document.activeElement`. */
 export type OpenRules = (sectionId: RulesSectionId | undefined, opener: HTMLElement) => void;
 
@@ -43,7 +43,14 @@ export interface RulesGuideOptions {
   readonly startStationName?: string;
   /** Label of the direction the target service runs (e.g. its loop direction); omitted when absent. */
   readonly targetDirectionLabel?: string;
+  /**
+   * `alone` (default): the build offers no rooms. `either`: the title of one that does.
+   * `together`: in a room or a race, where nothing is saved on the device.
+   */
+  readonly play?: RulesGuidePlay;
 }
+
+export type RulesGuidePlay = "alone" | "either" | "together";
 
 const SECTION_HEADINGS: Readonly<Record<RulesSectionId, string>> = {
   goal: "ゲームの流れ",
@@ -51,9 +58,14 @@ const SECTION_HEADINGS: Readonly<Record<RulesSectionId, string>> = {
   items: "アイテム",
   controls: "操作と設定",
   save: "セーブ",
+  together: "みんなで遊ぶ",
 };
 
-const SECTION_ORDER: readonly RulesSectionId[] = ["goal", "lottery", "items", "controls", "save"];
+const SECTION_ORDERS: Readonly<Record<RulesGuidePlay, readonly RulesSectionId[]>> = {
+  alone: ["goal", "lottery", "items", "controls", "save"],
+  either: ["goal", "lottery", "items", "controls", "save", "together"],
+  together: ["goal", "together", "lottery", "items", "controls"],
+};
 
 const SERVICE_KIND_LABELS: Readonly<Record<ServiceKind, string>> = {
   local: "各駅停車",
@@ -249,6 +261,26 @@ const SAVE_SECTION: SectionBody = {
   details: null,
 };
 
+/** The figures are those of server/wrangler.jsonc and protocol.ts; a test compares them. */
+const TOGETHER_SECTION: SectionBody = {
+  paragraphs: [
+    "2〜4人で山手線一周を競います。タイトル画面の「みんなで遊ぶ」でルームを作成し、招待リンクかルームコードを友達に送ります。",
+    "全員が同時にサイコロを振ります。振り終わると、駒が一斉に進みます。",
+    "だれかがクリアしたターンで終わりです。ほかの人の順位は、踏破した区間が多い順です。",
+  ],
+  details: {
+    label: "制限時間・同じ成績・切断したとき",
+    paragraphs: [
+      "サイコロを振るまでの制限時間は20秒です。過ぎると券を使わずに振ります。",
+      "振ったあとに券を選ぶ時間は、移動の演出を除いて10秒です。過ぎると出目は変えず、捨てる券は新しく拾ったものになります。",
+      "踏破した区間の数が同じなら、乗換回数が少ない人が上です。乗換回数も同じなら同じ順位です。",
+      "接続が切れるか2ターン続けて操作しないと、自動で進みます。いつでも戻れます。",
+      "途中でルームを抜けると、そのゲームには戻れません。順位は残った人より下になります。",
+      "プレイヤー名・現在地・持っている券は、ルームの全員に公開されます。",
+    ],
+  },
+};
+
 function hasHarmfulItems(policy: ItemPolicy): boolean {
   return policy.harmfulChancePercent > 0 && policy.harmfulKinds.length > 0;
 }
@@ -271,7 +303,7 @@ function itemSection(policy: ItemPolicy | undefined): SectionBody {
   return {
     paragraphs: [
       "移動を終えると、アイテムを拾うことがあります。",
-      `有利なアイテムは${policy.inventoryCapacity}個まで持てます。使えるのは1ターンに${policy.maxActiveItemsPerTurn}個までです。`,
+      `有利なアイテムは${policy.inventoryCapacity}個まで持つことができます。使えるのは1ターンに${policy.maxActiveItemsPerTurn}個までです。`,
       ...(harmful ? ["不利なアイテムは持ち物に入らず、自動で発動します。"] : []),
     ],
     details: {
@@ -300,9 +332,10 @@ export function buildRulesGuide(config: GameConfig, options: RulesGuideOptions =
     items: itemSection(config.itemPolicy),
     controls: controlsSection(),
     save: SAVE_SECTION,
+    together: TOGETHER_SECTION,
   };
   return {
-    sections: SECTION_ORDER.map((id) => ({
+    sections: SECTION_ORDERS[options.play ?? "alone"].map((id) => ({
       id,
       heading: SECTION_HEADINGS[id],
       ...bodyById[id],

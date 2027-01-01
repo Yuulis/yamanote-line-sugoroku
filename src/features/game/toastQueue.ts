@@ -8,6 +8,8 @@ import { LOOP_FULL_COUNT, LOOP_MILESTONES, type ProgressCrossing, type ProgressM
 
 export const MAX_VISIBLE_TOASTS = 3;
 export const TOAST_READING_MS = 4000;
+/** Ordinary toasts never use the slot reserved for the sticky save failure. */
+const ORDINARY_TOAST_SLOTS = MAX_VISIBLE_TOASTS - 1;
 
 export type ToastTone = "neutral" | "good" | "bad";
 
@@ -32,6 +34,8 @@ export interface ToastInput {
 /** A one-off message outside turn order: it bypasses the cursor and is deduplicated by key per scope. */
 export interface NoticeToastInput extends ToastInput {
   readonly kind: "notice";
+  /** A later notice on the same topic takes the place of one that still waits. */
+  readonly topic?: string;
 }
 
 interface ToastPresentation {
@@ -197,14 +201,16 @@ const FIRST_ACHIEVEMENT_EVENT_INDEX = 1000;
 export function achievementToasts(
   sessionId: number,
   turn: number,
-  achievements: readonly { readonly id: string; readonly name: string }[],
+  /** `condition` only for what was hidden until now. */
+  achievements: readonly { readonly id: string; readonly name: string; readonly condition?: string | undefined }[],
 ): ToastInput[] {
-  return achievements.map(({ id, name }, index) => ({
+  return achievements.map(({ id, name, condition }, index) => ({
     key: `${sessionId}:achievement:${id}`,
     sessionId,
     turn,
     eventIndex: FIRST_ACHIEVEMENT_EVENT_INDEX + index,
     text: `実績：${name}`,
+    ...(condition && { detail: condition }),
     tone: "good",
     achievement: true,
     sticky: false,
@@ -230,6 +236,8 @@ export interface ToastQueueState {
   readonly saveFailed: boolean;
   /** Keys of notices accepted in this scope; a scope reset clears them. */
   readonly noticeKeys: readonly string[];
+  /** Ordinary toasts shown at a time; the sticky save failure has a slot of its own. */
+  readonly slots: number;
 }
 
 export const INITIAL_TOAST_QUEUE: ToastQueueState = {
@@ -238,10 +246,11 @@ export const INITIAL_TOAST_QUEUE: ToastQueueState = {
   items: [],
   saveFailed: false,
   noticeKeys: [],
+  slots: ORDINARY_TOAST_SLOTS,
 };
 
-export function createToastQueue(scope: number | null): ToastQueueState {
-  return { scope, cursor: null, items: [], saveFailed: false, noticeKeys: [] };
+export function createToastQueue(scope: number | null, slots = ORDINARY_TOAST_SLOTS): ToastQueueState {
+  return { scope, cursor: null, items: [], saveFailed: false, noticeKeys: [], slots };
 }
 
 export type ToastQueueAction =
@@ -255,9 +264,6 @@ export type ToastQueueAction =
 
 type ToastCursor = NonNullable<ToastQueueState["cursor"]>;
 
-/** Ordinary toasts never use the slot reserved for the sticky save failure. */
-const ORDINARY_TOAST_SLOTS = MAX_VISIBLE_TOASTS - 1;
-
 /** The input's position when it is newer than the scope's seen cursor; null otherwise. */
 function newerPosition(cursor: ToastQueueState["cursor"], input: ToastInput): ToastCursor | null {
   if (input.kind === "notice" || input.sticky || input.turn === null || input.eventIndex === null) return null;
@@ -269,10 +275,10 @@ function newerPosition(cursor: ToastQueueState["cursor"], input: ToastInput): To
 }
 
 /** Keep visible toasts, waiting notices and achievements; drop waiting turn toasts from turns before `turn` (never shown). */
-function dropWaitingBefore(items: readonly ToastInput[], turn: number): readonly ToastInput[] {
-  const waiting = items.slice(ORDINARY_TOAST_SLOTS);
+function dropWaitingBefore(items: readonly ToastInput[], turn: number, slots: number): readonly ToastInput[] {
+  const waiting = items.slice(slots);
   const kept = waiting.filter((item) => item.kind === "notice" || item.achievement || (item.turn !== null && item.turn >= turn));
-  return kept.length === waiting.length ? items : [...items.slice(0, ORDINARY_TOAST_SLOTS), ...kept];
+  return kept.length === waiting.length ? items : [...items.slice(0, slots), ...kept];
 }
 
 function enqueueToasts(state: ToastQueueState, scope: number | null, inputs: readonly ToastInput[]): ToastQueueState {
@@ -283,7 +289,7 @@ function enqueueToasts(state: ToastQueueState, scope: number | null, inputs: rea
     if (input.sessionId !== state.scope) continue;
     const position = newerPosition(cursor, input);
     if (!position) continue;
-    items = [...dropWaitingBefore(items, position.turn), input];
+    items = [...dropWaitingBefore(items, position.turn, state.slots), input];
     cursor = position;
   }
   return cursor === state.cursor ? state : { ...state, items, cursor };
@@ -293,7 +299,9 @@ function enqueueToasts(state: ToastQueueState, scope: number | null, inputs: rea
 function enqueueNotice(state: ToastQueueState, scope: number | null, notice: NoticeToastInput): ToastQueueState {
   if (scope !== state.scope || notice.sessionId !== state.scope || notice.sticky) return state;
   if (state.noticeKeys.includes(notice.key)) return state;
-  return { ...state, items: [...state.items, notice], noticeKeys: [...state.noticeKeys, notice.key] };
+  const outdated = (item: ToastInput, index: number): boolean =>
+    index >= state.slots && notice.topic !== undefined && item.kind === "notice" && (item as NoticeToastInput).topic === notice.topic;
+  return { ...state, items: [...state.items.filter((item, index) => !outdated(item, index)), notice], noticeKeys: [...state.noticeKeys, notice.key] };
 }
 
 function withdrawNotice(state: ToastQueueState, key: string): ToastQueueState {
@@ -324,14 +332,14 @@ export function toastQueueReducer(state: ToastQueueState, action: ToastQueueActi
     case "saveSucceeded":
       return state.saveFailed ? { ...state, saveFailed: false } : state;
     case "resetScope":
-      return createToastQueue(action.sessionId);
+      return createToastQueue(action.sessionId, state.slots);
     default:
       return assertNever(action);
   }
 }
 
 export function visibleToasts(state: ToastQueueState): readonly ToastInput[] {
-  const visible = state.items.slice(0, ORDINARY_TOAST_SLOTS);
+  const visible = state.items.slice(0, state.slots);
   return state.saveFailed ? [...visible, saveFailureToast(state.scope)] : visible;
 }
 

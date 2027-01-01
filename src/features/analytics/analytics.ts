@@ -2,23 +2,37 @@ import { ANIMATION_SPEEDS } from "../game/gameConfig";
 import { LOOP_GOAL_ID } from "../editions/goalIds";
 import { OPERATOR_GOALS } from "../editions/operatorGoals";
 import { PRESENTATION_LEVELS } from "../game/gameSettings";
-import { SEGMENT_PROGRESS_THRESHOLDS, TURN_PROGRESS_THRESHOLDS } from "./gameAnalytics";
+import { COMPACT_HUD_MEDIA_QUERY } from "../map/mapConfig";
+import type { RoomFailure } from "../multiplayer/roomServer";
+import { COVERAGE_PROGRESS_THRESHOLDS, SEGMENT_PROGRESS_THRESHOLDS, TURN_PROGRESS_THRESHOLDS } from "./gameAnalytics";
 
 export const ANALYTICS_OPT_OUT_KEY = "yamanote-line-sugoroku:analytics-opt-out";
 const GA_SCRIPT_BASE_URL = "https://www.googletagmanager.com/gtag/js?id=";
 const MEASUREMENT_ID_PATTERN = /^G-[A-Z0-9]{4,}$/;
 const MAX_ERROR_NAME_LENGTH = 100;
 const COUNT_KEYS: readonly string[] = ["turns", "moves", "transfers"];
-const RANGE_KEYS: readonly string[] = ["turns_range", "moves_range", "transfers_range"];
+const CLEAR_RANGE_KEYS: readonly string[] = ["turns_range", "moves_range", "transfers_range"];
+const RANGE_KEYS: readonly string[] = [...CLEAR_RANGE_KEYS, "minutes_range"];
 const RANGE_PATTERN = /^\d{4,}-\d{4,}$/;
 
-type EventName = "game_start" | "game_progress" | "game_clear" | "result_share";
+/** `ROOM_ERRORS` in protocol.ts, which must not load for a lone player; a test compares the two. */
+const JOIN_RESULTS = [
+  "success", "unreachable", "bad-message", "version-mismatch", "room-not-found", "room-full", "already-started", "seat-lost",
+  "invalid-name", "not-host", "stale-decision", "illegal-decision", "not-enough-players", "too-many-messages", "too-many-requests",
+  "replaced", "room-closed", "unavailable", "suspended",
+] as const satisfies readonly (RoomFailure | "success")[];
+
+/** The events of a race have names of their own, so that the figures of lone players stay what they are. */
+type EventName = "game_start" | "game_progress" | "game_clear" | "result_share"
+  | "room_join" | "room_abandon" | "race_start" | "race_end" | "race_leave";
 type EventParams = Record<string, string | number>;
 type Gtag = (...args: unknown[]) => void;
 
 interface AnalyticsConfig {
   measurementId?: string;
   production: boolean;
+  /** App version, sent as `release` with every event: GA4 keeps `app_version` for mobile apps. */
+  release: string;
   window: Window;
   document: Document;
   storage?: Pick<Storage, "getItem" | "setItem" | "removeItem">;
@@ -35,8 +49,13 @@ interface Analytics {
 const EVENT_KEYS: Record<EventName, readonly string[]> = {
   game_start: ["mode", "goal", "speed", "follow", "presentation", "segments_bucket"],
   game_progress: ["goal", "milestone"],
-  game_clear: ["goal", ...COUNT_KEYS, ...RANGE_KEYS],
+  game_clear: ["goal", ...COUNT_KEYS, ...CLEAR_RANGE_KEYS],
   result_share: ["method", "outcome"],
+  room_join: ["way", "join_result"],
+  room_abandon: ["players"],
+  race_start: ["players", "rematch"],
+  race_end: ["players", "end", "turns_range", "minutes_range", "timeouts", "reconnects"],
+  race_leave: ["players", "turns_range"],
 };
 const EVENT_VALUES: Record<string, readonly string[]> = {
   mode: ["new", "resume"],
@@ -48,9 +67,17 @@ const EVENT_VALUES: Record<string, readonly string[]> = {
   milestone: [
     ...TURN_PROGRESS_THRESHOLDS.map((threshold) => `turn_${threshold}`),
     ...SEGMENT_PROGRESS_THRESHOLDS.map((threshold) => `segments_${threshold}`),
+    ...COVERAGE_PROGRESS_THRESHOLDS.map((threshold) => `coverage_${threshold}`),
   ],
   method: ["copy", "share", "x", "save"],
   outcome: ["success", "failed", "cancelled"],
+  way: ["create", "code", "link"],
+  join_result: JOIN_RESULTS,
+  players: ["1", "2", "3", "4"],
+  rematch: ["yes", "no"],
+  end: ["cleared", "cleared_alone", "stopped"],
+  timeouts: ["0", "1-2", "3-5", "6+"],
+  reconnects: ["0", "1-2", "3-5", "6+"],
 };
 
 function safeParams(name: EventName, params: EventParams): EventParams | null {
@@ -65,8 +92,16 @@ function safeParams(name: EventName, params: EventParams): EventParams | null {
   return { ...params };
 }
 
+/** The arrangement the app starts in; a small window on a PC counts as `phone` too. */
+function startLayout(browserWindow: Window): "phone" | "tablet" | "desktop" {
+  const matches = (query: string): boolean =>
+    typeof browserWindow.matchMedia === "function" && browserWindow.matchMedia(query).matches;
+  if (matches(COMPACT_HUD_MEDIA_QUERY)) return "phone";
+  return matches("(pointer: coarse)") ? "tablet" : "desktop";
+}
+
 export function createAnalytics(config: AnalyticsConfig): Analytics {
-  const { measurementId, production, window: browserWindow, document: browserDocument } = config;
+  const { measurementId, production, release, window: browserWindow, document: browserDocument } = config;
   const storage = config.storage;
   const enabled = Boolean(production && measurementId && MEASUREMENT_ID_PATTERN.test(measurementId));
   let optedOut = false;
@@ -108,8 +143,12 @@ export function createAnalytics(config: AnalyticsConfig): Analytics {
     (browserWindow as Window & { gtag?: Gtag }).gtag = gtag;
     gtag("js", new Date());
     gtag("config", measurementId, {
-      allow_google_signals: false,
+      // Age, gender and interests of people who allow it in their Google account.
+      // Collected only while the GA4 property has Google signals on as well.
+      allow_google_signals: true,
       allow_ad_personalization_signals: false,
+      release,
+      layout: startLayout(browserWindow),
       page_location: `${browserWindow.location.origin}${browserWindow.location.pathname}`,
     });
     const scriptUrl = `${GA_SCRIPT_BASE_URL}${measurementId}`;
@@ -165,6 +204,7 @@ function createBrowserAnalytics(): Analytics | null {
   return createAnalytics({
     measurementId: import.meta.env.VITE_GA_MEASUREMENT_ID,
     production: import.meta.env.PROD,
+    release: __APP_VERSION__,
     window,
     document,
     storage,

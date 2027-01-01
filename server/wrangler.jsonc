@@ -1,0 +1,37 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "yamanote-line-sugoroku-rooms",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-17",
+  "workers_dev": true,
+  "preview_urls": false,
+  // Errors only, and Issues to group them. Invocation logs would keep the headers of every request, the IP
+  // address among them, and traces region, browser and room code; the privacy policy says neither is kept.
+  "observability": { "enabled": true, "logs": { "invocation_logs": false }, "traces": { "enabled": false }, "issues": { "enabled": true } },
+  "durable_objects": { "bindings": [{ "name": "ROOMS", "class_name": "Room" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Room"] }],
+  // Per IP address and per Cloudflare location; see src/clientKey.ts. They slow
+  // down whoever tries to use up the rows of the Free plan, but cannot stop them.
+  "ratelimits": [
+    { "name": "CREATE_LIMIT", "namespace_id": "2211", "simple": { "limit": 3, "period": 60 } },
+    { "name": "CONNECT_LIMIT", "namespace_id": "2212", "simple": { "limit": 20, "period": 60 } }
+  ],
+  "vars": {
+    // "closed" refuses new rooms; games that are running go on. The deployment sets it.
+    "NEW_ROOMS": "open",
+    // Comma-separated, exact origins of the app. Staging has its own, see package.json.
+    "ALLOWED_ORIGINS": "https://yamanote-line-sugoroku.vercel.app",
+    // A room nobody is connected to is deleted after half to all of this time.
+    "ROOM_EMPTY_MS": 1800000,
+    // A room is deleted this long after it was created, or after the last return to its lobby, whoever is in it.
+    "ROOM_MAX_AGE_MS": 21600000,
+    // Time limits of a turn; docs/manual/multiplayer/rules.md.
+    "CHOOSE_MS": 20000,
+    "ADJUST_MS": 10000,
+    "DISCARD_MS": 10000,
+    // Extra time after a move, while the app shows it (at most 6 s plus the lottery).
+    "DISPLAY_MS": 8000,
+    // The game stops waiting for a connected player after this many turns in a row without an answer.
+    "IDLE_TURNS": 2
+  }
+}

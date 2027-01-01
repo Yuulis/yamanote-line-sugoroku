@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
   ANIMATION_SPEEDS,
@@ -10,9 +11,11 @@ import {
   buildRulesGuide,
   type RulesGuideItem,
   type RulesGuideModel,
+  type RulesGuidePlay,
   type RulesGuideSection,
   type RulesSectionId,
 } from "../../src/features/game/rulesGuide";
+import { MAX_PLAYERS, MIN_PLAYERS } from "../../src/features/multiplayer/protocol";
 import type { GameConfig, ItemKind, ItemPolicy } from "../../src/types/network";
 
 const BASE_ITEM_POLICY = ITEM_GAME_CONFIG.itemPolicy as ItemPolicy;
@@ -53,6 +56,24 @@ describe("rules guide model", () => {
       "save",
     ]);
     expect(model.sections.every((section) => section.heading.length > 0)).toBe(true);
+  });
+
+  it("speaks of rooms where the app has them, and of no save where there is none", () => {
+    const ids = (play?: RulesGuidePlay) => buildRulesGuide(ITEM_GAME_CONFIG, { play }).sections.map(({ id }) => id);
+    expect(ids()).toEqual(ids("alone"));
+    expect(ids("either")).toEqual([...ids("alone"), "together"]);
+    expect(ids("together")).toEqual(["goal", "together", "lottery", "items", "controls"]);
+  });
+
+  it("tells the figures the room server plays by", () => {
+    const together = text(buildRulesGuide(ITEM_GAME_CONFIG, { play: "together" }), "together");
+    const settings = readFileSync("server/wrangler.jsonc", "utf8");
+    const figure = (name: string) => Number(new RegExp(`"${name}": (\\d+)`).exec(settings)![1]);
+    expect(together).toContain(`${MIN_PLAYERS}〜${MAX_PLAYERS}人`);
+    expect(together).toContain(`振るまでの制限時間は${figure("CHOOSE_MS") / 1000}秒`);
+    expect(together).toContain(`移動の演出を除いて${figure("ADJUST_MS") / 1000}秒`);
+    expect(figure("DISCARD_MS")).toBe(figure("ADJUST_MS"));
+    expect(together).toContain(`${figure("IDLE_TURNS")}ターン続けて`);
   });
 
   it("opens with a three-line summary of the whole game", () => {
@@ -166,7 +187,7 @@ describe("rules guide model", () => {
     );
     const items = text(model, "items");
 
-    expect(items).toContain("有利なアイテムは4個まで持てます");
+    expect(items).toContain("有利なアイテムは4個まで持つことができます");
     expect(items).toContain("1ターンに2個まで");
   });
 

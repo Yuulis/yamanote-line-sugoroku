@@ -14,7 +14,9 @@ import type { GameAction, GameSession, LastMove, MoveAnimation } from "./gameSes
 import { MAX_MOVE_DURATION_MS } from "./animation/timeline";
 import type { ProgressState } from "./animation/displayedProgress";
 import { endpointKindAt } from "./gameSummary";
-import { isAfterRollKind, legalAdjustments, type RollAdjustmentChoice } from "./itemRollAdjust";
+import { hasRollDecision, isAfterRollKind, rollDecisionOptions, type RollAdjustmentChoice } from "./itemRollAdjust";
+
+export { rollDecisionOptions } from "./itemRollAdjust";
 
 export interface ItemActionIdentity {
   sessionId: number;
@@ -43,29 +45,6 @@ export interface ItemSessionState {
 export function itemActionIdentity(session: GameSession): ItemActionIdentity {
   return { sessionId: session.sessionId, turn: session.game.turn,
     decisionRevision: session.item?.decisionRevision ?? 0 };
-}
-
-/** What the player may still do to a revealed die: spend an adjustment ticket or a reroll ticket. */
-export interface RollDecisionOptions {
-  readonly adjustments: readonly RollAdjustmentChoice[];
-  readonly rerollInstanceId: string | null;
-}
-
-const NO_ROLL_OPTIONS: RollDecisionOptions = { adjustments: [], rerollInstanceId: null };
-
-export function rollDecisionOptions(game: ItemGameState): RollDecisionOptions {
-  const pending = game.pending;
-  if (pending?.kind !== "roll" || pending.command.items.length > 0 ||
-      game.effects.oversleepPending || game.effects.delayDueTurns.includes(pending.turn)) return NO_ROLL_OPTIONS;
-  return {
-    adjustments: legalAdjustments(pending.rawRoll, game.inventory),
-    rerollInstanceId: game.inventory.find((item) => item.kind === "reroll")?.id ?? null,
-  };
-}
-
-function hasRollDecision(game: ItemGameState): boolean {
-  const { adjustments, rerollInstanceId } = rollDecisionOptions(game);
-  return adjustments.length > 0 || rerollInstanceId !== null;
 }
 
 /** The faces of a die: a roll without tickets never reaches further than this many stops. */
@@ -137,7 +116,8 @@ function movementEvents(events: readonly ItemTurnEvent[]): MoveEvent[] {
     event.type === "goal-reached" || event.type === "endpoint-reached" || event.type === "landing-resolved");
 }
 
-function stageResolution(session: GameSession, result: ItemTurnResult): GameSession {
+/** Hold a decided turn back until `item-save-attempted` starts to show it. */
+export function stageResolution(session: GameSession, result: ItemTurnResult): GameSession {
   const revision = session.item!.decisionRevision + 1;
   const record = result.record ?? (result.state.pending?.kind === "discard" ? result.state.pending.record : null);
   return {
@@ -258,7 +238,7 @@ export function itemSessionView(session: GameSession, network: RailwayNetwork): 
   const { game, item } = session;
   if (!isItemSave(game) || !item) return null;
   const pending = game.pending;
-  const arrived = pending?.kind === "discard" && (session.phase === "animating" || session.phase === "awaiting-discard")
+  const arrived = pending?.kind === "discard" && (session.phase === "animating" || session.phase === "awaiting-discard" || session.phase === "waiting")
     ? pending.position : game;
   const position = { config: game.config, currentStationId: arrived.currentStationId,
     currentServiceId: arrived.currentServiceId, direction: arrived.direction,

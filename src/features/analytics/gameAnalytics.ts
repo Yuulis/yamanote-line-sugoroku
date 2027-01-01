@@ -3,11 +3,21 @@ import type { GameSummary } from "../game/gameSummary";
 
 export const TURN_PROGRESS_THRESHOLDS = [10, 25, 50, 100, 150] as const;
 export const SEGMENT_PROGRESS_THRESHOLDS = [10, 20, 25, 29] as const;
+/** Percent of an operator goal's sections; its sections differ too much in number for fixed counts. */
+export const COVERAGE_PROGRESS_THRESHOLDS = [25, 50, 75] as const;
 
 type TurnProgressMilestone = `turn_${(typeof TURN_PROGRESS_THRESHOLDS)[number]}`;
 type SegmentProgressMilestone = `segments_${(typeof SEGMENT_PROGRESS_THRESHOLDS)[number]}`;
+type CoverageProgressMilestone = `coverage_${(typeof COVERAGE_PROGRESS_THRESHOLDS)[number]}`;
 
-export type ProgressMilestone = TurnProgressMilestone | SegmentProgressMilestone;
+export type ProgressMilestone = TurnProgressMilestone | SegmentProgressMilestone | CoverageProgressMilestone;
+
+/** How far a game is. `segments` counts for the loop, `coverage` (percent) for an operator goal. */
+export interface ProgressPoint {
+  readonly turn: number;
+  readonly segments: number;
+  readonly coverage: number;
+}
 
 export function settingsParams(settings: GameSettings): {
   speed: string;
@@ -56,8 +66,8 @@ export function segmentsBucket(count: number): SegmentsBucket {
 }
 
 export function progressMilestonesBetween(
-  previous: { turn: number; segments: number },
-  next: { turn: number; segments: number },
+  previous: ProgressPoint,
+  next: ProgressPoint,
 ): readonly ProgressMilestone[] {
   const turnMilestones = TURN_PROGRESS_THRESHOLDS
     .filter((threshold) => previous.turn < threshold && threshold <= next.turn)
@@ -65,6 +75,9 @@ export function progressMilestonesBetween(
   const segmentMilestones = SEGMENT_PROGRESS_THRESHOLDS
     .filter((threshold) => previous.segments < threshold && threshold <= next.segments)
     .map((threshold) => `segments_${threshold}` as SegmentProgressMilestone);
+  const coverageMilestones = COVERAGE_PROGRESS_THRESHOLDS
+    .filter((threshold) => previous.coverage < threshold && threshold <= next.coverage)
+    .map((threshold) => `coverage_${threshold}` as CoverageProgressMilestone);
 
-  return [...turnMilestones, ...segmentMilestones];
+  return [...turnMilestones, ...segmentMilestones, ...coverageMilestones];
 }

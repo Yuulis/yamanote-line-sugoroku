@@ -111,12 +111,15 @@ export interface GamePanelProps {
   onToggleFollow: () => void;
   onSelectSpeed: (speedId: AnimationSpeedId) => void;
   onSelectPresentation: (level: PresentationLevel) => void;
-  onNewGame: () => void;
+  /** Absent in a game with others: nobody starts it over alone, and nothing of it is saved here. */
+  onNewGame?: () => void;
   onShowTitle: () => void;
   onEditItemDraft?: (command: ItemTurnCommand) => void;
   onAdjustItemRoll?: (decision: ItemRollDecision | null) => void;
   onDiscardItem?: (instanceId: string) => void;
   onItemDialogOpenChange?: (open: boolean) => void;
+  /** The time left to decide, for the dialogs that cover the rest. Absent without others. */
+  timeLimit?: React.ReactNode;
   /** Optional animation target refs for the turn moments; absent = today's markup. */
   turnMomentTargets?: TurnMomentTargets;
 }
@@ -603,6 +606,14 @@ export const GamePanel = memo(function GamePanel(props: GamePanelProps) {
     restoreItemDialogFocus();
   }, [props.onEditItemDraft, restoreItemDialogFocus]);
 
+  // A time limit can play the turn while the dialog is open; its choices belong to the station before the move.
+  const choosing = itemView?.phase === "idle";
+  useEffect(() => {
+    if (!itemDialog || choosing) return;
+    setItemDialog(null);
+    restoreItemDialogFocus();
+  }, [itemDialog, choosing, restoreItemDialogFocus]);
+
   // The presented decision (not the raw session decision) closes any open item card.
   useEffect(() => {
     if (!presentedDecision || !openCardId) return;
@@ -717,7 +728,7 @@ export const GamePanel = memo(function GamePanel(props: GamePanelProps) {
       parentTriggerRef={phoneTriggerRef}
       expanded={isCompact ? phoneSettingsOpen : activeSurface === "menu"}
       onExpandedChange={isCompact ? setPhoneMenuExpanded : setMenuExpanded}
-      saveStatus={<SaveStatusLine status={saveStatus} message={saveStatusMessage(saveStatus)} />}
+      saveStatus={props.onNewGame && <SaveStatusLine status={saveStatus} message={saveStatusMessage(saveStatus)} />}
       saveStatusFirst={isSaveWarning(saveStatus)}
       follow={follow}
       reducedMotion={reducedMotion}
@@ -786,6 +797,7 @@ export const GamePanel = memo(function GamePanel(props: GamePanelProps) {
         canRoll={canRoll}
         animating={animating}
         drawing={turnDisplay.phase === "lottery-flip" || turnDisplay.phase === "lottery-settle"}
+        awaitingOthers={session.phase === "waiting" && turnDisplay.phase === "published"}
         draftSelected={Boolean(draftItem)}
         draftSkipsDie={draftItem?.kind === "local" || draftItem?.kind === "deadhead"}
         rollButtonRef={rollButtonRef}
@@ -815,6 +827,7 @@ export const GamePanel = memo(function GamePanel(props: GamePanelProps) {
           network={network}
           presentation={presentation}
           onChoose={chooseItemDialogCommand}
+          timeLimit={props.timeLimit}
           goalCopy={goal.copy}
           onClose={() => { setItemDialog(null); restoreItemDialogFocus(); }}
         />
@@ -822,6 +835,7 @@ export const GamePanel = memo(function GamePanel(props: GamePanelProps) {
       {discardDecision && <DiscardChoice
         announcement={statusText}
         decision={discardDecision}
+        timeLimit={props.timeLimit}
         onDiscard={(instanceId) => props.onDiscardItem?.(instanceId)}
         goalCopy={goal.copy}
       />}
@@ -830,6 +844,7 @@ export const GamePanel = memo(function GamePanel(props: GamePanelProps) {
     {adjustmentDecision && <RollAdjustment
       announcement={statusText}
       decision={adjustmentDecision}
+      timeLimit={props.timeLimit}
       landings={turnDisplay.adjustmentLandings}
       onContinue={(decision) => props.onAdjustItemRoll?.(decision)}
       onSkip={props.onSkip}

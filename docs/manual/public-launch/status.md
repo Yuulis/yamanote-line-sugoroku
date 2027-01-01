@@ -1,21 +1,27 @@
 # 一般公開の準備状況
 
-更新日：2026-12-28。進め方と判断の根拠は[提案](proposal.md)にあります。
+更新日：2026-12-31。進め方と判断の根拠は[提案](proposal.md)にあります。
 
 ## 告知前に残っていること（提案§2・段階1）
 
-v1.0.0 までの作業の一覧は [Issue #180](https://github.com/Yuulis/yamanote-line-sugoroku/issues/180) にまとめています。
+v1.0.0 までの作業の一覧は [Issue #180](https://github.com/Yuulis/yamanote-line-sugoroku/issues/180) にまとめています（2026-12-30 に完了）。
 
 - 配信設定・データ更新方針（D5の残り）：決定済み。[方針](data-update-policy.md)（v1.0.0 以降の版番号と凍結の期間は 2026-12-23 に決め直した）。`vercel.json` は本番反映後にヘッダーを確認する。
 - 実機確認（iPhone Safari・Android での読込、長い旅、共有、ホーム画面アイコンなど）：作者が完了（2026-12-23 に報告、[Issue #174](https://github.com/Yuulis/yamanote-line-sugoroku/issues/174)）。
 - 商標の確認：作者が既存の権利との被りはなさそうと判断し、名称とマークは現在のまま使う（2026-12-23、[Issue #175](https://github.com/Yuulis/yamanote-line-sugoroku/issues/175)）。個人の趣味の範囲なので、商標登録はしない。調査の記録は `.claude/docs/research/launch-name-mark-check.md`。
 - GA4 のカスタムディメンションの登録：作者が完了（2026-12-23 に報告、[Issue #177](https://github.com/Yuulis/yamanote-line-sugoroku/issues/177)）。
 - README とリポジトリの説明：完了（2026-12-24、[Issue #178](https://github.com/Yuulis/yamanote-line-sugoroku/issues/178)）。
-- 残りの作業：告知の素材（[Issue #179](https://github.com/Yuulis/yamanote-line-sugoroku/issues/179)）。動画、投稿文、順番の案は[告知の素材と順番](announcement.md)にまとめた。試遊と告知は作者が行う。
+- 告知の素材：完了（2026-12-30、[Issue #179](https://github.com/Yuulis/yamanote-line-sugoroku/issues/179)）。動画、投稿文、順番の案は[告知の素材と順番](announcement.md)にまとめた。v2.0.0 の素材は[こちら](announcement-v2.md)。
 - 配信・実況の可否：クレジットには載せない（2026-12-25 決定）。
 - 問い合わせ窓口：GitHub アカウントがない人向けに X アカウントを載せる（2026-12-23 決定、[Issue #173](https://github.com/Yuulis/yamanote-line-sugoroku/issues/173)）。クレジット画面とプライバシーポリシーに @Yuulis04 を追加済み。
 
-## v2.0.0（鉄道会社の目標とアイテムの見直し）公開準備中
+## v2.1.0（みんなで遊ぶ）の公開準備中（2027-01-01 の予定）
+
+- 2〜4人で山手線一周を競う「みんなで遊ぶ」（Issue #218）を公開する。アクセス解析の項目の追加と Google シグナル（Issue #280）、結果の画像の修正（Issue #279）も含む。
+- ルール、セーブ形式、`dataVersion` は変わらず、途中のセーブは再開できる。大型更新には当たらない。アプリの版はマイナー番号で上げる（2.0.0 → 2.1.0）。
+- 本文と公開の手順は[リリースノート](release-notes-2.1.0.md)にある。
+
+## v2.0.0（鉄道会社の目標とアイテムの見直し）として本番公開済み（2026-12-30、PR #266）
 
 | 項目 | 内容 | PR |
 |---|---|---|
@@ -25,14 +31,19 @@ v1.0.0 までの作業の一覧は [Issue #180](https://github.com/Yuulis/yamano
 
 - ルールとセーブ形式が変わり、途中のセーブは再開できない。大型更新に当たる。`dataVersion` は変わらない。
 - 鉄道会社の目標は v2.1.0 として出す予定だったが、v2.0.0 に含める（2026-12-28 決定）。予告では「v2」とだけ書く。
-- 2026-12-29 の12時ごろに予告し、2026-12-30 の20時ごろに公開する予定。公開の告知は、本番を確認してから30分〜1時間後に出す。方針の「宣伝の開始から1週間」より早い。
-- 公開の手順：
-  1. GitHub Releases と X で予告する（文面は[リリースノート](release-notes-2.0.0.md)と[予告の素材](announcement-v2.md)）。X の投稿は作者が行う。
-  2. 公開日が変わったら、`src/features/releases/releaseNotes.ts` の v2.0.0 の `date` と、`public/privacy.html` の改定日を直す。
-  3. `develop` を `master` にマージして公開し、すぐに GitHub Releases に本文を載せる。載せるまで、「更新情報」の v2.0.0 のリンクは開けない。`develop` から `master` への PR には `Closes #136`、`Closes #153`、`Closes #237`、`Closes #239` を書く。
-  4. 本番を確認する。
-  5. GA4 の管理画面で、カスタムディメンション `goal`、`turns_range`、`moves_range`、`transfers_range` を登録する（作者が行う。[手順](clear-analytics.md)）。
-- 公開するまで、1.x の不具合は `master` から分岐して直す。`develop` には、もう新しいルールが入っている。
+- 2026-12-29 に予告し、2026-12-30 の20:10に公開した。方針の「宣伝の開始から1週間」より早い。
+- 公開時の本文は [GitHub Releases の v2.0.0](https://github.com/Yuulis/yamanote-line-sugoroku/releases/tag/v2.0.0) に載せた（文面は[リリースノート](release-notes-2.0.0.md)）。
+- リリース PR の `Closes` で #136、#153、#237、#239 を閉じた。
+- 20時に自動で公開するワークフロー（PR #267）は、GitHub の定期実行が一度も起動しなかった。PR は手動でマージし、GitHub Releases は21:41に載せた。その間、「更新情報」の v2.0.0 のリンクは開けなかった。時刻を決めた公開に、GitHub の定期実行は当てにしない。
+- 公開後の確認（2026-12-30）：
+  - 本番の JS に v2.0.0 とコミット `3696141` が入っている。テスト用のフック `__sugorokuE2E` は入っていない。
+  - `/assets/*` は1年間の immutable、HTML と `/data/*.json` は `max-age=0, must-revalidate` で配信されている。
+  - Chromium の PC 幅とスマホ幅で本番を開き、「はじめから」で1ターン進め、読み込み直して「つづきから」で再開できることを確かめた。
+  - 山手線一周と相鉄の全区間踏破を、クリア直前のセーブからクリアした。クリア画面に記録が出て、2つのボタンが最初の画面に収まった。
+  - クリア時の計測は、目標と成績の範囲を付けて1回だけ呼ばれ、結果を開き直しても増えない（アクセス解析への送信は止めて確認した）。
+  - 「更新情報」から GitHub Releases の v2.0.0 を開ける。コンソールのエラーと、失敗した通信はなかった。
+- GA4 の登録：作者が完了（2026-12-30 に報告）。カスタムディメンション `goal`、`turns_range`、`moves_range`、`transfers_range` と、平均の計算指標（[手順](clear-analytics.md)）。
+- 実機確認：作者が完了（2026-12-30 に報告）。振り直し券と出目調整券を両方持っているときの、出目の選択画面の押しやすさ。スマホでの目標の選びやすさと、切符の文字の読みやすさ。東京メトロの路線を強調した地図の見やすさ。
 
 ## v1.1.1（クリア画面の表示の修正）として本番公開済み（2026-12-27、PR #250）
 

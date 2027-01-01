@@ -235,9 +235,9 @@ describe("renderRouteImage", () => {
     await promise;
 
     expect(canvas.textContext.texts.map(({ text }) => text)).toEqual([
-      "新橋",
       "OpenFreeMap　© OpenMapTiles　© OpenStreetMap contributors (openstreetmap.org/copyright)",
       "鉄道データ: 「鉄道データ」（提供元）を加工して作成（CC BY 4.0 https://creativecommons.org/licenses/by/4.0/deed.ja）",
+      "新橋",
       "JY", "クリア！",
       "山手線すごろく", "試験版",
       "全30区間", "踏破",

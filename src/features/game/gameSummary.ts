@@ -1,4 +1,4 @@
-import type { EndpointKind, GameState, ItemGameState, MoveRecord } from "../../types/network";
+import type { EndpointKind, GameState, ItemGameState, ItemTurnRecord, MoveRecord } from "../../types/network";
 import type { RailwayNetwork } from "./engine";
 import type { PresentationResolver } from "./presentationResolver";
 
@@ -16,25 +16,32 @@ export interface GameSummary {
   transfers: number;
 }
 
-export function summarizeGame(game: GameState | ItemGameState, presentation?: PresentationResolver): GameSummary {
+type LineGroups = Pick<PresentationResolver, "sameLineGroup">;
+
+/** The line group changes of one turn that began on `fromServiceId`, and the service it ended on. */
+export function transfersOfTurn(
+  record: MoveRecord | ItemTurnRecord, fromServiceId: string, lineGroups?: LineGroups,
+): { transfers: number; serviceId: string } {
   const changedGroup = (from: string, to: string): number =>
-    from !== to && !presentation?.sameLineGroup(from, to) ? 1 : 0;
+    from !== to && !lineGroups?.sameLineGroup(from, to) ? 1 : 0;
+  const rideService = !("kind" in record) ? record.serviceId
+    : record.kind === "deadhead" ? record.relocation.serviceId : record.resolvedRide.serviceId;
+  // A route ticket changes the ride before movement; deadhead changes it
+  // during relocation. Both count even without an arrival lottery.
+  const before = "kind" in record ? changedGroup(fromServiceId, rideService) : 0;
+  const after = record.landing ? changedGroup(rideService, record.landing.serviceId) : 0;
+  return { transfers: before + after, serviceId: record.landing?.serviceId ?? rideService };
+}
+
+export function summarizeGame(game: GameState | ItemGameState, presentation?: LineGroups): GameSummary {
   let moves = 0;
   let transfers = 0;
   let serviceId = game.config.targetServiceId;
   for (const record of game.movementHistory) {
     moves += record.traversedSegmentIds.length;
-    if ("kind" in record) {
-      const rideService = record.kind === "deadhead" ? record.relocation.serviceId : record.resolvedRide.serviceId;
-      // A route ticket changes the ride before movement; deadhead changes it
-      // during relocation. Both count even without an arrival lottery.
-      transfers += changedGroup(serviceId, rideService);
-      if (record.landing) transfers += changedGroup(rideService, record.landing.serviceId);
-      serviceId = record.landing?.serviceId ?? rideService;
-    } else {
-      if (record.landing) transfers += changedGroup(record.serviceId, record.landing.serviceId);
-      serviceId = record.landing?.serviceId ?? record.serviceId;
-    }
+    const turn = transfersOfTurn(record, serviceId, presentation);
+    transfers += turn.transfers;
+    serviceId = turn.serviceId;
   }
   return { turns: game.turn, moves, transfers };
 }

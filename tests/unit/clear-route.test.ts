@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { buildRailwayNetwork, createGame, createItemGame } from "../../src/features/game/engine";
 import { createPresentationResolver } from "../../src/features/game/presentationResolver";
 import { deriveClearResult, mapSavedRecord } from "../../src/features/game/clearResult";
-import { buildClearRoute, buildClearRouteGeoJson } from "../../src/features/game/clearRoute";
+import { buildClearRoute, buildClearRouteGeoJson, clearRouteFinish } from "../../src/features/game/clearRoute";
 import { ITEM_GAME_CONFIG } from "../../src/features/game/gameConfig";
 import type { GeometryIndex, GeometryPath } from "../../src/features/game/animation/movePath";
 import type { GameState, ItemGameState, ItemTurnRecord, MoveRecord, Segment } from "../../src/types/network";
@@ -202,6 +202,24 @@ describe("clear route construction", () => {
     expect(result.route?.legs.map((leg) => [leg.firstStepIndex, leg.endStepIndexExclusive, leg.serviceId])).toEqual([
       [0, 1, M_LINE], [1, 2, "m-spur"],
     ]);
+  });
+
+  it("ends where a last relocation led to, and keeps that station inside the bounds", () => {
+    const ride = itemRide("x", "b", [segmentId]);
+    const finish = (records: ItemTurnRecord[]) => {
+      const { route } = deriveClearResult({ game: itemGame(records), network, geometry: geometry(), presentation, display });
+      return { position: clearRouteFinish(route!), bounds: route!.bounds, drawnTo: route!.steps.at(-1)!.points.at(-1) };
+    };
+    const ridden = finish([ride]);
+    expect(ridden.position).toEqual(ridden.drawnTo);
+    const stay = itemDeadhead("b");
+    const relocated = finish([ride, { ...stay, toStationId: "y", relocation: { ...stay.relocation, toStationId: "y", distance: 1 } }]);
+    const station = network.stationsById.get("y")!.coordinates;
+    expect(relocated.position).toEqual(station);
+    expect(relocated.position).not.toEqual(relocated.drawnTo);
+    const [[west, south], [east, north]] = relocated.bounds;
+    expect(west <= station[0] && station[0] <= east && south <= station[1] && station[1] <= north).toBe(true);
+    expect(relocated.bounds).not.toEqual(ridden.bounds);
   });
 
   it("breaks route leg continuity across a same-station deadhead", () => {

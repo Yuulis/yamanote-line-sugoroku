@@ -6,6 +6,7 @@ import { PHONE_MEDIA_QUERY } from "../../map/mapConfig";
 import { browserResultShareActions, type ResultShareActions } from "../resultShareActions";
 import { browserResultImageShareActions, buildXIntentUrl, type ResultImageShareActions } from "../resultImageShareActions";
 import { useClearImageShare } from "../useClearImageShare";
+import { ShareImageDialog } from "./ShareImageDialog";
 import type { RouteImageState } from "../../map/routeImage";
 import { type SaveWriteResult, saveStatusMessage } from "../store/persistence";
 import { stationName } from "../presentation";
@@ -58,6 +59,19 @@ function isVisibleInLayout(element: HTMLElement | null): element is HTMLElement 
   return true;
 }
 
+/** The end of a game with others, in place of the lone player's clear. */
+export interface SharedResult {
+  readonly title: string;
+  /** Beside the title: how many played and how long. */
+  readonly detail: ReactNode;
+  readonly summary: string;
+  readonly standings: ReactNode;
+  readonly coveredSections: number;
+  readonly requiredCount: number;
+  /** Whether `onPlayAgain` leads anywhere, and what to know about it. */
+  readonly again: { readonly possible: boolean; readonly note: string };
+}
+
 interface ClearScreenProps {
   game: GameState | ItemGameState;
   network: RailwayNetwork;
@@ -80,8 +94,9 @@ interface ClearScreenProps {
   record?: { readonly receipt: ClearReceipt; readonly kept: boolean; readonly coverage: CoverageCount };
   /** The goal sentence announced once by the screen's single live region; empty when the turn has none. */
   completionAnnouncement?: string;
-  /** Result of saving the clearing turn; a failure must stay visible here. */
+  /** Result of saving the clearing turn; a failure must stay visible here. A game with others is never saved. */
   saveStatus: SaveWriteResult | null;
+  shared?: SharedResult;
   onPlayAgain: () => void;
   onShowTitle: () => void;
   /** The card element, so the map can frame the route in the area the card leaves open. */
@@ -110,7 +125,7 @@ function ClearHeadMark({ text }: { text: string }): React.JSX.Element {
 }
 
 /** Shown once the clearing move has finished animating (spec 6.1). */
-export function ClearScreen({ game, network, presentation, result, historyRows, replayStore, reducedMotion = false, collection, saveStatus, itemNotice, record, completionAnnouncement = "", shareActions = browserResultShareActions(), routeImage = UNAVAILABLE_IMAGE, imageShareActions: injectedImageActions, onImageDownloadStarted = noop, onPlayAgain, onShowTitle, cardRef }: ClearScreenProps) {
+export function ClearScreen({ game, network, presentation, result, historyRows, replayStore, reducedMotion = false, collection, saveStatus, shared, itemNotice, record, completionAnnouncement = "", shareActions = browserResultShareActions(), routeImage = UNAVAILABLE_IMAGE, imageShareActions: injectedImageActions, onImageDownloadStarted = noop, onPlayAgain, onShowTitle, cardRef }: ClearScreenProps) {
   const [shareMessage, setShareMessage] = useState<string | null>(null);
   const [showShareText, setShowShareText] = useState(false);
   const [announcement, setAnnouncement] = useState<ClearAnnouncement | null>(null);
@@ -289,6 +304,13 @@ export function ClearScreen({ game, network, presentation, result, historyRows, 
     setShareMessage(text);
     if (text !== null) announce(text);
   }, [announce]);
+  const againNote = shared?.again.note ?? "";
+  const saidAgainNote = useRef(againNote);
+  useEffect(() => {
+    if (saidAgainNote.current === againNote) return;
+    saidAgainNote.current = againNote;
+    if (againNote) announce(againNote);
+  }, [againNote, announce]);
   // An image failure is only shown as a note, never announced: it can land in the same commit as the publication and
   // would replace the completion sentence in the single polite region before it is spoken.
   // When the image becomes ready, 共有 is replaced by Xでシェア; keep keyboard focus on the share row.
@@ -301,12 +323,13 @@ export function ClearScreen({ game, network, presentation, result, historyRows, 
   }, [fileShareActive]);
   const imageShare = useClearImageShare({
     image: routeImage, shareText, actions: imageActions, finishReplay,
-    onMessage: showImageMessage, onDownloadStarted: onImageDownloadStarted,
+    onMessage: showImageMessage, onDownloadStarted: onImageDownloadStarted, measured: !shared,
   });
+  const [sharingImage, setSharingImage] = useState(false);
   const copyResult = async () => {
     finishReplay();
     const copied = await shareActions.copy(shareText);
-    trackEvent("result_share", { method: "copy", outcome: copied ? "success" : "failed" });
+    if (!shared) trackEvent("result_share", { method: "copy", outcome: copied ? "success" : "failed" });
     showMessage(copied
       ? "結果をコピーしました"
       : "コピーできませんでした。下の文面を選択してコピーしてください。", !copied);
@@ -314,7 +337,7 @@ export function ClearScreen({ game, network, presentation, result, historyRows, 
   const shareResult = async () => {
     finishReplay();
     const outcome = await shareActions.share(shareText);
-    trackEvent("result_share", { method: "share", outcome: outcome === "shared" ? "success" : outcome });
+    if (!shared) trackEvent("result_share", { method: "share", outcome: outcome === "shared" ? "success" : outcome });
     if (outcome === "cancelled") return;
     showMessage(outcome === "failed"
       ? "共有できませんでした。下の文面を選択してコピーしてください。"
@@ -334,20 +357,21 @@ export function ClearScreen({ game, network, presentation, result, historyRows, 
   const imageActionsAvailable = routeImage.kind === "pending" || routeImage.kind === "ready";
   const imagePending = routeImage.kind === "pending";
   return (
-    <section ref={setCardRef} className={`clear-screen${replayCollapsed ? " clear-screen--replay-collapsed" : ""}`} aria-labelledby="clear-title">
+    <section ref={setCardRef} className={`clear-screen${shared ? " clear-screen--shared" : ""}${replayCollapsed ? " clear-screen--replay-collapsed" : ""}`} aria-labelledby="clear-title">
       <ClearAnnouncements completion={[completionAnnouncement, recordText].filter(Boolean).join(" ")} message={announcement} />
       <div className="clear-screen__content" hidden={replayCollapsed} aria-hidden={replayCollapsed} inert={replayCollapsed}>
         <div className="clear-screen__band" style={bandStyle}>
           {targetBadge.code !== null && <span className="hud-strip__code" aria-hidden="true"
             style={{ color: linePlateTextColor(targetBadge.color) }}>{targetBadge.code}</span>}
           <h1 ref={headingRef} id="clear-title" className="clear-screen__title" tabIndex={-1}>
-            クリア！
+            {shared?.title ?? "クリア！"}
           </h1>
-          <ClearHeadMark text={goal.copy.clearMark} />
+          {shared ? <p className="clear-screen__detail">{shared.detail}</p> : <ClearHeadMark text={goal.copy.clearMark} />}
         </div>
-        <p className={`clear-screen__summary${recordText === null ? "" : " clear-screen__summary--with-record"}`}><PhraseText text={goal.copy.clearSummary(goalName)} /></p>
+        <p className={`clear-screen__summary${recordText === null ? "" : " clear-screen__summary--with-record"}`}><PhraseText text={shared?.summary ?? goal.copy.clearSummary(goalName)} /></p>
+        {shared?.standings}
         {recordText !== null && <p className="clear-screen__record"><PhraseText text={recordText} /></p>}
-        {saveStatus !== "saved" && (
+        {!shared && saveStatus !== "saved" && (
           <p className="clear-screen__save-warning" role="alert">
             セーブ: {saveStatusMessage(saveStatus)}。再読み込みするとこのクリアは残りません。
           </p>
@@ -356,7 +380,16 @@ export function ClearScreen({ game, network, presentation, result, historyRows, 
           <p className="clear-screen__save-warning" role="alert">この環境では記録を保存できません。ページを閉じると、今回の記録は残りません。</p>
         )}
         {itemNotice}
-        <dl className="clear-screen__stats">
+        {shared ? (
+          <section className="clear-screen__own" aria-labelledby="clear-own">
+            <h2 id="clear-own" className="clear-screen__subtitle">あなたの経路</h2>
+            <dl className="clear-screen__own-stats">
+              <Stat label="踏破した区間" value={shared.coveredSections} unit={`/${formatCount(shared.requiredCount)}`} />
+              <Stat label="移動回数（駅間）" value={moves} unit="回" />
+              <Stat label="乗換回数" value={transfers} unit="回" />
+            </dl>
+          </section>
+        ) : <dl className="clear-screen__stats">
           <Stat label="所要ターン数" value={turns} unit="ターン" />
           <Stat label="移動回数（駅間）" value={moves} unit="回" />
           <Stat label="乗換回数" value={transfers} unit="回" />
@@ -366,7 +399,7 @@ export function ClearScreen({ game, network, presentation, result, historyRows, 
               <Stat label="乗った路線" value={collection.riddenLines} unit={`/${formatCount(collection.totalLines)}`} />
             </>
           )}
-        </dl>
+        </dl>}
       </div>
       <div className="clear-screen__review">
         {result.route !== null && (
@@ -406,7 +439,7 @@ export function ClearScreen({ game, network, presentation, result, historyRows, 
               <button
                 type="button"
                 ref={shareToXRef}
-                onClick={imageShare.shareToX}
+                onClick={fileShareActive ? imageShare.shareToX : () => setSharingImage(true)}
                 disabled={imagePending}
                 aria-describedby={imagePending ? "clear-image-pending-note" : undefined}
               ><ActionIcon kind="x" />Xでシェア</button>
@@ -419,6 +452,13 @@ export function ClearScreen({ game, network, presentation, result, historyRows, 
             </>
           )}
         </div>
+        {sharingImage && routeImage.kind === "ready" && (
+          <ShareImageDialog
+            imageUrl={routeImage.image.url}
+            onContinue={() => { setSharingImage(false); imageShare.shareToX(); }}
+            onCancel={() => setSharingImage(false)}
+          />
+        )}
         <p className="clear-screen__share-status">{shareMessage}</p>
         {routeImage.kind === "failed" && <p className="clear-screen__image-note">{IMAGE_FAILED_NOTE}</p>}
         {showShareText && (
@@ -428,8 +468,9 @@ export function ClearScreen({ game, network, presentation, result, historyRows, 
           </div>
         )}
         <div className="clear-screen__actions">
-          <button type="button" className="button-primary" onClick={onPlayAgain}>
-            <ActionIcon kind="newGame" />もう一度遊ぶ
+          <button type="button" className="button-primary" onClick={onPlayAgain} disabled={shared?.again.possible === false}
+            aria-describedby={shared ? "clear-again-note" : undefined}>
+            <ActionIcon kind="newGame" />{shared ? "同じメンバーでもう一度" : "もう一度遊ぶ"}
           </button>
           <button type="button" onClick={onShowTitle}>
             タイトルへ
@@ -442,6 +483,7 @@ export function ClearScreen({ game, network, presentation, result, historyRows, 
             >画像を準備中…</p>
           )}
         </div>
+        {shared && <p id="clear-again-note" className="clear-screen__again-note">{shared.again.note}</p>}
         <a
           className="menu-row clear-screen__x-text-link"
           href={buildXIntentUrl(shareText)}

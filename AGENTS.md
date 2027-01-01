@@ -12,10 +12,11 @@ A browser-based original solo board game (React + TypeScript + MapLibre GL JS, d
 Layout:
 
 - `src/` - React app: `app/`, `features/` (game engine, map, UI), `data/`, `types/`
+- `server/` - multiplayer room server (Cloudflare Workers + Durable Objects) with its own `package.json`; shares the engine and `src/features/multiplayer/` with the app
 - `public/data/` - generated railway data bundle served to the app
 - `scripts/data_pipeline/` - Python pipeline that builds and validates `public/data/`
 - `data/` - pipeline overrides and the data README (generation and verification steps)
-- `tests/unit/`, `tests/simulation/` - Vitest suites; `tests/e2e/` - Playwright; `tests/data_pipeline/` - pytest
+- `tests/unit/`, `tests/simulation/` - Vitest suites; `tests/e2e/`, `tests/e2e-rooms/` (real room server) - Playwright; `tests/data_pipeline/` - pytest
 - `docs/manual/` - Japanese user-facing rules, development guides and status; `docs/images/` - README images
 - Finished plans, prompts, handoffs and research notes live in the git tag `archive/dev-docs-2026-12-24`, not in the tree; remove a feature's plan files once it is released
 
@@ -28,6 +29,8 @@ Layout:
 - Balance simulation: `npm run sim`
 - Production build: `npm run build`
 - E2E tests (Playwright; first run: npm run test:e2e:install): `npm run test:e2e`
+- E2E test with the real room server (needs `npm ci` in `server/`): `npm run test:e2e:rooms`
+- Room server, inside `server/`: `npm ci`, `npm run dev`, `npm run typecheck`, `npm test`
 - Install pipeline dependencies: `uv sync --locked`
 - Python lint and format check: `uv run ruff check . && uv run ruff format --check .`
 - Python typecheck: `uv run ty check scripts/`

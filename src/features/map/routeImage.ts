@@ -1,10 +1,10 @@
 import { Map as MapLibreMap, type MapOptions } from "maplibre-gl";
 import type { ClearRoute } from "../game/clearResult";
-import { buildClearRouteGeoJson } from "../game/clearRoute";
+import { buildClearRouteGeoJson, clearRouteFinish } from "../game/clearRoute";
 import { applyClearRouteLayers } from "./clearRouteLayers";
 import { CC_BY_LICENSE_NAME, CC_BY_URL } from "./attribution";
 import { applyQuietBasemap } from "./basemapStyle";
-import { drawCredits, drawGoal, drawResultCard, drawStops, ROUTE_IMAGE_CARD, type Point, type RouteImageCardInput } from "./routeImageCard";
+import { drawCredits, drawGoals, drawResultCard, drawStops, ROUTE_IMAGE_CARD, type Point, type RouteImageCardInput, type StationMark } from "./routeImageCard";
 import { MAP_CENTER, MAP_CREDITS, MAP_MAX_ZOOM, MAP_MIN_ZOOM, MAP_STYLE_URL } from "./mapConfig";
 
 export const ROUTE_IMAGE_WIDTH = 1200;
@@ -116,12 +116,14 @@ function turnStops(route: ClearRoute): readonly (readonly [number, number])[] {
 function composeImage(context: CanvasRenderingContext2D, input: RouteImageInput, project: (position: readonly [number, number]) => Point, logo: CanvasImageSource | null): void {
   drawStops(context, turnStops(input.route).map(project));
   const start = input.route.steps[0]?.points[0];
-  const finish = input.route.steps.at(-1)?.points.at(-1);
-  if (input.finishName !== null && finish) drawGoal(context, project([finish[0], finish[1]]), `クリア：${input.finishName}`);
+  const finish = clearRouteFinish(input.route);
+  const marks: StationMark[] = [];
+  if (input.finishName !== null && finish) marks.push({ point: project([finish[0], finish[1]]), name: input.finishName });
   if (start) {
-    drawGoal(context, project([start[0], start[1]]), input.finishName === null ? input.goalName : `出発：${input.goalName}`);
+    marks.push({ point: project([start[0], start[1]]), name: input.finishName === null ? input.goalName : `出発：${input.goalName}` });
   }
-  drawCredits(context, creditLines(input), { width: ROUTE_IMAGE_WIDTH, height: ROUTE_IMAGE_HEIGHT });
+  const canvas = { width: ROUTE_IMAGE_WIDTH, height: ROUTE_IMAGE_HEIGHT };
+  drawGoals(context, marks, canvas, drawCredits(context, creditLines(input), canvas));
   drawResultCard(context, input, logo);
 }
 
