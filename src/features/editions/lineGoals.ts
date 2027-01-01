@@ -71,12 +71,16 @@ export const LINE_GOALS: readonly GoalDefinition[] = [
   {
     id: SPECIAL_RAPID_GOAL_ID,
     label: "新快速",
-    typicalTurns: 90,
-    config: coverageGoalConfig({
-      rulesetVersion: LINE_COVERAGE_RULESET_VERSION,
-      start: "maibara", startService: "jrw-special-rapid", services: ["jrw-special-rapid"],
-      sectionServices: ["jrw-kyoto-kobe", "jrw-hokuriku", "jrw-sanyo", "jrw-ako", "jrw-kosei"],
-    }),
+    typicalTurns: 110,
+    config: {
+      ...coverageGoalConfig({
+        rulesetVersion: LINE_COVERAGE_RULESET_VERSION,
+        start: "maibara", startService: "jrw-special-rapid", services: ["jrw-special-rapid"],
+        sectionServices: ["jrw-kyoto-kobe", "jrw-hokuriku", "jrw-sanyo", "jrw-ako", "jrw-kosei"],
+      }),
+      // One half, as on the Yamanote line: at most of its stops the only other line is the local one on its track.
+      serviceLottery: ITEM_GAME_CONFIG.serviceLottery,
+    },
     ticket: {
       start: "米原", goal: "全線", direction: "どちら向きも", distance: "全114区間",
       invitation: ["敦賀〜播州赤穂・上郡の全区間に乗ればクリア。", "ほかの路線も使える、湖と海のきっぷ。"],

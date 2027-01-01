@@ -103,6 +103,12 @@ describe("line goals", () => {
     expect(rules(edition.config)).toContain("環状線があるときは、2分の1の確率");
   });
 
+  it("draws the special rapid as often as the other lines together, and both loops more often", () => {
+    const rules = (id: string) => JSON.stringify(buildRulesGuide(goalOf(id).config, { targetServiceName: "目標", targetLinesName: "目標の線" }));
+    expect(rules("special-rapid")).toContain("目標の線があるときは、2分の1の確率");
+    expect(rules("both-loops")).toContain("目標の線があるときは、4分の3の確率");
+  });
+
   it("promises no oversleeping on the line of a goal about a single line only", () => {
     const promise = "次に乗る路線が新快速のときは、寝過ごしは出ません。";
     const told = LINE_GOALS.filter(({ config }) => JSON.stringify(buildRulesGuide(config, { targetServiceName: "新快速" })).includes(promise));
