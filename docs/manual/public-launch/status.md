@@ -30,7 +30,8 @@ v1.0.0 までの作業の一覧は [Issue #180](https://github.com/Yuulis/yamano
   - 同じ2つの幅で1人のゲームも試した。1ターン進めて再開し、山手線一周と相鉄の全区間踏破をクリア直前のセーブからクリアした。クリア時の計測は1回だけ呼ばれる（アクセス解析への送信は止めて確認した）。
   - 「更新情報」から GitHub Releases の v2.1.0 を開ける。コンソールのエラーと、失敗した通信はなかった。
 - GA4 の登録：作者が完了（2027-01-01 に報告）。カスタムディメンション `release`、`layout`（[手順](analytics-and-credits.md)）と、`way`、`join_result`、`players`、`rematch`、`end`、`minutes_range`、`timeouts`、`reconnects`（[手順](race-analytics.md)）。
-- 残っていること（作者）：X への投稿（[素材と文面](announcement-play-together.md)）、Google シグナルの有効化（[手順](analytics-and-credits.md#google-シグナル)）。2027-01-08 までは、使用量とエラーを毎日見る（[見る場所](../development/multiplayer-operation.md#使用量とエラーを見る)）。
+- X への投稿：作者が完了（2027-01-01 に報告、[素材と文面](announcement-play-together.md)）。
+- 残っていること（作者）：Google シグナルの有効化（[手順](analytics-and-credits.md#google-シグナル)）。2027-01-08 までは、使用量とエラーを毎日見る（[見る場所](../development/multiplayer-operation.md#使用量とエラーを見る)）。
 
 ## v2.0.0（鉄道会社の目標とアイテムの見直し）として本番公開済み（2026-12-30、PR #266）
 
