@@ -370,14 +370,14 @@ test.describe("goals of a room", () => {
 
     server.addPlayer("ミナ");
     await button(page, "2人で出発").click();
-    await expect(panelStat(page, "踏破区間")).toHaveText(/^\d+\/22$/);
+    await expect(panelStat(page, "踏破区間")).toHaveText(/^\d+\/114$/);
     server.playUntil(() => server.step === "over");
     const over = page.getByRole("region", { name: "1位", exact: true });
     await expect(over).toContainText("新快速の全区間を踏破しました。", { timeout: 15_000 });
     await expect(over.getByRole("listitem").first()).toContainText("全線踏破");
-    await expect(over.getByRole("listitem").first()).toContainText("22/22");
+    await expect(over.getByRole("listitem").first()).toContainText("114/114");
     const shared = decodeURIComponent((await over.getByRole("link", { name: /文面だけXに投稿/ }).getAttribute("href"))!);
-    expect(shared).toContain("目標 新快速・踏破した区間 22/22");
+    expect(shared).toContain("目標 新快速・踏破した区間 114/114");
 
     await over.getByRole("button", { name: "同じメンバーでもう一度" }).click();
     await expect(goals(page)).toHaveValue("special-rapid");

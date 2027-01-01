@@ -86,6 +86,7 @@ ALLOWED_RAILWAY_PREFECTURES = (
     "三重県",
     "愛知県",
     "岐阜県",
+    "福井県",
 )
 DEFAULT_OUTPUT_BBOX = (138.6, 34.8, 141.0, 36.8)
 DEFAULT_CANDIDATE_SEARCH_BBOX = (138.5, 34.65, 141.2, 37.0)

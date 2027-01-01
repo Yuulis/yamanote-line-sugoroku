@@ -3,7 +3,7 @@
 
 import type { Segment, ServiceId, StationId } from "../../../types/network";
 import { GameEngineError } from "./errors";
-import type { RailwayNetwork } from "./network";
+import { type RailwayNetwork, serviceCourses, servicePairs } from "./network";
 
 // Built networks, including nested records and arrays, are immutable by contract.
 // This identity-keyed cache has no invalidation; edits require building a new network.
@@ -17,11 +17,19 @@ export interface NearestTargetStation {
   distance: number;
 }
 
+/** Segments some train runs over, in network order: a one-way loop also has the track of the other way round. */
+function riddenSegments(network: RailwayNetwork): readonly Segment[] {
+  const ridden = new Set([...network.servicesById.values()].flatMap((service) =>
+    serviceCourses(service).flatMap(({ direction }) => servicePairs(service, direction))
+      .map(([from, to]) => JSON.stringify([service.id, from, to]))));
+  return [...network.segmentsById.values()].filter(({ serviceId, from, to }) => ridden.has(JSON.stringify([serviceId, from, to])));
+}
+
 function forwardAdjacency(network: RailwayNetwork): ReadonlyMap<StationId, readonly Segment[]> {
   const cached = adjacencyCache.get(network);
   if (cached) return cached;
   const adjacency = new Map<StationId, Segment[]>();
-  for (const segment of network.segmentsById.values()) {
+  for (const segment of riddenSegments(network)) {
     const next = adjacency.get(segment.from) ?? [];
     next.push(segment);
     adjacency.set(segment.from, next);
@@ -30,7 +38,7 @@ function forwardAdjacency(network: RailwayNetwork): ReadonlyMap<StationId, reado
   return adjacency;
 }
 
-/** The directed segments that leave a station, in network order. */
+/** The directed segments a train can leave a station on, in network order. */
 export function segmentsFrom(network: RailwayNetwork, stationId: StationId): readonly Segment[] {
   return forwardAdjacency(network).get(stationId) ?? [];
 }
@@ -105,7 +113,7 @@ function predecessorsOf(network: RailwayNetwork): ReadonlyMap<StationId, readonl
   const cached = predecessorCache.get(network);
   if (cached) return cached;
   const predecessors = new Map<StationId, StationId[]>();
-  for (const segment of network.segmentsById.values()) {
+  for (const segments of forwardAdjacency(network).values()) for (const segment of segments) {
     const incoming = predecessors.get(segment.to) ?? [];
     incoming.push(segment.from);
     predecessors.set(segment.to, incoming);

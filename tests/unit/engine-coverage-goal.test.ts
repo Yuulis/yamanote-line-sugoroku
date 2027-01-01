@@ -5,17 +5,19 @@ import {
   playItemTurn, rapidHeadsTowardTarget, restoreGame, routeTicketOptions, serializeGame, validateConfig,
   type LandingFilters, type LandingPosition,
 } from "../../src/features/game/engine";
+import { advance } from "../../src/features/game/engine/movement";
 import { ITEM_GAME_CONFIG } from "../../src/features/game/gameConfig";
 import { networkFromData } from "../../src/features/game/networkFromData";
 import { createItemSession, itemSessionView } from "../../src/features/game/itemSession";
 import type { Direction, GameConfig, GameState, ItemGameState, ItemInstance } from "../../src/types/network";
 import { loadBundle } from "../e2e/fixtures/bundle";
-import { M_LINE, M_LOOP, M_SPUR, M_START, multiConfig, multiServiceInput } from "./fixtures/multiService";
+import { expressInput, M_EXPRESS, M_LINE, M_LOOP, M_SPUR, M_START, multiConfig, multiServiceInput } from "./fixtures/multiService";
 import { deepFreeze } from "./fixtures/yamanote";
 
 const network = buildRailwayNetwork(multiServiceInput(), { bothDirections: true });
 const noEffects: LandingFilters = { turn: 1, suspensions: [] };
 const id = (serviceId: string, from: string, to: string): string => `${serviceId}:${from}:${to}`;
+const INVALID = expect.objectContaining({ code: "INVALID_CONFIG" });
 const LINE_DONE = [id(M_LINE, "x", "b"), id(M_LINE, "b", "y"), id(M_LINE, "y", "d"), id(M_LINE, "d", "z")];
 const SPUR_DONE = [id(M_SPUR, "b", "s1"), id(M_SPUR, "s1", "s2")];
 
@@ -63,7 +65,6 @@ describe("both-direction network", () => {
 });
 
 describe("coverage goal config", () => {
-  const INVALID = expect.objectContaining({ code: "INVALID_CONFIG" });
 
   it("accepts a linear starting service and copies the service list into the game", () => {
     const config = coverageConfig();
@@ -223,6 +224,68 @@ describe("coverage item hints", () => {
     expect(guide(-1)).toBe("reachable");
     expect(guide(1)).toBe("out-of-reach");
     expect(guide(-1, { suspensions: [{ serviceId: M_SPUR, expiresTurn: 9 }] })).toBe("suspended");
+  });
+});
+
+describe("a goal line that skips stations", () => {
+  const express = buildRailwayNetwork(expressInput(), { bothDirections: true });
+  const config = coverageConfig({ targetServiceId: M_EXPRESS, coverServiceIds: [M_EXPRESS], sectionServiceIds: [M_LINE] });
+  const names = (state: GameState) => openCoverageSections(state, express).map(({ from, to }) => `${from}-${to}`);
+  const there = (stationId: string, serviceId: string, completedSegmentIds: string[] = [], direction: Direction = 1): GameState =>
+    ({ ...createGame(config, "express", express), currentStationId: stationId, currentServiceId: serviceId, direction, completedSegmentIds });
+
+  it("counts the sections of the line with every station", () => {
+    expect(coverageSections(config, express)).toMatchObject([
+      { serviceId: M_EXPRESS, from: "x", to: "b", segmentIds: [id(M_LINE, "x", "b"), id(M_LINE, "b", "x"), id(M_EXPRESS, "x", "y"), id(M_EXPRESS, "y", "x")] },
+      { from: "b", to: "y" }, { from: "y", to: "d" }, { from: "d", to: "z" },
+    ]);
+  });
+
+  it("covers what it runs through, as the other line does station by station", () => {
+    expect(names(there("x", M_EXPRESS, [id(M_EXPRESS, "y", "x")]))).toEqual(["y-d", "d-z"]);
+    expect(names(there("x", M_EXPRESS, [id(M_LINE, "b", "y")]))).toEqual(["x-b", "y-d", "d-z"]);
+  });
+
+  it("clears on one hop that covers the last two sections", () => {
+    const { state, events } = moveByRoll(there("x", M_EXPRESS, [id(M_LINE, "y", "d"), id(M_LINE, "d", "z")]), 2, express);
+    expect(state).toMatchObject({ status: "completed", currentStationId: "y" });
+    expect(events.at(-1)).toMatchObject({ type: "goal-reached", step: 1 });
+  });
+
+  it("does not clear on a hop that covers nothing new", () => {
+    const before = there("x", M_EXPRESS, [id(M_EXPRESS, "x", "y")]);
+    expect(advance(before, 1, express)).toMatchObject({ cleared: false, stationId: "y", stopReason: "roll" });
+  });
+
+  it("sends the deadhead train to a stop of the goal line, even when a station between is nearer", () => {
+    const open = [id(M_EXPRESS, "y", "z")];
+    expect(deadheadDestination(there("s1", M_SPUR, open), express)).toMatchObject({ toStationId: "x", serviceId: M_EXPRESS, direction: 1, distance: 2 });
+    expect(deadheadDestination(there("b", M_LINE, open), express).serviceId).toBe(M_EXPRESS);
+  });
+
+  it("saves and restores a game, but not for a goal with other sections", () => {
+    const items = { ...config, itemPolicy: structuredClone(ITEM_GAME_CONFIG.itemPolicy!) };
+    let state = createItemGame({ ...items, itemPolicy: { ...items.itemPolicy, dropChancePerMille: 0 } }, "express", express);
+    for (let turn = 0; turn < 300 && state.status === "playing"; turn += 1) state = playItemTurn(state, {}, express).state;
+    expect(state.status).toBe("completed");
+    const save = serializeGame(state);
+    expect(restoreGame(save, express, { expectedConfig: state.config, requireSeededRolls: true })).toEqual(state);
+    const { sectionServiceIds: _sections, ...own } = state.config;
+    expect(() => restoreGame(save, express, { expectedConfig: own })).toThrowError(expect.objectContaining({ code: "CONFIG_MISMATCH" }));
+  });
+
+  it.each([
+    ["no lines", { sectionServiceIds: [] }],
+    ["an unknown line", { sectionServiceIds: ["missing"] }],
+    ["the goal line itself", { sectionServiceIds: [M_EXPRESS] }],
+    ["a loop goal", { targetServiceId: M_LOOP, startStationId: M_START, coverServiceIds: undefined }],
+  ])("rejects %s", (_case, overrides) => {
+    const { coverServiceIds, ...rest } = { ...config, ...overrides } as GameConfig;
+    expect(() => validateConfig(coverServiceIds ? { ...rest, coverServiceIds } : rest, express)).toThrowError(INVALID);
+  });
+
+  it("needs a line along every hop of the goal line", () => {
+    expect(() => coverageSections({ ...config, sectionServiceIds: [M_SPUR] }, express)).toThrowError(expect.objectContaining({ code: "INVALID_NETWORK" }));
   });
 });
 

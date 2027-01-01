@@ -9312,68 +9312,6 @@
       ]
     },
     {
-      "id": "jrw-special-rapid",
-      "name": "新快速",
-      "kind": "rapid",
-      "lineIds": [
-        "jrw-special-rapid"
-      ],
-      "color": "#00508F",
-      "circular": false,
-      "directionLabels": {
-        "forward": "姫路方面",
-        "backward": "米原方面"
-      },
-      "endpoints": {
-        "first": "service-boundary",
-        "last": "service-boundary"
-      },
-      "expectedStopCount": 23,
-      "lengthRef": {
-        "km": 198.4,
-        "toleranceKm": 2.5,
-        "source": "Operating distance 新快速 198.4 km (https://ja.wikipedia.org/wiki/新快速)."
-      },
-      "stationNumberRules": {
-        "sequence": [
-          "A12",
-          "A13",
-          "A17",
-          "A19",
-          "A21",
-          "A22",
-          "A24",
-          "A25",
-          "A27",
-          "A29",
-          "A30",
-          "A31",
-          "A38",
-          "A46",
-          "A47",
-          "A49",
-          "A54",
-          "A61",
-          "A63",
-          "A73",
-          "A74",
-          "A79",
-          "A85"
-        ],
-        "reason": "Official station numbers in stop order; JR West numbers are written without the prefix JR-."
-      },
-      "scopeSource": "Stops of the special rapid between 米原 and 姫路 all day (Issue #238); the trains that go on to 敦賀, 上郡 or 播州赤穂 are left out.",
-      "operator": "西日本旅客鉄道",
-      "n02Operator": "西日本旅客鉄道",
-      "areaPrefectures": [
-        "滋賀県",
-        "京都府",
-        "大阪府",
-        "兵庫県"
-      ],
-      "drawnAlong": "jrw-kyoto-kobe"
-    },
-    {
       "id": "jrw-kosei",
       "name": "湖西線",
       "kind": "local",
@@ -9429,6 +9367,316 @@
       "areaPrefectures": [
         "京都府",
         "滋賀県"
+      ]
+    },
+    {
+      "id": "jrw-hokuriku",
+      "name": "北陸線",
+      "kind": "local",
+      "lineIds": [
+        "jrw-hokuriku"
+      ],
+      "color": "#0072BA",
+      "circular": false,
+      "directionLabels": {
+        "forward": "敦賀方面",
+        "backward": "米原方面"
+      },
+      "endpoints": {
+        "first": "terminus",
+        "last": "terminus"
+      },
+      "expectedStopCount": 12,
+      "lengthRef": {
+        "km": 45.9,
+        "toleranceKm": 1.5,
+        "source": "Operating distance 北陸線 45.9 km (https://ja.wikipedia.org/wiki/北陸本線)."
+      },
+      "stationNumberRules": {
+        "sequence": [
+          "A12",
+          "A11",
+          "A10",
+          "A09",
+          "A08",
+          "A07",
+          "A06",
+          "A05",
+          "A04",
+          "A03",
+          "A02",
+          "A01"
+        ],
+        "reason": "Official station numbers in stop order; JR West numbers are written without the prefix JR-."
+      },
+      "scopeSource": "The whole 北陸本線 that is left, 米原–敦賀 (Issue #313).",
+      "operator": "西日本旅客鉄道",
+      "n02Operator": "西日本旅客鉄道",
+      "areaPrefectures": [
+        "滋賀県",
+        "福井県"
+      ]
+    },
+    {
+      "id": "jrw-sanyo",
+      "name": "山陽線",
+      "kind": "local",
+      "lineIds": [
+        "jrw-sanyo"
+      ],
+      "color": "#0072BA",
+      "circular": false,
+      "directionLabels": {
+        "forward": "上郡方面",
+        "backward": "姫路方面"
+      },
+      "endpoints": {
+        "first": "service-boundary",
+        "last": "service-boundary"
+      },
+      "expectedStopCount": 8,
+      "lengthRef": {
+        "km": 34.8,
+        "toleranceKm": 1.5,
+        "source": "Operating distance 山陽線 34.8 km (https://ja.wikipedia.org/wiki/山陽本線)."
+      },
+      "stationNumberRules": {
+        "sequence": [
+          "A85",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        "reason": "Only 姫路 has a station number; there are none beyond it."
+      },
+      "scopeSource": "山陽本線 beyond JR神戸線 as far as the special rapid runs, 姫路–上郡 (Issue #313).",
+      "operator": "西日本旅客鉄道",
+      "n02Operator": "西日本旅客鉄道",
+      "areaPrefectures": [
+        "兵庫県"
+      ]
+    },
+    {
+      "id": "jrw-ako",
+      "name": "赤穂線",
+      "kind": "local",
+      "lineIds": [
+        "jrw-ako"
+      ],
+      "color": "#0072BA",
+      "circular": false,
+      "directionLabels": {
+        "forward": "播州赤穂方面",
+        "backward": "相生方面"
+      },
+      "endpoints": {
+        "first": "terminus",
+        "last": "service-boundary"
+      },
+      "expectedStopCount": 4,
+      "lengthRef": {
+        "km": 10.5,
+        "toleranceKm": 1.5,
+        "source": "Operating distance 赤穂線 10.5 km (https://ja.wikipedia.org/wiki/赤穂線)."
+      },
+      "stationNumberRules": {
+        "sequence": [
+          "",
+          "",
+          "",
+          ""
+        ],
+        "reason": "The operator publishes no station numbers for these stops."
+      },
+      "scopeSource": "The part of 赤穂線 the special rapid runs on, 相生–播州赤穂 (Issue #313); nearly all trains end at 播州赤穂.",
+      "operator": "西日本旅客鉄道",
+      "n02Operator": "西日本旅客鉄道",
+      "areaPrefectures": [
+        "兵庫県"
+      ]
+    },
+    {
+      "id": "jrw-special-rapid",
+      "name": "新快速",
+      "kind": "rapid",
+      "lineIds": [
+        "jrw-special-rapid"
+      ],
+      "color": "#00508F",
+      "circular": false,
+      "directionLabels": {
+        "forward": "上郡方面",
+        "backward": "敦賀方面"
+      },
+      "endpoints": {
+        "first": "terminus",
+        "last": "terminus"
+      },
+      "expectedStopCount": 41,
+      "lengthRef": {
+        "km": 279.1,
+        "toleranceKm": 3.5,
+        "source": "Operating distance 新快速 279.1 km (https://ja.wikipedia.org/wiki/新快速)."
+      },
+      "stationNumberRules": {
+        "sequence": [
+          "A01",
+          "A02",
+          "A03",
+          "A04",
+          "A05",
+          "A06",
+          "A07",
+          "A08",
+          "A09",
+          "A10",
+          "A11",
+          "A12",
+          "A13",
+          "A17",
+          "A19",
+          "A21",
+          "A22",
+          "A24",
+          "A25",
+          "A27",
+          "A29",
+          "A30",
+          "A31",
+          "A38",
+          "A46",
+          "A47",
+          "A49",
+          "A54",
+          "A61",
+          "A63",
+          "A73",
+          "A74",
+          "A79",
+          "A85",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        "reason": "Official station numbers in stop order; JR West numbers are written without the prefix JR-. There are none beyond 姫路."
+      },
+      "scopeSource": "Every section the special rapid runs on (user decision 2027-01-01, Issue #313): 敦賀–米原–姫路–上郡 here, 湖西線 and 播州赤穂 as the other parts of the line. Few trains run the whole way.",
+      "operator": "西日本旅客鉄道",
+      "n02Operator": "西日本旅客鉄道",
+      "areaPrefectures": [
+        "福井県",
+        "滋賀県",
+        "京都府",
+        "大阪府",
+        "兵庫県"
+      ],
+      "drawnAlong": [
+        "jrw-hokuriku",
+        "jrw-kyoto-kobe",
+        "jrw-sanyo"
+      ]
+    },
+    {
+      "id": "jrw-special-rapid-kosei",
+      "name": "新快速（湖西線経由）",
+      "kind": "rapid",
+      "lineIds": [
+        "jrw-special-rapid-kosei"
+      ],
+      "color": "#00508F",
+      "circular": false,
+      "directionLabels": {
+        "forward": "近江塩津方面",
+        "backward": "山科方面"
+      },
+      "endpoints": {
+        "first": "terminus",
+        "last": "terminus"
+      },
+      "expectedStopCount": 14,
+      "lengthRef": {
+        "km": 74.1,
+        "toleranceKm": 1.5,
+        "source": "Operating distance 新快速（湖西線経由） 74.1 km (https://ja.wikipedia.org/wiki/新快速)."
+      },
+      "stationNumberRules": {
+        "sequence": [
+          "B30",
+          "B29",
+          "B27",
+          "B25",
+          "B19",
+          "B18",
+          "B17",
+          "B16",
+          "B15",
+          "B14",
+          "B13",
+          "B12",
+          "B11",
+          "B10"
+        ],
+        "reason": "Official station numbers in stop order; JR West numbers are written without the prefix JR-."
+      },
+      "scopeSource": "The special rapid by way of 湖西線, 山科–近江塩津 (Issue #313); it calls at every station north of 近江舞子.",
+      "operator": "西日本旅客鉄道",
+      "n02Operator": "西日本旅客鉄道",
+      "areaPrefectures": [
+        "京都府",
+        "滋賀県"
+      ],
+      "drawnAlong": [
+        "jrw-kosei"
+      ]
+    },
+    {
+      "id": "jrw-special-rapid-ako",
+      "name": "新快速（播州赤穂方面）",
+      "kind": "rapid",
+      "lineIds": [
+        "jrw-special-rapid-ako"
+      ],
+      "color": "#00508F",
+      "circular": false,
+      "directionLabels": {
+        "forward": "播州赤穂方面",
+        "backward": "相生方面"
+      },
+      "endpoints": {
+        "first": "terminus",
+        "last": "terminus"
+      },
+      "expectedStopCount": 4,
+      "lengthRef": {
+        "km": 10.5,
+        "toleranceKm": 1.5,
+        "source": "Operating distance 新快速（播州赤穂方面） 10.5 km (https://ja.wikipedia.org/wiki/赤穂線)."
+      },
+      "stationNumberRules": {
+        "sequence": [
+          "",
+          "",
+          "",
+          ""
+        ],
+        "reason": "The operator publishes no station numbers for these stops."
+      },
+      "scopeSource": "The special rapid to 播州赤穂, 相生–播州赤穂 (Issue #313).",
+      "operator": "西日本旅客鉄道",
+      "n02Operator": "西日本旅客鉄道",
+      "areaPrefectures": [
+        "兵庫県"
+      ],
+      "drawnAlong": [
+        "jrw-ako"
       ]
     },
     {
@@ -14941,14 +15189,39 @@
       "color": "#0072BA"
     },
     {
+      "id": "jrw-kosei",
+      "name": "湖西線",
+      "color": "#00ACD1"
+    },
+    {
+      "id": "jrw-hokuriku",
+      "name": "北陸線",
+      "color": "#0072BA"
+    },
+    {
+      "id": "jrw-sanyo",
+      "name": "山陽線",
+      "color": "#0072BA"
+    },
+    {
+      "id": "jrw-ako",
+      "name": "赤穂線",
+      "color": "#0072BA"
+    },
+    {
       "id": "jrw-special-rapid",
       "name": "新快速",
       "color": "#00508F"
     },
     {
-      "id": "jrw-kosei",
-      "name": "湖西線",
-      "color": "#00ACD1"
+      "id": "jrw-special-rapid-kosei",
+      "name": "新快速（湖西線経由）",
+      "color": "#00508F"
+    },
+    {
+      "id": "jrw-special-rapid-ako",
+      "name": "新快速（播州赤穂方面）",
+      "color": "#00508F"
     },
     {
       "id": "jrw-gakkentoshi",

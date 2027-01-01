@@ -1,0 +1,8 @@
+from_id,to_id,n02_line,via,route,compose
+himeji,agaho,山陽線,,,
+agaho,harima-katsuhara,山陽線,,,
+harima-katsuhara,aboshi,山陽線,,,
+aboshi,tatsuno-hyogo,山陽線,,,
+tatsuno-hyogo,aioi,山陽線,,,
+aioi,une,山陽線,,,
+une,kamigori,山陽線,,,

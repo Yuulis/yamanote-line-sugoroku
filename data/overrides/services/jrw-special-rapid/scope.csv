@@ -1,4 +1,15 @@
 station_id,prefecture,municipality,in_area
+tsuruga,福井県,敦賀市,true
+shin-hikida,福井県,敦賀市,true
+omi-shiotsu,滋賀県,長浜市,true
+yogo,滋賀県,長浜市,true
+kinomoto,滋賀県,長浜市,true
+takatsuki-shiga,滋賀県,長浜市,true
+kawake,滋賀県,長浜市,true
+torahime,滋賀県,長浜市,true
+nagahama,滋賀県,長浜市,true
+tamura,滋賀県,長浜市,true
+sakata,滋賀県,米原市,true
 maibara,滋賀県,米原市,true
 hikone,滋賀県,彦根市,true
 notogawa,滋賀県,東近江市,true
@@ -22,3 +33,10 @@ akashi,兵庫県,明石市,true
 nishi-akashi,兵庫県,明石市,true
 kakogawa,兵庫県,加古川市,true
 himeji,兵庫県,姫路市,true
+agaho,兵庫県,姫路市,true
+harima-katsuhara,兵庫県,姫路市,true
+aboshi,兵庫県,姫路市,true
+tatsuno-hyogo,兵庫県,たつの市,true
+aioi,兵庫県,相生市,true
+une,兵庫県,赤穂市,true
+kamigori,兵庫県,上郡町,true

@@ -59,14 +59,15 @@ export const LINE_GOALS: readonly GoalDefinition[] = [
   {
     id: SPECIAL_RAPID_GOAL_ID,
     label: "新快速",
-    typicalTurns: 30,
+    typicalTurns: 70,
     config: coverageGoalConfig({
       rulesetVersion: LINE_COVERAGE_RULESET_VERSION,
       start: "maibara", startService: "jrw-special-rapid", services: ["jrw-special-rapid"],
+      sectionServices: ["jrw-kyoto-kobe", "jrw-hokuriku", "jrw-sanyo", "jrw-ako", "jrw-kosei"],
     }),
     ticket: {
-      start: "米原", goal: "全線", direction: "どちら向きも", distance: "全22区間",
-      invitation: ["米原〜姫路の全区間に乗ればクリア。", "ほかの路線も使える、湖と海のきっぷ。"],
+      start: "米原", goal: "全線", direction: "どちら向きも", distance: "全114区間",
+      invitation: ["敦賀〜播州赤穂・上郡の全区間に乗ればクリア。", "ほかの路線も使える、湖と海のきっぷ。"],
     },
   },
 ];

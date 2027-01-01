@@ -79,7 +79,7 @@ describe("goal switching", { timeout: TEST_TIMEOUT_MS }, () => {
     await open();
     expect(picker().labels![0]!.textContent).toBe("目標");
     expect([...picker().options].slice(0, 5).map(({ text }) => text)).toEqual(["山手線一周（約100ターン）",
-      "東西の環状線（約110ターン）", "大阪環状線一周（約40ターン）", "新快速（約30ターン）", "東京メトロ（約320ターン）"]);
+      "東西の環状線（約110ターン）", "大阪環状線一周（約40ターン）", "新快速（約70ターン）", "東京メトロ（約320ターン）"]);
     expect(picker().value).toBe(LOOP.id);
     expect(ticketText()).toBe("スタート 新橋ゴール 新橋山手線 外回り 全30区間");
   });

@@ -179,8 +179,13 @@
     "jr-tohoku",
     "jrw-osaka-loop",
     "jrw-kyoto-kobe",
-    "jrw-special-rapid",
     "jrw-kosei",
+    "jrw-hokuriku",
+    "jrw-sanyo",
+    "jrw-ako",
+    "jrw-special-rapid",
+    "jrw-special-rapid-kosei",
+    "jrw-special-rapid-ako",
     "jrw-gakkentoshi",
     "jrw-takarazuka",
     "jrw-nara",
@@ -299,27 +304,28 @@
     "和歌山県",
     "愛知県",
     "岐阜県",
-    "三重県"
+    "三重県",
+    "福井県"
   ],
   "outputBbox": [
-    134.4,
+    134.3,
     33.9,
     141.2,
     38.4
   ],
   "candidateSearchBbox": [
-    134.3,
+    134.2,
     33.8,
     141.4,
     38.6
   ],
   "expectedCatalogFile": "expected-catalog.json",
-  "expectedCatalogSha256": "62aed16a06e2afb694205f988022789e93e54903d77dd257051b3b839e974e9c",
+  "expectedCatalogSha256": "c19a930414aaea2ec62a98ba5639fd93cf6d4817762d7a8c34249a8f2cb4ec16",
   "budgetProfile": "capital-region",
   "simplifyToleranceM": 1,
   "validationProfile": "gameplay",
   "startStationId": "shimbashi",
   "targetServiceId": "jr-yamanote",
   "uiPresentationFile": "ui-presentation.json",
-  "uiPresentationSha256": "52e3b8997b6cdf7720b819750abbe07bcf85a40ba87fc0bd9ed2da9c65fa889b"
+  "uiPresentationSha256": "d4a5ea5efa6d6e6806821a99bbd774ba20132384d326d96290ac6b988062a377"
 }

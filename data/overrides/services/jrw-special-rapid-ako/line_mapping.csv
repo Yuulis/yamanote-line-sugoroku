@@ -1,0 +1,4 @@
+from_id,to_id,n02_line,via,route,compose
+aioi,nishi-aioi,赤穂線,,,
+nishi-aioi,sakoshi,赤穂線,,,
+sakoshi,banshu-ako,赤穂線,,,

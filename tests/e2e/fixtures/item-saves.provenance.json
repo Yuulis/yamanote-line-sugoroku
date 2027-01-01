@@ -1,32 +1,32 @@
 {
   "rulesetVersion": "tokyo-suburban-items-5",
-  "dataVersion": "n02-2025-379eac23f9b8",
+  "dataVersion": "n02-2025-a662259b2bd3",
   "policy": "No active item use; no roll adjustment; discard the incoming ticket on overflow",
   "bundleSha256": {
-    "stations.json": "765e5494acaa5994b7dca0a7750b682ff82ac711e61ce586d5eb6948fc6ea569",
-    "services.json": "31b7eab7dc1ca3e90af20e2378a37d0080a7239a58fbe6a61cceabc87648a954",
-    "segments.json": "c5a0ee53a67f5e531e95b8b3df9738804374bec67886fce3417ab1fabe52f8a0",
-    "segments.geojson": "c760dcf971ac991d4f2e057127653f71aa488d6eab67dc624e8bd96396aa776d",
-    "manifest.json": "7b728a9e79c00b372ef7f31893ace9baa0818549ff56fa49184af0a1c2327099"
+    "stations.json": "836d82571186a2ca6c2b89d07c50e2cc1977a0b256a7cdd9feac5eff2f1b47f9",
+    "services.json": "f196d8164c1ed53f5fe51456fecb09d0914df544d61aa097099ce5e898ef2f98",
+    "segments.json": "8a581be1dff6735e5c84f086a079f968b9209985de3e9e8fc5cfeea69972bcac",
+    "segments.geojson": "c9d957bea2b5dc5f2867babceb79fd8c2a25b9adeab13b016b82ca578e19893a",
+    "manifest.json": "7ad14c47a7c9322fba3b1bd53caff946a7134b6eb1836a759aa239abf186320c"
   },
   "saves": [
     {
       "filename": "tokyo-suburban-before-clear-save.json",
       "seed": "000000000000000000000000000001fa",
       "turn": 97,
-      "sha256": "1b7a193fe7e331c4b59b36f9d8b45d61364f403dddf96fbab3e6b690ad3628c3"
+      "sha256": "67914fd234d3797209163634a89ab563d6312e7a9c4aef6f47b3947496faadbf"
     },
     {
       "filename": "tokyo-suburban-korakuen-before-transfer-save.json",
       "seed": "00000000000000000000000000000004",
       "turn": 46,
-      "sha256": "7af1326563ebd2d473a30ec3de785e6566f5c0fb615921b7d825487550a8138a"
+      "sha256": "7944c5a98baf5b4c81caf9b87947ba97cdecc9f28daf4d733a583ed9b485229d"
     },
     {
       "filename": "tokyo-suburban-oedo-before-lottery-save.json",
       "seed": "00000000000000000000000000000005",
       "turn": 90,
-      "sha256": "a37f4e7d399c8e59524e126305978c033ac489be526d68d5e8332424f749117a"
+      "sha256": "2373cd5e025ef4a1c4953fc626f245d55699e47d7ae6a9bbb05ed826f3d4f886"
     }
   ]
 }

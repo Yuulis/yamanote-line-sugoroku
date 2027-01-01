@@ -20,7 +20,7 @@ function contextOf(goal: string): Context {
 }
 const context = contextOf(FIRST_RACE_GOAL_ID);
 const { network } = context;
-const SECTIONS: Record<string, number> = { "yamanote-loop": 30, "osaka-loop": 19, "special-rapid": 22 };
+const SECTIONS: Record<string, number> = { "yamanote-loop": 30, "osaka-loop": 19, "special-rapid": 114 };
 const GAMES: [goal: string, game: number][] = RACE_GOALS.flatMap(({ id }) => (id === FIRST_RACE_GOAL_ID ? [1, 2, 3, 4] : [1, 2]).map((game): [string, number] => [id, game]));
 
 /** Without the generator states, which only the server has. */

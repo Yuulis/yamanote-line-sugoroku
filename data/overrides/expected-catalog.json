@@ -3699,34 +3699,6 @@
       ]
     },
     {
-      "id": "jrw-special-rapid",
-      "stationIds": [
-        "maibara",
-        "hikone",
-        "notogawa",
-        "omi-hachiman",
-        "yasu",
-        "moriyama",
-        "kusatsu",
-        "minami-kusatsu",
-        "ishiyama",
-        "otsu",
-        "yamashina",
-        "kyoto",
-        "takatsuki",
-        "shin-osaka",
-        "osaka",
-        "amagasaki",
-        "ashiya",
-        "sannomiya",
-        "kobe",
-        "akashi",
-        "nishi-akashi",
-        "kakogawa",
-        "himeji"
-      ]
-    },
-    {
       "id": "jrw-kosei",
       "stationIds": [
         "kyoto",
@@ -3751,6 +3723,119 @@
         "makino",
         "nagahara",
         "omi-shiotsu"
+      ]
+    },
+    {
+      "id": "jrw-hokuriku",
+      "stationIds": [
+        "maibara",
+        "sakata",
+        "tamura",
+        "nagahama",
+        "torahime",
+        "kawake",
+        "takatsuki-shiga",
+        "kinomoto",
+        "yogo",
+        "omi-shiotsu",
+        "shin-hikida",
+        "tsuruga"
+      ]
+    },
+    {
+      "id": "jrw-sanyo",
+      "stationIds": [
+        "himeji",
+        "agaho",
+        "harima-katsuhara",
+        "aboshi",
+        "tatsuno-hyogo",
+        "aioi",
+        "une",
+        "kamigori"
+      ]
+    },
+    {
+      "id": "jrw-ako",
+      "stationIds": [
+        "aioi",
+        "nishi-aioi",
+        "sakoshi",
+        "banshu-ako"
+      ]
+    },
+    {
+      "id": "jrw-special-rapid",
+      "stationIds": [
+        "tsuruga",
+        "shin-hikida",
+        "omi-shiotsu",
+        "yogo",
+        "kinomoto",
+        "takatsuki-shiga",
+        "kawake",
+        "torahime",
+        "nagahama",
+        "tamura",
+        "sakata",
+        "maibara",
+        "hikone",
+        "notogawa",
+        "omi-hachiman",
+        "yasu",
+        "moriyama",
+        "kusatsu",
+        "minami-kusatsu",
+        "ishiyama",
+        "otsu",
+        "yamashina",
+        "kyoto",
+        "takatsuki",
+        "shin-osaka",
+        "osaka",
+        "amagasaki",
+        "ashiya",
+        "sannomiya",
+        "kobe",
+        "akashi",
+        "nishi-akashi",
+        "kakogawa",
+        "himeji",
+        "agaho",
+        "harima-katsuhara",
+        "aboshi",
+        "tatsuno-hyogo",
+        "aioi",
+        "une",
+        "kamigori"
+      ]
+    },
+    {
+      "id": "jrw-special-rapid-kosei",
+      "stationIds": [
+        "yamashina",
+        "otsukyo",
+        "hieizan-sakamoto",
+        "katata",
+        "omi-maiko",
+        "kita-komatsu",
+        "omi-takashima",
+        "adogawa",
+        "shin-asahi",
+        "omi-imazu",
+        "omi-nakasho",
+        "makino",
+        "nagahara",
+        "omi-shiotsu"
+      ]
+    },
+    {
+      "id": "jrw-special-rapid-ako",
+      "stationIds": [
+        "aioi",
+        "nishi-aioi",
+        "sakoshi",
+        "banshu-ako"
       ]
     },
     {
@@ -7741,6 +7826,26 @@
     "makino",
     "nagahara",
     "omi-shiotsu",
+    "sakata",
+    "tamura",
+    "nagahama",
+    "torahime",
+    "kawake",
+    "takatsuki-shiga",
+    "kinomoto",
+    "yogo",
+    "shin-hikida",
+    "tsuruga",
+    "agaho",
+    "harima-katsuhara",
+    "aboshi",
+    "tatsuno-hyogo",
+    "aioi",
+    "une",
+    "kamigori",
+    "nishi-aioi",
+    "sakoshi",
+    "banshu-ako",
     "kizu",
     "nishi-kizu",
     "hosono-kyoto",

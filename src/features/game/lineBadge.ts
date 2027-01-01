@@ -169,8 +169,12 @@ export const LINE_BADGE_CODES: Readonly<Record<string, string>> = {
   daiyuzan: "ID",
   // Kansai (Issue #238), read the same way from the station tables. JR West writes the numbers with the prefix "JR-".
   "jrw-osaka-loop": "O",
-  // jrw-kyoto-kobe, jrw-special-rapid: Partial. A01–A11 are north of Maibara and not on these lines.
+  // The A numbers run from A01 (Tsuruga) to A85 (Himeji). Trains show the letter beyond Himeji too (jrw-sanyo,
+  // jrw-ako), where the stations have no numbers.
+  "jrw-hokuriku": "A",
   "jrw-kyoto-kobe": "A",
+  "jrw-sanyo": "A",
+  "jrw-ako": "A",
   "jrw-special-rapid": "A",
   "jrw-kosei": "B",
   "jrw-gakkentoshi": "H",

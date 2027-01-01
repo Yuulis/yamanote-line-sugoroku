@@ -152,7 +152,7 @@ describe("line badge catalogue", () => {
     const uncodedIds: string[] = [...NO_CODE_LINE_GROUP_IDS];
 
     expect(new Set([...codedIds, ...uncodedIds])).toEqual(new Set(manifestIds));
-    expect(codedIds.length).toBe(216);
+    expect(codedIds.length).toBe(219);
     expect(uncodedIds.length).toBe(39);
     expect(codedIds.filter((id: string) => NO_CODE_LINE_GROUP_IDS.has(id))).toEqual([]);
     expect(new Set(uncodedIds)).toEqual(new Set(EXPECTED_UNCODED_IDS));

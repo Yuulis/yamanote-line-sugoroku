@@ -287,7 +287,7 @@ export const GamePanel = memo(function GamePanel(props: GamePanelProps) {
   const allGroupIds = useMemo(() => legendGroups.map((group) => group.id), [legendGroups]);
   const goal = useMemo(() => createGoalModel(game.config, network, presentation), [game.config, network, presentation]);
   const lockedGroupIds = useMemo(
-    () => new Set(goal.sections.map(({ serviceId }) => presentation.lineGroupId(serviceId))),
+    () => new Set(goal.serviceIds.map((serviceId) => presentation.lineGroupId(serviceId))),
     [goal, presentation],
   );
   const goalLines = useMemo(

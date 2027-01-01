@@ -7,9 +7,10 @@ import {
 import { advance, type GamePosition } from "../../src/features/game/engine/movement";
 import type { Direction, ServicePattern } from "../../src/types/network";
 import {
-  LONG_LINE, longLineInput, LOOP_SEGMENT_IDS, M_LINE, M_LOOP, M_SPUR,
+  bothWays, LONG_LINE, longLineInput, LOOP_SEGMENT_IDS, M_LINE, M_LOOP, M_SPUR,
   multiConfig, multiServiceInput,
 } from "./fixtures/multiService";
+import { branchedService } from "./fixtures/branched";
 import {
   DEFAULT_CONFIG, deepFreeze, inputWithShuttle, OTHER_SERVICE_ID,
   SERVICE_ID, yamanoteInput,
@@ -201,6 +202,20 @@ describe("the route of a deadhead train", () => {
       expect(shortestRoute(graph, "s2", "b", M_LINE)).toEqual([`${M_SPUR}:s2:s1`, `${M_SPUR}:s1:b`]);
       expect(shortestRoute(graph, "s2", "s1", "twin")).toEqual(["twin:s2:s1"]);
     }
+  });
+
+  it("never takes the track of a loop against its trains", () => {
+    // ring: b - r1 - r2 - b, one way, with the track of the other way in the data as well.
+    const input = multiServiceInput();
+    const ring = branchedService("ring", [{ direction: 1, label: "ring", end: "terminus", stationIds: ["b", "r1", "r2", "b"] }]);
+    const graph = buildRailwayNetwork({
+      ...input, services: [...input.services, ring],
+      stations: [...input.stations, ...["r1", "r2"].map((id) => ({ ...input.stations[0]!, id, name: id }))],
+      segments: [...bothWays("ring", ["b", "r1", "r2", "b"]), ...input.segments],
+    });
+    expect(shortestRoute(graph, "r1", "b", M_LINE)).toEqual(["ring:r1:r2", "ring:r2:b"]);
+    expect(nearestTargetStation(graph, M_LOOP, "r1")).toEqual({ stationId: "b", distance: 2 });
+    expect(relocationHops(graph, "r1", ["ring:r1:r2", "ring:r2:b"])).toHaveLength(2);
   });
 
   it("is not a chain when a hop is missing or starts elsewhere", () => {

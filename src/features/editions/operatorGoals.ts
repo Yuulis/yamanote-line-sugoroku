@@ -58,10 +58,12 @@ interface CoverageGoalRow {
   /** The line the game starts on; it runs forward from `start`. */
   readonly startService: ServiceId;
   readonly services: readonly ServiceId[];
+  /** See `GameConfig.sectionServiceIds`. */
+  readonly sectionServices?: readonly ServiceId[];
 }
 
 /** The rules of a goal that covers every section of `services`. */
-export function coverageGoalConfig({ rulesetVersion, start, startService, services }: CoverageGoalRow): GameConfig {
+export function coverageGoalConfig({ rulesetVersion, start, startService, services, sectionServices }: CoverageGoalRow): GameConfig {
   return {
     ...ITEM_GAME_CONFIG,
     rulesetVersion,
@@ -71,6 +73,7 @@ export function coverageGoalConfig({ rulesetVersion, start, startService, servic
     targetServiceId: startService,
     targetDirection: 1,
     coverServiceIds: services,
+    ...(sectionServices ? { sectionServiceIds: sectionServices } : {}),
     // Three quarters keeps the long goals playable: half made Tokyo Metro a third longer.
     serviceLottery: { ...ITEM_GAME_CONFIG.serviceLottery, target: { kind: "share", numerator: 3, denominator: 4 } },
   };

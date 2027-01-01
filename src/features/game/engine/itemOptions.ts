@@ -123,7 +123,11 @@ function coverageDeadhead(position: ItemOptionPosition, network: RailwayNetwork)
     const { currentStationId, currentServiceId, direction } = position;
     return { fromStationId: currentStationId, toStationId: currentStationId, serviceId: currentServiceId, direction, distance: 0 };
   }
-  const stops = outlook.openSections.flatMap(({ from, to }) => [from, to]);
+  // A goal service may run through an open section without stopping at either end of it.
+  const stops = position.config.sectionServiceIds
+    ? (position.config.coverServiceIds ?? []).flatMap((id) => network.servicesById.get(id)!.stationIds)
+      .filter((id) => openRideAt(outlook, position.config, network, id) !== undefined)
+    : outlook.openSections.flatMap(({ from, to }) => [from, to]);
   const nearest = nearestStation(network, stops, position.currentStationId);
   const ride = openRideAt(outlook, position.config, network, nearest.stationId);
   if (!ride) throw new GameEngineError("INVALID_STATE", `No open section leaves ${nearest.stationId}`);

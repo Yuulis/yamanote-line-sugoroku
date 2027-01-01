@@ -3,7 +3,7 @@ import { LINE_GOALS, LOOP_GOAL, OSAKA_LOOP_GOAL_ID, SPECIAL_RAPID_GOAL_ID } from
 import type { GoalDefinition, GoalId } from "../editions/types";
 
 /** With three players, from simulated games. A race ends with the first to clear, so it is shorter than playing alone. */
-const RACE_TURNS: Readonly<Record<GoalId, number>> = { [LOOP_GOAL.id]: 60, [OSAKA_LOOP_GOAL_ID]: 15, [SPECIAL_RAPID_GOAL_ID]: 15 };
+const RACE_TURNS: Readonly<Record<GoalId, number>> = { [LOOP_GOAL.id]: 60, [OSAKA_LOOP_GOAL_ID]: 15, [SPECIAL_RAPID_GOAL_ID]: 45 };
 
 /** In the order the host chooses from; a new room starts with the first. */
 export const RACE_GOALS: readonly GoalDefinition[] = [LOOP_GOAL, ...LINE_GOALS].flatMap((goal) => {

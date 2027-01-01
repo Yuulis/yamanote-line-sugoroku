@@ -1,6 +1,6 @@
 {
   "schemaVersion": 3,
-  "dataVersion": "n02-2025-379eac23f9b8",
+  "dataVersion": "n02-2025-a662259b2bd3",
   "updatedAt": "2026-12-31",
   "source": {
     "name": "国土数値情報（鉄道データ）",
@@ -1717,21 +1717,48 @@
         ]
       },
       {
-        "id": "jrw-special-rapid",
-        "name": "新快速",
-        "operatorId": "西日本旅客鉄道",
-        "color": "#00508F",
-        "serviceIds": [
-          "jrw-special-rapid"
-        ]
-      },
-      {
         "id": "jrw-kosei",
         "name": "湖西線",
         "operatorId": "西日本旅客鉄道",
         "color": "#00ACD1",
         "serviceIds": [
           "jrw-kosei"
+        ]
+      },
+      {
+        "id": "jrw-hokuriku",
+        "name": "北陸線",
+        "operatorId": "西日本旅客鉄道",
+        "color": "#0072BA",
+        "serviceIds": [
+          "jrw-hokuriku"
+        ]
+      },
+      {
+        "id": "jrw-sanyo",
+        "name": "山陽線",
+        "operatorId": "西日本旅客鉄道",
+        "color": "#0072BA",
+        "serviceIds": [
+          "jrw-sanyo"
+        ]
+      },
+      {
+        "id": "jrw-ako",
+        "name": "赤穂線",
+        "operatorId": "西日本旅客鉄道",
+        "color": "#0072BA",
+        "serviceIds": [
+          "jrw-ako"
+        ]
+      },
+      {
+        "id": "jrw-special-rapid",
+        "name": "新快速",
+        "operatorId": "西日本旅客鉄道",
+        "color": "#00508F",
+        "serviceIds": [
+          "jrw-special-rapid"
         ]
       },
       {

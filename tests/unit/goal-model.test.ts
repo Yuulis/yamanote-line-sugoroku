@@ -14,7 +14,7 @@ import { replayTurnResultHistory } from "../../src/features/game/turnResultCard"
 import type { GameConfig, ItemKind } from "../../src/types/network";
 import { loadBundle } from "../e2e/fixtures/bundle";
 import { operatorGoalConfig } from "./fixtures/coverageGoal";
-import { M_LINE, M_LOOP, M_SPUR, multiConfig, multiServiceInput } from "./fixtures/multiService";
+import { expressInput, M_EXPRESS, M_LINE, M_LOOP, M_SPUR, multiConfig, multiServiceInput } from "./fixtures/multiService";
 
 const network = buildRailwayNetwork(multiServiceInput(), { bothDirections: true });
 const presentation = createPresentationResolver(network);
@@ -64,6 +64,22 @@ describe("goal progress", () => {
     const added = (turn: number) =>
       replayTurnResultHistory(records, turn, goal.sectionIds, M_LINE, presentation, goal.toSectionIds).newTargetSegmentCount;
     expect([1, 2, 3].map(added)).toEqual([1, 0, 1]);
+  });
+
+  it("counts every section a goal line runs through without stopping", () => {
+    const express = buildRailwayNetwork(expressInput(), { bothDirections: true });
+    const skipping = createGoalModel({ ...coverage, targetServiceId: M_EXPRESS, coverServiceIds: [M_EXPRESS], sectionServiceIds: [M_LINE] },
+      express, createPresentationResolver(express));
+    expect(skipping).toMatchObject({ requiredCount: 4, serviceIds: [M_EXPRESS, M_LINE], sectionLineNames: [M_LINE] });
+    expect(skipping.completedCount([id(M_EXPRESS, "z", "y")])).toBe(2);
+    const hop = traversed(id(M_EXPRESS, "x", "y"));
+    const line = [id(M_LINE, "x", "b"), id(M_LINE, "b", "y")];
+    expect(newGoalSegmentEvents(skipping, [hop], []).map((event) => event.type === "segment-traversed" && event.segmentId)).toEqual(line);
+    expect(newGoalSegmentEvents(skipping, [hop], [id(M_LINE, "b", "x")])).toHaveLength(1);
+    const records = [{ turn: 1, serviceId: M_EXPRESS, traversedSegmentIds: [id(M_EXPRESS, "x", "y")] }] as never[];
+    expect(replayTurnResultHistory(records, 1, skipping.sectionIds, M_EXPRESS, presentation, skipping.toSectionIds).newTargetSegmentCount).toBe(2);
+    const [only] = goalLineProgress(skipping, [id(M_EXPRESS, "x", "y")], express, createPresentationResolver(express));
+    expect(only!.remaining.map(({ from, to, sectionCount }) => [from, to, sectionCount])).toEqual([["駅y", "駅z", 2]]);
   });
 
   it("groups what is left by line and joins neighbouring sections", () => {
