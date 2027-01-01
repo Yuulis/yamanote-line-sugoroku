@@ -41,7 +41,7 @@ export const LINE_BADGE_CODES: Readonly<Record<string, string>> = {
   "jr-shonan-shinjuku-local": "JS",
   // jr-shonan-shinjuku-rapid-takasaki: Partial / multi-code. Service Takasaki–Odawara: Ōfuna–Ōmiya is JS, Ōfuna–Odawara stations are JT, north of Ōmiya is unnumbered. Central-Tokyo JS chosen.
   "jr-shonan-shinjuku-rapid-takasaki": "JS",
-  // jr-joban-rapid: Partial. Service Shinagawa–Namie: Ueno–Toride is JJ (JJ01–10); north of Toride is unnumbered; Shinagawa–Ueno stations carry JT/JU. JJ is the line's own code.
+  // jr-joban-rapid: Partial. Service Shinagawa–Sendai: Ueno–Toride is JJ (JJ01–10); north of Toride is unnumbered; Shinagawa–Ueno stations carry JT/JU. JJ is the line's own code.
   "jr-joban-rapid": "JJ",
   "jr-joban-local": "JL",
   // jr-narita: Partial. Sakura–Narita–Narita Airport is JO (JO33–37); Narita–Matsugishi and Abiko–Narita are unnumbered.
@@ -51,6 +51,8 @@ export const LINE_BADGE_CODES: Readonly<Record<string, string>> = {
   "jr-ito": "JT",
   "jr-shinonoi": "SN",
   "jr-shinetsu-nagano": "SE",
+  // 東海旅客鉄道: https://jr-central.co.jp/news/release/_pdf/000035928.pdf
+  "jr-gotemba": "CB",
   // 東京地下鉄: https://www.tokyometro.jp/support/trademark/pdf/guideline.pdf
   "metro-ginza": "G",
   "metro-marunouchi": "M",

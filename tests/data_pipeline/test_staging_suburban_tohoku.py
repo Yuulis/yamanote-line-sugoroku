@@ -174,7 +174,8 @@ def test_tohoku_build_preserves_shipped_platforms_and_geometry() -> None:
     ):
         shipped_platforms = shipped_by_id[service_id]["platformCoordinates"]
         staged_platforms = staged_by_id[service_id]["platformCoordinates"]
+        # The shipped lines run on to their real ends since v3.0.0 (#261).
         assert all(
-            staged_platforms[station_id] == coordinates
-            for station_id, coordinates in shipped_platforms.items()
+            shipped_platforms[station_id] == coordinates
+            for station_id, coordinates in staged_platforms.items()
         )

@@ -1,7 +1,7 @@
 {
   "schemaVersion": 3,
-  "dataVersion": "n02-2025-7cd91034ea66",
-  "updatedAt": "2026-10-15",
+  "dataVersion": "n02-2025-943fe37b83e7",
+  "updatedAt": "2026-12-31",
   "source": {
     "name": "国土数値情報（鉄道データ）",
     "dataset": "N02",
@@ -73,6 +73,10 @@
       {
         "id": "北総鉄道",
         "name": "北総鉄道"
+      },
+      {
+        "id": "東海旅客鉄道",
+        "name": "東海旅客鉄道"
       }
     ],
     "lineGroups": [
@@ -321,7 +325,7 @@
       },
       {
         "id": "jr-kashima",
-        "name": "鹿島線 (香取–十二橋)",
+        "name": "鹿島線",
         "operatorId": "東日本旅客鉄道",
         "color": "#9F7BB5",
         "serviceIds": [
@@ -384,7 +388,7 @@
       },
       {
         "id": "jr-koumi",
-        "name": "小海線 (小淵沢–野辺山)",
+        "name": "小海線",
         "operatorId": "東日本旅客鉄道",
         "color": "#C72C53",
         "serviceIds": [
@@ -411,7 +415,7 @@
       },
       {
         "id": "jr-oito",
-        "name": "大糸線 (松本–白馬)",
+        "name": "大糸線 (松本–南小谷)",
         "operatorId": "東日本旅客鉄道",
         "color": "#B32CC7",
         "serviceIds": [
@@ -429,7 +433,7 @@
       },
       {
         "id": "jr-joetsu",
-        "name": "上越線 (高崎–水上)",
+        "name": "上越線",
         "operatorId": "東日本旅客鉄道",
         "color": "#C7582C",
         "serviceIds": [
@@ -488,6 +492,15 @@
         "color": "#7F2CC7",
         "serviceIds": [
           "jr-suigun"
+        ]
+      },
+      {
+        "id": "jr-gotemba",
+        "name": "御殿場線",
+        "operatorId": "東海旅客鉄道",
+        "color": "#40743C",
+        "serviceIds": [
+          "jr-gotemba"
         ]
       },
       {
@@ -1372,6 +1385,12 @@
         ]
       },
       {
+        "id": "odakyu-shin-matsuda",
+        "aliases": [
+          "松田"
+        ]
+      },
+      {
         "id": "metro-akasaka-mitsuke",
         "aliases": [
           "永田町"
@@ -1467,6 +1486,11 @@
         "serviceId": "jr-narita",
         "stationId": "narita-airport-terminal-2-3",
         "name": "空港第２ビル"
+      },
+      {
+        "serviceId": "jr-gotemba",
+        "stationId": "odakyu-shin-matsuda",
+        "name": "松田"
       },
       {
         "serviceId": "metro-ginza",

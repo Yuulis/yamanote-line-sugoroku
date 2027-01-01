@@ -28,3 +28,7 @@ order,station_id,station_number,platform_selector,original_name,n02_name,n02_ope
 26,kamishiro,,,神城,神城,東日本旅客鉄道,Frozen S0 catalog identifies the stop's N02 operator.
 27,iimori,,,飯森,飯森,東日本旅客鉄道,Frozen S0 catalog identifies the stop's N02 operator.
 28,hakuba,,,白馬,白馬,東日本旅客鉄道,Frozen S0 catalog identifies the stop's N02 operator.
+29,shinano-moriue,,,信濃森上,信濃森上,東日本旅客鉄道,"Real terminus added for v3.0.0 (Issue #261); order, municipality and mileage checked against https://ja.wikipedia.org/wiki/大糸線, platform name against N02."
+30,hakuba-oike,,,白馬大池,白馬大池,東日本旅客鉄道,"Real terminus added for v3.0.0 (Issue #261); order, municipality and mileage checked against https://ja.wikipedia.org/wiki/大糸線, platform name against N02."
+31,chikuni,,,千国,千国,東日本旅客鉄道,"Real terminus added for v3.0.0 (Issue #261); order, municipality and mileage checked against https://ja.wikipedia.org/wiki/大糸線, platform name against N02."
+32,minami-otari,,,南小谷,南小谷,東日本旅客鉄道,"Real terminus added for v3.0.0 (Issue #261); order, municipality and mileage checked against https://ja.wikipedia.org/wiki/大糸線, platform name against N02."

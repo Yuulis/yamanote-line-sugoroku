@@ -50,7 +50,7 @@ const EXPECTED_UNCODED_IDS: readonly string[] = [
 ];
 
 const OPERATOR_SYMBOLS: Readonly<Record<string, ReadonlySet<string>>> = {
-  "jr-": new Set(["JY", "JK", "JB", "JC", "JA", "JE", "JM", "JN", "JI", "JH", "JT", "JO", "JU", "JS", "JJ", "JL", "SN", "SE"]),
+  "jr-": new Set(["JY", "JK", "JB", "JC", "JA", "JE", "JM", "JN", "JI", "JH", "JT", "JO", "JU", "JS", "JJ", "JL", "SN", "SE", "CB"]),
   "tobu-": new Set(["TS", "TI", "TN", "TD", "TJ"]),
   "seibu-": new Set(["SI", "SS", "SK", "ST", "SW", "SY"]),
   "metro-": new Set(["G", "M", "H", "T", "C", "Y", "Z", "N", "F"]),
@@ -103,7 +103,7 @@ describe("line badge catalogue", () => {
     const uncodedIds: string[] = [...NO_CODE_LINE_GROUP_IDS];
 
     expect(new Set([...codedIds, ...uncodedIds])).toEqual(new Set(manifestIds));
-    expect(codedIds.length).toBe(104);
+    expect(codedIds.length).toBe(105);
     expect(uncodedIds.length).toBe(18);
     expect(codedIds.filter((id: string) => NO_CODE_LINE_GROUP_IDS.has(id))).toEqual([]);
     expect(new Set(uncodedIds)).toEqual(new Set(EXPECTED_UNCODED_IDS));
