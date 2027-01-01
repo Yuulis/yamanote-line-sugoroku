@@ -1,16 +1,6 @@
 import type { GameConfig, ServiceId, StationId } from "../../types/network";
 import { ITEM_GAME_CONFIG } from "../game/gameConfig";
-import type { EditionTicket } from "./types";
-
-/** A goal of riding every section of one operator, before it belongs to an edition. */
-export interface OperatorGoal {
-  /** Part of the save and record keys: never rename or reuse one. */
-  readonly id: string;
-  readonly label: string;
-  readonly typicalTurns: number;
-  readonly config: GameConfig;
-  readonly ticket: EditionTicket;
-}
+import type { GoalDefinition } from "./types";
 
 interface OperatorRow {
   readonly id: string;
@@ -62,10 +52,19 @@ const OPERATORS: readonly OperatorRow[] = [
     services: ["yokohama-blue", "yokohama-green"] },
 ];
 
-function configFor({ start, startService, services }: OperatorRow): GameConfig {
+interface CoverageGoalRow {
+  readonly rulesetVersion: string;
+  readonly start: StationId;
+  /** The line the game starts on; it runs forward from `start`. */
+  readonly startService: ServiceId;
+  readonly services: readonly ServiceId[];
+}
+
+/** The rules of a goal that covers every section of `services`. */
+export function coverageGoalConfig({ rulesetVersion, start, startService, services }: CoverageGoalRow): GameConfig {
   return {
     ...ITEM_GAME_CONFIG,
-    rulesetVersion: OPERATOR_RULESET_VERSION,
+    rulesetVersion,
     // The last section clears the game wherever it is, so no arrival is special.
     goalArrivalPolicy: "pass-through",
     startStationId: start,
@@ -77,11 +76,11 @@ function configFor({ start, startService, services }: OperatorRow): GameConfig {
   };
 }
 
-export const OPERATOR_GOALS: readonly OperatorGoal[] = OPERATORS.map((row) => ({
+export const OPERATOR_GOALS: readonly GoalDefinition[] = OPERATORS.map((row) => ({
   id: row.id,
   label: row.label,
   typicalTurns: row.typicalTurns,
-  config: configFor(row),
+  config: coverageGoalConfig({ rulesetVersion: OPERATOR_RULESET_VERSION, ...row }),
   ticket: {
     start: row.startName, goal: "全線", direction: "どちら向きも", distance: `全${row.sections}区間`,
     invitation: [`${row.label}の全区間に乗ればクリア。`, "ほかの路線も使える、やり込みきっぷ。"],

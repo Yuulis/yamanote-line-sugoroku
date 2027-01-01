@@ -6,6 +6,7 @@
 import { appendFileSync, mkdirSync, readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { expect, it } from "vitest";
+import { LOOP_GOAL_ID } from "../../src/features/editions/goalIds";
 import { EDITIONS } from "../../src/features/editions/registry";
 import { buildRailwayNetwork } from "../../src/features/game/engine";
 import type { GameConfig, Segment, ServicePattern, Station } from "../../src/types/network";
@@ -29,7 +30,7 @@ it.skipIf(process.env.COVERAGE_GOAL === undefined)("coverage goal lengths", () =
   const network = buildRailwayNetwork({
     dataVersion: read<{ dataVersion: string }>("manifest.json").dataVersion,
     stations: read<Station[]>("stations.json"), services, segments: read<Segment[]>("segments.json"),
-  }, { bothDirections: true });
+  }, { bothDirections: goal.id !== LOOP_GOAL_ID });
   const lottery = goal.config.serviceLottery;
   const [numerator, denominator] = (share ?? "").split("/").map(Number) as [number, number];
   const gameConfig: GameConfig = share === undefined ? goal.config

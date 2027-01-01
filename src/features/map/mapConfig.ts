@@ -5,8 +5,8 @@ export const MAP_STYLE_URL = "https://tiles.openfreemap.org/styles/liberty";
 /** Roughly the centre of the Yamanote loop: [longitude, latitude]. */
 export const MAP_CENTER: [number, number] = [139.733, 35.69];
 export const MAP_ZOOM = 11.5;
-/** Zoom bounds: a 320px phone still fits the network from Himeji to Sendai, and nothing zooms past useful detail. */
-export const MAP_MIN_ZOOM = 4.5;
+/** Zoom bounds: both loops fit beside the title ticket on a 568px phone in landscape, and nothing zooms past useful detail. */
+export const MAP_MIN_ZOOM = 3.5;
 export const MAP_MAX_ZOOM = 17;
 /** Must match the phone breakpoint in styles.css. */
 export const PHONE_MEDIA_QUERY = "(max-width: 600px)";

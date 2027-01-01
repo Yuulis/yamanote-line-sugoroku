@@ -78,7 +78,8 @@ describe("goal switching", { timeout: TEST_TIMEOUT_MS }, () => {
   it("lists every goal with its length, the lap first", async () => {
     await open();
     expect(picker().labels![0]!.textContent).toBe("目標");
-    expect([...picker().options].slice(0, 2).map(({ text }) => text)).toEqual(["山手線一周（約100ターン）", "東京メトロ（約320ターン）"]);
+    expect([...picker().options].slice(0, 5).map(({ text }) => text)).toEqual(["山手線一周（約100ターン）",
+      "山手線・大阪環状線（約110ターン）", "大阪環状線一周（約40ターン）", "新快速（約30ターン）", "東京メトロ（約320ターン）"]);
     expect(picker().value).toBe(LOOP.id);
     expect(ticketText()).toBe("スタート 新橋ゴール 新橋山手線 外回り 全30区間");
   });
@@ -123,6 +124,21 @@ describe("goal switching", { timeout: TEST_TIMEOUT_MS }, () => {
     expect(buttons("つづきから")).toHaveLength(1);
     choose(LOOP.id);
     expect(buttons("つづきから")).toHaveLength(1);
+  });
+
+  it("plays a lap of the Osaka Loop in its own words, drawn as a line of its own colour", async () => {
+    await open();
+    const before = lastMapProps();
+    choose("osaka-loop");
+    expect(ticketText()).toBe("スタート 大阪ゴール 大阪外回り 全19区間");
+    expect(lastMapProps().goalTrack).toEqual(["jrw-osaka-loop"]);
+    expect(lastMapProps().targetServiceId).toBe(before.targetServiceId);
+    click("はじめから");
+    const game = mounted!.container.cloneNode(true) as HTMLElement;
+    // The settings there list every line.
+    game.querySelector(".game-panel__menu")?.remove();
+    expect(game.textContent).toContain("踏破した区間0/19");
+    expect(game.textContent!.replaceAll("山手線すごろく", "")).not.toMatch(/山手線|新橋|全30/);
   });
 
   it("starts from the lap when the remembered goal no longer exists", async () => {

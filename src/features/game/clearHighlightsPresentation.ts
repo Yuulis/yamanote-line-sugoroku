@@ -3,7 +3,7 @@ import type { RailwayNetwork } from "./engine";
 import type { ClearHighlights } from "./clearResult";
 import { ITEM_DESCRIPTIONS } from "./itemPresentation";
 import { lineBadgeFor, type LineBadgeModel } from "./lineBadge";
-import { serviceName, stationName } from "./presentation";
+import { mainStationName, serviceName, stationName } from "./presentation";
 import type { PresentationResolver } from "./presentationResolver";
 
 export interface ClearHighlightRow {
@@ -78,7 +78,7 @@ export function buildClearHighlightRows(
   }
   if (farthestStation) {
     const figure = stationName(network, farthestStation.stationId, presentation);
-    const detail = `（${stationName(network, context.startStationId, presentation)}から ${
+    const detail = `（${mainStationName(network, context.startStationId, presentation)}から ${
       farthestStation.distanceKm.toFixed(DISTANCE_FRACTION_DIGITS)}km）`;
     rows.push({ key: "farthest-station", label: "一番遠くまで行った駅", value: `${figure}${detail}`, line: null, figure, detail, items: [] });
   }

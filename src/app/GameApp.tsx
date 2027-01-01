@@ -9,7 +9,7 @@ import { TitleScreen, type TitleTrigger } from "../features/game/components/Titl
 import { type RailwayNetwork, isItemSave, platformPosition } from "../features/game/engine";
 import { createGoalModel, goalMapBadge } from "../features/game/goalModel";
 import { LOOP_GOAL_ID, recordsIdForGoal } from "../features/editions/goalIds";
-import { loopServiceId } from "../features/editions/registry";
+import { goalTrackOf, loopServiceId } from "../features/editions/registry";
 import type { Edition, EditionGoal, EditionId, EditionRegistry, GoalId } from "../features/editions/types";
 import { deriveCoverage } from "../features/records/coverage";
 import { personalBest, personalBestKey } from "../features/records/playerRecords";
@@ -23,7 +23,7 @@ import { usePrefersReducedMotion } from "../features/game/usePrefersReducedMotio
 import { ItemEventNotice } from "../features/game/components/ItemEventNotice";
 import type { GamePlay } from "../features/game/gamePlay";
 import { createPresentationResolver } from "../features/game/presentationResolver";
-import { directionLabel, serviceName, stationName } from "../features/game/presentation";
+import { directionLabel, mainStationName, serviceName, stationName } from "../features/game/presentation";
 import { buildRulesGuide, type RulesGuidePlay } from "../features/game/rulesGuide";
 import { type RailwayMapMode, RailwayMap } from "../features/map/RailwayMap";
 import { recentre } from "../features/map/railwayMapCamera";
@@ -79,6 +79,7 @@ export function GameApp({ data, network, edition, picker, turnMomentBoundary, in
     () => createGoalModel(edition.config, network, presentation),
     [edition.config, network, presentation],
   );
+  const goalTrack = useMemo(() => goalTrackOf(edition), [edition]);
   const loopCompletedCount = goal.kind === "loop" ? goal.completedCount : undefined;
   const otherSaveKeys = useMemo(
     () => edition.goals?.map(({ saveKey }) => saveKey).filter((key) => key !== edition.saveKey) ?? NO_SAVE_KEYS,
@@ -167,7 +168,8 @@ export function GameApp({ data, network, edition, picker, turnMomentBoundary, in
     targetSegmentCount: goal.requiredCount,
     targetServiceName: goal.kind === "coverage" ? goal.copy.name
       : serviceName(network, edition.config.targetServiceId, presentation),
-    startStationName: stationName(network, edition.config.startStationId, presentation),
+    targetLinesName: goal.copy.linesName,
+    startStationName: mainStationName(network, edition.config.startStationId, presentation),
     targetDirectionLabel: goal.kind === "coverage" ? undefined
       : directionLabel(network, edition.config.targetServiceId, edition.config.targetDirection),
     play: guidePlay,
@@ -175,7 +177,7 @@ export function GameApp({ data, network, edition, picker, turnMomentBoundary, in
   const shownSession = racing ? room.play.session : session;
   const play: GamePlay = racing ? room.play : { ...app, session };
   const confirmOpen = confirm !== null;
-  const goalStationName = stationName(network, config.startStationId, presentation);
+  const goalStationName = mainStationName(network, config.startStationId, presentation);
   const stationLabel = useCallback((stationId: string) => stationName(network, stationId, presentation), [network, presentation]);
   const race = racing && multiplayer.module && room.board && room.game && room.room && room.playerId !== null
     ? { module: multiplayer.module, board: room.board, game: room.game, players: room.racers, ownId: room.playerId } : null;
@@ -458,7 +460,7 @@ export function GameApp({ data, network, edition, picker, turnMomentBoundary, in
         data={data}
         mode={mapMode}
         targetServiceId={loopServiceId(edition)}
-        goalTrack={config.coverServiceIds ?? config.targetServiceId}
+        goalTrack={goalTrack}
         goalBadge={goalBadge}
         startStationId={edition.config.startStationId}
         titleTicket={titleTicket}

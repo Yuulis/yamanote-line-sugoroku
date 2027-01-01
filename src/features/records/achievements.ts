@@ -1,5 +1,6 @@
 import { HARMFUL_ITEM_KINDS, type ItemEvent } from "../../types/network";
 import { isCoverageGoal, type RailwayNetwork, type SavedGameState } from "../game/engine";
+import { DEFAULT_GAME_CONFIG } from "../game/gameConfig";
 import type { PresentationResolver } from "../game/presentationResolver";
 import { type Coverage, type CoverageCount, coverageId, deriveCoverage } from "./coverage";
 
@@ -12,7 +13,7 @@ export interface AchievementProgress {
 
 /** What an achievement is judged by: all cleared games, and one game when there is one to judge. */
 interface AchievementFacts {
-  /** Laps of the loop; clears of other goals are not laps. */
+  /** Laps of the Yamanote Line; clears of other goals do not count. */
   readonly clears: number;
   readonly coverage: Coverage;
   readonly network: RailwayNetwork;
@@ -52,8 +53,13 @@ function once(met: (game: SavedGameState, network: RailwayNetwork) => boolean): 
   return ({ game, network }) => ({ value: game !== null && met(game, network) ? 1 : 0, goal: 1 });
 }
 
+/** Laps of the Osaka Loop Line are a goal of their own. */
+export function isYamanoteLap({ config }: Pick<SavedGameState, "config">): boolean {
+  return !isCoverageGoal(config) && config.targetServiceId === DEFAULT_GAME_CONFIG.targetServiceId;
+}
+
 function onLap(met: (game: SavedGameState) => boolean): Rule["progress"] {
-  return once((game) => game.status === "completed" && !isCoverageGoal(game.config) && met(game));
+  return once((game) => game.status === "completed" && isYamanoteLap(game) && met(game));
 }
 
 function itemEvents(game: SavedGameState): ItemEvent[] {
@@ -179,7 +185,7 @@ export function addRiddenSegments(segmentIds: readonly string[], game: Pick<Save
 }
 
 export interface CumulativeRecords {
-  /** Laps of the loop. */
+  /** Laps of the Yamanote Line. */
   readonly clears: number;
   readonly segmentIds: readonly string[];
   /** Achievements already confirmed by a clear. */

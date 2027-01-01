@@ -1,5 +1,6 @@
 import type { Page } from "@playwright/test";
 import { goalChoiceKey } from "../../src/features/editions/goalChoice";
+import { LINE_GOALS } from "../../src/features/editions/lineGoals";
 import { OPERATOR_GOALS } from "../../src/features/editions/operatorGoals";
 import { serializeGame } from "../../src/features/game/engine";
 import { DEFAULT_GAME_CONFIG } from "../../src/features/game/gameConfig";
@@ -22,16 +23,27 @@ const SAVED_TURNS = 3;
 const LAP_ID = "yamanote-loop";
 const SOTETSU = OPERATOR_GOALS.find(({ id }) => id === "sotetsu")!;
 const SECTIONS = 26;
+const OSAKA_LOOP = LINE_GOALS.find(({ id }) => id === "osaka-loop")!;
+const OSAKA_SECTIONS = 19;
 
 test.use({ dataset: "real", gameSeed: OPERATOR_GOAL_SEED });
 
-/** What the engine makes of the seed after `turns` turns. */
-function gameAfter(bundle: RailwayBundle, turns: number, config: GameConfig = SOTETSU.config) {
+/** The game of the seed, turn by turn, until `stop`. */
+function playUntil(bundle: RailwayBundle, config: GameConfig, stop: (next: ReturnType<typeof createGame>) => boolean) {
   const built = networkFromData(bundle.data, config);
   if (!built.ok) throw new Error(built.reason);
   let game = createGame(config, OPERATOR_GOAL_SEED, built.network);
-  while (game.turn < turns) game = playTurn(game, built.network).state;
-  return game;
+  let next = game;
+  while (!stop(next)) {
+    game = next;
+    next = playTurn(game, built.network).state;
+  }
+  return { before: game, game: next };
+}
+
+/** What the engine makes of the seed after `turns` turns. */
+function gameAfter(bundle: RailwayBundle, turns: number, config: GameConfig = SOTETSU.config) {
+  return playUntil(bundle, config, ({ turn }) => turn >= turns).game;
 }
 
 /** Puts values in storage before the app first reads it; later loads keep what the app wrote. */
@@ -105,5 +117,25 @@ test("the last section clears the goal where it is, and is recorded apart from t
   await page.getByRole("button", { name: "記録", exact: true }).click();
   await expect(page.locator(".records-screen__bests dd")).toHaveText(["—", "0回"]);
   await expect(page.locator(".records-screen__other-goals")).toContainText(`相鉄最短${TURNS}ターン・1回`);
+  await expect(page.locator(".achievement--achieved").filter({ hasText: "はじめての一周" })).toHaveCount(0);
+});
+
+test("a lap of the Osaka Loop ends at Osaka and is no lap of the Yamanote Line", { tag: "@layout" }, async ({ page, railwayBundle }) => {
+  const { before, game: cleared } = playUntil(railwayBundle, OSAKA_LOOP.config, ({ status }) => status === "completed");
+  await store(page, {
+    [operatorSaveKey(OSAKA_LOOP.id)]: serializeGame(before),
+    [goalChoiceKey(EDITION_ID)]: OSAKA_LOOP.id,
+  });
+  await openTitle(page);
+  await titleScreen(page).getByRole("button", { name: /^つづきから/ }).click();
+  await rollOnce(page);
+  const clear = page.getByRole("region", { name: "クリア！" });
+  await expect(clear).toBeVisible();
+  await expect(clear).toContainText(`大阪環状線の外回り全${OSAKA_SECTIONS}区間を踏破し、大阪に戻りました。`);
+  await expect(clear.locator("dl dt + dd").first()).toHaveText(`${cleared.turn}ターン`);
+  expect(await readSave(page)).toEqual(cleared);
+
+  await page.reload();
+  await page.getByRole("button", { name: "記録", exact: true }).click();
   await expect(page.locator(".achievement--achieved").filter({ hasText: "はじめての一周" })).toHaveCount(0);
 });

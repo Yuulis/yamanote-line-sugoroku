@@ -2,6 +2,7 @@ import { EXPECTED_STATION_COUNTS, DEFAULT_GAME_CONFIG } from "../game/gameConfig
 import { SAVE_STORAGE_KEY } from "../game/store/persistence";
 import type { ServiceId } from "../../types/network";
 import { LOOP_GOAL_ID, recordsIdForGoal } from "./goalIds";
+import { LINE_GOALS } from "./lineGoals";
 import { OPERATOR_GOALS } from "./operatorGoals";
 import type { Edition, EditionGoal, EditionId, EditionRegistry, EditionTicket, GoalId } from "./types";
 
@@ -47,7 +48,7 @@ export const EDITIONS: EditionRegistry = [
       ticket: LOOP_TICKET,
     },
     saveKey: LOOP_GOAL.saveKey,
-    goals: [LOOP_GOAL, ...OPERATOR_GOALS.map((goal): EditionGoal => ({
+    goals: [LOOP_GOAL, ...[...LINE_GOALS, ...OPERATOR_GOALS].map((goal): EditionGoal => ({
       ...goal, saveKey: saveKeyForEdition(recordsIdForGoal(TOKYO_SUBURBAN_EDITION_ID, goal.id)),
     }))],
   },
@@ -66,6 +67,12 @@ export function selectedGoal(edition: Edition, goalId: GoalId | null): EditionGo
 export function editionForGoal(edition: Edition, goal: EditionGoal | null): Edition {
   if (!goal) return edition;
   return { ...edition, goalId: goal.id, config: goal.config, saveKey: goal.saveKey, display: { ...edition.display, ticket: goal.ticket } };
+}
+
+/** What the map draws as the goal in play: the edition's own loop has a look of its own, every other goal is a set of lines. */
+export function goalTrackOf(edition: Edition): string | readonly string[] {
+  const { coverServiceIds, targetServiceId } = edition.config;
+  return coverServiceIds ?? (targetServiceId === loopServiceId(edition) ? targetServiceId : [targetServiceId]);
 }
 
 /** The line the edition's map is laid out for, whichever goal is in play. */

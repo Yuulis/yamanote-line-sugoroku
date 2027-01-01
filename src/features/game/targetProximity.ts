@@ -30,9 +30,10 @@ export interface TargetProximityInput {
 export function deriveTargetProximity(
   input: TargetProximityInput,
   network: RailwayNetwork,
+  label: string = LOOP_GOAL_COPY.distanceLabel,
 ): TargetProximity | null {
   if (input.ride.serviceId === input.targetServiceId || input.targetComplete) return null;
-  return proximityFrom(input, targetHopDistances(network, input.targetServiceId), LOOP_GOAL_COPY.distanceLabel, network);
+  return proximityFrom(input, targetHopDistances(network, input.targetServiceId), label, network);
 }
 
 /** Distance to the goal's line, or under a coverage goal to the nearest section still to be covered. */
@@ -47,7 +48,7 @@ export function deriveGoalProximity(
   const { config, goal, completedSegmentIds } = input;
   if (goal.completedCount(completedSegmentIds) >= goal.requiredCount) return null;
   if (!isCoverageGoal(config)) {
-    return deriveTargetProximity({ ...input, targetServiceId: config.targetServiceId, targetComplete: false }, network);
+    return deriveTargetProximity({ ...input, targetServiceId: config.targetServiceId, targetComplete: false }, network, goal.copy.distanceLabel);
   }
   return proximityFrom(input, goalDistances(config, completedSegmentIds, network), goal.copy.distanceLabel, network);
 }

@@ -6,7 +6,7 @@ import { deriveCollectionProgress, type CollectionVisit } from "./collectionProg
 import type { RailwayNetwork } from "./engine";
 import { createGoalModel } from "./goalModel";
 import { lineBadgeFor, type LineBadgeModel } from "./lineBadge";
-import { stationName } from "./presentation";
+import { mainStationName, stationName } from "./presentation";
 import type { PresentationResolver } from "./presentationResolver";
 import type { ResultCopy } from "./resultCopy";
 import { RESULT_SHARE_SITE_URL } from "./shareText";
@@ -56,7 +56,7 @@ export function buildRouteImageInput({ game, result, network, presentation, disp
     outcome: copy?.title ?? "クリア！",
     mark: copy?.mark ?? { label: goal.copy.clearMark, value: "踏破" },
     riddenLines: riddenLineBadges(result.route, presentation),
-    goalName: stationName(network, startStationId, presentation),
+    goalName: mainStationName(network, startStationId, presentation),
     // Any station can be the last one of a race, also one of many names. The first is enough beside the route.
     finishName: finishWord !== null && finishStation !== null
       ? `${finishWord}：${copy ? finishStation.split("・")[0] : finishStation}` : null,

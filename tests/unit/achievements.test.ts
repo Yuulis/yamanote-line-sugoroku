@@ -61,6 +61,8 @@ describe("achievements", () => {
     expect(met(lap)).toEqual(["within-50-turns", "within-20-turns", "no-items-used"]);
     expect(met(covered)).toEqual([]);
     expect(met({ ...covered, turn: 200 })).toEqual([]);
+    const osakaLap = { ...lap, config: { ...lap.config, targetServiceId: "jrw-osaka-loop" } } as SavedGameState;
+    expect(met(osakaLap)).toEqual([]);
   });
 
   it("needs nothing less than its condition", () => {

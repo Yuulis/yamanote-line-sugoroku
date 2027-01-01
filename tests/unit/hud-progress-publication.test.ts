@@ -46,7 +46,8 @@ function display(session: GameSession, attempt: RollAttempt | null = null, revea
 }
 
 function proximityAt(stationId: string, ride: Readonly<{ serviceId: string; direction: Direction }>) {
-  return deriveTargetProximity({ stationId, ride, targetServiceId: "fixture-west", targetComplete: false }, network);
+  return deriveTargetProximity({ stationId, ride, targetServiceId: "fixture-west", targetComplete: false }, network,
+    `${presentation.serviceName("fixture-west")}まで`);
 }
 
 function projectWestTarget(session: GameSession): GameSession {

@@ -1,7 +1,7 @@
 import type { GameConfig, ItemKind, ItemPolicy, ServiceKind } from "../../types/network";
 import { ANIMATION_SPEEDS } from "./gameConfig";
 import { PRESENTATION_LEVELS } from "./gameSettings";
-import { coverageGoalCopy, type GoalCopy, LOOP_GOAL_COPY } from "./goalCopy";
+import { coverageGoalCopy, type GoalCopy, loopGoalCopy } from "./goalCopy";
 import { ITEM_DESCRIPTIONS, itemEffectText, itemTiming } from "./itemPresentation";
 
 export type RulesSectionId = "goal" | "lottery" | "items" | "controls" | "save" | "together";
@@ -39,6 +39,8 @@ export interface RulesGuideOptions {
   readonly targetSegmentCount?: number;
   /** Display name of the target service, or of a coverage goal's operator; falls back to a generic label. */
   readonly targetServiceName?: string;
+  /** How a sentence calls the lines of a coverage goal; `GoalCopy.linesName`. */
+  readonly targetLinesName?: string;
   /** Display name of the start and goal station; falls back to a generic label. */
   readonly startStationName?: string;
   /** Label of the direction the target service runs (e.g. its loop direction); omitted when absent. */
@@ -90,6 +92,7 @@ const SHORTCUTS: readonly string[] = [
 
 interface GoalNames {
   readonly target: string;
+  readonly lines: string;
   readonly start: string;
   readonly directionLabel: string | undefined;
 }
@@ -150,8 +153,8 @@ function lotterySection(config: GameConfig, { target: name, directionLabel }: Go
   };
 }
 
-function coverageShareText(target: GameConfig["serviceLottery"]["target"], name: string): string {
-  const open = `未踏破の区間が残る${name}の路線`;
+function coverageShareText(target: GameConfig["serviceLottery"]["target"], lines: string): string {
+  const open = `未踏破の区間が残る${lines}`;
   if (target.kind === "share") {
     return `乗換駅に${open}があるときは、${target.denominator}分の${target.numerator}の確率で、そのどれかが選ばれます。`;
   }
@@ -175,7 +178,7 @@ function coverageDirectionOdds(policy: GameConfig["directionLottery"]): readonly
   ];
 }
 
-function coverageLotterySection(config: GameConfig, { target: name }: GoalNames): SectionBody {
+function coverageLotterySection(config: GameConfig, { lines }: GoalNames): SectionBody {
   return {
     paragraphs: [
       ...ROUTE_DRAW_TEXTS,
@@ -184,7 +187,7 @@ function coverageLotterySection(config: GameConfig, { target: name }: GoalNames)
     details: {
       label: LOTTERY_DETAILS_LABEL,
       paragraphs: [
-        coverageShareText(config.serviceLottery.target, name),
+        coverageShareText(config.serviceLottery.target, lines),
         coverageKindText(config.serviceLottery.kindWeights),
         ...coverageDirectionOdds(config.directionLottery),
         BRANCH_TEXT,
@@ -322,13 +325,16 @@ function itemSection(policy: ItemPolicy | undefined): SectionBody {
 }
 
 export function buildRulesGuide(config: GameConfig, options: RulesGuideOptions = {}): RulesGuideModel {
+  const target = options.targetServiceName ?? DEFAULT_TARGET_LABEL;
   const names: GoalNames = {
-    target: options.targetServiceName ?? DEFAULT_TARGET_LABEL,
+    target,
+    lines: options.targetLinesName ?? `${target}の路線`,
     start: options.startStationName ?? DEFAULT_START_LABEL,
     directionLabel: options.targetDirectionLabel,
   };
   const covers = config.coverServiceIds !== undefined;
-  const copy = covers ? coverageGoalCopy(names.target, options.targetSegmentCount ?? 0) : LOOP_GOAL_COPY;
+  const copy = covers ? coverageGoalCopy(target, 0, names.lines)
+    : loopGoalCopy({ name: target, directionLabel: names.directionLabel ?? "", segmentCount: 0 });
   const bodyById: Readonly<Record<RulesSectionId, SectionBody>> = {
     goal: covers ? coverageGoalSection(names, options.targetSegmentCount) : goalSection(config, names, options.targetSegmentCount),
     lottery: covers ? coverageLotterySection(config, names) : lotterySection(config, names),

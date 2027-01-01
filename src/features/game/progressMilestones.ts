@@ -14,7 +14,7 @@ export interface MilestoneFlash {
   readonly threshold: number;
 }
 
-/** The loop's full count; reaching it has its own notice, because the player still has to return. */
+/** The Yamanote Line's full count; reaching it has its own notice, because the player still has to return. */
 export const LOOP_FULL_COUNT = 30;
 
 export const LOOP_MILESTONES: readonly ProgressMilestone[] = [
@@ -33,7 +33,7 @@ const COVERAGE_SHARES = [
 ] as const;
 const COVERAGE_COUNTDOWN = [10, 5, 1] as const;
 
-/** Goals range from 26 to 176 sections: shares of the whole first, then a countdown they never overlap. */
+/** Goals range from 19 to 176 sections: shares of the whole first, then a countdown they never overlap. */
 export function coverageMilestones(required: number): readonly ProgressMilestone[] {
   const shares = COVERAGE_SHARES.map(({ share, label }) => {
     const count = Math.ceil(required * share);

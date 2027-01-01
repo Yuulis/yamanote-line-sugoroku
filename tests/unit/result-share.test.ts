@@ -13,6 +13,7 @@ import { ClearScreen } from "../../src/features/game/components/ClearScreen";
 import type { GameState } from "../../src/types/network";
 import { EDITIONS } from "../../src/features/editions/registry";
 import { FIXTURE_EDITION_A } from "./fixtures/editions";
+import { createGoalModel } from "../../src/features/game/goalModel";
 import { buildShareText } from "../../src/features/game/shareText";
 import { createResultShareActions } from "../../src/features/game/resultShareActions";
 import { createResultImageShareActions, type ResultImageShareActions } from "../../src/features/game/resultImageShareActions";
@@ -221,7 +222,8 @@ describe("item result accounting", () => {
       onPlayAgain: vi.fn(), onShowTitle: vi.fn(),
     }));
     await click(buttonByName(mounted.container, COPY));
-    expect(writeText).toHaveBeenCalledWith(buildShareText(display, { turns: 1, moves: 0, transfers: 1 }));
+    expect(writeText).toHaveBeenCalledWith(buildShareText(display, { turns: 1, moves: 0, transfers: 1 },
+      createGoalModel(itemGame.config, accountingNetwork, accountingPresentation).copy));
     // The deadhead entry now lives in the history dialog, not on the card.
     expect(mounted.container.textContent).not.toContain("回送");
     await click(buttonByName(mounted.container, "移動履歴を見る"));

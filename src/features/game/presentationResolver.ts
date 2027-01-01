@@ -20,7 +20,8 @@ export interface PresentationResolver {
   candidateRows(serviceIds: readonly string[]): UiCandidateRow[];
 }
 
-const JR_OPERATOR_IDS: ReadonlySet<string> = new Set(["東日本旅客鉄道", "東海旅客鉄道", "西日本旅客鉄道"]);
+/** The JR companies of the data. */
+export const JR_OPERATOR_IDS: ReadonlySet<string> = new Set(["東日本旅客鉄道", "東海旅客鉄道", "西日本旅客鉄道"]);
 
 function isAuditedSmallKeVariant(canonical: string, original: string): boolean {
   if (canonical.length !== original.length) return false;

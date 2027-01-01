@@ -106,7 +106,7 @@ describe("deriveClearResult", () => {
     ]);
     const result = deriveClearResult(input(game));
     expect(result.summary).toEqual({ turns: 3, moves: 5, transfers: 2 });
-    expect(result.shareText).toBe("山手線すごろく 東京近郊版をクリア！\n所要ターン数 3・移動回数 5・乗換回数 2\n#山手線すごろく\nhttps://yamanote-line-sugoroku.vercel.app");
+    expect(result.shareText).toBe("山手線すごろく 東京近郊版をtarget-group一周でクリア！\n所要ターン数 3・移動回数 5・乗換回数 2\n#山手線すごろく\nhttps://yamanote-line-sugoroku.vercel.app");
     expect(result.route?.steps).toHaveLength(5);
   });
 
@@ -132,7 +132,7 @@ describe("deriveClearResult", () => {
     history[1] = { ...history[1]!, landing: { serviceId: M_LINE, direction: 1 } };
     const result = deriveClearResult(input(itemGame(history)));
     expect(result.summary).toEqual({ turns: 3, moves: 4, transfers: 3 });
-    expect(result.shareText).toBe("山手線すごろく 東京近郊版をクリア！\n所要ターン数 3・移動回数 4・乗換回数 3\n#山手線すごろく\nhttps://yamanote-line-sugoroku.vercel.app");
+    expect(result.shareText).toBe("山手線すごろく 東京近郊版をtarget-group一周でクリア！\n所要ターン数 3・移動回数 4・乗換回数 3\n#山手線すごろく\nhttps://yamanote-line-sugoroku.vercel.app");
     expect(Object.fromEntries(result.highlights.usedItems)).toEqual({ rapid: 1, "roll-adjust": 1, deadhead: 1, "delay-certificate": 1 });
     expect(Object.fromEntries(result.highlights.avoidedItems)).toEqual({ delay: 2 });
   });

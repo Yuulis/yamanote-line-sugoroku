@@ -953,7 +953,7 @@ it("feeds the HUD displayed values and the supplied required count, and hides ch
   dispatchReactEvent(logTrigger, new MouseEvent("click", { bubbles: true }));
   const routeSummary = mount.container.querySelector<HTMLDetailsElement>(".game-panel__route-summary")!;
   routeSummary.open = true;
-  expect(routeSummary.querySelector("h2")?.textContent).toBe("山手線の未踏破区間（4）");
+  expect(routeSummary.querySelector("h2")?.textContent).toBe("m-loopの未踏破区間（4）");
   const bars = mount.container.querySelectorAll(".game-panel [role=progressbar]");
   expect(bars).toHaveLength(1);
   expect([bars[0]!.getAttribute("aria-valuenow"), bars[0]!.getAttribute("aria-valuemax")]).toEqual(["2", "4"]);

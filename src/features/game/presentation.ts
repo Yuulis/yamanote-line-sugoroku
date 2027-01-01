@@ -18,6 +18,11 @@ export function stationName(
   return presentation?.stationName(stationId) ?? network.stationsById.get(stationId)?.name ?? stationId;
 }
 
+/** One name for a sentence or a picture, where a merged station such as 「大阪・梅田・…」 would list all of them. */
+export function mainStationName(...args: Parameters<typeof stationName>): string {
+  return stationName(...args).split("・")[0]!;
+}
+
 export function serviceName(
   network: RailwayNetwork,
   serviceId: string,

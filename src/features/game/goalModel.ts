@@ -3,13 +3,13 @@
 
 import type { GameConfig, StationId } from "../../types/network";
 import {
-  coverageOutlook, coverageSections, isCoverageGoal, type MoveEvent, type RailwayNetwork, targetHopDistances,
+  coverageOutlook, coverageSections, isCoverageGoal, type MoveEvent, type RailwayNetwork, serviceCourse, targetHopDistances,
   targetSegmentIds,
 } from "./engine";
 import { coverageGoalCopy, type GoalCopy, loopGoalCopy } from "./goalCopy";
 import { lineBadgeFor, type LineBadgeModel } from "./lineBadge";
-import type { PresentationResolver } from "./presentationResolver";
-import { coverageMilestones, LOOP_MILESTONES, type ProgressMilestone } from "./progressMilestones";
+import { JR_OPERATOR_IDS, type PresentationResolver } from "./presentationResolver";
+import { coverageMilestones, LOOP_FULL_COUNT, LOOP_MILESTONES, type ProgressMilestone } from "./progressMilestones";
 
 interface GoalSection {
   /** The counted id: one of `segmentIds`, the same for every direction that covers the section. */
@@ -59,11 +59,35 @@ const OPERATOR_GOAL_NAMES: Readonly<Record<string, string>> = {
 const NAME_SEPARATOR = "・";
 
 /** The map's goal button is 56px wide: room for four letters. */
-const MAP_BUTTON_NAMES: Readonly<Record<string, string>> = { 東京メトロ: "メトロ", 都営地下鉄: "都営", 横浜市営地下鉄: "横浜市営" };
+const MAP_BUTTON_NAMES: Readonly<Record<string, string>> = {
+  東京メトロ: "メトロ", 都営地下鉄: "都営", 横浜市営地下鉄: "横浜市営",
+  大阪環状線: "環状線", "山手線・大阪環状線": "両環状",
+};
 
-function coverageGoalName(serviceIds: readonly string[], network: RailwayNetwork): string {
-  const operators = new Set(serviceIds.map((id) => network.servicesById.get(id)?.operator ?? id));
-  return [...operators].map((operator) => OPERATOR_GOAL_NAMES[operator] ?? operator).join(NAME_SEPARATOR);
+/** A goal covers all lines of an operator, except with JR: those goals are about single lines. */
+function coveredNames(
+  serviceIds: readonly string[], network: RailwayNetwork, presentation: PresentationResolver,
+): { readonly name: string; readonly linesName: string | undefined } {
+  const operators = [...new Set(serviceIds.map((id) => network.servicesById.get(id)?.operator ?? id))];
+  if (operators.every((operator) => JR_OPERATOR_IDS.has(operator))) {
+    const name = serviceIds.map(presentation.serviceName).join(NAME_SEPARATOR);
+    return { name, linesName: name };
+  }
+  return { name: operators.map((operator) => OPERATOR_GOAL_NAMES[operator] ?? operator).join(NAME_SEPARATOR), linesName: undefined };
+}
+
+function goalBadge(config: GameConfig, name: string, network: RailwayNetwork, presentation: PresentationResolver): LineBadgeModel {
+  const serviceIds = config.coverServiceIds ?? [config.targetServiceId];
+  const [serviceId, ...others] = serviceIds;
+  if (serviceId === undefined || others.length > 0) return { groupId: "", code: null, color: null, name, textColor: null };
+  return lineBadgeFor(serviceId, presentation, network.servicesById.get(serviceId)?.color);
+}
+
+function loopCopy({ targetServiceId, targetDirection }: GameConfig, segmentCount: number, network: RailwayNetwork,
+  presentation: PresentationResolver): GoalCopy {
+  const service = network.servicesById.get(targetServiceId);
+  return loopGoalCopy({ name: presentation.serviceName(targetServiceId), segmentCount,
+    directionLabel: service ? serviceCourse(service, targetDirection)?.label ?? "" : "" });
 }
 
 function loopSections(config: GameConfig, network: RailwayNetwork): readonly GoalSection[] {
@@ -85,18 +109,19 @@ export function createGoalModel(
   const sectionBySegment = new Map(sections.flatMap(({ id, segmentIds }) => segmentIds.map((segmentId) => [segmentId, id] as const)));
   const toSectionIds = (segmentIds: readonly string[]): readonly string[] =>
     segmentIds.map((segmentId) => sectionBySegment.get(segmentId) ?? segmentId);
-  const name = coverage ? coverageGoalName(config.coverServiceIds ?? [], network) : "";
+  const covered = coverage ? coveredNames(config.coverServiceIds ?? [], network, presentation) : null;
+  const copy = covered ? coverageGoalCopy(covered.name, sections.length, covered.linesName)
+    : loopCopy(config, sections.length, network, presentation);
   return {
     kind: coverage ? "coverage" : "loop",
-    copy: coverage ? coverageGoalCopy(name, sections.length) : loopGoalCopy(sections.length),
+    copy,
     sections,
     requiredCount: sections.length,
     sectionIds: sections.map(({ id }) => id),
     segmentIds: new Set(sectionBySegment.keys()),
-    milestones: coverage ? coverageMilestones(sections.length) : LOOP_MILESTONES,
+    milestones: !coverage && sections.length === LOOP_FULL_COUNT ? LOOP_MILESTONES : coverageMilestones(sections.length),
     returnStationId: coverage ? null : config.startStationId,
-    badge: coverage ? { groupId: "", code: null, color: null, name, textColor: null }
-      : lineBadgeFor(config.targetServiceId, presentation, network.servicesById.get(config.targetServiceId)?.color),
+    badge: goalBadge(config, copy.name, network, presentation),
     toSectionIds,
     completedCount: (segmentIds) =>
       new Set(segmentIds.flatMap((segmentId) => sectionBySegment.get(segmentId) ?? [])).size,

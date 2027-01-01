@@ -30,8 +30,8 @@ export interface RailwayNetworkOptions {
   expectedStationCounts?: Readonly<Partial<Record<ServiceId, number>>>;
   /**
    * Add the missing opposite of every segment, on the same geometry. The data
-   * holds only the direction the loop goal rides on the Yamanote line; under a
-   * coverage goal it is an ordinary service that runs both ways.
+   * holds only the direction the Yamanote goal rides on that line; under any
+   * other goal it is an ordinary service that runs both ways.
    */
   bothDirections?: boolean;
 }

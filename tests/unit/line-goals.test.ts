@@ -1,0 +1,87 @@
+// The goals about a line or two (Issue #238) against the shipped data: a lap of the Osaka Loop, both loops, 新快速.
+import { beforeAll, describe, expect, it } from "vitest";
+import { LINE_GOALS, OSAKA_LOOP_GOAL_ID } from "../../src/features/editions/lineGoals";
+import { EDITIONS, goalTrackOf, selectedGoal, editionForGoal } from "../../src/features/editions/registry";
+import { createItemGame, playItemTurn, type RailwayNetwork } from "../../src/features/game/engine";
+import { createGoalModel, type GoalModel, goalMapBadge } from "../../src/features/game/goalModel";
+import { networkFromData } from "../../src/features/game/networkFromData";
+import { mainStationName } from "../../src/features/game/presentation";
+import { createPresentationResolver, type PresentationResolver } from "../../src/features/game/presentationResolver";
+import { buildRulesGuide } from "../../src/features/game/rulesGuide";
+import type { GameConfig } from "../../src/types/network";
+import { loadBundle } from "../e2e/fixtures/bundle";
+
+const MAP_BUTTON_MAX_LETTERS = 4;
+const TURN_CAP = 2000;
+const YAMANOTE_SECTIONS = 30;
+const edition = EDITIONS[0];
+const goalOf = (id: string) => LINE_GOALS.find((goal) => goal.id === id)!;
+const played = new Map<string, { network: RailwayNetwork; presentation: PresentationResolver; goal: GoalModel }>();
+
+beforeAll(async () => {
+  const { data } = await loadBundle("real");
+  const metadata = data.manifest.ok ? data.manifest.value.uiPresentation : undefined;
+  for (const { id, config } of LINE_GOALS) {
+    const built = networkFromData(data, config, edition.expectedStationCounts);
+    if (!built.ok) throw new Error(`${id}: ${built.reason}`);
+    const presentation = createPresentationResolver(built.network, metadata);
+    played.set(id, { network: built.network, presentation, goal: createGoalModel(config, built.network, presentation) });
+  }
+});
+
+/** One game without items, with the station of every turn. */
+function play(config: GameConfig, network: RailwayNetwork) {
+  let game = createItemGame({ ...config, itemPolicy: { ...config.itemPolicy!, dropChancePerMille: 0 } }, "line-goals", network);
+  while (game.status === "playing" && game.turn < TURN_CAP) game = playItemTurn(game, {}, network).state;
+  return game;
+}
+
+describe("line goals", () => {
+  it.each(LINE_GOALS)("$label prints its size and start, and can be played to the end", ({ id, config, ticket }) => {
+    const { network, goal, presentation } = played.get(id)!;
+    expect(ticket.distance).toBe(`全${goal.requiredCount}区間`);
+    expect(mainStationName(network, config.startStationId, presentation)).toBe(ticket.start);
+    const game = play(config, network);
+    expect(game.status).toBe("completed");
+    expect(goal.completedCount(game.completedSegmentIds)).toBe(goal.requiredCount);
+    if (goal.returnStationId !== null) expect(game.currentStationId).toBe(goal.returnStationId);
+  });
+
+  it("names lines, not the railway company, and fits the map's button", () => {
+    const names = Object.fromEntries([...played].map(([id, { goal }]) => [id, [goal.copy.name, goal.badge.code]]));
+    expect(names).toEqual({ "both-loops": ["山手線・大阪環状線", null], "osaka-loop": ["大阪環状線", "O"], "special-rapid": ["新快速", "A"] });
+    for (const { goal } of played.values()) expect(goalMapBadge(goal).name.length).toBeLessThanOrEqual(MAP_BUTTON_MAX_LETTERS);
+  });
+
+  it("speaks of the Osaka Loop wherever the lap speaks of the Yamanote Line", () => {
+    const { goal: { copy, milestones }, network, presentation } = played.get(OSAKA_LOOP_GOAL_ID)!;
+    const { config } = goalOf(OSAKA_LOOP_GOAL_ID);
+    expect(copy.clearSummary("大阪")).toBe("大阪環状線の外回り全19区間を踏破し、大阪に戻りました。");
+    expect(copy.shareHeadline("山手線すごろく")).toBe("山手線すごろくを大阪環状線一周でクリア！");
+    expect(milestones.map(({ count }) => count)).toEqual([5, 9, 14, 18]);
+    const rules = buildRulesGuide(config, { targetServiceName: copy.name, targetDirectionLabel: "外回り", startStationName: "大阪", targetSegmentCount: 19 });
+    const words = JSON.stringify([copy, copy.directionDistance(3), copy.directionDistance(Infinity), rules.items, rules.sections.filter(({ id }) => id !== "together")]);
+    expect(words).not.toMatch(/山手線|新橋|全30/);
+    expect(network.servicesById.get(config.targetServiceId)?.circular).toBe(true);
+    expect(presentation.stationName("osaka")).toContain("梅田");
+  });
+
+  it("calls a single line by its name alone", () => {
+    const { goal: { copy } } = played.get("special-rapid")!;
+    expect(copy.itemEffects["transfer-guide"]).toBe("着いた駅に、未踏破の区間が残る新快速があれば、次は必ずその路線に乗れる");
+    const rules = buildRulesGuide(goalOf("special-rapid").config, { targetServiceName: copy.name, targetLinesName: copy.linesName });
+    expect(JSON.stringify(rules)).not.toContain("新快速の路線");
+  });
+
+  it("runs the Yamanote Line both ways unless a lap of it is the goal", () => {
+    const sections = (network: RailwayNetwork) => [...network.segmentsById.values()].filter(({ serviceId }) => serviceId === "jr-yamanote").length;
+    for (const { network } of played.values()) expect(sections(network)).toBe(2 * YAMANOTE_SECTIONS);
+  });
+
+  it("draws the edition's own loop apart and every other goal as a set of lines", () => {
+    const track = (id: string) => goalTrackOf(editionForGoal(edition, selectedGoal(edition, id)));
+    expect(track("yamanote-loop")).toBe("jr-yamanote");
+    expect(track(OSAKA_LOOP_GOAL_ID)).toEqual(["jrw-osaka-loop"]);
+    expect(track("both-loops")).toBe(goalOf("both-loops").config.coverServiceIds);
+  });
+});
