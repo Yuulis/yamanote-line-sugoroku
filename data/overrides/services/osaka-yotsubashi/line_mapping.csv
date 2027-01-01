@@ -1,0 +1,11 @@
+from_id,to_id,n02_line,via,route,compose
+osaka,higobashi,3号線(四つ橋線),,,
+higobashi,hommachi,3号線(四つ橋線),,,
+hommachi,shinsaibashi,3号線(四つ橋線),,,
+shinsaibashi,osaka-namba,3号線(四つ橋線),,,
+osaka-namba,daikokucho,3号線(四つ橋線),,,
+daikokucho,hanazonocho,3号線(四つ橋線),,,
+hanazonocho,kishinosato,3号線(四つ橋線),,,
+kishinosato,tamade-osaka,3号線(四つ橋線),,,
+tamade-osaka,kitakagaya,3号線(四つ橋線),,,
+kitakagaya,suminoekoen,3号線(四つ橋線),,,

@@ -49,6 +49,7 @@ const EXPECTED_UNCODED_IDS: readonly string[] = [
   "jr-karasuyama", "jr-suigun", "jr-tohoku",
   "yokohama-seaside", "utsunomiya-lrt", "yukarigaoka", "kominato", "isumi", "joso", "ryugasaki", "oarai-kashima",
   "hitachinaka", "moka", "joshin", "jomo", "yagan", "takao-cable",
+  "jrw-wadamisaki", "tokaido-shinkansen",
 ];
 
 const OPERATOR_SYMBOLS: Readonly<Record<string, ReadonlySet<string>>> = {
@@ -86,6 +87,8 @@ const OPERATOR_SYMBOLS: Readonly<Record<string, ReadonlySet<string>>> = {
   "chichibu-": new Set(["CR"]),
   "hakone-": new Set(["OH"]),
   "daiyuzan": new Set(["ID"]),
+  "jrw-": new Set(["O", "A", "B", "H", "G", "D", "E", "Q", "R", "S", "F", "P", "T", "U", "I"]),
+  "osaka-": new Set(["M", "T", "Y", "C", "S", "K", "N", "I"]),
 };
 
 const EXPECTED_SPOT_CODES: Readonly<Record<string, string>> = {
@@ -118,6 +121,8 @@ const EXPECTED_SPOT_CODES: Readonly<Record<string, string>> = {
   yurikamome: "U",
   "toden-arakawa": "SA",
   rinkai: "R",
+  "jrw-osaka-loop": "O",
+  "osaka-midosuji": "M",
 };
 
 describe("line badge catalogue", () => {
@@ -127,8 +132,8 @@ describe("line badge catalogue", () => {
     const uncodedIds: string[] = [...NO_CODE_LINE_GROUP_IDS];
 
     expect(new Set([...codedIds, ...uncodedIds])).toEqual(new Set(manifestIds));
-    expect(codedIds.length).toBe(125);
-    expect(uncodedIds.length).toBe(33);
+    expect(codedIds.length).toBe(150);
+    expect(uncodedIds.length).toBe(35);
     expect(codedIds.filter((id: string) => NO_CODE_LINE_GROUP_IDS.has(id))).toEqual([]);
     expect(new Set(uncodedIds)).toEqual(new Set(EXPECTED_UNCODED_IDS));
   });

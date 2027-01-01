@@ -20,9 +20,9 @@ BUDGET_PROFILES: dict[str, dict[str, int]] = {
         "maxChainLength": 64,
     },
     "capital-region": {
-        "geojsonRaw": 1_835_008,
+        "geojsonRaw": 4_194_304,
         "geojsonGzip": 460_800,
-        "totalRaw": 3_670_016,
+        "totalRaw": 8_388_608,
         "totalGzip": 921_600,
         "references": 20_000,
         "maxChainLength": 128,

@@ -1,32 +1,32 @@
 {
   "rulesetVersion": "tokyo-suburban-items-5",
-  "dataVersion": "n02-2025-4391bc774af8",
+  "dataVersion": "n02-2025-8cb8291a6dfe",
   "policy": "No active item use; no roll adjustment; discard the incoming ticket on overflow",
   "bundleSha256": {
-    "stations.json": "ef71a0fc9d4affa9655f414a5f4ba261511097ddd5c83156a033bada4f312f44",
-    "services.json": "1a8b19909d374f2d6b0398ca4b6d4de82513910084c482b17da46fa6f7ee41d2",
-    "segments.json": "9da661043de7dd1a8e56eca887f921567857bd8a14c4c436c0ff844982db7119",
-    "segments.geojson": "483bbf8ad62ed516d348c3c630340de42b560ca0c6f109ca92476935551011ff",
-    "manifest.json": "e1115f3ff0c7ea30b555d2db66596f1fa6d7da5bce671e7dea561e35329ba036"
+    "stations.json": "b5ad7a7b1c8e05490a28161f24d75108ad61af87144e98db93d21ab31b348bdb",
+    "services.json": "e11216ce3722b2e1657db754cdeea0b1aa5dd42a063a6741953b5dc3e7773e0a",
+    "segments.json": "ae0a27571566fa43b7c7c6cbf17ab0c2f58a45b61e6836cca419d991b4e35d33",
+    "segments.geojson": "40c8bb6dbf09e6c854529733012bdf513428495dca4fe1169234fabb60745e1e",
+    "manifest.json": "6f6f1765163a4d4bafdd4d460fb11ade725214bbab89f17e15ed91c3cfebbee3"
   },
   "saves": [
     {
       "filename": "tokyo-suburban-before-clear-save.json",
-      "seed": "0000000000000000000000000000012e",
-      "turn": 90,
-      "sha256": "89349e80bea45df9fa517ffb7e102c9fb05a6ce71d545f468c30ca59b8750031"
+      "seed": "000000000000000000000000000001fa",
+      "turn": 97,
+      "sha256": "a9b715d36f425d1c7b9e154d80a1458ec56d75610af893d1964c52bebf0c88d4"
     },
     {
       "filename": "tokyo-suburban-korakuen-before-transfer-save.json",
-      "seed": "00000000000000000000000000000005",
-      "turn": 133,
-      "sha256": "da00a4c12b80e87b6a0883d1ebb3b4fe38dc860ae352406f4be7fc3af58ede1f"
+      "seed": "00000000000000000000000000000004",
+      "turn": 46,
+      "sha256": "439a8bf82da107840e89db3e6e14be730d95d46ef59e9f3673090a9a22c4323f"
     },
     {
       "filename": "tokyo-suburban-oedo-before-lottery-save.json",
       "seed": "00000000000000000000000000000005",
-      "turn": 238,
-      "sha256": "94098fdfc786e0542d6cccdbfaa5893166a5d8d809aef06d636c7ce6014c216f"
+      "turn": 90,
+      "sha256": "1c796613240fb1bab8059d150a65131e016246b23b650e140175a59b55ddb709"
     }
   ]
 }

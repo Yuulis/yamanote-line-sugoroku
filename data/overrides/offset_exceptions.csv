@@ -62,3 +62,17 @@ joshin,takasaki,280,"Same station 高崎: the 上信電鉄 platform lies at the 
 jomo,kiryu,350,"Transfer on foot between 西桐生 and 桐生, about five minutes (https://jomorailway.com/nishikiryu.html); measured offset 333 m."
 chichibu-railway,seibu-seibu-chichibu,280,"Transfer on foot between 御花畑 and 西武秩父 (https://ja.wikipedia.org/wiki/秩父鉄道秩父本線); measured offset 267 m."
 takao-cable,keio-takaosanguchi,330,"Transfer on foot between 清滝 and 高尾山口, the only railway station by the lower station (https://ja.wikipedia.org/wiki/高尾登山電鉄); measured offset 317 m."
+jrw-gakkentoshi,osaka,440,The 北新地 platform of the JR東西線 is about 435 m from the 大阪環状線 platform of 大阪; the operator lets tickets change between the two stations
+jrw-osaka-higashi,osaka,260,The underground platforms of 大阪 (うめきた) are about 253 m from the 大阪環状線 platform
+jrw-osaka-higashi,noe-uchindai,385,JR野江 and 野江内代 are about 380 m apart; the walking connection of the two operators
+jrw-yamatoji,osaka-namba,460,The JR難波 platform is about 457 m from the 御堂筋線 platform of 難波
+osaka-midosuji,shin-osaka,350,The 御堂筋線 platform of 新大阪 is about 345 m from the JR conventional platform
+osaka-midosuji,shin-imamiya,310,動物園前 is about 304 m from the 大阪環状線 platform of 新今宮; the official connection of the two stations
+osaka-nagahori,tamatsukuri,300,The 長堀鶴見緑地線 platform of 玉造 is about 295 m from the 大阪環状線 platform
+osaka-nagahori,kyobashi,365,The 長堀鶴見緑地線 platform of 京橋 is about 360 m from the 大阪環状線 platform
+osaka-sakaisuji,shin-imamiya,270,動物園前 is about 264 m from the 大阪環状線 platform of 新今宮; the official connection of the two stations
+osaka-tanimachi,osaka,410,東梅田 is about 404 m from the 大阪環状線 platform of 大阪; the official connection of the two stations
+osaka-tanimachi,tennoji,295,The 谷町線 platform of 天王寺 is about 288 m from the 大阪環状線 platform
+osaka-yotsubashi,osaka,310,西梅田 is about 303 m from the 大阪環状線 platform of 大阪; the official connection of the two stations
+osaka-yotsubashi,hommachi,365,The 四つ橋線 platform of 本町 is about 359 m from the 御堂筋線 platform; one station of the operator
+osaka-yotsubashi,shinsaibashi,340,四ツ橋 is about 334 m from the 御堂筋線 platform of 心斎橋; the operator treats them as one transfer station

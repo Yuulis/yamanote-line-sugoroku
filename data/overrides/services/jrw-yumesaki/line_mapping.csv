@@ -1,0 +1,4 @@
+from_id,to_id,n02_line,via,route,compose
+nishikujo,ajikawaguchi,桜島線,,,
+ajikawaguchi,universal-city,桜島線,,,
+universal-city,sakurajima,桜島線,,,

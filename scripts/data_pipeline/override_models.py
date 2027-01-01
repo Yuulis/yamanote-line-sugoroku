@@ -119,6 +119,7 @@ class ServiceDefinition:
     operator: str | None = None
     n02_operator: str | None = None
     area_prefectures: tuple[str, ...] | None = None
+    drawn_along: str | None = None  # service whose vertices this one takes over
 
 
 @dataclass(frozen=True)

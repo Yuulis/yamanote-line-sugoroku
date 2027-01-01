@@ -121,10 +121,10 @@ describe("oversleep movement", () => {
     expect(result).toMatchObject({ stationId: "test-a", physicalHops: 6, pips: 6, stopReason: "roll" });
   });
 
-  it("ships no loop but the Yamanote: the Oedo Line has ends, so sleeping on it goes to the end", () => {
+  it("ships two loops, the Yamanote and the Osaka Loop: the Oedo Line has ends, so sleeping on it goes to the end", () => {
     const { services } = JSON.parse(readFileSync("public/data/services.json", "utf8")) as { services: ServicePattern[] };
     expect(services.filter((service) => service.circular && service.id !== SERVICE_ID).map((service) => service.id))
-      .toEqual([]);
+      .toEqual(["jrw-osaka-loop"]);
   });
 });
 

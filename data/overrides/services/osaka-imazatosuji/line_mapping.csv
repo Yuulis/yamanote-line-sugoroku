@@ -1,0 +1,11 @@
+from_id,to_id,n02_line,via,route,compose
+itakano,zuiko-yonchome,8号線(今里筋線),,,
+zuiko-yonchome,daido-toyosato,8号線(今里筋線),,,
+daido-toyosato,taishibashi-imaichi,8号線(今里筋線),,,
+taishibashi-imaichi,shimizu,8号線(今里筋線),,,
+shimizu,shimmori-furuichi,8号線(今里筋線),,,
+shimmori-furuichi,sekime-seiiku,8号線(今里筋線),,,
+sekime-seiiku,gamo-yonchome,8号線(今里筋線),,,
+gamo-yonchome,shigino,8号線(今里筋線),,,
+shigino,midoribashi,8号線(今里筋線),,,
+midoribashi,imazato,8号線(今里筋線),,,

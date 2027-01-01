@@ -20,6 +20,8 @@ const MIN_COMPLETED_YAMANOTE_SEGMENTS = 4;
 const MAX_VISUAL_GAME_TURNS = 24;
 const MAX_VISUAL_GAME_SEEDS = 512;
 const MAX_THIRTY_SEGMENT_TURNS = 400;
+/** Rare enough to need a wider search than the other states: the shipped network reaches it at seed 644. */
+const MAX_THIRTY_SEGMENT_SEEDS = 1024;
 const REQUIRED_TARGET_SEGMENTS = 30;
 const MIN_COMPACT_GUIDANCE_FONT_SIZE_PX = 11;
 const PHONE_NARROW_VIEWPORT = { width: 320, height: 568 };
@@ -220,7 +222,7 @@ test("the target line starts centred in the free map area and 全体 shows every
   const targetPoints = Object.values(railwayBundle.network.servicesById.get(TARGET_SERVICE_ID)!.platformCoordinates);
   const allPoints = services.flatMap((service) => Object.values(service.platformCoordinates));
   expect(services).toHaveLength(railwayBundle.network.servicesById.size);
-  for (const stationId of ["hakuba", "nagano", "namie", "ito"]) {
+  for (const stationId of ["hakuba", "namie", "himeji", "wakayama"]) {
     expect(railwayBundle.network.stationsById.has(stationId), `missing overview extreme ${stationId}`).toBe(true);
     expect(services.some((service) => stationId in service.platformCoordinates), `no platform for overview extreme ${stationId}`).toBe(true);
   }
@@ -252,7 +254,7 @@ test("phone 全体 fits the collapsed-legend map area and remains clear when exp
   test.skip(!isPhone(page), "Phone-specific overview fit assertion");
   const allPoints = [...railwayBundle.network.servicesById.values()]
     .flatMap((service) => Object.values(service.platformCoordinates));
-  for (const stationId of ["hakuba", "nagano", "namie", "ito"]) {
+  for (const stationId of ["hakuba", "namie", "himeji", "wakayama"]) {
     expect(railwayBundle.network.stationsById.has(stationId), `missing overview extreme ${stationId}`).toBe(true);
     expect([...railwayBundle.network.servicesById.values()].some((service) => stationId in service.platformCoordinates), `no platform for overview extreme ${stationId}`).toBe(true);
   }
@@ -499,7 +501,7 @@ interface ThirtyOfThirtyTurn {
 /** First engine-played product game whose next turn completes every target segment away from the goal. */
 function turnCompletingThirtyOfThirty(bundle: RailwayBundle): ThirtyOfThirtyTurn {
   const targetCount = (game: ItemGameState): number => game.completedSegmentIds.filter((id) => id.startsWith(`${TARGET_SERVICE_ID}:`)).length;
-  for (let seed = 0; seed < MAX_VISUAL_GAME_SEEDS; seed += 1) {
+  for (let seed = 0; seed < MAX_THIRTY_SEGMENT_SEEDS; seed += 1) {
     let game = createItemGame(ITEM_GAME_CONFIG, seed.toString(16).padStart(32, "0"), bundle.network);
     for (let turn = 0; turn < MAX_THIRTY_SEGMENT_TURNS && game.status === "playing"; turn += 1) {
       const result = playItemTurn(game, {}, bundle.network).state;

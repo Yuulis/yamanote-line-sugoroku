@@ -1,0 +1,17 @@
+station_id,prefecture,municipality,in_area
+kyoto,京都府,京都市下京区,true
+umekoji-kyotonishi,京都府,京都市下京区,true
+tambaguchi,京都府,京都市下京区,true
+nijo,京都府,京都市中京区,true
+emmachi,京都府,京都市中京区,true
+hanazono,京都府,京都市右京区,true
+uzumasa,京都府,京都市右京区,true
+saga-arashiyama,京都府,京都市右京区,true
+hozukyo,京都府,京都市西京区,true
+umahori,京都府,亀岡市,true
+kameoka,京都府,亀岡市,true
+namikawa,京都府,亀岡市,true
+chiyokawa,京都府,亀岡市,true
+yagi,京都府,南丹市,true
+yoshitomi,京都府,南丹市,true
+sonobe,京都府,南丹市,true

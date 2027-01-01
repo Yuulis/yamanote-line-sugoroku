@@ -28,6 +28,21 @@ def test_line_to_lon_lat_keeps_endpoints_and_drops_collinear_points() -> None:
     assert len(coordinates) == 2
 
 
+def test_line_to_lon_lat_along_a_track_takes_over_its_vertices() -> None:
+    rails = [(0.0, 0.0), (100.0, 0.9), (200.0, 0.0), (300.0, 0.9), (400.0, 0.0)]
+    stop = (250.0, 0.45)
+    local = [LineString([*rails[:3], stop]), LineString([stop, *rails[3:]])]
+    beside = LineString([(0.0, 3.0), (60.0, 3.0)])
+    express = LineString([*rails, (400.0, 200.0)])
+
+    alone = export.line_to_lon_lat(express, 1.0)
+    along = export.line_to_lon_lat(express, 1.0, [*local, beside])
+
+    first, second = (export.line_to_lon_lat(line, 1.0) for line in local)
+    assert export.to_lon_lat(*stop) not in alone
+    assert along == [*first, *second[1:], export.to_lon_lat(400, 200)]
+
+
 def test_build_segments_closes_loop_with_directed_ids() -> None:
     segments = export.build_segments(
         "svc", ["a", "b", "c"], True, target_service_id="svc"

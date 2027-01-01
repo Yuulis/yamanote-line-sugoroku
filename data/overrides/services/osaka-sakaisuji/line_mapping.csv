@@ -1,0 +1,10 @@
+from_id,to_id,n02_line,via,route,compose
+tenjimbashisuji-rokuchome,temma,6号線(堺筋線),,,
+temma,minami-morimachi,6号線(堺筋線),,,
+minami-morimachi,kitahama,6号線(堺筋線),,,
+kitahama,sakaisuji-hommachi,6号線(堺筋線),,,
+sakaisuji-hommachi,nagahoribashi,6号線(堺筋線),,,
+nagahoribashi,nippombashi,6号線(堺筋線),,,
+nippombashi,ebisucho,6号線(堺筋線),,,
+ebisucho,shin-imamiya,6号線(堺筋線),,,
+shin-imamiya,tengachaya,6号線(堺筋線),,,

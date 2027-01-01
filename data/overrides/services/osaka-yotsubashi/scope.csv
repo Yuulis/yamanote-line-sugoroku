@@ -1,0 +1,12 @@
+station_id,prefecture,municipality,in_area
+osaka,大阪府,大阪市北区,true
+higobashi,大阪府,大阪市西区,true
+hommachi,大阪府,大阪市中央区,true
+shinsaibashi,大阪府,大阪市中央区,true
+osaka-namba,大阪府,大阪市中央区,true
+daikokucho,大阪府,大阪市浪速区,true
+hanazonocho,大阪府,大阪市西成区,true
+kishinosato,大阪府,大阪市西成区,true
+tamade-osaka,大阪府,大阪市西成区,true
+kitakagaya,大阪府,大阪市住之江区,true
+suminoekoen,大阪府,大阪市住之江区,true

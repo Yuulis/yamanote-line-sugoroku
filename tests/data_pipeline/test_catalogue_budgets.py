@@ -145,9 +145,9 @@ def test_regional_profile_and_configured_simplification(
             "budgets": {"references": 10_000},
         }
     )
-    assert parsed.budgets["geojsonRaw"] == 1_835_008
+    assert parsed.budgets["geojsonRaw"] == 4_194_304
     assert parsed.budgets["geojsonGzip"] == 460_800
-    assert parsed.budgets["totalRaw"] == 3_670_016
+    assert parsed.budgets["totalRaw"] == 8_388_608
     assert parsed.budgets["totalGzip"] == 921_600
     assert parsed.budgets["references"] == 10_000
     assert parsed.simplify_tolerance_m == 3

@@ -7,6 +7,7 @@ import json
 import math
 import os
 from collections.abc import Mapping, Sequence
+from itertools import accumulate, pairwise
 from pathlib import Path
 from typing import Any
 
@@ -25,6 +26,10 @@ from scripts.data_pipeline.registry import RegistryStation
 from scripts.data_pipeline.topology import directed_pairs, station_order, station_pairs
 
 Coordinate = list[float]
+Vertex = tuple[float, ...]
+
+# A stop cut from the same track lies on it up to rounding; a parallel track is metres away.
+PASSED_STOP_MAX_DISTANCE_M = 0.01
 
 _TO_OUTPUT = Transformer.from_crs(config.METRIC_CRS, config.OUTPUT_CRS, always_xy=True)
 
@@ -37,13 +42,49 @@ def to_lon_lat(x: float, y: float) -> Coordinate:
     ]
 
 
+def simplified_vertices(line: LineString, tolerance_m: float) -> list[Vertex]:
+    return list(line.simplify(tolerance_m, preserve_topology=False).coords)
+
+
+def vertices_along(
+    line: LineString, track: Sequence[LineString], tolerance_m: float
+) -> list[Vertex]:
+    """Simplify the line to the vertices that ``track`` has where both run together.
+
+    A skip-stop service is cut at fewer stops, so simplifying it alone keeps other
+    points than the stopping service on the same rails. The map draws two services
+    side by side only where their edges are equal.
+    """
+    track_vertices = {xy for part in track for xy in part.coords}
+    track_kept = {xy for part in track for xy in simplified_vertices(part, tolerance_m)}
+    own_kept = set(simplified_vertices(line, tolerance_m)) - track_vertices
+    kept = track_kept | own_kept | {line.coords[0], line.coords[-1]}
+
+    present = set(line.coords)
+    distances = accumulate(
+        (math.dist(a, b) for a, b in pairwise(line.coords)), initial=0.0
+    )
+    vertices = list(zip(distances, line.coords, strict=True))
+    for stop in {xy for part in track for xy in (part.coords[0], part.coords[-1])}:
+        point = Point(stop)
+        if stop not in present and line.distance(point) <= PASSED_STOP_MAX_DISTANCE_M:
+            vertices.append((line.project(point), stop))
+    return [xy for _, xy in sorted(vertices) if xy in kept]
+
+
 def line_to_lon_lat(
-    line: LineString, tolerance_m: float = config.SIMPLIFY_TOLERANCE_M
+    line: LineString,
+    tolerance_m: float = config.SIMPLIFY_TOLERANCE_M,
+    track: Sequence[LineString] = (),
 ) -> list[Coordinate]:
     """Simplify in metres, convert to lon/lat, round, and drop repeated points."""
-    simplified = line.simplify(tolerance_m, preserve_topology=False)
+    vertices = (
+        vertices_along(line, track, tolerance_m)
+        if track
+        else simplified_vertices(line, tolerance_m)
+    )
     coords: list[Coordinate] = []
-    for xy in simplified.coords:
+    for xy in vertices:
         coordinate = to_lon_lat(xy[0], xy[1])
         if coords and coords[-1] == coordinate:
             continue
@@ -133,6 +174,7 @@ def build_segment_features(
     lines: Sequence[LineString],
     line_id: str,
     tolerance_m: float = config.SIMPLIFY_TOLERANCE_M,
+    track: Sequence[LineString] = (),
 ) -> dict[str, Any]:
     canonical: list[Mapping[str, Any]] = []
     seen: set[str] = set()
@@ -154,7 +196,7 @@ def build_segment_features(
             },
             "geometry": {
                 "type": "LineString",
-                "coordinates": line_to_lon_lat(line, tolerance_m),
+                "coordinates": line_to_lon_lat(line, tolerance_m, track),
             },
         }
         for segment, line in zip(canonical, lines, strict=True)
@@ -249,6 +291,8 @@ def build_files(
     owned = {}
     for service in overrides.services:
         pairs = station_pairs(service.station_ids, service.circular)
+        drawn_along = service.definition.drawn_along
+        track = service_lines[drawn_along] if drawn_along else ()
         for (a, b), item, line in zip(
             pairs, service.segment_ranges(), service_lines[service.id], strict=True
         ):
@@ -261,7 +305,7 @@ def build_files(
                 overrides.dataset.directed_segment_target_service_id,
             )[0]
             feature = build_segment_features(
-                [segment], [line], service.definition.line_ids[0], tolerance
+                [segment], [line], service.definition.line_ids[0], tolerance, track
             )["features"][0]
             features.append(feature)
             owned[(service.id, a, b)] = feature["id"]

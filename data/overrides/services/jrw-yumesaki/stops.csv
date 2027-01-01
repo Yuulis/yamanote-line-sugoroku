@@ -1,0 +1,5 @@
+order,station_id,station_number,platform_selector,original_name,n02_name,n02_operator,source_reason
+0,nishikujo,P14,line=桜島線;group=007187;code=007187,西九条,西九条,西日本旅客鉄道,"Added for v3.0.0 (Issue #238); order from N02, number and operating distance from https://ja.wikipedia.org/wiki/桜島線, municipality from the GSI reverse geocoder."
+1,ajikawaguchi,P15,line=桜島線;group=007275;code=007275,安治川口,安治川口,西日本旅客鉄道,"Added for v3.0.0 (Issue #238); order from N02, number and operating distance from https://ja.wikipedia.org/wiki/桜島線, municipality from the GSI reverse geocoder."
+2,universal-city,P16,line=桜島線;group=007300;code=007300,ユニバーサルシティ,ユニバーサルシティ,西日本旅客鉄道,"Added for v3.0.0 (Issue #238); order from N02, number and operating distance from https://ja.wikipedia.org/wiki/桜島線, municipality from the GSI reverse geocoder."
+3,sakurajima,P17,line=桜島線;group=007364;code=007364,桜島,桜島,西日本旅客鉄道,"Added for v3.0.0 (Issue #238); order from N02, number and operating distance from https://ja.wikipedia.org/wiki/桜島線, municipality from the GSI reverse geocoder."

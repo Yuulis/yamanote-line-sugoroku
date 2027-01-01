@@ -170,6 +170,20 @@ def test_extended_scope_rejects_unapproved_prefecture(overrides_copy: Path) -> N
         load_overrides(overrides_copy)
 
 
+@pytest.mark.parametrize("target", ["unknown-line", "own id"])
+def test_drawn_along_must_name_another_service(
+    overrides_copy: Path, target: str
+) -> None:
+    path = overrides_copy / config.SERVICES_OVERRIDE_FILE
+    services = json.loads(path.read_text(encoding="utf-8"))
+    service = services["services"][0]
+    service["drawnAlong"] = service["id"] if target == "own id" else target
+    path.write_text(json.dumps(services, ensure_ascii=False), encoding="utf-8")
+
+    with pytest.raises(OverrideError, match="drawnAlong must name another service"):
+        load_overrides(overrides_copy)
+
+
 def test_service_scope_must_be_subset_of_dataset_area(overrides_copy: Path) -> None:
     path = overrides_copy / config.SERVICES_OVERRIDE_FILE
     services = json.loads(path.read_text(encoding="utf-8"))

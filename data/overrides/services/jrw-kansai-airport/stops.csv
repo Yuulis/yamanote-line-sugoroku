@@ -1,0 +1,4 @@
+order,station_id,station_number,platform_selector,original_name,n02_name,n02_operator,source_reason
+0,hineno,S45,line=関西空港線;group=008072;code=008072,日根野,日根野,西日本旅客鉄道,"Added for v3.0.0 (Issue #238); order from N02, number and operating distance from https://ja.wikipedia.org/wiki/関西空港線, municipality from the GSI reverse geocoder."
+1,rinku-town,S46,line=関西空港線;group=007996;code=007996,りんくうタウン,りんくうタウン,西日本旅客鉄道,"Added for v3.0.0 (Issue #238); order from N02, number and operating distance from https://ja.wikipedia.org/wiki/関西空港線, municipality from the GSI reverse geocoder."
+2,kansai-airport,S47,line=関西空港線;group=007958;code=007958,関西空港,関西空港,西日本旅客鉄道,"Added for v3.0.0 (Issue #238); order from N02, number and operating distance from https://ja.wikipedia.org/wiki/関西空港線, municipality from the GSI reverse geocoder."

@@ -1,0 +1,16 @@
+station_id,prefecture,municipality,in_area
+yumeshima,大阪府,大阪市此花区,true
+cosmosquare,大阪府,大阪市住之江区,true
+osakako,大阪府,大阪市港区,true
+asashiobashi,大阪府,大阪市港区,true
+bentencho,大阪府,大阪市港区,true
+kujo,大阪府,大阪市西区,true
+awaza,大阪府,大阪市西区,true
+hommachi,大阪府,大阪市中央区,true
+sakaisuji-hommachi,大阪府,大阪市中央区,true
+tanimachi-yonchome,大阪府,大阪市中央区,true
+morinomiya,大阪府,大阪市中央区,true
+midoribashi,大阪府,大阪市東成区,true
+fukaebashi,大阪府,大阪市東成区,true
+takaida-chuo,大阪府,東大阪市,true
+nagata-osaka,大阪府,東大阪市,true

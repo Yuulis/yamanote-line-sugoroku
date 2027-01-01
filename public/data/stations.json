@@ -16758,5 +16758,3397 @@
       140.187535,
       37.12254
     ]
+  },
+  {
+    "id": "osaka",
+    "name": "大阪",
+    "coordinates": [
+      135.495876,
+      34.702164
+    ]
+  },
+  {
+    "id": "temma",
+    "name": "天満",
+    "coordinates": [
+      135.51237,
+      34.70494
+    ]
+  },
+  {
+    "id": "sakuranomiya",
+    "name": "桜ノ宮",
+    "coordinates": [
+      135.520949,
+      34.705044
+    ]
+  },
+  {
+    "id": "kyobashi",
+    "name": "京橋",
+    "coordinates": [
+      135.533953,
+      34.696771
+    ]
+  },
+  {
+    "id": "osakajokoen",
+    "name": "大阪城公園",
+    "coordinates": [
+      135.534377,
+      34.687838
+    ]
+  },
+  {
+    "id": "morinomiya",
+    "name": "森ノ宮",
+    "coordinates": [
+      135.534025,
+      34.680455
+    ]
+  },
+  {
+    "id": "tamatsukuri",
+    "name": "玉造",
+    "coordinates": [
+      135.532875,
+      34.67352
+    ]
+  },
+  {
+    "id": "tsuruhashi",
+    "name": "鶴橋",
+    "coordinates": [
+      135.530368,
+      34.665751
+    ]
+  },
+  {
+    "id": "momodani",
+    "name": "桃谷",
+    "coordinates": [
+      135.528,
+      34.65853
+    ]
+  },
+  {
+    "id": "teradacho",
+    "name": "寺田町",
+    "coordinates": [
+      135.5236,
+      34.64794
+    ]
+  },
+  {
+    "id": "tennoji",
+    "name": "天王寺",
+    "coordinates": [
+      135.51562,
+      34.64675
+    ]
+  },
+  {
+    "id": "shin-imamiya",
+    "name": "新今宮",
+    "coordinates": [
+      135.50179,
+      34.649905
+    ]
+  },
+  {
+    "id": "imamiya",
+    "name": "今宮",
+    "coordinates": [
+      135.492663,
+      34.654034
+    ]
+  },
+  {
+    "id": "ashiharabashi",
+    "name": "芦原橋",
+    "coordinates": [
+      135.48919,
+      34.658575
+    ]
+  },
+  {
+    "id": "taisho",
+    "name": "大正",
+    "coordinates": [
+      135.479995,
+      34.665515
+    ]
+  },
+  {
+    "id": "bentencho",
+    "name": "弁天町",
+    "coordinates": [
+      135.46198,
+      34.670027
+    ]
+  },
+  {
+    "id": "nishikujo",
+    "name": "西九条",
+    "coordinates": [
+      135.466944,
+      34.682789
+    ]
+  },
+  {
+    "id": "noda-osaka",
+    "name": "野田",
+    "coordinates": [
+      135.47493,
+      34.688935
+    ]
+  },
+  {
+    "id": "fukushima",
+    "name": "福島",
+    "coordinates": [
+      135.48658,
+      34.69718
+    ]
+  },
+  {
+    "id": "maibara",
+    "name": "米原",
+    "coordinates": [
+      136.289505,
+      35.31387
+    ]
+  },
+  {
+    "id": "hikone",
+    "name": "彦根",
+    "coordinates": [
+      136.2634,
+      35.272485
+    ]
+  },
+  {
+    "id": "minami-hikone",
+    "name": "南彦根",
+    "coordinates": [
+      136.248015,
+      35.24608
+    ]
+  },
+  {
+    "id": "kawase",
+    "name": "河瀬",
+    "coordinates": [
+      136.225315,
+      35.225385
+    ]
+  },
+  {
+    "id": "inae",
+    "name": "稲枝",
+    "coordinates": [
+      136.19446,
+      35.203325
+    ]
+  },
+  {
+    "id": "notogawa",
+    "name": "能登川",
+    "coordinates": [
+      136.166015,
+      35.179955
+    ]
+  },
+  {
+    "id": "azuchi",
+    "name": "安土",
+    "coordinates": [
+      136.133573,
+      35.142442
+    ]
+  },
+  {
+    "id": "omi-hachiman",
+    "name": "近江八幡",
+    "coordinates": [
+      136.10255,
+      35.12254
+    ]
+  },
+  {
+    "id": "shinohara",
+    "name": "篠原",
+    "coordinates": [
+      136.07176,
+      35.09928
+    ]
+  },
+  {
+    "id": "yasu",
+    "name": "野洲",
+    "coordinates": [
+      136.02239,
+      35.068435
+    ]
+  },
+  {
+    "id": "moriyama",
+    "name": "守山",
+    "coordinates": [
+      135.996158,
+      35.050688
+    ]
+  },
+  {
+    "id": "ritto",
+    "name": "栗東",
+    "coordinates": [
+      135.980105,
+      35.037485
+    ]
+  },
+  {
+    "id": "kusatsu",
+    "name": "草津",
+    "coordinates": [
+      135.962753,
+      35.022957
+    ]
+  },
+  {
+    "id": "minami-kusatsu",
+    "name": "南草津",
+    "coordinates": [
+      135.947262,
+      35.003701
+    ]
+  },
+  {
+    "id": "seta",
+    "name": "瀬田",
+    "coordinates": [
+      135.92584,
+      34.987285
+    ]
+  },
+  {
+    "id": "ishiyama",
+    "name": "石山",
+    "coordinates": [
+      135.898785,
+      34.980065
+    ]
+  },
+  {
+    "id": "zeze",
+    "name": "膳所",
+    "coordinates": [
+      135.880637,
+      34.999344
+    ]
+  },
+  {
+    "id": "otsu",
+    "name": "大津",
+    "coordinates": [
+      135.865055,
+      35.003012
+    ]
+  },
+  {
+    "id": "yamashina",
+    "name": "山科",
+    "coordinates": [
+      135.81658,
+      34.9926
+    ]
+  },
+  {
+    "id": "kyoto",
+    "name": "京都",
+    "coordinates": [
+      135.758522,
+      34.985729
+    ]
+  },
+  {
+    "id": "nishioji",
+    "name": "西大路",
+    "coordinates": [
+      135.731626,
+      34.981059
+    ]
+  },
+  {
+    "id": "katsuragawa",
+    "name": "桂川",
+    "coordinates": [
+      135.710351,
+      34.964641
+    ]
+  },
+  {
+    "id": "mukomachi",
+    "name": "向日町",
+    "coordinates": [
+      135.709773,
+      34.95486
+    ]
+  },
+  {
+    "id": "nagaokakyo",
+    "name": "長岡京",
+    "coordinates": [
+      135.7009,
+      34.9235
+    ]
+  },
+  {
+    "id": "yamazaki",
+    "name": "山崎",
+    "coordinates": [
+      135.679251,
+      34.892245
+    ]
+  },
+  {
+    "id": "shimamoto",
+    "name": "島本",
+    "coordinates": [
+      135.66251,
+      34.880384
+    ]
+  },
+  {
+    "id": "takatsuki",
+    "name": "高槻",
+    "coordinates": [
+      135.61711,
+      34.851245
+    ]
+  },
+  {
+    "id": "settsu-tonda",
+    "name": "摂津富田",
+    "coordinates": [
+      135.59333,
+      34.83768
+    ]
+  },
+  {
+    "id": "jr-sojiji",
+    "name": "JR総持寺",
+    "coordinates": [
+      135.577675,
+      34.82852
+    ]
+  },
+  {
+    "id": "ibaraki",
+    "name": "茨木",
+    "coordinates": [
+      135.562073,
+      34.815112
+    ]
+  },
+  {
+    "id": "senrioka",
+    "name": "千里丘",
+    "coordinates": [
+      135.551445,
+      34.791492
+    ]
+  },
+  {
+    "id": "kishibe",
+    "name": "岸辺",
+    "coordinates": [
+      135.541325,
+      34.776935
+    ]
+  },
+  {
+    "id": "suita",
+    "name": "吹田",
+    "coordinates": [
+      135.523765,
+      34.76322
+    ]
+  },
+  {
+    "id": "higashi-yodogawa",
+    "name": "東淀川",
+    "coordinates": [
+      135.503995,
+      34.73921
+    ]
+  },
+  {
+    "id": "shin-osaka",
+    "name": "新大阪",
+    "coordinates": [
+      135.501993,
+      34.734037
+    ]
+  },
+  {
+    "id": "tsukamoto",
+    "name": "塚本",
+    "coordinates": [
+      135.46889,
+      34.712735
+    ]
+  },
+  {
+    "id": "amagasaki",
+    "name": "尼崎",
+    "coordinates": [
+      135.43178,
+      34.731855
+    ]
+  },
+  {
+    "id": "tachibana",
+    "name": "立花",
+    "coordinates": [
+      135.3996,
+      34.737885
+    ]
+  },
+  {
+    "id": "koshienguchi",
+    "name": "甲子園口",
+    "coordinates": [
+      135.37439,
+      34.73906
+    ]
+  },
+  {
+    "id": "nishinomiya",
+    "name": "西宮",
+    "coordinates": [
+      135.34878,
+      34.73901
+    ]
+  },
+  {
+    "id": "sakura-shukugawa",
+    "name": "さくら夙川",
+    "coordinates": [
+      135.33108,
+      34.73903
+    ]
+  },
+  {
+    "id": "ashiya",
+    "name": "芦屋",
+    "coordinates": [
+      135.307416,
+      34.734268
+    ]
+  },
+  {
+    "id": "konan-yamate",
+    "name": "甲南山手",
+    "coordinates": [
+      135.292605,
+      34.730635
+    ]
+  },
+  {
+    "id": "settsu-motoyama",
+    "name": "摂津本山",
+    "coordinates": [
+      135.27757,
+      34.726805
+    ]
+  },
+  {
+    "id": "sumiyoshi",
+    "name": "住吉",
+    "coordinates": [
+      135.262594,
+      34.719739
+    ]
+  },
+  {
+    "id": "rokkomichi",
+    "name": "六甲道",
+    "coordinates": [
+      135.238405,
+      34.714805
+    ]
+  },
+  {
+    "id": "maya",
+    "name": "摩耶",
+    "coordinates": [
+      135.224595,
+      34.708463
+    ]
+  },
+  {
+    "id": "nada",
+    "name": "灘",
+    "coordinates": [
+      135.216545,
+      34.705875
+    ]
+  },
+  {
+    "id": "sannomiya",
+    "name": "三ノ宮",
+    "coordinates": [
+      135.19504,
+      34.694795
+    ]
+  },
+  {
+    "id": "motomachi",
+    "name": "元町",
+    "coordinates": [
+      135.187363,
+      34.689549
+    ]
+  },
+  {
+    "id": "kobe",
+    "name": "神戸",
+    "coordinates": [
+      135.17822,
+      34.67922
+    ]
+  },
+  {
+    "id": "hyogo",
+    "name": "兵庫",
+    "coordinates": [
+      135.164625,
+      34.66808
+    ]
+  },
+  {
+    "id": "shin-nagata",
+    "name": "新長田",
+    "coordinates": [
+      135.14569,
+      34.657741
+    ]
+  },
+  {
+    "id": "takatori",
+    "name": "鷹取",
+    "coordinates": [
+      135.135565,
+      34.65185
+    ]
+  },
+  {
+    "id": "sumakaihinkoen",
+    "name": "須磨海浜公園",
+    "coordinates": [
+      135.126605,
+      34.64716
+    ]
+  },
+  {
+    "id": "suma",
+    "name": "須磨",
+    "coordinates": [
+      135.112655,
+      34.642265
+    ]
+  },
+  {
+    "id": "shioya",
+    "name": "塩屋",
+    "coordinates": [
+      135.083362,
+      34.633752
+    ]
+  },
+  {
+    "id": "tarumi",
+    "name": "垂水",
+    "coordinates": [
+      135.053855,
+      34.62909
+    ]
+  },
+  {
+    "id": "maiko",
+    "name": "舞子",
+    "coordinates": [
+      135.034235,
+      34.633245
+    ]
+  },
+  {
+    "id": "asagiri",
+    "name": "朝霧",
+    "coordinates": [
+      135.01748,
+      34.64424
+    ]
+  },
+  {
+    "id": "akashi",
+    "name": "明石",
+    "coordinates": [
+      134.992685,
+      34.649087
+    ]
+  },
+  {
+    "id": "nishi-akashi",
+    "name": "西明石",
+    "coordinates": [
+      134.960254,
+      34.665829
+    ]
+  },
+  {
+    "id": "okubo-hyogo",
+    "name": "大久保",
+    "coordinates": [
+      134.939175,
+      34.681985
+    ]
+  },
+  {
+    "id": "uozumi",
+    "name": "魚住",
+    "coordinates": [
+      134.90611,
+      34.69644
+    ]
+  },
+  {
+    "id": "tsuchiyama",
+    "name": "土山",
+    "coordinates": [
+      134.889023,
+      34.720321
+    ]
+  },
+  {
+    "id": "higashi-kakogawa",
+    "name": "東加古川",
+    "coordinates": [
+      134.869275,
+      34.745685
+    ]
+  },
+  {
+    "id": "kakogawa",
+    "name": "加古川",
+    "coordinates": [
+      134.839515,
+      34.767555
+    ]
+  },
+  {
+    "id": "hoden",
+    "name": "宝殿",
+    "coordinates": [
+      134.812183,
+      34.784771
+    ]
+  },
+  {
+    "id": "sone",
+    "name": "曽根",
+    "coordinates": [
+      134.769862,
+      34.793244
+    ]
+  },
+  {
+    "id": "himeji-bessho",
+    "name": "ひめじ別所",
+    "coordinates": [
+      134.752975,
+      34.80556
+    ]
+  },
+  {
+    "id": "gochaku",
+    "name": "御着",
+    "coordinates": [
+      134.73533,
+      34.817005
+    ]
+  },
+  {
+    "id": "higashi-himeji",
+    "name": "東姫路",
+    "coordinates": [
+      134.711645,
+      34.824402
+    ]
+  },
+  {
+    "id": "himeji",
+    "name": "姫路",
+    "coordinates": [
+      134.690754,
+      34.826737
+    ]
+  },
+  {
+    "id": "otsukyo",
+    "name": "大津京",
+    "coordinates": [
+      135.857251,
+      35.024418
+    ]
+  },
+  {
+    "id": "karasaki",
+    "name": "唐崎",
+    "coordinates": [
+      135.866965,
+      35.0498
+    ]
+  },
+  {
+    "id": "hieizan-sakamoto",
+    "name": "比叡山坂本",
+    "coordinates": [
+      135.878397,
+      35.070784
+    ]
+  },
+  {
+    "id": "ogoto-onsen",
+    "name": "おごと温泉",
+    "coordinates": [
+      135.894595,
+      35.09693
+    ]
+  },
+  {
+    "id": "katata",
+    "name": "堅田",
+    "coordinates": [
+      135.9151,
+      35.121015
+    ]
+  },
+  {
+    "id": "ono",
+    "name": "小野",
+    "coordinates": [
+      135.922685,
+      35.138845
+    ]
+  },
+  {
+    "id": "wani",
+    "name": "和邇",
+    "coordinates": [
+      135.922403,
+      35.161546
+    ]
+  },
+  {
+    "id": "horai",
+    "name": "蓬莱",
+    "coordinates": [
+      135.915121,
+      35.182551
+    ]
+  },
+  {
+    "id": "shiga",
+    "name": "志賀",
+    "coordinates": [
+      135.924882,
+      35.202361
+    ]
+  },
+  {
+    "id": "hira",
+    "name": "比良",
+    "coordinates": [
+      135.944065,
+      35.21996
+    ]
+  },
+  {
+    "id": "omi-maiko",
+    "name": "近江舞子",
+    "coordinates": [
+      135.959375,
+      35.236355
+    ]
+  },
+  {
+    "id": "kita-komatsu",
+    "name": "北小松",
+    "coordinates": [
+      135.970085,
+      35.25334
+    ]
+  },
+  {
+    "id": "omi-takashima",
+    "name": "近江高島",
+    "coordinates": [
+      136.01015,
+      35.292783
+    ]
+  },
+  {
+    "id": "adogawa",
+    "name": "安曇川",
+    "coordinates": [
+      136.01988,
+      35.32795
+    ]
+  },
+  {
+    "id": "shin-asahi",
+    "name": "新旭",
+    "coordinates": [
+      136.03557,
+      35.355485
+    ]
+  },
+  {
+    "id": "omi-imazu",
+    "name": "近江今津",
+    "coordinates": [
+      136.032292,
+      35.398212
+    ]
+  },
+  {
+    "id": "omi-nakasho",
+    "name": "近江中庄",
+    "coordinates": [
+      136.03856,
+      35.440605
+    ]
+  },
+  {
+    "id": "makino",
+    "name": "マキノ",
+    "coordinates": [
+      136.059545,
+      35.46116
+    ]
+  },
+  {
+    "id": "nagahara",
+    "name": "永原",
+    "coordinates": [
+      136.122259,
+      35.498805
+    ]
+  },
+  {
+    "id": "omi-shiotsu",
+    "name": "近江塩津",
+    "coordinates": [
+      136.151385,
+      35.53971
+    ]
+  },
+  {
+    "id": "kizu",
+    "name": "木津",
+    "coordinates": [
+      135.824775,
+      34.735595
+    ]
+  },
+  {
+    "id": "nishi-kizu",
+    "name": "西木津",
+    "coordinates": [
+      135.802445,
+      34.73813
+    ]
+  },
+  {
+    "id": "hosono-kyoto",
+    "name": "祝園",
+    "coordinates": [
+      135.792025,
+      34.76019
+    ]
+  },
+  {
+    "id": "shimokoma",
+    "name": "下狛",
+    "coordinates": [
+      135.788555,
+      34.780575
+    ]
+  },
+  {
+    "id": "jr-miyamaki",
+    "name": "JR三山木",
+    "coordinates": [
+      135.784505,
+      34.79847
+    ]
+  },
+  {
+    "id": "doshishamae",
+    "name": "同志社前",
+    "coordinates": [
+      135.778417,
+      34.805556
+    ]
+  },
+  {
+    "id": "kyotanabe",
+    "name": "京田辺",
+    "coordinates": [
+      135.768356,
+      34.821705
+    ]
+  },
+  {
+    "id": "osumi",
+    "name": "大住",
+    "coordinates": [
+      135.749895,
+      34.830805
+    ]
+  },
+  {
+    "id": "matsuiyamate",
+    "name": "松井山手",
+    "coordinates": [
+      135.72757,
+      34.83319
+    ]
+  },
+  {
+    "id": "nagao",
+    "name": "長尾",
+    "coordinates": [
+      135.713022,
+      34.825954
+    ]
+  },
+  {
+    "id": "fujisaka",
+    "name": "藤阪",
+    "coordinates": [
+      135.70275,
+      34.81444
+    ]
+  },
+  {
+    "id": "tsuda",
+    "name": "津田",
+    "coordinates": [
+      135.697975,
+      34.80141
+    ]
+  },
+  {
+    "id": "kawachi-iwafune",
+    "name": "河内磐船",
+    "coordinates": [
+      135.68465,
+      34.776515
+    ]
+  },
+  {
+    "id": "hoshida",
+    "name": "星田",
+    "coordinates": [
+      135.663445,
+      34.76735
+    ]
+  },
+  {
+    "id": "neyagawakoen",
+    "name": "寝屋川公園",
+    "coordinates": [
+      135.65335,
+      34.755505
+    ]
+  },
+  {
+    "id": "shinobugaoka",
+    "name": "忍ケ丘",
+    "coordinates": [
+      135.645155,
+      34.745645
+    ]
+  },
+  {
+    "id": "shijonawate",
+    "name": "四条畷",
+    "coordinates": [
+      135.639245,
+      34.7304
+    ]
+  },
+  {
+    "id": "nozaki-osaka",
+    "name": "野崎",
+    "coordinates": [
+      135.637025,
+      34.718455
+    ]
+  },
+  {
+    "id": "suminodo",
+    "name": "住道",
+    "coordinates": [
+      135.621435,
+      34.706282
+    ]
+  },
+  {
+    "id": "konoikeshinden",
+    "name": "鴻池新田",
+    "coordinates": [
+      135.597645,
+      34.69886
+    ]
+  },
+  {
+    "id": "tokuan",
+    "name": "徳庵",
+    "coordinates": [
+      135.58142,
+      34.69249
+    ]
+  },
+  {
+    "id": "hanaten",
+    "name": "放出",
+    "coordinates": [
+      135.563138,
+      34.687999
+    ]
+  },
+  {
+    "id": "shigino",
+    "name": "鴫野",
+    "coordinates": [
+      135.545058,
+      34.692726
+    ]
+  },
+  {
+    "id": "osakajo-kitazume",
+    "name": "大阪城北詰",
+    "coordinates": [
+      135.525311,
+      34.694523
+    ]
+  },
+  {
+    "id": "minami-morimachi",
+    "name": "南森町",
+    "coordinates": [
+      135.51083,
+      34.697582
+    ]
+  },
+  {
+    "id": "shin-fukushima",
+    "name": "新福島",
+    "coordinates": [
+      135.485555,
+      34.69488
+    ]
+  },
+  {
+    "id": "noda-hanshin",
+    "name": "野田阪神",
+    "coordinates": [
+      135.47487,
+      34.694115
+    ]
+  },
+  {
+    "id": "mitejima",
+    "name": "御幣島",
+    "coordinates": [
+      135.45561,
+      34.712695
+    ]
+  },
+  {
+    "id": "kashima",
+    "name": "加島",
+    "coordinates": [
+      135.453597,
+      34.727782
+    ]
+  },
+  {
+    "id": "tsukaguchi",
+    "name": "塚口",
+    "coordinates": [
+      135.42512,
+      34.75083
+    ]
+  },
+  {
+    "id": "inadera",
+    "name": "猪名寺",
+    "coordinates": [
+      135.422615,
+      34.764
+    ]
+  },
+  {
+    "id": "itami",
+    "name": "伊丹",
+    "coordinates": [
+      135.421775,
+      34.780615
+    ]
+  },
+  {
+    "id": "kita-itami",
+    "name": "北伊丹",
+    "coordinates": [
+      135.419539,
+      34.80082
+    ]
+  },
+  {
+    "id": "kawanishi-ikeda",
+    "name": "川西池田",
+    "coordinates": [
+      135.40981,
+      34.82489
+    ]
+  },
+  {
+    "id": "nakayamadera",
+    "name": "中山寺",
+    "coordinates": [
+      135.374005,
+      34.8166
+    ]
+  },
+  {
+    "id": "takarazuka",
+    "name": "宝塚",
+    "coordinates": [
+      135.340845,
+      34.811355
+    ]
+  },
+  {
+    "id": "namaze",
+    "name": "生瀬",
+    "coordinates": [
+      135.325325,
+      34.81934
+    ]
+  },
+  {
+    "id": "nishinomiyanajio",
+    "name": "西宮名塩",
+    "coordinates": [
+      135.308885,
+      34.82723
+    ]
+  },
+  {
+    "id": "takedao",
+    "name": "武田尾",
+    "coordinates": [
+      135.305724,
+      34.855497
+    ]
+  },
+  {
+    "id": "dojo",
+    "name": "道場",
+    "coordinates": [
+      135.255805,
+      34.867275
+    ]
+  },
+  {
+    "id": "sanda",
+    "name": "三田",
+    "coordinates": [
+      135.229915,
+      34.88869
+    ]
+  },
+  {
+    "id": "shin-sanda",
+    "name": "新三田",
+    "coordinates": [
+      135.208615,
+      34.91014
+    ]
+  },
+  {
+    "id": "hirono-hyogo",
+    "name": "広野",
+    "coordinates": [
+      135.19143,
+      34.92855
+    ]
+  },
+  {
+    "id": "aino",
+    "name": "相野",
+    "coordinates": [
+      135.15595,
+      34.947635
+    ]
+  },
+  {
+    "id": "aimoto",
+    "name": "藍本",
+    "coordinates": [
+      135.15553,
+      34.97696
+    ]
+  },
+  {
+    "id": "kusano-hyogo",
+    "name": "草野",
+    "coordinates": [
+      135.15237,
+      34.99693
+    ]
+  },
+  {
+    "id": "furuichi",
+    "name": "古市",
+    "coordinates": [
+      135.15495,
+      35.02196
+    ]
+  },
+  {
+    "id": "minami-yashiro",
+    "name": "南矢代",
+    "coordinates": [
+      135.174805,
+      35.03764
+    ]
+  },
+  {
+    "id": "sasayamaguchi",
+    "name": "篠山口",
+    "coordinates": [
+      135.17749,
+      35.056195
+    ]
+  },
+  {
+    "id": "tamba-oyama",
+    "name": "丹波大山",
+    "coordinates": [
+      135.168565,
+      35.0724
+    ]
+  },
+  {
+    "id": "shimotaki",
+    "name": "下滝",
+    "coordinates": [
+      135.09417,
+      35.08787
+    ]
+  },
+  {
+    "id": "tanikawa",
+    "name": "谷川",
+    "coordinates": [
+      135.049895,
+      35.08279
+    ]
+  },
+  {
+    "id": "kaibara",
+    "name": "柏原",
+    "coordinates": [
+      135.077125,
+      35.127195
+    ]
+  },
+  {
+    "id": "iso",
+    "name": "石生",
+    "coordinates": [
+      135.06375,
+      35.15275
+    ]
+  },
+  {
+    "id": "kuroi",
+    "name": "黒井",
+    "coordinates": [
+      135.097325,
+      35.16852
+    ]
+  },
+  {
+    "id": "ichijima",
+    "name": "市島",
+    "coordinates": [
+      135.13006,
+      35.20799
+    ]
+  },
+  {
+    "id": "tamba-takeda",
+    "name": "丹波竹田",
+    "coordinates": [
+      135.134095,
+      35.243735
+    ]
+  },
+  {
+    "id": "fukuchiyama",
+    "name": "福知山",
+    "coordinates": [
+      135.118565,
+      35.29657
+    ]
+  },
+  {
+    "id": "tofukuji",
+    "name": "東福寺",
+    "coordinates": [
+      135.76974,
+      34.981385
+    ]
+  },
+  {
+    "id": "inari",
+    "name": "稲荷",
+    "coordinates": [
+      135.7707,
+      34.966739
+    ]
+  },
+  {
+    "id": "jr-fujinomori",
+    "name": "JR藤森",
+    "coordinates": [
+      135.775604,
+      34.947965
+    ]
+  },
+  {
+    "id": "momoyama",
+    "name": "桃山",
+    "coordinates": [
+      135.77195,
+      34.932532
+    ]
+  },
+  {
+    "id": "rokujizo",
+    "name": "六地蔵",
+    "coordinates": [
+      135.797352,
+      34.932897
+    ]
+  },
+  {
+    "id": "kohata",
+    "name": "木幡",
+    "coordinates": [
+      135.798925,
+      34.92481
+    ]
+  },
+  {
+    "id": "obaku",
+    "name": "黄檗",
+    "coordinates": [
+      135.803685,
+      34.912795
+    ]
+  },
+  {
+    "id": "uji",
+    "name": "宇治",
+    "coordinates": [
+      135.80081,
+      34.89038
+    ]
+  },
+  {
+    "id": "jr-ogura",
+    "name": "JR小倉",
+    "coordinates": [
+      135.786209,
+      34.889104
+    ]
+  },
+  {
+    "id": "shinden",
+    "name": "新田",
+    "coordinates": [
+      135.78073,
+      34.87434
+    ]
+  },
+  {
+    "id": "joyo",
+    "name": "城陽",
+    "coordinates": [
+      135.78106,
+      34.85558
+    ]
+  },
+  {
+    "id": "nagaike",
+    "name": "長池",
+    "coordinates": [
+      135.789775,
+      34.84239
+    ]
+  },
+  {
+    "id": "yamashiro-aodani",
+    "name": "山城青谷",
+    "coordinates": [
+      135.800155,
+      34.82814
+    ]
+  },
+  {
+    "id": "yamashiro-taga",
+    "name": "山城多賀",
+    "coordinates": [
+      135.80626,
+      34.817595
+    ]
+  },
+  {
+    "id": "tamamizu",
+    "name": "玉水",
+    "coordinates": [
+      135.80698,
+      34.80069
+    ]
+  },
+  {
+    "id": "tanakura",
+    "name": "棚倉",
+    "coordinates": [
+      135.81602,
+      34.774635
+    ]
+  },
+  {
+    "id": "kamikoma",
+    "name": "上狛",
+    "coordinates": [
+      135.8213,
+      34.750475
+    ]
+  },
+  {
+    "id": "narayama",
+    "name": "平城山",
+    "coordinates": [
+      135.81035,
+      34.71053
+    ]
+  },
+  {
+    "id": "nara",
+    "name": "奈良",
+    "coordinates": [
+      135.81885,
+      34.680495
+    ]
+  },
+  {
+    "id": "umekoji-kyotonishi",
+    "name": "梅小路京都西",
+    "coordinates": [
+      135.743152,
+      34.989023
+    ]
+  },
+  {
+    "id": "tambaguchi",
+    "name": "丹波口",
+    "coordinates": [
+      135.74227,
+      34.99655
+    ]
+  },
+  {
+    "id": "nijo",
+    "name": "二条",
+    "coordinates": [
+      135.741765,
+      35.011165
+    ]
+  },
+  {
+    "id": "emmachi",
+    "name": "円町",
+    "coordinates": [
+      135.730695,
+      35.018145
+    ]
+  },
+  {
+    "id": "hanazono",
+    "name": "花園",
+    "coordinates": [
+      135.717895,
+      35.018595
+    ]
+  },
+  {
+    "id": "uzumasa",
+    "name": "太秦",
+    "coordinates": [
+      135.700625,
+      35.016955
+    ]
+  },
+  {
+    "id": "saga-arashiyama",
+    "name": "嵯峨嵐山",
+    "coordinates": [
+      135.68131,
+      35.018785
+    ]
+  },
+  {
+    "id": "hozukyo",
+    "name": "保津峡",
+    "coordinates": [
+      135.640335,
+      35.023096
+    ]
+  },
+  {
+    "id": "umahori",
+    "name": "馬堀",
+    "coordinates": [
+      135.602457,
+      35.010665
+    ]
+  },
+  {
+    "id": "kameoka",
+    "name": "亀岡",
+    "coordinates": [
+      135.58232,
+      35.016805
+    ]
+  },
+  {
+    "id": "namikawa",
+    "name": "並河",
+    "coordinates": [
+      135.55505,
+      35.032295
+    ]
+  },
+  {
+    "id": "chiyokawa",
+    "name": "千代川",
+    "coordinates": [
+      135.54842,
+      35.04844
+    ]
+  },
+  {
+    "id": "yagi",
+    "name": "八木",
+    "coordinates": [
+      135.531972,
+      35.068955
+    ]
+  },
+  {
+    "id": "yoshitomi",
+    "name": "吉富",
+    "coordinates": [
+      135.498545,
+      35.092055
+    ]
+  },
+  {
+    "id": "sonobe",
+    "name": "園部",
+    "coordinates": [
+      135.483455,
+      35.10217
+    ]
+  },
+  {
+    "id": "osaka-namba",
+    "name": "難波",
+    "coordinates": [
+      135.500266,
+      34.666168
+    ]
+  },
+  {
+    "id": "tobu-shijo-mae",
+    "name": "東部市場前",
+    "coordinates": [
+      135.53768,
+      34.63809
+    ]
+  },
+  {
+    "id": "hirano",
+    "name": "平野",
+    "coordinates": [
+      135.551025,
+      34.63091
+    ]
+  },
+  {
+    "id": "kami",
+    "name": "加美",
+    "coordinates": [
+      135.566745,
+      34.62688
+    ]
+  },
+  {
+    "id": "kyuhoji",
+    "name": "久宝寺",
+    "coordinates": [
+      135.584435,
+      34.622335
+    ]
+  },
+  {
+    "id": "yao",
+    "name": "八尾",
+    "coordinates": [
+      135.59701,
+      34.617255
+    ]
+  },
+  {
+    "id": "shiki",
+    "name": "志紀",
+    "coordinates": [
+      135.61591,
+      34.60033
+    ]
+  },
+  {
+    "id": "kashiwara",
+    "name": "柏原",
+    "coordinates": [
+      135.622865,
+      34.587385
+    ]
+  },
+  {
+    "id": "takaida",
+    "name": "高井田",
+    "coordinates": [
+      135.639025,
+      34.571445
+    ]
+  },
+  {
+    "id": "kawachi-katakami",
+    "name": "河内堅上",
+    "coordinates": [
+      135.663205,
+      34.574362
+    ]
+  },
+  {
+    "id": "sango",
+    "name": "三郷",
+    "coordinates": [
+      135.687525,
+      34.58888
+    ]
+  },
+  {
+    "id": "oji-nara",
+    "name": "王寺",
+    "coordinates": [
+      135.703775,
+      34.597465
+    ]
+  },
+  {
+    "id": "horyuji",
+    "name": "法隆寺",
+    "coordinates": [
+      135.7389,
+      34.60155
+    ]
+  },
+  {
+    "id": "yamato-koizumi",
+    "name": "大和小泉",
+    "coordinates": [
+      135.76345,
+      34.622195
+    ]
+  },
+  {
+    "id": "koriyama-nara",
+    "name": "郡山",
+    "coordinates": [
+      135.790356,
+      34.64812
+    ]
+  },
+  {
+    "id": "kamo",
+    "name": "加茂",
+    "coordinates": [
+      135.869595,
+      34.75257
+    ]
+  },
+  {
+    "id": "bishoen",
+    "name": "美章園",
+    "coordinates": [
+      135.52378,
+      34.63863
+    ]
+  },
+  {
+    "id": "minami-tanabe",
+    "name": "南田辺",
+    "coordinates": [
+      135.520875,
+      34.62556
+    ]
+  },
+  {
+    "id": "tsurugaoka",
+    "name": "鶴ケ丘",
+    "coordinates": [
+      135.5171,
+      34.618025
+    ]
+  },
+  {
+    "id": "nagai",
+    "name": "長居",
+    "coordinates": [
+      135.512515,
+      34.61052
+    ]
+  },
+  {
+    "id": "abikocho",
+    "name": "我孫子町",
+    "coordinates": [
+      135.507035,
+      34.60229
+    ]
+  },
+  {
+    "id": "sugimotocho",
+    "name": "杉本町",
+    "coordinates": [
+      135.50302,
+      34.59301
+    ]
+  },
+  {
+    "id": "asaka",
+    "name": "浅香",
+    "coordinates": [
+      135.502488,
+      34.585294
+    ]
+  },
+  {
+    "id": "sakaishi",
+    "name": "堺市",
+    "coordinates": [
+      135.49867,
+      34.57762
+    ]
+  },
+  {
+    "id": "mikunigaoka",
+    "name": "三国ケ丘",
+    "coordinates": [
+      135.49277,
+      34.5662
+    ]
+  },
+  {
+    "id": "mozu",
+    "name": "百舌鳥",
+    "coordinates": [
+      135.48914,
+      34.55854
+    ]
+  },
+  {
+    "id": "uenoshiba",
+    "name": "上野芝",
+    "coordinates": [
+      135.478023,
+      34.549392
+    ]
+  },
+  {
+    "id": "tsukuno",
+    "name": "津久野",
+    "coordinates": [
+      135.46825,
+      34.54228
+    ]
+  },
+  {
+    "id": "otori",
+    "name": "鳳",
+    "coordinates": [
+      135.45885,
+      34.531858
+    ]
+  },
+  {
+    "id": "tonoki",
+    "name": "富木",
+    "coordinates": [
+      135.45122,
+      34.52252
+    ]
+  },
+  {
+    "id": "kita-shinoda",
+    "name": "北信太",
+    "coordinates": [
+      135.441435,
+      34.51054
+    ]
+  },
+  {
+    "id": "shinodayama",
+    "name": "信太山",
+    "coordinates": [
+      135.432965,
+      34.50026
+    ]
+  },
+  {
+    "id": "izumi-fuchu",
+    "name": "和泉府中",
+    "coordinates": [
+      135.42387,
+      34.487985
+    ]
+  },
+  {
+    "id": "kumeda",
+    "name": "久米田",
+    "coordinates": [
+      135.405495,
+      34.465685
+    ]
+  },
+  {
+    "id": "shimomatsu",
+    "name": "下松",
+    "coordinates": [
+      135.396935,
+      34.45743
+    ]
+  },
+  {
+    "id": "higashi-kishiwada",
+    "name": "東岸和田",
+    "coordinates": [
+      135.385825,
+      34.449325
+    ]
+  },
+  {
+    "id": "higashi-kaizuka",
+    "name": "東貝塚",
+    "coordinates": [
+      135.373035,
+      34.44005
+    ]
+  },
+  {
+    "id": "izumi-hashimoto",
+    "name": "和泉橋本",
+    "coordinates": [
+      135.358825,
+      34.4273
+    ]
+  },
+  {
+    "id": "higashi-sano",
+    "name": "東佐野",
+    "coordinates": [
+      135.35004,
+      34.416635
+    ]
+  },
+  {
+    "id": "kumatori",
+    "name": "熊取",
+    "coordinates": [
+      135.341215,
+      34.40629
+    ]
+  },
+  {
+    "id": "hineno",
+    "name": "日根野",
+    "coordinates": [
+      135.331285,
+      34.39073
+    ]
+  },
+  {
+    "id": "nagataki",
+    "name": "長滝",
+    "coordinates": [
+      135.320065,
+      34.38193
+    ]
+  },
+  {
+    "id": "shinge",
+    "name": "新家",
+    "coordinates": [
+      135.29912,
+      34.372355
+    ]
+  },
+  {
+    "id": "izumi-sunagawa",
+    "name": "和泉砂川",
+    "coordinates": [
+      135.281195,
+      34.360235
+    ]
+  },
+  {
+    "id": "izumi-tottori",
+    "name": "和泉鳥取",
+    "coordinates": [
+      135.263184,
+      34.342472
+    ]
+  },
+  {
+    "id": "yamanakadani",
+    "name": "山中渓",
+    "coordinates": [
+      135.269675,
+      34.325535
+    ]
+  },
+  {
+    "id": "kii",
+    "name": "紀伊",
+    "coordinates": [
+      135.246265,
+      34.269255
+    ]
+  },
+  {
+    "id": "musota",
+    "name": "六十谷",
+    "coordinates": [
+      135.207385,
+      34.26265
+    ]
+  },
+  {
+    "id": "kii-nakanoshima",
+    "name": "紀伊中ノ島",
+    "coordinates": [
+      135.19019,
+      34.24285
+    ]
+  },
+  {
+    "id": "wakayama",
+    "name": "和歌山",
+    "coordinates": [
+      135.191395,
+      34.23248
+    ]
+  },
+  {
+    "id": "higashi-hagoromo",
+    "name": "東羽衣",
+    "coordinates": [
+      135.4428,
+      34.535005
+    ]
+  },
+  {
+    "id": "rinku-town",
+    "name": "りんくうタウン",
+    "coordinates": [
+      135.29945,
+      34.410965
+    ]
+  },
+  {
+    "id": "kansai-airport",
+    "name": "関西空港",
+    "coordinates": [
+      135.243289,
+      34.43584
+    ]
+  },
+  {
+    "id": "minami-suita",
+    "name": "南吹田",
+    "coordinates": [
+      135.51129,
+      34.749455
+    ]
+  },
+  {
+    "id": "jr-awaji",
+    "name": "JR淡路",
+    "coordinates": [
+      135.519815,
+      34.740801
+    ]
+  },
+  {
+    "id": "shirokitakoendori",
+    "name": "城北公園通",
+    "coordinates": [
+      135.530601,
+      34.723702
+    ]
+  },
+  {
+    "id": "noe-uchindai",
+    "name": "野江内代",
+    "coordinates": [
+      135.53835,
+      34.709161
+    ]
+  },
+  {
+    "id": "takaida-chuo",
+    "name": "高井田中央",
+    "coordinates": [
+      135.572395,
+      34.678827
+    ]
+  },
+  {
+    "id": "jr-kawachi-eiwa",
+    "name": "JR河内永和",
+    "coordinates": [
+      135.572315,
+      34.66433
+    ]
+  },
+  {
+    "id": "jr-shuntokumichi",
+    "name": "JR俊徳道",
+    "coordinates": [
+      135.572481,
+      34.658654
+    ]
+  },
+  {
+    "id": "jr-nagase",
+    "name": "JR長瀬",
+    "coordinates": [
+      135.570335,
+      34.649965
+    ]
+  },
+  {
+    "id": "kizuri-kamikita",
+    "name": "衣摺加美北",
+    "coordinates": [
+      135.567124,
+      34.638432
+    ]
+  },
+  {
+    "id": "shin-kami",
+    "name": "新加美",
+    "coordinates": [
+      135.568108,
+      34.627225
+    ]
+  },
+  {
+    "id": "ajikawaguchi",
+    "name": "安治川口",
+    "coordinates": [
+      135.44387,
+      34.673385
+    ]
+  },
+  {
+    "id": "universal-city",
+    "name": "ユニバーサルシティ",
+    "coordinates": [
+      135.438565,
+      34.66784
+    ]
+  },
+  {
+    "id": "sakurajima",
+    "name": "桜島",
+    "coordinates": [
+      135.432405,
+      34.662231
+    ]
+  },
+  {
+    "id": "hatakeda",
+    "name": "畠田",
+    "coordinates": [
+      135.70363,
+      34.57776
+    ]
+  },
+  {
+    "id": "shizumi",
+    "name": "志都美",
+    "coordinates": [
+      135.701955,
+      34.56204
+    ]
+  },
+  {
+    "id": "kashiba",
+    "name": "香芝",
+    "coordinates": [
+      135.70532,
+      34.543765
+    ]
+  },
+  {
+    "id": "jr-goido",
+    "name": "JR五位堂",
+    "coordinates": [
+      135.71885,
+      34.5273
+    ]
+  },
+  {
+    "id": "takada",
+    "name": "高田",
+    "coordinates": [
+      135.74464,
+      34.51634
+    ]
+  },
+  {
+    "id": "yamato-shinjo",
+    "name": "大和新庄",
+    "coordinates": [
+      135.736025,
+      34.488935
+    ]
+  },
+  {
+    "id": "gose",
+    "name": "御所",
+    "coordinates": [
+      135.733795,
+      34.465075
+    ]
+  },
+  {
+    "id": "tamade",
+    "name": "玉手",
+    "coordinates": [
+      135.748505,
+      34.4584
+    ]
+  },
+  {
+    "id": "wakigami",
+    "name": "掖上",
+    "coordinates": [
+      135.763065,
+      34.452485
+    ]
+  },
+  {
+    "id": "yoshinoguchi",
+    "name": "吉野口",
+    "coordinates": [
+      135.75048,
+      34.42108
+    ]
+  },
+  {
+    "id": "kitauchi",
+    "name": "北宇智",
+    "coordinates": [
+      135.714467,
+      34.382286
+    ]
+  },
+  {
+    "id": "gojo",
+    "name": "五条",
+    "coordinates": [
+      135.698685,
+      34.355745
+    ]
+  },
+  {
+    "id": "yamato-futami",
+    "name": "大和二見",
+    "coordinates": [
+      135.68444,
+      34.34612
+    ]
+  },
+  {
+    "id": "suda",
+    "name": "隅田",
+    "coordinates": [
+      135.655575,
+      34.32809
+    ]
+  },
+  {
+    "id": "shimohyogo",
+    "name": "下兵庫",
+    "coordinates": [
+      135.634735,
+      34.32259
+    ]
+  },
+  {
+    "id": "hashimoto-wakayama",
+    "name": "橋本",
+    "coordinates": [
+      135.614765,
+      34.318155
+    ]
+  },
+  {
+    "id": "kii-yamada",
+    "name": "紀伊山田",
+    "coordinates": [
+      135.58411,
+      34.312985
+    ]
+  },
+  {
+    "id": "koyaguchi",
+    "name": "高野口",
+    "coordinates": [
+      135.556925,
+      34.30762
+    ]
+  },
+  {
+    "id": "nakaiburi",
+    "name": "中飯降",
+    "coordinates": [
+      135.532445,
+      34.30447
+    ]
+  },
+  {
+    "id": "myoji",
+    "name": "妙寺",
+    "coordinates": [
+      135.5174,
+      34.29851
+    ]
+  },
+  {
+    "id": "otani",
+    "name": "大谷",
+    "coordinates": [
+      135.49385,
+      34.2986
+    ]
+  },
+  {
+    "id": "kaseda",
+    "name": "笠田",
+    "coordinates": [
+      135.4799,
+      34.292065
+    ]
+  },
+  {
+    "id": "nishi-kaseda",
+    "name": "西笠田",
+    "coordinates": [
+      135.452635,
+      34.28012
+    ]
+  },
+  {
+    "id": "nate",
+    "name": "名手",
+    "coordinates": [
+      135.433703,
+      34.272944
+    ]
+  },
+  {
+    "id": "kokawa",
+    "name": "粉河",
+    "coordinates": [
+      135.404195,
+      34.27072
+    ]
+  },
+  {
+    "id": "kii-nagata",
+    "name": "紀伊長田",
+    "coordinates": [
+      135.391602,
+      34.268284
+    ]
+  },
+  {
+    "id": "uchita",
+    "name": "打田",
+    "coordinates": [
+      135.364165,
+      34.265145
+    ]
+  },
+  {
+    "id": "shimoisaka",
+    "name": "下井阪",
+    "coordinates": [
+      135.340195,
+      34.26201
+    ]
+  },
+  {
+    "id": "iwade",
+    "name": "岩出",
+    "coordinates": [
+      135.321285,
+      34.25502
+    ]
+  },
+  {
+    "id": "funato",
+    "name": "船戸",
+    "coordinates": [
+      135.31124,
+      34.248305
+    ]
+  },
+  {
+    "id": "kii-ogura",
+    "name": "紀伊小倉",
+    "coordinates": [
+      135.28742,
+      34.24637
+    ]
+  },
+  {
+    "id": "hoshiya",
+    "name": "布施屋",
+    "coordinates": [
+      135.26167,
+      34.24445
+    ]
+  },
+  {
+    "id": "senda",
+    "name": "千旦",
+    "coordinates": [
+      135.245665,
+      34.24165
+    ]
+  },
+  {
+    "id": "tainose",
+    "name": "田井ノ瀬",
+    "coordinates": [
+      135.229445,
+      34.242075
+    ]
+  },
+  {
+    "id": "kyobate",
+    "name": "京終",
+    "coordinates": [
+      135.828578,
+      34.669968
+    ]
+  },
+  {
+    "id": "obitoke",
+    "name": "帯解",
+    "coordinates": [
+      135.8262,
+      34.643215
+    ]
+  },
+  {
+    "id": "ichinomoto",
+    "name": "櫟本",
+    "coordinates": [
+      135.82615,
+      34.62111
+    ]
+  },
+  {
+    "id": "tenri",
+    "name": "天理",
+    "coordinates": [
+      135.830406,
+      34.600373
+    ]
+  },
+  {
+    "id": "nagara",
+    "name": "長柄",
+    "coordinates": [
+      135.83507,
+      34.574125
+    ]
+  },
+  {
+    "id": "yanagimoto",
+    "name": "柳本",
+    "coordinates": [
+      135.838605,
+      34.559195
+    ]
+  },
+  {
+    "id": "makimuku",
+    "name": "巻向",
+    "coordinates": [
+      135.840864,
+      34.545406
+    ]
+  },
+  {
+    "id": "miwa",
+    "name": "三輪",
+    "coordinates": [
+      135.848395,
+      34.52725
+    ]
+  },
+  {
+    "id": "sakurai",
+    "name": "桜井",
+    "coordinates": [
+      135.84579,
+      34.51299
+    ]
+  },
+  {
+    "id": "kaguyama",
+    "name": "香久山",
+    "coordinates": [
+      135.8251,
+      34.510695
+    ]
+  },
+  {
+    "id": "unebi",
+    "name": "畝傍",
+    "coordinates": [
+      135.79459,
+      34.50817
+    ]
+  },
+  {
+    "id": "kanahashi",
+    "name": "金橋",
+    "coordinates": [
+      135.76535,
+      34.50966
+    ]
+  },
+  {
+    "id": "hioka",
+    "name": "日岡",
+    "coordinates": [
+      134.857194,
+      34.778684
+    ]
+  },
+  {
+    "id": "kanno",
+    "name": "神野",
+    "coordinates": [
+      134.879025,
+      34.79102
+    ]
+  },
+  {
+    "id": "yakujin",
+    "name": "厄神",
+    "coordinates": [
+      134.906725,
+      34.79454
+    ]
+  },
+  {
+    "id": "ichiba",
+    "name": "市場",
+    "coordinates": [
+      134.93257,
+      34.81924
+    ]
+  },
+  {
+    "id": "onomachi",
+    "name": "小野町",
+    "coordinates": [
+      134.91847,
+      34.833585
+    ]
+  },
+  {
+    "id": "ao",
+    "name": "粟生",
+    "coordinates": [
+      134.90957,
+      34.85736
+    ]
+  },
+  {
+    "id": "kawainishi",
+    "name": "河合西",
+    "coordinates": [
+      134.91937,
+      34.878995
+    ]
+  },
+  {
+    "id": "aonogahara",
+    "name": "青野ケ原",
+    "coordinates": [
+      134.927975,
+      34.897305
+    ]
+  },
+  {
+    "id": "yashirocho",
+    "name": "社町",
+    "coordinates": [
+      134.9346,
+      34.92028
+    ]
+  },
+  {
+    "id": "takino",
+    "name": "滝野",
+    "coordinates": [
+      134.95492,
+      34.941025
+    ]
+  },
+  {
+    "id": "taki-hyogo",
+    "name": "滝",
+    "coordinates": [
+      134.962405,
+      34.94879
+    ]
+  },
+  {
+    "id": "nishiwakishi",
+    "name": "西脇市",
+    "coordinates": [
+      134.96893,
+      34.97167
+    ]
+  },
+  {
+    "id": "shin-nishiwaki",
+    "name": "新西脇",
+    "coordinates": [
+      134.97758,
+      34.97792
+    ]
+  },
+  {
+    "id": "hie",
+    "name": "比延",
+    "coordinates": [
+      134.99574,
+      34.988775
+    ]
+  },
+  {
+    "id": "nihon-heso-koen",
+    "name": "日本へそ公園",
+    "coordinates": [
+      134.997665,
+      35.00205
+    ]
+  },
+  {
+    "id": "kurodasho",
+    "name": "黒田庄",
+    "coordinates": [
+      134.992545,
+      35.02274
+    ]
+  },
+  {
+    "id": "hon-kuroda",
+    "name": "本黒田",
+    "coordinates": [
+      134.995939,
+      35.052941
+    ]
+  },
+  {
+    "id": "funamachiguchi",
+    "name": "船町口",
+    "coordinates": [
+      135.00936,
+      35.062885
+    ]
+  },
+  {
+    "id": "kugemura",
+    "name": "久下村",
+    "coordinates": [
+      135.03063,
+      35.075865
+    ]
+  },
+  {
+    "id": "wadamisaki",
+    "name": "和田岬",
+    "coordinates": [
+      135.173755,
+      34.6575
+    ]
+  },
+  {
+    "id": "esaka",
+    "name": "江坂",
+    "coordinates": [
+      135.497095,
+      34.75875
+    ]
+  },
+  {
+    "id": "higashi-mikuni",
+    "name": "東三国",
+    "coordinates": [
+      135.498495,
+      34.7411
+    ]
+  },
+  {
+    "id": "nishinakajima-minamigata",
+    "name": "西中島南方",
+    "coordinates": [
+      135.498605,
+      34.72655
+    ]
+  },
+  {
+    "id": "nakatsu",
+    "name": "中津",
+    "coordinates": [
+      135.497097,
+      34.711352
+    ]
+  },
+  {
+    "id": "yodoyabashi",
+    "name": "淀屋橋",
+    "coordinates": [
+      135.50095,
+      34.691305
+    ]
+  },
+  {
+    "id": "hommachi",
+    "name": "本町",
+    "coordinates": [
+      135.500675,
+      34.68358
+    ]
+  },
+  {
+    "id": "shinsaibashi",
+    "name": "心斎橋",
+    "coordinates": [
+      135.500345,
+      34.6744
+    ]
+  },
+  {
+    "id": "daikokucho",
+    "name": "大国町",
+    "coordinates": [
+      135.49786,
+      34.656295
+    ]
+  },
+  {
+    "id": "showacho",
+    "name": "昭和町",
+    "coordinates": [
+      135.516885,
+      34.632975
+    ]
+  },
+  {
+    "id": "nishitanabe",
+    "name": "西田辺",
+    "coordinates": [
+      135.515175,
+      34.62165
+    ]
+  },
+  {
+    "id": "abiko-osaka",
+    "name": "我孫子",
+    "coordinates": [
+      135.512785,
+      34.599025
+    ]
+  },
+  {
+    "id": "kitahanada",
+    "name": "北花田",
+    "coordinates": [
+      135.516395,
+      34.582495
+    ]
+  },
+  {
+    "id": "shinkanaoka",
+    "name": "新金岡",
+    "coordinates": [
+      135.51527,
+      34.5682
+    ]
+  },
+  {
+    "id": "nakamozu",
+    "name": "中百舌鳥",
+    "coordinates": [
+      135.506315,
+      34.556385
+    ]
+  },
+  {
+    "id": "dainichi",
+    "name": "大日",
+    "coordinates": [
+      135.578315,
+      34.749495
+    ]
+  },
+  {
+    "id": "moriguchi",
+    "name": "守口",
+    "coordinates": [
+      135.564345,
+      34.73844
+    ]
+  },
+  {
+    "id": "taishibashi-imaichi",
+    "name": "太子橋今市",
+    "coordinates": [
+      135.5545,
+      34.731085
+    ]
+  },
+  {
+    "id": "sembayashi-omiya",
+    "name": "千林大宮",
+    "coordinates": [
+      135.549255,
+      34.724225
+    ]
+  },
+  {
+    "id": "sekime-takadono",
+    "name": "関目高殿",
+    "coordinates": [
+      135.54542,
+      34.715163
+    ]
+  },
+  {
+    "id": "miyakojima",
+    "name": "都島",
+    "coordinates": [
+      135.526003,
+      34.708978
+    ]
+  },
+  {
+    "id": "tenjimbashisuji-rokuchome",
+    "name": "天神橋筋六丁目",
+    "coordinates": [
+      135.512045,
+      34.710591
+    ]
+  },
+  {
+    "id": "nakazakicho",
+    "name": "中崎町",
+    "coordinates": [
+      135.505565,
+      34.70718
+    ]
+  },
+  {
+    "id": "temmabashi",
+    "name": "天満橋",
+    "coordinates": [
+      135.517305,
+      34.689175
+    ]
+  },
+  {
+    "id": "tanimachi-yonchome",
+    "name": "谷町四丁目",
+    "coordinates": [
+      135.517312,
+      34.68216
+    ]
+  },
+  {
+    "id": "tanimachi-rokuchome",
+    "name": "谷町六丁目",
+    "coordinates": [
+      135.51707,
+      34.675205
+    ]
+  },
+  {
+    "id": "tanimachi-kyuchome",
+    "name": "谷町九丁目",
+    "coordinates": [
+      135.515835,
+      34.667065
+    ]
+  },
+  {
+    "id": "shitennoji-mae-yuhigaoka",
+    "name": "四天王寺前夕陽ケ丘",
+    "coordinates": [
+      135.514185,
+      34.65841
+    ]
+  },
+  {
+    "id": "abeno",
+    "name": "阿倍野",
+    "coordinates": [
+      135.512143,
+      34.642913
+    ]
+  },
+  {
+    "id": "fuminosato",
+    "name": "文の里",
+    "coordinates": [
+      135.518285,
+      34.63583
+    ]
+  },
+  {
+    "id": "tanabe",
+    "name": "田辺",
+    "coordinates": [
+      135.525213,
+      34.628579
+    ]
+  },
+  {
+    "id": "komagawa-nakano",
+    "name": "駒川中野",
+    "coordinates": [
+      135.53278,
+      34.621541
+    ]
+  },
+  {
+    "id": "hirano-osaka",
+    "name": "平野",
+    "coordinates": [
+      135.548649,
+      34.621073
+    ]
+  },
+  {
+    "id": "kire-uriwari",
+    "name": "喜連瓜破",
+    "coordinates": [
+      135.55209,
+      34.60919
+    ]
+  },
+  {
+    "id": "deto",
+    "name": "出戸",
+    "coordinates": [
+      135.56544,
+      34.609025
+    ]
+  },
+  {
+    "id": "nagahara-osaka",
+    "name": "長原",
+    "coordinates": [
+      135.57376,
+      34.602485
+    ]
+  },
+  {
+    "id": "yaominami",
+    "name": "八尾南",
+    "coordinates": [
+      135.582831,
+      34.597231
+    ]
+  },
+  {
+    "id": "higobashi",
+    "name": "肥後橋",
+    "coordinates": [
+      135.496365,
+      34.691215
+    ]
+  },
+  {
+    "id": "hanazonocho",
+    "name": "花園町",
+    "coordinates": [
+      135.49655,
+      34.644205
+    ]
+  },
+  {
+    "id": "kishinosato",
+    "name": "岸里",
+    "coordinates": [
+      135.4938,
+      34.6342
+    ]
+  },
+  {
+    "id": "tamade-osaka",
+    "name": "玉出",
+    "coordinates": [
+      135.49049,
+      34.624085
+    ]
+  },
+  {
+    "id": "kitakagaya",
+    "name": "北加賀屋",
+    "coordinates": [
+      135.479355,
+      34.621295
+    ]
+  },
+  {
+    "id": "suminoekoen",
+    "name": "住之江公園",
+    "coordinates": [
+      135.47311,
+      34.608865
+    ]
+  },
+  {
+    "id": "yumeshima",
+    "name": "夢洲",
+    "coordinates": [
+      135.389316,
+      34.651804
+    ]
+  },
+  {
+    "id": "cosmosquare",
+    "name": "コスモスクエア",
+    "coordinates": [
+      135.41222,
+      34.642575
+    ]
+  },
+  {
+    "id": "osakako",
+    "name": "大阪港",
+    "coordinates": [
+      135.434329,
+      34.653862
+    ]
+  },
+  {
+    "id": "asashiobashi",
+    "name": "朝潮橋",
+    "coordinates": [
+      135.448695,
+      34.660765
+    ]
+  },
+  {
+    "id": "kujo",
+    "name": "九条",
+    "coordinates": [
+      135.47358,
+      34.67533
+    ]
+  },
+  {
+    "id": "awaza",
+    "name": "阿波座",
+    "coordinates": [
+      135.487925,
+      34.681345
+    ]
+  },
+  {
+    "id": "sakaisuji-hommachi",
+    "name": "堺筋本町",
+    "coordinates": [
+      135.5071,
+      34.681871
+    ]
+  },
+  {
+    "id": "midoribashi",
+    "name": "緑橋",
+    "coordinates": [
+      135.54503,
+      34.68072
+    ]
+  },
+  {
+    "id": "fukaebashi",
+    "name": "深江橋",
+    "coordinates": [
+      135.556855,
+      34.679191
+    ]
+  },
+  {
+    "id": "nagata-osaka",
+    "name": "長田",
+    "coordinates": [
+      135.591965,
+      34.678755
+    ]
+  },
+  {
+    "id": "nishi-nagahori",
+    "name": "西長堀",
+    "coordinates": [
+      135.48701,
+      34.673935
+    ]
+  },
+  {
+    "id": "sakuragawa",
+    "name": "桜川",
+    "coordinates": [
+      135.4903,
+      34.6683
+    ]
+  },
+  {
+    "id": "nippombashi",
+    "name": "日本橋",
+    "coordinates": [
+      135.50644,
+      34.666972
+    ]
+  },
+  {
+    "id": "imazato",
+    "name": "今里",
+    "coordinates": [
+      135.544139,
+      34.668686
+    ]
+  },
+  {
+    "id": "shin-fukae",
+    "name": "新深江",
+    "coordinates": [
+      135.55421,
+      34.668185
+    ]
+  },
+  {
+    "id": "shoji",
+    "name": "小路",
+    "coordinates": [
+      135.55627,
+      34.66134
+    ]
+  },
+  {
+    "id": "kita-tatsumi",
+    "name": "北巽",
+    "coordinates": [
+      135.555,
+      34.65327
+    ]
+  },
+  {
+    "id": "minami-tatsumi",
+    "name": "南巽",
+    "coordinates": [
+      135.553187,
+      34.642814
+    ]
+  },
+  {
+    "id": "kitahama",
+    "name": "北浜",
+    "coordinates": [
+      135.506563,
+      34.690692
+    ]
+  },
+  {
+    "id": "nagahoribashi",
+    "name": "長堀橋",
+    "coordinates": [
+      135.506319,
+      34.674645
+    ]
+  },
+  {
+    "id": "ebisucho",
+    "name": "恵美須町",
+    "coordinates": [
+      135.50567,
+      34.655717
+    ]
+  },
+  {
+    "id": "tengachaya",
+    "name": "天下茶屋",
+    "coordinates": [
+      135.496975,
+      34.637035
+    ]
+  },
+  {
+    "id": "dome-mae-chiyozaki",
+    "name": "ドーム前千代崎",
+    "coordinates": [
+      135.479345,
+      34.670855
+    ]
+  },
+  {
+    "id": "nishiohashi",
+    "name": "西大橋",
+    "coordinates": [
+      135.49372,
+      34.675535
+    ]
+  },
+  {
+    "id": "matsuyamachi",
+    "name": "松屋町",
+    "coordinates": [
+      135.512514,
+      34.675503
+    ]
+  },
+  {
+    "id": "osaka-business-park",
+    "name": "大阪ビジネスパーク",
+    "coordinates": [
+      135.529765,
+      34.69187
+    ]
+  },
+  {
+    "id": "gamo-yonchome",
+    "name": "蒲生四丁目",
+    "coordinates": [
+      135.54775,
+      34.70049
+    ]
+  },
+  {
+    "id": "imafuku-tsurumi",
+    "name": "今福鶴見",
+    "coordinates": [
+      135.560279,
+      34.702067
+    ]
+  },
+  {
+    "id": "yokozutsumi",
+    "name": "横堤",
+    "coordinates": [
+      135.572675,
+      34.70354
+    ]
+  },
+  {
+    "id": "tsurumi-ryokuchi",
+    "name": "鶴見緑地",
+    "coordinates": [
+      135.58071,
+      34.71097
+    ]
+  },
+  {
+    "id": "kadoma-minami",
+    "name": "門真南",
+    "coordinates": [
+      135.592475,
+      34.716745
+    ]
+  },
+  {
+    "id": "itakano",
+    "name": "井高野",
+    "coordinates": [
+      135.54726,
+      34.76012
+    ]
+  },
+  {
+    "id": "zuiko-yonchome",
+    "name": "瑞光四丁目",
+    "coordinates": [
+      135.544515,
+      34.752115
+    ]
+  },
+  {
+    "id": "daido-toyosato",
+    "name": "だいどう豊里",
+    "coordinates": [
+      135.544482,
+      34.743998
+    ]
+  },
+  {
+    "id": "shimizu",
+    "name": "清水",
+    "coordinates": [
+      135.56081,
+      34.722155
+    ]
+  },
+  {
+    "id": "shimmori-furuichi",
+    "name": "新森古市",
+    "coordinates": [
+      135.558255,
+      34.715255
+    ]
+  },
+  {
+    "id": "sekime-seiiku",
+    "name": "関目成育",
+    "coordinates": [
+      135.54644,
+      34.713025
+    ]
+  },
+  {
+    "id": "mishima",
+    "name": "三島",
+    "coordinates": [
+      138.90969,
+      35.12671
+    ]
+  },
+  {
+    "id": "shin-fuji",
+    "name": "新富士",
+    "coordinates": [
+      138.663414,
+      35.142129
+    ]
+  },
+  {
+    "id": "shizuoka",
+    "name": "静岡",
+    "coordinates": [
+      138.389595,
+      34.971707
+    ]
+  },
+  {
+    "id": "kakegawa",
+    "name": "掛川",
+    "coordinates": [
+      138.015141,
+      34.769143
+    ]
+  },
+  {
+    "id": "hamamatsu",
+    "name": "浜松",
+    "coordinates": [
+      137.735556,
+      34.703873
+    ]
+  },
+  {
+    "id": "toyohashi",
+    "name": "豊橋",
+    "coordinates": [
+      137.38115,
+      34.76289
+    ]
+  },
+  {
+    "id": "mikawa-anjo",
+    "name": "三河安城",
+    "coordinates": [
+      137.060296,
+      34.969036
+    ]
+  },
+  {
+    "id": "nagoya",
+    "name": "名古屋",
+    "coordinates": [
+      136.881027,
+      35.17049
+    ]
+  },
+  {
+    "id": "gifu-hashima",
+    "name": "岐阜羽島",
+    "coordinates": [
+      136.685755,
+      35.31574
+    ]
   }
 ]

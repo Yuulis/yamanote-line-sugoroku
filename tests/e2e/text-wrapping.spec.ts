@@ -67,9 +67,9 @@ const CLEAR_SCREEN_VIEWPORT = { width: 320, height: 568 } as const;
 const CLEAR_SCREEN_WIDE_VIEWPORT = { width: 1280, height: 800 } as const;
 const CLEAR_HISTORY_PAGE_COUNT = 5;
 const CLEAR_SCREEN_SUMMARY_TEXT = "山手線の外回り全30区間を踏破し、新橋に戻りました。";
-const CLEAR_SCREEN_GOAL_ANNOUNCEMENT = "91ターン目：出目4（4マス、1駅移動、残り3は使わず）、新橋に到着。ゴールに到着しました。踏破 30/30 はじめての記録です！実績を4個達成！";
+const CLEAR_SCREEN_GOAL_ANNOUNCEMENT = "98ターン目：出目4（4マス、1駅移動、残り3は使わず）、新橋に到着。ゴールに到着しました。踏破 30/30 はじめての記録です！実績を5個達成！";
 const CLEAR_SCREEN_GOAL_HISTORY = {
-  turn: "91ターン目",
+  turn: "98ターン目",
   roll: "出目4",
   move: "有楽町・日比谷 → 新橋（1駅）",
   line: "山手線・外回り",
