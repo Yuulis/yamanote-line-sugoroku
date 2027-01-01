@@ -21,7 +21,7 @@ const OSAKA_LOOP_CONFIG: GameConfig = {
 export const LINE_GOALS: readonly GoalDefinition[] = [
   {
     id: "both-loops",
-    label: "山手線・大阪環状線",
+    label: "東西の環状線",
     typicalTurns: 110,
     config: coverageGoalConfig({
       rulesetVersion: LINE_COVERAGE_RULESET_VERSION,
@@ -29,7 +29,7 @@ export const LINE_GOALS: readonly GoalDefinition[] = [
     }),
     ticket: {
       start: "大阪", goal: "全線", direction: "どちら向きも", distance: "全49区間",
-      invitation: ["東西2つの環状線の全区間に乗ればクリア。", "東海道新幹線で東京へ向かう、大旅行きっぷ。"],
+      invitation: ["山手線と大阪環状線の全区間に乗ればクリア。", "東海道新幹線で東京へ向かう、大旅行きっぷ。"],
     },
   },
   {

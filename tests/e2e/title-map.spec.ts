@@ -242,8 +242,8 @@ test.describe("goals beside the lap", () => {
       await page.goto("/");
       await expect.poll(async () => (await readMap(page))?.styleLoaded).toBe(true);
       const picker = titleScreen(page).getByRole("combobox", { name: "目標", exact: true });
-      // The most lines, and the longest name over the widest area.
-      for (const id of ["tokyo-metro", "both-loops"]) {
+      // The most lines, the longest name, and the widest area.
+      for (const id of ["tokyo-metro", "yokohama-subway", "both-loops"]) {
         const { config, ticket } = CHOSEN_GOALS.find((goal) => goal.id === id)!;
         const points = config.coverServiceIds!.flatMap((serviceId) =>
           Object.values(railwayBundle.network.servicesById.get(serviceId)!.platformCoordinates));
