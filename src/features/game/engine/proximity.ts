@@ -1,33 +1,38 @@
 // Distances to the target, in directed gameplay hops. Transfers at a shared
 // station are free; a rapid service segment is one hop regardless of geometry.
 
-import type { ServiceId, StationId } from "../../../types/network";
+import type { Segment, ServiceId, StationId } from "../../../types/network";
 import { GameEngineError } from "./errors";
 import type { RailwayNetwork } from "./network";
 
 // Built networks, including nested records and arrays, are immutable by contract.
 // This identity-keyed cache has no invalidation; edits require building a new network.
 const cache = new WeakMap<RailwayNetwork, Map<ServiceId, ReadonlyMap<StationId, number>>>();
-const adjacencyCache = new WeakMap<RailwayNetwork, ReadonlyMap<StationId, readonly StationId[]>>();
+const adjacencyCache = new WeakMap<RailwayNetwork, ReadonlyMap<StationId, readonly Segment[]>>();
 const predecessorCache = new WeakMap<RailwayNetwork, ReadonlyMap<StationId, readonly StationId[]>>();
 
 export interface NearestTargetStation {
   stationId: StationId;
-  /** Directed search distance, not a count of segments ridden by deadhead. */
+  /** Directed hops. */
   distance: number;
 }
 
-function forwardAdjacency(network: RailwayNetwork): ReadonlyMap<StationId, readonly StationId[]> {
+function forwardAdjacency(network: RailwayNetwork): ReadonlyMap<StationId, readonly Segment[]> {
   const cached = adjacencyCache.get(network);
   if (cached) return cached;
-  const adjacency = new Map<StationId, StationId[]>();
+  const adjacency = new Map<StationId, Segment[]>();
   for (const segment of network.segmentsById.values()) {
     const next = adjacency.get(segment.from) ?? [];
-    next.push(segment.to);
+    next.push(segment);
     adjacency.set(segment.from, next);
   }
   adjacencyCache.set(network, adjacency);
   return adjacency;
+}
+
+/** The directed segments that leave a station, in network order. */
+export function segmentsFrom(network: RailwayNetwork, stationId: StationId): readonly Segment[] {
+  return forwardAdjacency(network).get(stationId) ?? [];
 }
 
 /**
@@ -56,7 +61,6 @@ export function nearestStation(
   from: StationId,
 ): NearestTargetStation {
   if (!network.stationsById.has(from)) throw new GameEngineError("INVALID_STATE", `Unknown origin station ${from}`);
-  const adjacency = forwardAdjacency(network);
   const seen = new Set<StationId>([from]);
   let frontier: StationId[] = [from];
   for (let distance = 0; frontier.length > 0; distance += 1) {
@@ -65,7 +69,7 @@ export function nearestStation(
     if (stationId !== undefined) return { stationId, distance };
     const next: StationId[] = [];
     for (const station of frontier) {
-      for (const neighbour of adjacency.get(station) ?? []) {
+      for (const { to: neighbour } of segmentsFrom(network, station)) {
         if (seen.has(neighbour)) continue;
         seen.add(neighbour);
         next.push(neighbour);

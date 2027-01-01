@@ -15,7 +15,7 @@ import type { GeometryIndex, StepPath } from "./animation/movePath";
 import { buildClearRoute } from "./clearRoute";
 import { buildShareText } from "./shareText";
 import { summarizeGame, type GameSummary } from "./gameSummary";
-import { findSegment, isCoverageGoal, nextStationId, stopsAhead, type RailwayNetwork } from "./engine";
+import { findSegment, isCoverageGoal, nextStationId, relocationHops, stopsAhead, type RailwayNetwork } from "./engine";
 import { createGoalModel } from "./goalModel";
 import type { SegmentTraversedEvent } from "./engine/types";
 import type { PresentationResolver } from "./presentationResolver";
@@ -47,7 +47,13 @@ export type ClearRecordTraversal =
       readonly landing: LandingChoice | null;
       readonly hops: readonly ClearHop[];
     }
-  | { readonly kind: "deadhead"; readonly recordIndex: number; readonly toStationId: string }
+  | {
+      readonly kind: "deadhead";
+      readonly recordIndex: number;
+      readonly toStationId: string;
+      /** The way there; its hops may be on several lines. */
+      readonly hops: readonly ClearHop[];
+    }
   | { readonly kind: "invalid" };
 
 export interface ClearRouteLeg {
@@ -60,7 +66,7 @@ export interface ClearRouteLeg {
 
 export interface ClearTurnSpan {
   readonly recordIndex: number;
-  /** Half-open range of route steps drawn during this saved turn; empty for deadheads and zero-hop rides. */
+  /** Half-open range of route steps drawn during this saved turn; empty for a turn that stayed where it was. */
   readonly firstStepIndex: number;
   readonly endStepIndexExclusive: number;
   /** Coordinate of the saved turn's destination station when it resolves in the network. */
@@ -121,11 +127,22 @@ function mapDeadheadRecord(
 ): ClearRecordTraversal {
   const relocation = record.relocation;
   if (record.fromStationId !== expectedFromStationId || !input.network.stationsById.has(record.fromStationId) ||
-    !input.network.stationsById.has(record.toStationId) || record.traversedSegmentIds.length !== 0 ||
-    record.physicalHops !== 0 || !relocation || relocation.fromStationId !== record.fromStationId ||
+    !input.network.stationsById.has(record.toStationId) ||
+    record.physicalHops !== record.traversedSegmentIds.length || !relocation || relocation.fromStationId !== record.fromStationId ||
     relocation.toStationId !== record.toStationId || !input.network.servicesById.has(relocation.serviceId) ||
     !isDirection(relocation.direction)) return invalidTraversal();
-  return { kind: "deadhead", recordIndex, toStationId: record.toStationId };
+  const events = relocationHops(input.network, record.fromStationId, record.traversedSegmentIds);
+  if (!events || (events.at(-1)?.toStationId ?? record.fromStationId) !== record.toStationId) return invalidTraversal();
+  return { kind: "deadhead", recordIndex, toStationId: record.toStationId,
+    hops: events.map((event, hopIndex) => clearHop({ ...event, newlyCompleted: false }, recordIndex, hopIndex, input)) };
+}
+
+function clearHop(event: SegmentTraversedEvent, recordIndex: number, hopIndex: number, input: ClearResultInput): ClearHop {
+  return {
+    recordIndex, hopIndex, event,
+    lineGroupId: input.presentation.lineGroupId(event.serviceId),
+    color: input.presentation.lineGroupColor(event.serviceId) ?? input.network.servicesById.get(event.serviceId)!.color,
+  };
 }
 
 /** Map one saved record only after verifying its complete station and directed-segment chain. */
@@ -166,13 +183,7 @@ export function mapSavedRecord(
       toStationId: next,
       newlyCompleted: false,
     };
-    hops.push({
-      recordIndex,
-      hopIndex,
-      event,
-      lineGroupId: input.presentation.lineGroupId(ride.serviceId),
-      color: input.presentation.lineGroupColor(ride.serviceId) ?? input.network.servicesById.get(ride.serviceId)!.color,
-    });
+    hops.push(clearHop(event, recordIndex, hopIndex, input));
     currentStationId = next;
   }
   if (currentStationId !== record.toStationId ||
@@ -273,10 +284,6 @@ function farthestStation(
   const candidates: { stationId: string; coordinates: Position }[] = [];
   addStationCandidate(input.game.config.startStationId, input, visited, candidates);
   for (const traversal of traversals) {
-    if (traversal.kind === "deadhead") {
-      addStationCandidate(traversal.toStationId, input, visited, candidates);
-      continue;
-    }
     if (traversal.kind === "invalid") continue;
     for (const hop of traversal.hops) {
       addStationCandidate(hop.event.fromStationId, input, visited, candidates);

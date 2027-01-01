@@ -66,7 +66,8 @@ export function displayedProgress(
   return {
     stationId,
     previousStationId: lastStep?.fromStationId,
-    position: frame?.position ?? platformPosition(network, ridingServiceId, stationId),
+    // A deadhead train sets off from a station its destination line need not serve.
+    position: frame?.position ?? platformPosition(network, ridingServiceId, stationId) ?? steps[0]?.points[0] ?? null,
     completedSegmentIds: visibleCompletedSegmentIds(
       game.completedSegmentIds,
       steps,

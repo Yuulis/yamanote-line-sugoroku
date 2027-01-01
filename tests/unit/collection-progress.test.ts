@@ -78,12 +78,12 @@ describe("deriveCollectionProgress", () => {
     expect(progress.visitedStations).toBe(2);
   });
 
-  it("counts a deadhead destination without counting a ridden line", () => {
+  it("counts nothing new for a turn that stayed where it was", () => {
     const { network, presentation } = fixture();
     const progress = deriveCollectionProgress(M_START, [
-      { traversedSegmentIds: [], relocationDestinationId: "s1" },
+      { traversedSegmentIds: [] },
     ], network, presentation);
-    expect(progress.visitedStations).toBe(2);
+    expect(progress.visitedStations).toBe(1);
     expect(progress.riddenLines).toBe(0);
   });
 

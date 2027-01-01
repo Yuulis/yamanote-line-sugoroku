@@ -2,7 +2,7 @@ import type { RailwayNetwork } from "./engine";
 import type { PresentationResolver } from "./presentationResolver";
 
 export interface CollectionVisit {
-  readonly traversedSegmentIds: readonly string[]; readonly relocationDestinationId?: string;
+  readonly traversedSegmentIds: readonly string[];
 }
 export interface CollectionProgress {
   readonly visitedStations: number; readonly totalStations: number;
@@ -26,9 +26,6 @@ export function deriveCollectionProgress(
       visitedStationIds.add(segment.from);
       visitedStationIds.add(segment.to);
       riddenLineGroupIds.add(presentation.lineGroupId(segment.serviceId));
-    }
-    if (visit.relocationDestinationId !== undefined) {
-      visitedStationIds.add(visit.relocationDestinationId);
     }
   }
 

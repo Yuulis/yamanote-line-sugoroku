@@ -5,6 +5,8 @@ import { GameEngineError } from "./errors";
 import { deadheadDestination, type RelocationOutcome } from "./itemOptions";
 import { advance, assertSettledPosition, type Advance, type GamePosition } from "./movement";
 import { type RailwayNetwork, stopsAhead } from "./network";
+import { relocationHops, shortestRoute } from "./relocation";
+import type { SegmentTraversedEvent } from "./types";
 
 const OVERSLEEP_LOOP_HOPS = 6;
 const RAPID_MIN_SERVICES = 2;
@@ -26,10 +28,11 @@ export interface DeadheadMovement {
   stationId: StationId;
   pips: null;
   hopBudget: null;
-  physicalHops: 0;
-  traversedSegmentIds: [];
+  physicalHops: number;
+  /** The way to the destination, over any lines; it ends before the goal's next section. */
+  traversedSegmentIds: SegmentId[];
   completedSegmentIds: SegmentId[];
-  events: [];
+  events: SegmentTraversedEvent[];
   cleared: false;
   stopReason: "relocation";
   unusedPips: null;
@@ -81,10 +84,14 @@ export function advanceWithMode(
   assertSettledPosition(state, network);
   if (request.mode === "deadhead") {
     const relocation = deadheadDestination(state, network);
+    const traversedSegmentIds = shortestRoute(network, relocation.fromStationId, relocation.toStationId, state.currentServiceId);
+    const events = relocationHops(network, relocation.fromStationId, traversedSegmentIds, state.completedSegmentIds);
+    if (!events) throw new GameEngineError("INVALID_NETWORK", `Broken route to ${relocation.toStationId}`);
     return {
       mode: "deadhead", stationId: relocation.toStationId, pips: null, hopBudget: null,
-      physicalHops: 0, traversedSegmentIds: [], completedSegmentIds: [...state.completedSegmentIds],
-      events: [], cleared: false, stopReason: "relocation", unusedPips: null, relocation,
+      physicalHops: events.length, traversedSegmentIds,
+      completedSegmentIds: [...state.completedSegmentIds, ...events.flatMap(({ segmentId, newlyCompleted }) => newlyCompleted ? [segmentId] : [])],
+      events, cleared: false, stopReason: "relocation", unusedPips: null, relocation,
     };
   }
   if (request.mode === "local") return { ...advance(state, 1, network), mode: "local", pips: 1, hopBudget: 1, physicalHops: 1 };

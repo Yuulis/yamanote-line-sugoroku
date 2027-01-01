@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 import type { ItemGameState } from "../../src/types/network";
-import { beginItemTurn, finishItemTurn, playItemTurn, serializeGame } from "../../src/features/game/engine";
+import { beginItemTurn, finishItemTurn, playItemTurn, serializeGame, shortestRoute } from "../../src/features/game/engine";
 import { createPresentationResolver } from "../../src/features/game/presentationResolver";
 import { advance } from "../../src/features/game/engine/movement";
 import { ITEM_DESCRIPTIONS, ITEM_SHORT_NAMES, itemTiming } from "../../src/features/game/itemPresentation";
@@ -704,22 +704,24 @@ test("delay countdown updates after each turn, survives resume, and announces ac
   }
 });
 
-test("deadhead repositions directly, with no die or invented route", async ({ page, railwayBundle }) => {
+test("deadhead runs its shortest route without a die", async ({ page, railwayBundle }) => {
   const base = await scenario(page, railwayBundle, "deadhead");
   await useInventoryItem(page, "回送列車");
   await diceButton(page).click();
   await finishReducedTurn(page, base.turn);
   const arrived = await itemSave(page);
   const record = arrived.movementHistory.at(-1)!;
-  expect(record).toMatchObject({ kind: "deadhead", rawRoll: null, physicalHops: 0, traversedSegmentIds: [] });
+  const expected = shortestRoute(railwayBundle.network, base.currentStationId, arrived.currentStationId, base.currentServiceId);
+  expect(expected.length).toBeGreaterThan(0);
+  expect(record).toMatchObject({ kind: "deadhead", rawRoll: null, physicalHops: expected.length, traversedSegmentIds: expected });
   await openGameLog(page);
   await expect(panelStat(page, "出目")).toHaveText("回送（サイコロなし）");
-  await expect(gamePanel(page).locator(".game-panel__lottery")).toContainText("走行区間なし");
+  await expect(gamePanel(page).locator(".game-panel__lottery")).toContainText(`へ移りました（${expected.length}駅）`);
   await closeGameLog(page);
   await expect.poll(async () => (await readMap(page))?.marker).toEqual(
     railwayBundle.network.servicesById.get(arrived.currentServiceId)!.platformCoordinates[arrived.currentStationId],
   );
-  expect(arrived.completedSegmentIds).toEqual(base.completedSegmentIds);
+  expect(new Set(arrived.completedSegmentIds)).toEqual(new Set([...base.completedSegmentIds, ...expected]));
 });
 
 test("the reroll ticket asks once, then the second die decides the move", async ({ page, railwayBundle }) => {

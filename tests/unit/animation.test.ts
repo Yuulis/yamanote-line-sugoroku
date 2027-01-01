@@ -484,7 +484,7 @@ describe("item movement presentation", () => {
     expect(frameAt(long, 0, 0)).toMatchObject({ done: true, stepsCompleted: 300 });
   });
 
-  it("does not invent a path for deadhead and immediately shows the relocated platform", async () => {
+  it("runs a deadhead train along its route, from the old station to the new platform", async () => {
     const { loadBundle } = await import("../e2e/fixtures/bundle");
     const { itemScenario } = await import("../e2e/fixtures/itemScenarios");
     const { platformPosition, serializeGame } = await import("../../src/features/game/engine");
@@ -500,20 +500,25 @@ describe("item movement presentation", () => {
     const resolving = reduceGameSession(draft, { type: "item-commit", ...itemActionIdentity(draft) }, game.config, bundle.network);
     expect(displayedProgress(sessionProgress(resolving), bundle.network, null).stationId).toBe(game.currentStationId);
     const live = reduceGameSession(resolving, { type: "item-save-attempted", ...itemActionIdentity(resolving) }, game.config, bundle.network);
-    expect(buildMovePlan(live.animation!.events, bundle.network, new Map())).toEqual([]);
+    const steps = buildMovePlan(live.animation!.events, bundle.network, new Map());
+    expect(steps.length).toBeGreaterThan(0);
+    expect([steps[0]!.fromStationId, steps.at(-1)!.toStationId]).toEqual([game.currentStationId, live.game.currentStationId]);
+    const leaving = displayedProgress(sessionProgress(live), bundle.network, { fromStationId: game.currentStationId, steps, frame: null });
+    expect(leaving.stationId).toBe(game.currentStationId);
+    expect(leaving.position).toEqual(steps[0]!.points[0]);
     const lookup = readSave({ getItem: () => serializeGame(live.game), setItem: () => {}, removeItem: () => {} }, bundle.network, game.config);
     if (lookup.kind !== "valid") throw new Error("Expected replay-validated deadhead save");
     for (const session of [live, resumeSession(lookup.game, bundle.network)]) {
       const progress = sessionProgress(session);
       const record = progress.movementHistory!.at(-1)!;
       expect(record).toBe(session.game.movementHistory.at(-1));
-      expect(record).toMatchObject({ kind: "deadhead", rawRoll: null, stopReason: "relocation", traversedSegmentIds: [] });
+      expect(record).toMatchObject({ kind: "deadhead", rawRoll: null, stopReason: "relocation", traversedSegmentIds: steps.map(({ segmentId }) => segmentId) });
       expect(record).not.toHaveProperty("roll");
       const shown = displayedProgress(progress, bundle.network, null);
       expect(shown.stationId).toBe(session.game.currentStationId);
       expect(shown.stationId).not.toBe(game.currentStationId);
       expect(shown.position).toEqual(platformPosition(bundle.network, session.game.currentServiceId, session.game.currentStationId));
-      expect(shown.completedSegmentIds).toEqual(game.completedSegmentIds);
+      expect(new Set(shown.completedSegmentIds)).toEqual(new Set([...game.completedSegmentIds, ...steps.map(({ segmentId }) => segmentId)]));
     }
   });
 });

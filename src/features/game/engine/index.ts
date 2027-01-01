@@ -58,6 +58,7 @@ export {
   type RideMovement,
   type RideMovementRequest,
 } from "./itemMovement";
+export { relocationHops, shortestRoute } from "./relocation";
 export {
   deadheadDestination,
   directionHint,

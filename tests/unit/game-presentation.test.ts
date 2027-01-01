@@ -317,7 +317,7 @@ describe("verified item notices", () => {
       serviceId: "jr-yamanote", direction: 1 as const, endpointKind: null, landing: null };
     expect(arrivalSummary(1, last, 0, 30, network)).not.toContain("ゴール");
     expect(arrivalSummary(1, { ...last, stopReason: "goal" }, 30, 30, network)).toContain("ゴール");
-    expect(arrivalSummary(1, { ...last, roll: null, stopReason: "relocation" }, 0, 30, network)).toContain("回送列車で新橋へ移りました（走行区間なし）");
+    expect(arrivalSummary(1, { ...last, roll: null, stopReason: "relocation" }, 0, 30, network)).toContain("回送列車で新橋にとどまりました");
   });
 });
 
@@ -457,7 +457,7 @@ it("restores result history with item pips, physical hops, and relocation instea
       expect(text).toContain(`${record.physicalHops}駅移動`);
       expect(text).toContain(`残り${record.unusedPips}は使わず`);
     } else {
-      expect(text).toContain("走行区間なし");
+      expect(text).toContain(`へ移りました（${record.traversedSegmentIds.length}駅）`);
       expect(text).not.toContain("出目");
       expect(text).not.toContain("ゴール");
     }
