@@ -321,5 +321,5 @@
   "startStationId": "shimbashi",
   "targetServiceId": "jr-yamanote",
   "uiPresentationFile": "ui-presentation.json",
-  "uiPresentationSha256": "565cc173bcee5a1147217413252ecc2406d342dbc49db72d44cae9d39350e1fe"
+  "uiPresentationSha256": "52e3b8997b6cdf7720b819750abbe07bcf85a40ba87fc0bd9ed2da9c65fa889b"
 }

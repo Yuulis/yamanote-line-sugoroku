@@ -190,7 +190,7 @@ describe("S6 presentation metadata", () => {
     expect(resolver.serviceStationName(M_LOOP, "b")).toBe("つつじヶ丘・つつじケ丘");
   });
 
-  it("keeps the JR spelling in the station label while retaining a private-line stop spelling", () => {
+  it.each(["東日本旅客鉄道", "東海旅客鉄道", "西日本旅客鉄道"])("keeps the spelling of %s in the station label while retaining a private-line stop spelling", (jrOperator) => {
     const input = multiServiceInput();
     const network = buildRailwayNetwork({
       ...input,
@@ -199,17 +199,17 @@ describe("S6 presentation metadata", () => {
         : station),
       services: input.services.map((service) => ({
         ...service,
-        operator: service.id === M_LOOP ? "東日本旅客鉄道" : "東京都交通局",
+        operator: service.id === M_LOOP ? jrOperator : "東京都交通局",
       })),
     });
     const uiPresentation: UiPresentation = {
       version: 1,
       operators: [
-        { id: "東日本旅客鉄道", name: "東日本旅客鉄道" },
+        { id: jrOperator, name: jrOperator },
         { id: "東京都交通局", name: "東京都交通局" },
       ],
       lineGroups: [
-        { id: "jr-loop", name: "JR線", operatorId: "東日本旅客鉄道", color: "#123456", serviceIds: [M_LOOP] },
+        { id: "jr-loop", name: "JR線", operatorId: jrOperator, color: "#123456", serviceIds: [M_LOOP] },
         { id: "toei", name: "都営線", operatorId: "東京都交通局", color: "#234567", serviceIds: [M_LINE, M_SPUR] },
       ],
       stations: [],

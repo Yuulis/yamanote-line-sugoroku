@@ -1,6 +1,6 @@
 {
   "schemaVersion": 3,
-  "dataVersion": "n02-2025-e588797493c6",
+  "dataVersion": "n02-2025-379eac23f9b8",
   "updatedAt": "2026-12-31",
   "source": {
     "name": "国土数値情報（鉄道データ）",
@@ -4163,6 +4163,11 @@
       },
       {
         "serviceId": "keihan-katano",
+        "stationId": "hoshigaoka",
+        "name": "星ヶ丘"
+      },
+      {
+        "serviceId": "keihan-katano",
         "stationId": "kawachi-iwafune",
         "name": "河内森"
       },
@@ -4175,6 +4180,11 @@
         "serviceId": "keihan-ishiyama",
         "stationId": "ishiyama",
         "name": "京阪石山"
+      },
+      {
+        "serviceId": "keihan-ishiyama",
+        "stationId": "kawaragahama",
+        "name": "瓦ヶ浜"
       },
       {
         "serviceId": "keihan-ishiyama",
@@ -4232,9 +4242,24 @@
         "name": "新祝園"
       },
       {
+        "serviceId": "kintetsu-kyoto",
+        "stationId": "amagatsuji",
+        "name": "尼ヶ辻"
+      },
+      {
         "serviceId": "kintetsu-minami-osaka",
         "stationId": "tennoji",
         "name": "大阪阿部野橋"
+      },
+      {
+        "serviceId": "kintetsu-minami-osaka",
+        "stationId": "komagatani",
+        "name": "駒ヶ谷"
+      },
+      {
+        "serviceId": "kintetsu-keihanna",
+        "stationId": "gakken-nara-tomigaoka",
+        "name": "学研奈良登美ヶ丘"
       },
       {
         "serviceId": "kintetsu-tawaramoto",
@@ -4257,6 +4282,16 @@
         "name": "鳥居前"
       },
       {
+        "serviceId": "kintetsu-ikoma-cable",
+        "stationId": "kasumigaoka",
+        "name": "霞ヶ丘"
+      },
+      {
+        "serviceId": "nankai-koya",
+        "stationId": "mikunigaoka",
+        "name": "三国ヶ丘"
+      },
+      {
         "serviceId": "nankai-shiomibashi",
         "stationId": "ashiharabashi",
         "name": "芦原町"
@@ -4265,6 +4300,11 @@
         "serviceId": "nankai-shiomibashi",
         "stationId": "sakuragawa",
         "name": "汐見橋"
+      },
+      {
+        "serviceId": "nankai-kada",
+        "stationId": "nirigahama",
+        "name": "二里ヶ浜"
       },
       {
         "serviceId": "sanyo-main",
@@ -4283,6 +4323,11 @@
       },
       {
         "serviceId": "sanyo-main",
+        "stationId": "kasumigaoka-hyogo",
+        "name": "霞ヶ丘"
+      },
+      {
+        "serviceId": "sanyo-main",
         "stationId": "maiko",
         "name": "舞子公園"
       },
@@ -4290,6 +4335,16 @@
         "serviceId": "sanyo-main",
         "stationId": "akashi",
         "name": "山陽明石"
+      },
+      {
+        "serviceId": "sanyo-main",
+        "stationId": "eigashima",
+        "name": "江井ヶ島"
+      },
+      {
+        "serviceId": "sanyo-main",
+        "stationId": "nishi-eigashima",
+        "name": "西江井ヶ島"
       },
       {
         "serviceId": "sanyo-main",
@@ -4320,6 +4375,11 @@
         "serviceId": "kobe-kaigan",
         "stationId": "kobe",
         "name": "ハーバーランド"
+      },
+      {
+        "serviceId": "kobe-kaigan",
+        "stationId": "komagabayashi",
+        "name": "駒ヶ林"
       },
       {
         "serviceId": "kobe-portliner",
@@ -4355,6 +4415,16 @@
         "serviceId": "hankai-uemachi",
         "stationId": "sumiyoshi-higashi",
         "name": "神ノ木"
+      },
+      {
+        "serviceId": "mizuma",
+        "stationId": "mikayamaguchi",
+        "name": "三ヶ山口"
+      },
+      {
+        "serviceId": "kyoto-karasuma",
+        "stationId": "matsugasaki",
+        "name": "松ヶ崎"
       },
       {
         "serviceId": "kyoto-karasuma",

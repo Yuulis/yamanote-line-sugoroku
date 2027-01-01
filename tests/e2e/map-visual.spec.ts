@@ -561,7 +561,8 @@ const FULL_GOAL_GUIDANCE = "新橋に着けばクリア";
 const SHORT_GOAL_LABEL = "あとは";
 const SHORT_GOAL_STATION = "新橋へ";
 // Short-landscape HUD layout at the three reported desktop viewport sizes.
-const MILESTONE_TEST_TIMEOUT_MS = 60_000;
+// It loads the whole network 14 times on desktop; that takes up to 60 s with two workers.
+const MILESTONE_TEST_TIMEOUT_MS = 90_000;
 const MILESTONE_TOAST = "30区間を踏破！あとは新橋に着けばクリア";
 const INITIAL_GAME_TURN = 0;
 const FIRST_ROLLED_TURN = 1;

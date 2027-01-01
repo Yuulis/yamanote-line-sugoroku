@@ -20,7 +20,7 @@ export interface PresentationResolver {
   candidateRows(serviceIds: readonly string[]): UiCandidateRow[];
 }
 
-const JR_OPERATOR_ID = "東日本旅客鉄道";
+const JR_OPERATOR_IDS: ReadonlySet<string> = new Set(["東日本旅客鉄道", "東海旅客鉄道", "西日本旅客鉄道"]);
 
 function isAuditedSmallKeVariant(canonical: string, original: string): boolean {
   if (canonical.length !== original.length) return false;
@@ -69,15 +69,15 @@ export function createPresentationResolver(
 
     const aliases = stationAliases.get(stationId) ?? [];
     const stationServices = network.servicesByStation.get(stationId) ?? [];
-    const hasJrService = stationServices.some(
-      (serviceId) => network.servicesById.get(serviceId)?.operator === JR_OPERATOR_ID,
-    );
+    const isJrService = (serviceId: string) =>
+      JR_OPERATOR_IDS.has(network.servicesById.get(serviceId)?.operator ?? "");
+    const hasJrService = stationServices.some(isJrService);
     const smallKeStopName = hasJrService
       ? undefined
       : (stopNamesByStation.get(stationId) ?? []).find((stop) =>
           stop.stationId === stationId &&
           isAuditedSmallKeVariant(station.name, stop.name) &&
-          network.servicesById.get(stop.serviceId)?.operator !== JR_OPERATOR_ID,
+          !isJrService(stop.serviceId),
         )?.name;
 
     const primary = smallKeStopName ?? station.name;

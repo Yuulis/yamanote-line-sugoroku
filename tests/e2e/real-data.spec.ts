@@ -238,11 +238,11 @@ test("the shipped Tokyo suburban product network starts, moves and restores with
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
   page.on("console", (message) => { if (message.type() === "error") errors.push(message.text()); });
-  expect(railwayBundle.network.stationsById.size).toBe(2_519);
+  expect(railwayBundle.network.stationsById.size).toBe(3_233);
   expect(railwayBundle.network.servicesById.size).toBe(255);
-  expect(railwayBundle.network.segmentsById.size).toBe(6_106);
+  expect(railwayBundle.network.segmentsById.size).toBe(7_790);
   if (!railwayBundle.data.services.ok) throw new Error("The shipped service catalogue did not load");
-  expect(railwayBundle.data.services.value.services.reduce((sum, service) => sum + service.stationIds.length, 0)).toBe(3_248);
+  expect(railwayBundle.data.services.value.services.reduce((sum, service) => sum + service.stationIds.length, 0)).toBe(4_159);
   await openTitle(page);
   await expect(page.getByText("東京近郊版", { exact: true })).toBeAttached();
   await page.evaluate(() => performance.mark("jrcr-s6-app-start"));

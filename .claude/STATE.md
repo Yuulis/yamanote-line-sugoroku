@@ -90,7 +90,7 @@ Rolling progress summary (latest 5 checkpoints): [PROGRESS.md](../PROGRESS.md)
 
 - Plan approved 2027-01-01 (Shinkansen: Kodama only, all 17 stations). Five PRs, with a stop and a report after each:
   1. trunk lines (Tokaido Shinkansen, JR West, Osaka Metro): merged into `develop` as #307 on 2027-01-01.
-  2. the other lines on `feature/238-kansai-lines`: 71 services, `line_coverage` for Kansai, GeoJSON gzip cap 563,200 (511,454 used), total 811,111 of 921,600.
+  2. the other lines on `feature/238-kansai-lines`: 71 services, `line_coverage` for Kansai, GeoJSON gzip cap 563,200 (511,454 used), total 811,099 of 921,600.
   3. goals and screens. 4. goals in rooms. 5. lengths, logo, guide, docs, release notes (counts in `README.md`, `rules.md`, `releaseNotes.ts` still describe Kanto only).
 - Yamanote lap, 1,000 games, median turns: greedy play 48 before Kansai, 50 now; random play 105, then 103.
 - Before release, ask the user if the median of the Yamanote lap moves by more than 10%.
