@@ -65,7 +65,7 @@ function ProductionAppHarness(value: React.ComponentProps<typeof GameApp>): Reac
 
 function props(overrides: Partial<GameHudProps> = {}): GameHudProps {
   return {
-    title: "山手線すごろく", subtitle: "東京近郊版", headingRef: createRef<HTMLHeadingElement>(),
+    title: "山手線すごろく", subtitle: "東京・関西版", headingRef: createRef<HTMLHeadingElement>(),
     station: "東京", ride: "山手線", lineBadge: { groupId: "jr-yamanote", code: "JY", color: "#80c241", name: "山手線", textColor: "#000000" },
     direction: "外回り", turn: 5, completed: 3, required: 30, saveStatus: null,
     saveStatusMessage: "未保存", canRoll: true, canSkip: false, animating: false, draftSelected: false,

@@ -70,12 +70,12 @@ function liveRegions(container: HTMLElement): HTMLElement[] {
   return [...container.querySelectorAll<HTMLElement>('[role="status"], [aria-live]')];
 }
 
-const expectedText = "山手線すごろく 東京近郊版をクリア！\n所要ターン数 61・移動回数 0・乗換回数 0\n#山手線すごろく\nhttps://yamanote-line-sugoroku.vercel.app";
+const expectedText = "山手線すごろく 東京・関西版をクリア！\n所要ターン数 61・移動回数 0・乗換回数 0\n#山手線すごろく\nhttps://yamanote-line-sugoroku.vercel.app";
 
 describe("result share text", () => {
   it("builds the exact current edition text", () => {
     expect(buildShareText(display, { turns: 61, moves: 240, transfers: 35 })).toBe(
-      "山手線すごろく 東京近郊版をクリア！\n所要ターン数 61・移動回数 240・乗換回数 35\n#山手線すごろく\nhttps://yamanote-line-sugoroku.vercel.app",
+      "山手線すごろく 東京・関西版をクリア！\n所要ターン数 61・移動回数 240・乗換回数 35\n#山手線すごろく\nhttps://yamanote-line-sugoroku.vercel.app",
     );
   });
 
@@ -195,7 +195,7 @@ describe("item result accounting", () => {
     const itemGame = state("jr-yamanote", [ride(1, "toei-mita", "metro-marunouchi"), deadhead(2, "jr-yamanote")]);
     expect(summarizeGame(itemGame, grouped)).toEqual({ turns: 2, moves: 2, transfers: 3 });
     expect(buildShareText(display, summarizeGame(itemGame, grouped))).toBe(
-      "山手線すごろく 東京近郊版をクリア！\n所要ターン数 2・移動回数 2・乗換回数 3\n#山手線すごろく\nhttps://yamanote-line-sugoroku.vercel.app",
+      "山手線すごろく 東京・関西版をクリア！\n所要ターン数 2・移動回数 2・乗換回数 3\n#山手線すごろく\nhttps://yamanote-line-sugoroku.vercel.app",
     );
   });
 

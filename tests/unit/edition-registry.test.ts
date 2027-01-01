@@ -48,8 +48,8 @@ describe("edition registry", () => {
     expect(indexHtml).toContain(`<title>${edition.display.documentTitle}</title>`);
     expect(edition.display).toEqual({
       title: "山手線すごろく",
-      subtitle: "東京近郊版",
-      documentTitle: "山手線すごろく — 東京近郊版",
+      subtitle: "東京・関西版",
+      documentTitle: "山手線すごろく — 東京・関西版",
       logoUrl: `${import.meta.env.BASE_URL}logo.svg`,
       logoImageUrl: "/logo.png",
       ticket: {

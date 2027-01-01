@@ -92,7 +92,7 @@ Rolling progress summary (latest 5 checkpoints): [PROGRESS.md](../PROGRESS.md)
   1. trunk lines (Tokaido Shinkansen, JR West, Osaka Metro): merged into `develop` as #307 on 2027-01-01.
   2. the other lines on `feature/238-kansai-lines` (#309): 71 services, `line_coverage` for Kansai, GeoJSON gzip cap 563,200 (511,454 used), total 811,099 of 921,600.
   3. goals and screens: merged as #310 on 2027-01-01. `lineGoals.ts` (both loops, Osaka Loop lap, special rapid), goal copy by line, no new achievements. Median turns of casual / greedy play: 106 / 64, 42 / 22, 29 / 18.
-  4. goals in rooms on `feature/238-kansai-rooms`: the host picks the lap, the Osaka Loop or the special rapid (`src/features/multiplayer/raceGoals.ts`); protocol 2, room schema 5. Casual play, first of 2 / 3 / 4 players: 74 / 58 / 49, 22 / 14 / 11, 18 / 14 / 11 turns.
-  5. lengths, subtitle 「東京・関西版」 with logo, guide, docs, release notes (counts in `README.md`, `rules.md`, `releaseNotes.ts` still describe Kanto only).
-- Yamanote lap, 1,000 games, median turns: greedy play 48 before Kansai, 50 now; random play 105, then 103.
-- Before release, ask the user if the median of the Yamanote lap moves by more than 10%.
+  4. goals in rooms: merged as #311 on 2027-01-01. Staging, four players: start 128-182 ms, turns 30-46 ms (max 74). The host picks the lap, the Osaka Loop or the special rapid (`src/features/multiplayer/raceGoals.ts`); protocol 2, room schema 5. Casual play, first of 2 / 3 / 4 players: 74 / 58 / 49, 22 / 14 / 11, 18 / 14 / 11 turns.
+  5. lengths, the name 「東京・関西版」 with logo and share image, guide, docs, README images, release notes: on `feature/238-kansai-finish`.
+- After PR 5: the release of v3.0.0 (`docs/manual/public-launch/release-notes-3.0.0.md`): the user picks the day, then the announcement, then the PR to `master` with `Closes #238` and `Closes #261`.
+- Yamanote lap, 1,000 games, median turns: greedy play 48 in v2.1.0, 50 now; random play 97, then 105 (+8%).

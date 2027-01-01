@@ -244,10 +244,10 @@ test("the shipped Tokyo suburban product network starts, moves and restores with
   if (!railwayBundle.data.services.ok) throw new Error("The shipped service catalogue did not load");
   expect(railwayBundle.data.services.value.services.reduce((sum, service) => sum + service.stationIds.length, 0)).toBe(4_159);
   await openTitle(page);
-  await expect(page.getByText("東京近郊版", { exact: true })).toBeAttached();
+  await expect(page.getByText("東京・関西版", { exact: true })).toBeAttached();
   await page.evaluate(() => performance.mark("jrcr-s6-app-start"));
   await startNewGame(page);
-  const panelSubtitle = gamePanel(page).getByText("東京近郊版", { exact: true });
+  const panelSubtitle = gamePanel(page).getByText("東京・関西版", { exact: true });
   await expect(panelSubtitle).toHaveCount(1);
   const subtitleGeometry = await panelSubtitle.evaluate((element) => {
     const style = getComputedStyle(element);
