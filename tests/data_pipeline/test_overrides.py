@@ -170,6 +170,29 @@ def test_extended_scope_rejects_unapproved_prefecture(overrides_copy: Path) -> N
         load_overrides(overrides_copy)
 
 
+def test_drawn_along_takes_the_lines_of_the_whole_track(
+    installed_product_overrides: Overrides,
+) -> None:
+    services = installed_product_overrides
+    along = services.service("jrw-special-rapid").definition.drawn_along
+
+    assert along == ("jrw-hokuriku", "jrw-kyoto-kobe", "jrw-sanyo")
+    assert services.service("jrw-hokuriku").definition.drawn_along == ()
+
+
+@pytest.mark.parametrize("value", [[], ["jrw-sanyo", "jrw-sanyo"], [""], 1])
+def test_drawn_along_rejects_a_malformed_list(
+    overrides_copy: Path, value: object
+) -> None:
+    path = overrides_copy / config.SERVICES_OVERRIDE_FILE
+    services = json.loads(path.read_text(encoding="utf-8"))
+    services["services"][0]["drawnAlong"] = value
+    path.write_text(json.dumps(services, ensure_ascii=False), encoding="utf-8")
+
+    with pytest.raises(OverrideError, match="'drawnAlong' must"):
+        load_overrides(overrides_copy)
+
+
 @pytest.mark.parametrize("target", ["unknown-line", "own id"])
 def test_drawn_along_must_name_another_service(
     overrides_copy: Path, target: str

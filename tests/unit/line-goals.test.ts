@@ -66,6 +66,20 @@ describe("line goals", () => {
     expect(presentation.stationName("osaka")).toContain("梅田");
   });
 
+  it("counts the special rapid station by station over its whole range", () => {
+    const { goal, network } = played.get("special-rapid")!;
+    const ends = new Set(goal.sections.flatMap(({ from, to }) => [from, to]));
+    for (const id of ["tsuruga", "banshu-ako", "kamigori", "seta", "ogoto-onsen"]) expect(ends).toContain(id);
+    const special = network.servicesById.get("jrw-special-rapid")!;
+    expect(special.stationIds).not.toContain("seta");
+    expect(goal.completedCount(["jrw-special-rapid:ishiyama:minami-kusatsu"])).toBe(2);
+    // The lines drawn as the goal are the ones with every station; both run between Kyoto and Yamashina.
+    expect(goal.completedCount(["jrw-kosei:kyoto:yamashina", "jrw-kyoto-kobe:yamashina:kyoto"])).toBe(1);
+    expect(goalTrackOf(editionForGoal(edition, selectedGoal(edition, "special-rapid")))).toBe(goalOf("special-rapid").config.sectionServiceIds);
+    const rules = buildRulesGuide(goalOf("special-rapid").config, { targetServiceName: "新快速", sectionLineNames: goal.sectionLineNames });
+    expect(JSON.stringify(rules)).toContain("琵琶湖・京都・神戸線、北陸線、山陽線、赤穂線、湖西線に乗っても踏破");
+  });
+
   it("calls a single line by its name alone", () => {
     const { goal: { copy } } = played.get("special-rapid")!;
     expect(copy.itemEffects["transfer-guide"]).toBe("着いた駅に、未踏破の区間が残る新快速があれば、次は必ずその路線に乗れる");

@@ -1,0 +1,5 @@
+order,station_id,station_number,platform_selector,original_name,n02_name,n02_operator,source_reason
+0,aioi,,line=赤穂線;group=006554;code=006555,相生,相生,西日本旅客鉄道,"Added for v3.0.0 (Issue #238); order from N02, number and operating distance from https://ja.wikipedia.org/wiki/赤穂線, municipality from the GSI reverse geocoder."
+1,nishi-aioi,,line=赤穂線;group=006622;code=006622,西相生,西相生,西日本旅客鉄道,"Added for v3.0.0 (Issue #238); order from N02, number and operating distance from https://ja.wikipedia.org/wiki/赤穂線, municipality from the GSI reverse geocoder."
+2,sakoshi,,line=赤穂線;group=006749;code=006749,坂越,坂越,西日本旅客鉄道,"Added for v3.0.0 (Issue #238); order from N02, number and operating distance from https://ja.wikipedia.org/wiki/赤穂線, municipality from the GSI reverse geocoder."
+3,banshu-ako,,line=赤穂線;group=006811;code=006811,播州赤穂,播州赤穂,西日本旅客鉄道,"Added for v3.0.0 (Issue #238); order from N02, number and operating distance from https://ja.wikipedia.org/wiki/赤穂線, municipality from the GSI reverse geocoder."

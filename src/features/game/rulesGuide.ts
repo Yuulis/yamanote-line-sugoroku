@@ -41,6 +41,8 @@ export interface RulesGuideOptions {
   readonly targetServiceName?: string;
   /** How a sentence calls the lines of a coverage goal; `GoalCopy.linesName`. */
   readonly targetLinesName?: string;
+  /** Lines on the track of a goal line that skips stations; riding them covers sections too. */
+  readonly sectionLineNames?: readonly string[];
   /** Display name of the start and goal station; falls back to a generic label. */
   readonly startStationName?: string;
   /** Label of the direction the target service runs (e.g. its loop direction); omitted when absent. */
@@ -227,12 +229,15 @@ function goalSection(config: GameConfig, names: GoalNames, targetSegmentCount?: 
   };
 }
 
-function coverageGoalSection({ target, start }: GoalNames, sectionCount?: number): SectionBody {
+function coverageGoalSection({ target, start }: GoalNames, sectionCount?: number, sectionLineNames: readonly string[] = []): SectionBody {
   return {
     paragraphs: [
       `${start}からスタートし、サイコロの出目の数だけ駅を進みます。`,
       "乗換駅で止まると、次に乗る路線を抽選します。",
       `${target}の${segmentsText(sectionCount)}を踏破するとクリアです。同じ区間なら、どちら向きに乗っても踏破になります。`,
+      ...(sectionLineNames.length > 0 ? [
+        `区間は、${target}が止まらない駅も入れて1駅ずつ数えます。${target}で通り過ぎた区間も踏破です。同じ線路を走る${sectionLineNames.join("、")}に乗っても踏破になります。`,
+      ] : []),
     ],
     details: {
       label: GOAL_DETAILS_LABEL,
@@ -337,7 +342,7 @@ export function buildRulesGuide(config: GameConfig, options: RulesGuideOptions =
   const copy = covers ? coverageGoalCopy(target, 0, names.lines)
     : loopGoalCopy({ name: target, directionLabel: names.directionLabel ?? "", segmentCount: 0 });
   const bodyById: Readonly<Record<RulesSectionId, SectionBody>> = {
-    goal: covers ? coverageGoalSection(names, options.targetSegmentCount) : goalSection(config, names, options.targetSegmentCount),
+    goal: covers ? coverageGoalSection(names, options.targetSegmentCount, options.sectionLineNames) : goalSection(config, names, options.targetSegmentCount),
     lottery: covers ? coverageLotterySection(config, names) : lotterySection(config, names),
     items: itemSection(config.itemPolicy),
     controls: controlsSection(),

@@ -173,6 +173,12 @@ export interface GameConfig {
    * coverage goal the target service and direction only say how a game starts.
    */
   coverServiceIds?: readonly ServiceId[];
+  /**
+   * Lines on the track of skip-stop goal services, calling at every station.
+   * Their hops become the sections of the goal: riding them covers a section,
+   * and so does a goal service that runs through it without stopping.
+   */
+  sectionServiceIds?: readonly ServiceId[];
 }
 
 export interface GameState {

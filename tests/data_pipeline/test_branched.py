@@ -51,8 +51,8 @@ def test_every_reviewed_line_passes_its_checks(
     branched.check_branched_services(installed_product_overrides)
 
     assert lines == installed_product_overrides.branched_services
-    assert len(lines) == 13
-    assert sum(len(line.members) - 1 for line in lines) == 16
+    assert len(lines) == 14
+    assert sum(len(line.members) - 1 for line in lines) == 18
 
 
 def test_oedo_course_runs_through_the_junction_twice(
@@ -342,7 +342,7 @@ def test_presentation_shows_one_group_per_line(
 
     merged = branched.merge_presentation(reviewed, installed_product_overrides)
 
-    assert len(merged["lineGroups"]) == 255
+    assert len(merged["lineGroups"]) == 258
     oedo = next(group for group in merged["lineGroups"] if group["id"] == "toei-oedo")
     assert (oedo["name"], oedo["serviceIds"]) == ("大江戸線", ["toei-oedo"])
     known = {group["id"] for group in merged["lineGroups"]}

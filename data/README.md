@@ -1,19 +1,19 @@
 # Railway data pipeline
 
 `public/data/*` is generated deterministically from MLIT N02 2025 and reviewed
-`data/overrides` tables. The bundle covers Kanto, the Tokaido Shinkansen and Kansai. It contains 255 engine
-services, 3,233 station identities and 7,790 directed gameplay segments across
-22 prefectures. It has 4,159 service-stop rows, 7,796 geometry references and a
-maximum chain length of 3. The override tables hold 271 services: 13 lines that
-part (大江戸線, 武蔵野線 and others) are joined from their 29 parts at export
+`data/overrides` tables. The bundle covers Kanto, the Tokaido Shinkansen and Kansai. It contains 258 engine
+services, 3,253 station identities and 7,900 directed gameplay segments across
+23 prefectures. It has 4,216 service-stop rows, 7,906 geometry references and a
+maximum chain length of 3. The override tables hold 276 services: 14 lines that
+part (大江戸線, 武蔵野線 and others) are joined from their 32 parts at export
 ([Lines with branches](#lines-with-branches)). The manifest has one UI line group
 per engine service, across 65 operators. The
-five public files total 5,045,378 raw bytes and 811,335 gzip bytes (level 9,
+five public files total 5,126,247 raw bytes and 826,705 gzip bytes (level 9,
 mtime 0), within the `capital-region` profile caps of 8,388,608 raw and 921,600
-gzip bytes. GeoJSON is 2,484,979 raw / 511,454 gzip bytes. Totals include
+gzip bytes. GeoJSON is 2,532,791 raw / 523,617 gzip bytes. Totals include
 `uiPresentation` in `manifest.json`. The product stop order is pinned by the reviewed
 `data/overrides/expected-catalog.json` (SHA-256
-`62aed16a06e2afb694205f988022789e93e54903d77dd257051b3b839e974e9c`); there
+`c19a930414aaea2ec62a98ba5639fd93cf6d4817762d7a8c34249a8f2cb4ec16`); there
 is no live timetable lookup. Gameplay starts at 新橋. The playable edition uses
 `tokyo-suburban-items-5`.
 
@@ -80,12 +80,12 @@ uv run pytest -q
 
 Build options: `--raw-dir`, `--overrides-dir`, `--out-dir`, `--quiet`.
 
-## Current edition (current bundle `n02-2025-379eac23f9b8`)
+## Current edition (current bundle `n02-2025-a662259b2bd3`)
 
-The reviewed catalogue has 271 services, published as 255, and 3,233 station identities in product
-order across 22 prefectures, with 7,790 directed segments and 30 target
+The reviewed catalogue has 276 services, published as 258, and 3,253 station identities in product
+order across 23 prefectures, with 7,900 directed segments and 30 target
 segments. `data/overrides/dataset.json` pins its reviewed expected catalogue;
-the live bundle is identified by `dataVersion` `n02-2025-379eac23f9b8`. The
+the live bundle is identified by `dataVersion` `n02-2025-a662259b2bd3`. The
 bundle id `n02-2025-7974da15af8e` (up to v2.1.0) is historical. Issue #62 corrected
 10 non-circular services' direction labels to match their displayed endpoint
 stop names. The validator now checks that, for gameplay datasets with
@@ -103,11 +103,11 @@ available directions, the closer and farther directions have weights 3:2
 60% probability; 30% of drops are harmful. Players hold up to three beneficial
 items and actively use at most one per turn. See the
 [current rules](../docs/manual/tokyo-suburban/rules.md) for timing and discard choices.
-The UI presentation catalogue has 65 operators and 255 line groups; 123 station
+The UI presentation catalogue has 65 operators and 258 line groups; 123 station
 aliases and 226 service stop-name overrides preserve reviewed identities and
 labels (including 38 small-ヶ originals).
 
-The output has 7,790 directed segments and 7,796 geometry references; the maximum
+The output has 7,900 directed segments and 7,906 geometry references; the maximum
 chain is 3 primitives. One reviewed platform transfer is
 at 上野 for 常磐線快速 (maximum transfer 150 m; the maximum measured endpoint jump
 is 130.956 m). Reviewed platform-offset exceptions in Kanto are 東京 on 京葉線 (up to 500 m)
@@ -348,13 +348,17 @@ the stop order, municipalities, numbers and operating distance were compared wit
 
 Kansai is on the same network, not an edition of its own (Issue #238). A line runs to its
 real terminus, as in Kanto. The tables hold every line that runs through 京阪神: 東海道新幹線,
-18 services of JR West, the 9 lines of Osaka Metro and 70 services of the private and
+21 services of JR West, the 9 lines of Osaka Metro and 70 services of the private and
 municipal railways (trams, monorails and people movers included).
 
 - **東海道新幹線** stops at all of its 17 stations, like the Kodama. It joins the lines at 東京,
   品川, 新横浜, 小田原 and 熱海 to 米原, 京都 and 新大阪.
-- **新快速** (`jrw-special-rapid`, 米原–姫路, 23 stops) is the only skip-stop service, because it is
-  planned as a goal. The other rapid and express trains, those of the private railways included, are not modelled.
+- **新快速** (`jrw-special-rapid`) is the only skip-stop service, because it is a goal. It runs everywhere its trains
+  run (Issue #313): 敦賀–米原–姫路–上郡, by way of 湖西線 between 山科 and 近江塩津, and to 播州赤穂, 56 stops in all. The
+  other rapid and express trains, those of the private railways included, are not modelled.
+- **北陸線** (米原–敦賀), **山陽線** (姫路–上郡) and **赤穂線** (相生–播州赤穂) stop at every station on the track of 新快速
+  beyond 琵琶湖・京都・神戸線 and 湖西線. Together these five lines give the goal its 114 sections.
+  手柄山平和公園 (opened in 2026-03) is not in the N02 2025 data.
 - **大阪環状線** is the second loop of the network. It has both directions, starts at 大阪 and lists
   the outer track; 天王寺–今宮 is track of the 関西線.
 - **Lines with through trains are one line**: 琵琶湖線, JR京都線 and JR神戸線; 学研都市線 and JR東西線;
@@ -647,7 +651,7 @@ allowed prefectures.
 run together, the path then takes over the points of that service instead of being
 simplified on its own. The map draws two services side by side only where their
 edges are equal, and a skip-stop service would otherwise break into short pieces.
-The named service keeps its own path unchanged. 新快速 follows `jrw-kyoto-kobe`.
+The named service keeps its own path unchanged. It is one id or a list of ids: 新快速 follows the local lines along its way.
 
 `stations.csv` may add an `aliases` cell containing a JSON string array and an
 `n02_operator` cell. Aliases are retained as reviewed identity evidence; they

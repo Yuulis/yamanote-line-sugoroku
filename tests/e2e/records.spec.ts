@@ -120,6 +120,8 @@ test.describe("with the shipped lines", () => {
   test.use({ dataset: "real" });
 
   test("coverage opens by operator and fits every line name", { tag: "@layout" }, async ({ page, railwayBundle }) => {
+    // Every line name of every operator is measured.
+    test.slow();
     const segmentIds = [...railwayBundle.network.segmentsById.values()]
       .filter(({ serviceId, from, to }) => (serviceId === "metro-ginza" || serviceId === "jr-yamanote") || (serviceId.startsWith("jr-") && from < to && from < "k"))
       .map(({ id }) => coverageId(id));
@@ -134,7 +136,7 @@ test.describe("with the shipped lines", () => {
       await operator.focus();
       await page.keyboard.press("Enter");
     }
-    await expect(page.locator(".coverage__lines > li")).toHaveCount(255);
+    await expect(page.locator(".coverage__lines > li")).toHaveCount(258);
     await expect(page.locator(".coverage__lines > li").filter({ has: page.getByText("山手線", { exact: true }) })).toContainText("踏破30/30");
     for (const viewport of VIEWPORTS) {
       await page.setViewportSize(viewport);

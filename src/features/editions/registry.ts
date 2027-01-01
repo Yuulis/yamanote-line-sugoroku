@@ -53,10 +53,13 @@ export function editionForGoal(edition: Edition, goal: EditionGoal | null): Edit
   return { ...edition, goalId: goal.id, config: goal.config, saveKey: goal.saveKey, display: { ...edition.display, ticket: goal.ticket } };
 }
 
-/** What the map draws as the goal in play: the edition's own loop has a look of its own, every other goal is a set of lines. */
+/**
+ * What the map draws as the goal in play: the edition's own loop has a look of its own, every other goal is a set of
+ * lines. Progress of a line that skips stations shows on the lines with every station of its track.
+ */
 export function goalTrackOf(edition: Edition): string | readonly string[] {
-  const { coverServiceIds, targetServiceId } = edition.config;
-  return coverServiceIds ?? (targetServiceId === loopServiceId(edition) ? targetServiceId : [targetServiceId]);
+  const { coverServiceIds, sectionServiceIds, targetServiceId } = edition.config;
+  return sectionServiceIds ?? coverServiceIds ?? (targetServiceId === loopServiceId(edition) ? targetServiceId : [targetServiceId]);
 }
 
 /** The line the edition's map is laid out for, whichever goal is in play. */

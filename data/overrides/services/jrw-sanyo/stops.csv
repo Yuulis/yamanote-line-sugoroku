@@ -1,0 +1,9 @@
+order,station_id,station_number,platform_selector,original_name,n02_name,n02_operator,source_reason
+0,himeji,A85,line=山陽線;group=006509;code=006509,姫路,姫路,西日本旅客鉄道,"Added for v3.0.0 (Issue #238); order from N02, number and operating distance from https://ja.wikipedia.org/wiki/山陽本線, municipality from the GSI reverse geocoder."
+1,agaho,,line=山陽線;group=006573;code=006573,英賀保,英賀保,西日本旅客鉄道,"Added for v3.0.0 (Issue #238); order from N02, number and operating distance from https://ja.wikipedia.org/wiki/山陽本線, municipality from the GSI reverse geocoder."
+2,harima-katsuhara,,line=山陽線;group=006588;code=006588,はりま勝原,はりま勝原,西日本旅客鉄道,"Added for v3.0.0 (Issue #238); order from N02, number and operating distance from https://ja.wikipedia.org/wiki/山陽本線, municipality from the GSI reverse geocoder."
+3,aboshi,,line=山陽線;group=006571;code=006571,網干,網干,西日本旅客鉄道,"Added for v3.0.0 (Issue #238); order from N02, number and operating distance from https://ja.wikipedia.org/wiki/山陽本線, municipality from the GSI reverse geocoder."
+4,tatsuno-hyogo,,line=山陽線;group=006519;code=006519,竜野,竜野,西日本旅客鉄道,"Added for v3.0.0 (Issue #238); order from N02, number and operating distance from https://ja.wikipedia.org/wiki/山陽本線, municipality from the GSI reverse geocoder."
+5,aioi,,line=山陽線;group=006554;code=006554,相生,相生,西日本旅客鉄道,"Added for v3.0.0 (Issue #238); order from N02, number and operating distance from https://ja.wikipedia.org/wiki/山陽本線, municipality from the GSI reverse geocoder."
+6,une,,line=山陽線;group=006494;code=006494,有年,有年,西日本旅客鉄道,"Added for v3.0.0 (Issue #238); order from N02, number and operating distance from https://ja.wikipedia.org/wiki/山陽本線, municipality from the GSI reverse geocoder."
+7,kamigori,,line=山陽線;group=006397;code=006397,上郡,上郡,西日本旅客鉄道,"Added for v3.0.0 (Issue #238); order from N02, number and operating distance from https://ja.wikipedia.org/wiki/山陽本線, municipality from the GSI reverse geocoder."

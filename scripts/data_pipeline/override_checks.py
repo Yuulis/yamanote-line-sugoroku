@@ -172,11 +172,11 @@ def check_consistency(overrides: Overrides) -> None:
             raise OverrideError(
                 f"{service.id}: areaPrefectures must be a subset of dataset area"
             )
-        drawn_along = service.definition.drawn_along
-        if drawn_along is not None and (
-            drawn_along == service.id
-            or drawn_along not in service_by_id
-            or service_by_id[drawn_along].definition.drawn_along is not None
+        if any(
+            named == service.id
+            or named not in service_by_id
+            or service_by_id[named].definition.drawn_along
+            for named in service.definition.drawn_along
         ):
             raise OverrideError(
                 f"{service.id}: drawnAlong must name another service with its own path"

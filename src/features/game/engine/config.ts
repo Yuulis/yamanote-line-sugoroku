@@ -148,6 +148,7 @@ export function copyGameConfig(config: GameConfig): GameConfig {
     },
     directionLottery: { ...config.directionLottery },
     ...(config.coverServiceIds ? { coverServiceIds: [...config.coverServiceIds] } : {}),
+    ...(config.sectionServiceIds ? { sectionServiceIds: [...config.sectionServiceIds] } : {}),
     ...(config.itemPolicy ? { itemPolicy: {
       ...config.itemPolicy,
       beneficialKinds: [...config.itemPolicy.beneficialKinds],
@@ -180,8 +181,10 @@ function assertAllSegments(network: RailwayNetwork, service: ServicePattern): vo
  */
 function validateCoverageGoal(config: GameConfig, serviceIds: readonly string[], network: RailwayNetwork): void {
   if (serviceIds.length === 0) invalid("coverServiceIds is empty");
-  if (new Set(serviceIds).size !== serviceIds.length) invalid("coverServiceIds lists a service twice");
-  const unknown = serviceIds.find((id) => !network.servicesById.has(id));
+  if (config.sectionServiceIds?.length === 0) invalid("sectionServiceIds is empty");
+  const named = [...serviceIds, ...config.sectionServiceIds ?? []];
+  if (new Set(named).size !== named.length) invalid("A coverage goal lists a service twice");
+  const unknown = named.find((id) => !network.servicesById.has(id));
   if (unknown !== undefined) invalid(`Unknown service to cover ${unknown}`);
   if (!serviceIds.includes(config.targetServiceId)) invalid("A coverage goal starts on one of its own services");
   if (config.goalArrivalPolicy !== "pass-through") invalid("A coverage goal needs the pass-through arrival policy");
@@ -223,6 +226,7 @@ export function validateConfig(config: GameConfig, network: RailwayNetwork): voi
     validateCoverageGoal(config, config.coverServiceIds, network);
     return;
   }
+  if (config.sectionServiceIds !== undefined) invalid("Only a coverage goal has sectionServiceIds");
   if (!target.circular) invalid("Target service must be circular");
   assertSegments(network, target, config.targetDirection);
   for (const service of network.servicesById.values()) {

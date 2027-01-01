@@ -297,6 +297,31 @@
           {"serviceId": "kobe-portliner", "direction": -1, "from": "naka-koen", "to": "sannomiya"}
         ]}
       ]
+    },
+    {
+      "id": "jrw-special-rapid",
+      "name": "新快速",
+      "members": ["jrw-special-rapid", "jrw-special-rapid-kosei", "jrw-special-rapid-ako"],
+      "courses": [
+        {"direction": 1, "label": "播州赤穂方面", "end": "terminus", "legs": [
+          {"serviceId": "jrw-special-rapid", "direction": 1, "from": "tsuruga", "to": "aioi"},
+          {"serviceId": "jrw-special-rapid-ako", "direction": 1, "from": "aioi", "to": "banshu-ako"}
+        ]},
+        {"direction": -1, "label": "敦賀方面（米原経由）", "end": "terminus", "legs": [
+          {"serviceId": "jrw-special-rapid-ako", "direction": -1, "from": "banshu-ako", "to": "aioi"},
+          {"serviceId": "jrw-special-rapid", "direction": -1, "from": "aioi", "to": "tsuruga"}
+        ]},
+        {"direction": 2, "label": "上郡方面", "end": "terminus", "legs": [
+          {"serviceId": "jrw-special-rapid", "direction": 1, "from": "tsuruga", "to": "omi-shiotsu"},
+          {"serviceId": "jrw-special-rapid-kosei", "direction": -1, "from": "omi-shiotsu", "to": "yamashina"},
+          {"serviceId": "jrw-special-rapid", "direction": 1, "from": "yamashina", "to": "kamigori"}
+        ]},
+        {"direction": -2, "label": "敦賀方面（湖西線経由）", "end": "terminus", "legs": [
+          {"serviceId": "jrw-special-rapid", "direction": -1, "from": "kamigori", "to": "yamashina"},
+          {"serviceId": "jrw-special-rapid-kosei", "direction": 1, "from": "yamashina", "to": "omi-shiotsu"},
+          {"serviceId": "jrw-special-rapid", "direction": -1, "from": "omi-shiotsu", "to": "tsuruga"}
+        ]}
+      ]
     }
   ]
 }

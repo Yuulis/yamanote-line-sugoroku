@@ -291,8 +291,11 @@ def build_files(
     owned = {}
     for service in overrides.services:
         pairs = station_pairs(service.station_ids, service.circular)
-        drawn_along = service.definition.drawn_along
-        track = service_lines[drawn_along] if drawn_along else ()
+        track = [
+            line
+            for named in service.definition.drawn_along
+            for line in service_lines[named]
+        ]
         for (a, b), item, line in zip(
             pairs, service.segment_ranges(), service_lines[service.id], strict=True
         ):

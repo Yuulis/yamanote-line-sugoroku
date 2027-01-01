@@ -69,10 +69,9 @@ function goalWatcher(state: GamePosition, network: RailwayNetwork): GoalWatcher 
     const open = openCoverageSections(state, network);
     const covered = new Set<number>();
     return (segmentId) => {
-      const section = open.findIndex(({ segmentIds }) => segmentIds.includes(segmentId));
-      if (section < 0) return false;
-      covered.add(section);
-      return covered.size === open.length;
+      const before = covered.size;
+      for (const [section, { segmentIds }] of open.entries()) if (segmentIds.includes(segmentId)) covered.add(section);
+      return covered.size > before && covered.size === open.length;
     };
   }
   const required = targetSegmentIds(config, network);

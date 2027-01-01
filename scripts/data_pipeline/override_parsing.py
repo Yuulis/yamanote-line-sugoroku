@@ -337,8 +337,23 @@ def parse_service_definition(raw: Any) -> ServiceDefinition:
         operator=operator,
         n02_operator=n02_operator,
         area_prefectures=area_prefectures,
-        drawn_along=_optional_json_text(raw, "drawnAlong", where),
+        drawn_along=_parse_drawn_along(raw, where),
     )
+
+
+def _parse_drawn_along(raw: Mapping[str, Any], where: str) -> tuple[str, ...]:
+    """One service id, or several in a list when the track belongs to several."""
+    if not isinstance(raw.get("drawnAlong"), list):
+        named = _optional_json_text(raw, "drawnAlong", where)
+        return () if named is None else (named,)
+    ids = raw["drawnAlong"]
+    if (
+        not ids
+        or not all(isinstance(item, str) and item.strip() for item in ids)
+        or len(set(ids)) != len(ids)
+    ):
+        raise OverrideError(f"{where}: 'drawnAlong' must list service ids once each")
+    return tuple(ids)
 
 
 def _optional_json_text(raw: Mapping[str, Any], key: str, where: str) -> str | None:

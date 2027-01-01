@@ -17656,6 +17656,166 @@
     ]
   },
   {
+    "id": "sakata",
+    "name": "坂田",
+    "coordinates": [
+      136.28768,
+      35.336125
+    ]
+  },
+  {
+    "id": "tamura",
+    "name": "田村",
+    "coordinates": [
+      136.28188,
+      35.35631
+    ]
+  },
+  {
+    "id": "nagahama",
+    "name": "長浜",
+    "coordinates": [
+      136.26499,
+      35.378605
+    ]
+  },
+  {
+    "id": "torahime",
+    "name": "虎姫",
+    "coordinates": [
+      136.25739,
+      35.424555
+    ]
+  },
+  {
+    "id": "kawake",
+    "name": "河毛",
+    "coordinates": [
+      136.24951,
+      35.448435
+    ]
+  },
+  {
+    "id": "takatsuki-shiga",
+    "name": "高月",
+    "coordinates": [
+      136.237697,
+      35.470551
+    ]
+  },
+  {
+    "id": "kinomoto",
+    "name": "木ノ本",
+    "coordinates": [
+      136.221585,
+      35.50618
+    ]
+  },
+  {
+    "id": "yogo",
+    "name": "余呉",
+    "coordinates": [
+      136.197735,
+      35.533858
+    ]
+  },
+  {
+    "id": "shin-hikida",
+    "name": "新疋田",
+    "coordinates": [
+      136.10069,
+      35.59421
+    ]
+  },
+  {
+    "id": "tsuruga",
+    "name": "敦賀",
+    "coordinates": [
+      136.076437,
+      35.644796
+    ]
+  },
+  {
+    "id": "agaho",
+    "name": "英賀保",
+    "coordinates": [
+      134.644775,
+      34.813365
+    ]
+  },
+  {
+    "id": "harima-katsuhara",
+    "name": "はりま勝原",
+    "coordinates": [
+      134.614515,
+      34.810159
+    ]
+  },
+  {
+    "id": "aboshi",
+    "name": "網干",
+    "coordinates": [
+      134.58476,
+      34.814245
+    ]
+  },
+  {
+    "id": "tatsuno-hyogo",
+    "name": "竜野",
+    "coordinates": [
+      134.52196,
+      34.82546
+    ]
+  },
+  {
+    "id": "aioi",
+    "name": "相生",
+    "coordinates": [
+      134.47363,
+      34.817984
+    ]
+  },
+  {
+    "id": "une",
+    "name": "有年",
+    "coordinates": [
+      134.395777,
+      34.829221
+    ]
+  },
+  {
+    "id": "kamigori",
+    "name": "上郡",
+    "coordinates": [
+      134.353567,
+      34.866072
+    ]
+  },
+  {
+    "id": "nishi-aioi",
+    "name": "西相生",
+    "coordinates": [
+      134.45072,
+      34.801415
+    ]
+  },
+  {
+    "id": "sakoshi",
+    "name": "坂越",
+    "coordinates": [
+      134.41736,
+      34.768715
+    ]
+  },
+  {
+    "id": "banshu-ako",
+    "name": "播州赤穂",
+    "coordinates": [
+      134.39305,
+      34.75663
+    ]
+  },
+  {
     "id": "kizu",
     "name": "木津",
     "coordinates": [

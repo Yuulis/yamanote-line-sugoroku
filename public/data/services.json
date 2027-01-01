@@ -801,14 +801,29 @@
       "color": "#0072BA"
     },
     {
-      "id": "jrw-special-rapid",
-      "name": "新快速",
-      "color": "#00508F"
-    },
-    {
       "id": "jrw-kosei",
       "name": "湖西線",
       "color": "#00ACD1"
+    },
+    {
+      "id": "jrw-hokuriku",
+      "name": "北陸線",
+      "color": "#0072BA"
+    },
+    {
+      "id": "jrw-sanyo",
+      "name": "山陽線",
+      "color": "#0072BA"
+    },
+    {
+      "id": "jrw-ako",
+      "name": "赤穂線",
+      "color": "#0072BA"
+    },
+    {
+      "id": "jrw-special-rapid",
+      "name": "新快速",
+      "color": "#00508F"
     },
     {
       "id": "jrw-gakkentoshi",
@@ -20369,144 +20384,6 @@
       }
     },
     {
-      "id": "jrw-special-rapid",
-      "name": "新快速",
-      "operator": "西日本旅客鉄道",
-      "kind": "rapid",
-      "lineIds": [
-        "jrw-special-rapid"
-      ],
-      "stationIds": [
-        "maibara",
-        "hikone",
-        "notogawa",
-        "omi-hachiman",
-        "yasu",
-        "moriyama",
-        "kusatsu",
-        "minami-kusatsu",
-        "ishiyama",
-        "otsu",
-        "yamashina",
-        "kyoto",
-        "takatsuki",
-        "shin-osaka",
-        "osaka",
-        "amagasaki",
-        "ashiya",
-        "sannomiya",
-        "kobe",
-        "akashi",
-        "nishi-akashi",
-        "kakogawa",
-        "himeji"
-      ],
-      "circular": false,
-      "color": "#00508F",
-      "directionLabels": {
-        "forward": "姫路方面",
-        "backward": "米原方面"
-      },
-      "platformCoordinates": {
-        "maibara": [
-          136.289505,
-          35.31387
-        ],
-        "hikone": [
-          136.2634,
-          35.272485
-        ],
-        "notogawa": [
-          136.166015,
-          35.179955
-        ],
-        "omi-hachiman": [
-          136.10255,
-          35.12254
-        ],
-        "yasu": [
-          136.02239,
-          35.068435
-        ],
-        "moriyama": [
-          135.996158,
-          35.050688
-        ],
-        "kusatsu": [
-          135.962753,
-          35.022957
-        ],
-        "minami-kusatsu": [
-          135.947262,
-          35.003701
-        ],
-        "ishiyama": [
-          135.898785,
-          34.980065
-        ],
-        "otsu": [
-          135.865055,
-          35.003012
-        ],
-        "yamashina": [
-          135.81658,
-          34.9926
-        ],
-        "kyoto": [
-          135.758522,
-          34.985729
-        ],
-        "takatsuki": [
-          135.61711,
-          34.851245
-        ],
-        "shin-osaka": [
-          135.501993,
-          34.734037
-        ],
-        "osaka": [
-          135.495095,
-          34.702325
-        ],
-        "amagasaki": [
-          135.43178,
-          34.731855
-        ],
-        "ashiya": [
-          135.307416,
-          34.734268
-        ],
-        "sannomiya": [
-          135.19504,
-          34.694795
-        ],
-        "kobe": [
-          135.17822,
-          34.67922
-        ],
-        "akashi": [
-          134.992685,
-          34.649087
-        ],
-        "nishi-akashi": [
-          134.960254,
-          34.665829
-        ],
-        "kakogawa": [
-          134.839515,
-          34.767555
-        ],
-        "himeji": [
-          134.690754,
-          34.826737
-        ]
-      },
-      "endpoints": {
-        "first": "service-boundary",
-        "last": "service-boundary"
-      }
-    },
-    {
       "id": "jrw-kosei",
       "name": "湖西線",
       "operator": "西日本旅客鉄道",
@@ -20638,6 +20515,674 @@
         "first": "terminus",
         "last": "terminus"
       }
+    },
+    {
+      "id": "jrw-hokuriku",
+      "name": "北陸線",
+      "operator": "西日本旅客鉄道",
+      "kind": "local",
+      "lineIds": [
+        "jrw-hokuriku"
+      ],
+      "stationIds": [
+        "maibara",
+        "sakata",
+        "tamura",
+        "nagahama",
+        "torahime",
+        "kawake",
+        "takatsuki-shiga",
+        "kinomoto",
+        "yogo",
+        "omi-shiotsu",
+        "shin-hikida",
+        "tsuruga"
+      ],
+      "circular": false,
+      "color": "#0072BA",
+      "directionLabels": {
+        "forward": "敦賀方面",
+        "backward": "米原方面"
+      },
+      "platformCoordinates": {
+        "maibara": [
+          136.290223,
+          35.314841
+        ],
+        "sakata": [
+          136.28768,
+          35.336125
+        ],
+        "tamura": [
+          136.28188,
+          35.35631
+        ],
+        "nagahama": [
+          136.26499,
+          35.378605
+        ],
+        "torahime": [
+          136.25739,
+          35.424555
+        ],
+        "kawake": [
+          136.24951,
+          35.448435
+        ],
+        "takatsuki-shiga": [
+          136.237697,
+          35.470551
+        ],
+        "kinomoto": [
+          136.221585,
+          35.50618
+        ],
+        "yogo": [
+          136.197735,
+          35.533858
+        ],
+        "omi-shiotsu": [
+          136.151385,
+          35.53971
+        ],
+        "shin-hikida": [
+          136.10069,
+          35.59421
+        ],
+        "tsuruga": [
+          136.076437,
+          35.644796
+        ]
+      },
+      "endpoints": {
+        "first": "terminus",
+        "last": "terminus"
+      }
+    },
+    {
+      "id": "jrw-sanyo",
+      "name": "山陽線",
+      "operator": "西日本旅客鉄道",
+      "kind": "local",
+      "lineIds": [
+        "jrw-sanyo"
+      ],
+      "stationIds": [
+        "himeji",
+        "agaho",
+        "harima-katsuhara",
+        "aboshi",
+        "tatsuno-hyogo",
+        "aioi",
+        "une",
+        "kamigori"
+      ],
+      "circular": false,
+      "color": "#0072BA",
+      "directionLabels": {
+        "forward": "上郡方面",
+        "backward": "姫路方面"
+      },
+      "platformCoordinates": {
+        "himeji": [
+          134.690754,
+          34.826737
+        ],
+        "agaho": [
+          134.644775,
+          34.813365
+        ],
+        "harima-katsuhara": [
+          134.614515,
+          34.810159
+        ],
+        "aboshi": [
+          134.58476,
+          34.814245
+        ],
+        "tatsuno-hyogo": [
+          134.52196,
+          34.82546
+        ],
+        "aioi": [
+          134.47363,
+          34.817984
+        ],
+        "une": [
+          134.395777,
+          34.829221
+        ],
+        "kamigori": [
+          134.353567,
+          34.866072
+        ]
+      },
+      "endpoints": {
+        "first": "service-boundary",
+        "last": "service-boundary"
+      }
+    },
+    {
+      "id": "jrw-ako",
+      "name": "赤穂線",
+      "operator": "西日本旅客鉄道",
+      "kind": "local",
+      "lineIds": [
+        "jrw-ako"
+      ],
+      "stationIds": [
+        "aioi",
+        "nishi-aioi",
+        "sakoshi",
+        "banshu-ako"
+      ],
+      "circular": false,
+      "color": "#0072BA",
+      "directionLabels": {
+        "forward": "播州赤穂方面",
+        "backward": "相生方面"
+      },
+      "platformCoordinates": {
+        "aioi": [
+          134.47363,
+          34.817984
+        ],
+        "nishi-aioi": [
+          134.45072,
+          34.801415
+        ],
+        "sakoshi": [
+          134.41736,
+          34.768715
+        ],
+        "banshu-ako": [
+          134.39305,
+          34.75663
+        ]
+      },
+      "endpoints": {
+        "first": "terminus",
+        "last": "service-boundary"
+      }
+    },
+    {
+      "id": "jrw-special-rapid",
+      "name": "新快速",
+      "operator": "西日本旅客鉄道",
+      "kind": "rapid",
+      "lineIds": [
+        "jrw-special-rapid"
+      ],
+      "stationIds": [
+        "tsuruga",
+        "shin-hikida",
+        "omi-shiotsu",
+        "yogo",
+        "kinomoto",
+        "takatsuki-shiga",
+        "kawake",
+        "torahime",
+        "nagahama",
+        "tamura",
+        "sakata",
+        "maibara",
+        "hikone",
+        "notogawa",
+        "omi-hachiman",
+        "yasu",
+        "moriyama",
+        "kusatsu",
+        "minami-kusatsu",
+        "ishiyama",
+        "otsu",
+        "yamashina",
+        "kyoto",
+        "takatsuki",
+        "shin-osaka",
+        "osaka",
+        "amagasaki",
+        "ashiya",
+        "sannomiya",
+        "kobe",
+        "akashi",
+        "nishi-akashi",
+        "kakogawa",
+        "himeji",
+        "agaho",
+        "harima-katsuhara",
+        "aboshi",
+        "tatsuno-hyogo",
+        "aioi",
+        "une",
+        "kamigori",
+        "otsukyo",
+        "hieizan-sakamoto",
+        "katata",
+        "omi-maiko",
+        "kita-komatsu",
+        "omi-takashima",
+        "adogawa",
+        "shin-asahi",
+        "omi-imazu",
+        "omi-nakasho",
+        "makino",
+        "nagahara",
+        "nishi-aioi",
+        "sakoshi",
+        "banshu-ako"
+      ],
+      "circular": false,
+      "color": "#00508F",
+      "platformCoordinates": {
+        "tsuruga": [
+          136.076437,
+          35.644796
+        ],
+        "shin-hikida": [
+          136.10069,
+          35.59421
+        ],
+        "omi-shiotsu": [
+          136.151385,
+          35.53971
+        ],
+        "yogo": [
+          136.197735,
+          35.533858
+        ],
+        "kinomoto": [
+          136.221585,
+          35.50618
+        ],
+        "takatsuki-shiga": [
+          136.237697,
+          35.470551
+        ],
+        "kawake": [
+          136.24951,
+          35.448435
+        ],
+        "torahime": [
+          136.25739,
+          35.424555
+        ],
+        "nagahama": [
+          136.26499,
+          35.378605
+        ],
+        "tamura": [
+          136.28188,
+          35.35631
+        ],
+        "sakata": [
+          136.28768,
+          35.336125
+        ],
+        "maibara": [
+          136.289505,
+          35.31387
+        ],
+        "hikone": [
+          136.2634,
+          35.272485
+        ],
+        "notogawa": [
+          136.166015,
+          35.179955
+        ],
+        "omi-hachiman": [
+          136.10255,
+          35.12254
+        ],
+        "yasu": [
+          136.02239,
+          35.068435
+        ],
+        "moriyama": [
+          135.996158,
+          35.050688
+        ],
+        "kusatsu": [
+          135.962753,
+          35.022957
+        ],
+        "minami-kusatsu": [
+          135.947262,
+          35.003701
+        ],
+        "ishiyama": [
+          135.898785,
+          34.980065
+        ],
+        "otsu": [
+          135.865055,
+          35.003012
+        ],
+        "yamashina": [
+          135.81658,
+          34.9926
+        ],
+        "kyoto": [
+          135.758522,
+          34.985729
+        ],
+        "takatsuki": [
+          135.61711,
+          34.851245
+        ],
+        "shin-osaka": [
+          135.501993,
+          34.734037
+        ],
+        "osaka": [
+          135.495095,
+          34.702325
+        ],
+        "amagasaki": [
+          135.43178,
+          34.731855
+        ],
+        "ashiya": [
+          135.307416,
+          34.734268
+        ],
+        "sannomiya": [
+          135.19504,
+          34.694795
+        ],
+        "kobe": [
+          135.17822,
+          34.67922
+        ],
+        "akashi": [
+          134.992685,
+          34.649087
+        ],
+        "nishi-akashi": [
+          134.960254,
+          34.665829
+        ],
+        "kakogawa": [
+          134.839515,
+          34.767555
+        ],
+        "himeji": [
+          134.690754,
+          34.826737
+        ],
+        "agaho": [
+          134.644775,
+          34.813365
+        ],
+        "harima-katsuhara": [
+          134.614515,
+          34.810159
+        ],
+        "aboshi": [
+          134.58476,
+          34.814245
+        ],
+        "tatsuno-hyogo": [
+          134.52196,
+          34.82546
+        ],
+        "aioi": [
+          134.47363,
+          34.817984
+        ],
+        "une": [
+          134.395777,
+          34.829221
+        ],
+        "kamigori": [
+          134.353567,
+          34.866072
+        ],
+        "otsukyo": [
+          135.857251,
+          35.024418
+        ],
+        "hieizan-sakamoto": [
+          135.878397,
+          35.070784
+        ],
+        "katata": [
+          135.9151,
+          35.121015
+        ],
+        "omi-maiko": [
+          135.959375,
+          35.236355
+        ],
+        "kita-komatsu": [
+          135.970085,
+          35.25334
+        ],
+        "omi-takashima": [
+          136.01015,
+          35.292783
+        ],
+        "adogawa": [
+          136.01988,
+          35.32795
+        ],
+        "shin-asahi": [
+          136.03557,
+          35.355485
+        ],
+        "omi-imazu": [
+          136.032292,
+          35.398212
+        ],
+        "omi-nakasho": [
+          136.03856,
+          35.440605
+        ],
+        "makino": [
+          136.059545,
+          35.46116
+        ],
+        "nagahara": [
+          136.122259,
+          35.498805
+        ],
+        "nishi-aioi": [
+          134.45072,
+          34.801415
+        ],
+        "sakoshi": [
+          134.41736,
+          34.768715
+        ],
+        "banshu-ako": [
+          134.39305,
+          34.75663
+        ]
+      },
+      "courses": [
+        {
+          "direction": 1,
+          "label": "播州赤穂方面",
+          "stationIds": [
+            "tsuruga",
+            "shin-hikida",
+            "omi-shiotsu",
+            "yogo",
+            "kinomoto",
+            "takatsuki-shiga",
+            "kawake",
+            "torahime",
+            "nagahama",
+            "tamura",
+            "sakata",
+            "maibara",
+            "hikone",
+            "notogawa",
+            "omi-hachiman",
+            "yasu",
+            "moriyama",
+            "kusatsu",
+            "minami-kusatsu",
+            "ishiyama",
+            "otsu",
+            "yamashina",
+            "kyoto",
+            "takatsuki",
+            "shin-osaka",
+            "osaka",
+            "amagasaki",
+            "ashiya",
+            "sannomiya",
+            "kobe",
+            "akashi",
+            "nishi-akashi",
+            "kakogawa",
+            "himeji",
+            "agaho",
+            "harima-katsuhara",
+            "aboshi",
+            "tatsuno-hyogo",
+            "aioi",
+            "nishi-aioi",
+            "sakoshi",
+            "banshu-ako"
+          ],
+          "end": "terminus"
+        },
+        {
+          "direction": -1,
+          "label": "敦賀方面（米原経由）",
+          "stationIds": [
+            "banshu-ako",
+            "sakoshi",
+            "nishi-aioi",
+            "aioi",
+            "tatsuno-hyogo",
+            "aboshi",
+            "harima-katsuhara",
+            "agaho",
+            "himeji",
+            "kakogawa",
+            "nishi-akashi",
+            "akashi",
+            "kobe",
+            "sannomiya",
+            "ashiya",
+            "amagasaki",
+            "osaka",
+            "shin-osaka",
+            "takatsuki",
+            "kyoto",
+            "yamashina",
+            "otsu",
+            "ishiyama",
+            "minami-kusatsu",
+            "kusatsu",
+            "moriyama",
+            "yasu",
+            "omi-hachiman",
+            "notogawa",
+            "hikone",
+            "maibara",
+            "sakata",
+            "tamura",
+            "nagahama",
+            "torahime",
+            "kawake",
+            "takatsuki-shiga",
+            "kinomoto",
+            "yogo",
+            "omi-shiotsu",
+            "shin-hikida",
+            "tsuruga"
+          ],
+          "end": "terminus"
+        },
+        {
+          "direction": 2,
+          "label": "上郡方面",
+          "stationIds": [
+            "tsuruga",
+            "shin-hikida",
+            "omi-shiotsu",
+            "nagahara",
+            "makino",
+            "omi-nakasho",
+            "omi-imazu",
+            "shin-asahi",
+            "adogawa",
+            "omi-takashima",
+            "kita-komatsu",
+            "omi-maiko",
+            "katata",
+            "hieizan-sakamoto",
+            "otsukyo",
+            "yamashina",
+            "kyoto",
+            "takatsuki",
+            "shin-osaka",
+            "osaka",
+            "amagasaki",
+            "ashiya",
+            "sannomiya",
+            "kobe",
+            "akashi",
+            "nishi-akashi",
+            "kakogawa",
+            "himeji",
+            "agaho",
+            "harima-katsuhara",
+            "aboshi",
+            "tatsuno-hyogo",
+            "aioi",
+            "une",
+            "kamigori"
+          ],
+          "end": "terminus"
+        },
+        {
+          "direction": -2,
+          "label": "敦賀方面（湖西線経由）",
+          "stationIds": [
+            "kamigori",
+            "une",
+            "aioi",
+            "tatsuno-hyogo",
+            "aboshi",
+            "harima-katsuhara",
+            "agaho",
+            "himeji",
+            "kakogawa",
+            "nishi-akashi",
+            "akashi",
+            "kobe",
+            "sannomiya",
+            "ashiya",
+            "amagasaki",
+            "osaka",
+            "shin-osaka",
+            "takatsuki",
+            "kyoto",
+            "yamashina",
+            "otsukyo",
+            "hieizan-sakamoto",
+            "katata",
+            "omi-maiko",
+            "kita-komatsu",
+            "omi-takashima",
+            "adogawa",
+            "shin-asahi",
+            "omi-imazu",
+            "omi-nakasho",
+            "makino",
+            "nagahara",
+            "omi-shiotsu",
+            "shin-hikida",
+            "tsuruga"
+          ],
+          "end": "terminus"
+        }
+      ]
     },
     {
       "id": "jrw-gakkentoshi",

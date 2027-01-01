@@ -179,6 +179,7 @@ export function GameApp({ data, network, networks, edition, onRoomGoal, picker, 
     targetServiceName: goal.kind === "coverage" ? goal.copy.name
       : serviceName(network, edition.config.targetServiceId, presentation),
     targetLinesName: goal.copy.linesName,
+    sectionLineNames: goal.sectionLineNames,
     startStationName: mainStationName(network, edition.config.startStationId, presentation),
     targetDirectionLabel: goal.kind === "coverage" ? undefined
       : directionLabel(network, edition.config.targetServiceId, edition.config.targetDirection),

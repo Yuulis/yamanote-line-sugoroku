@@ -85,7 +85,7 @@ function asStatus(value: unknown): SavedStatus {
 
 function parseConfig(value: unknown): GameConfig {
   const raw = asRecord(value, "config");
-  exactKeys(raw, ["rulesetVersion", "targetServiceId", "startStationId", "targetDirection", "goalArrivalPolicy", "serviceLottery", "directionLottery"], ["itemPolicy", "coverServiceIds"]);
+  exactKeys(raw, ["rulesetVersion", "targetServiceId", "startStationId", "targetDirection", "goalArrivalPolicy", "serviceLottery", "directionLottery"], ["itemPolicy", "coverServiceIds", "sectionServiceIds"]);
   const policy = raw.goalArrivalPolicy;
   if (!GOAL_ARRIVAL_POLICIES.some((known) => known === policy)) {
     invalid("config.goalArrivalPolicy is unknown");
@@ -106,6 +106,8 @@ function parseConfig(value: unknown): GameConfig {
     ...lotteries,
     ...(Object.hasOwn(raw, "coverServiceIds")
       ? { coverServiceIds: asStringList(raw.coverServiceIds, "config.coverServiceIds") } : {}),
+    ...(Object.hasOwn(raw, "sectionServiceIds")
+      ? { sectionServiceIds: asStringList(raw.sectionServiceIds, "config.sectionServiceIds") } : {}),
     ...(Object.hasOwn(raw, "itemPolicy") ? { itemPolicy: (() => {
       try { return parseItemPolicy(raw.itemPolicy); }
       catch (error) {
@@ -376,9 +378,10 @@ export function sameConfig(left: GameConfig, right: GameConfig): boolean {
       sameList(leftItems.beneficialKinds, rightItems.beneficialKinds) &&
       sameList(leftItems.beneficialWeights, rightItems.beneficialWeights) &&
       sameList(leftItems.harmfulKinds, rightItems.harmfulKinds);
-  const sameCoverage = left.coverServiceIds === undefined || right.coverServiceIds === undefined
-    ? left.coverServiceIds === right.coverServiceIds
-    : sameList(left.coverServiceIds, right.coverServiceIds);
+  const sameIds = (one: readonly string[] | undefined, other: readonly string[] | undefined): boolean =>
+    one === undefined || other === undefined ? one === other : sameList(one, other);
+  const sameCoverage = sameIds(left.coverServiceIds, right.coverServiceIds)
+    && sameIds(left.sectionServiceIds, right.sectionServiceIds);
   return (
     left.rulesetVersion === right.rulesetVersion &&
     left.targetServiceId === right.targetServiceId &&

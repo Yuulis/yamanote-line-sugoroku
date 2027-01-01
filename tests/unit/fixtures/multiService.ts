@@ -81,6 +81,19 @@ export function multiServiceInput(): RailwayNetworkInput {
   };
 }
 
+/** x - y - z on the track of the line, without stopping at b and d. */
+export const M_EXPRESS = "m-express";
+
+export function expressInput(): RailwayNetworkInput {
+  const input = multiServiceInput();
+  const stops = ["x", "y", "z"];
+  return {
+    ...input,
+    services: [...input.services, { ...service(M_EXPRESS, stops, false), kind: "rapid" }],
+    segments: [...input.segments, ...bothWays(M_EXPRESS, stops)],
+  };
+}
+
 export function multiConfig(
   policy: GameConfig["goalArrivalPolicy"] = "truncate-on-target-service",
 ): GameConfig {

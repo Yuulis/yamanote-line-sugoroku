@@ -35,6 +35,10 @@ export interface GoalModel {
   readonly returnStationId: StationId | null;
   /** The mark on the clear screen and the shared picture. */
   readonly badge: LineBadgeModel;
+  /** Services the goal is played on: its own, and those that share its sections. */
+  readonly serviceIds: readonly string[];
+  /** Names of the lines that share the sections of a goal line that skips stations. */
+  readonly sectionLineNames: readonly string[];
   /** Ridden segments by their counted ids; segments outside the goal stay as they are. */
   readonly toSectionIds: (segmentIds: readonly string[]) => readonly string[];
   readonly completedCount: (segmentIds: readonly string[]) => number;
@@ -106,9 +110,13 @@ export function createGoalModel(
   const sections = coverage
     ? coverageSections(config, network).map((section): GoalSection => ({ ...section, id: section.segmentIds[0] }))
     : loopSections(config, network);
-  const sectionBySegment = new Map(sections.flatMap(({ id, segmentIds }) => segmentIds.map((segmentId) => [segmentId, id] as const)));
+  // One hop of a line that skips stations covers several sections.
+  const sectionsBySegment = new Map<string, string[]>();
+  for (const { id, segmentIds } of sections) {
+    for (const segmentId of segmentIds) sectionsBySegment.set(segmentId, [...sectionsBySegment.get(segmentId) ?? [], id]);
+  }
   const toSectionIds = (segmentIds: readonly string[]): readonly string[] =>
-    segmentIds.map((segmentId) => sectionBySegment.get(segmentId) ?? segmentId);
+    segmentIds.flatMap((segmentId) => sectionsBySegment.get(segmentId) ?? [segmentId]);
   const covered = coverage ? coveredNames(config.coverServiceIds ?? [], network, presentation) : null;
   const copy = covered ? coverageGoalCopy(covered.name, sections.length, covered.linesName)
     : loopCopy(config, sections.length, network, presentation);
@@ -118,13 +126,15 @@ export function createGoalModel(
     sections,
     requiredCount: sections.length,
     sectionIds: sections.map(({ id }) => id),
-    segmentIds: new Set(sectionBySegment.keys()),
+    segmentIds: new Set(sectionsBySegment.keys()),
     milestones: !coverage && sections.length === LOOP_FULL_COUNT ? LOOP_MILESTONES : coverageMilestones(sections.length),
     returnStationId: coverage ? null : config.startStationId,
     badge: goalBadge(config, copy.name, network, presentation),
+    serviceIds: [...config.coverServiceIds ?? [config.targetServiceId], ...config.sectionServiceIds ?? []],
+    sectionLineNames: (config.sectionServiceIds ?? []).map(presentation.serviceName),
     toSectionIds,
     completedCount: (segmentIds) =>
-      new Set(segmentIds.flatMap((segmentId) => sectionBySegment.get(segmentId) ?? [])).size,
+      new Set(segmentIds.flatMap((segmentId) => sectionsBySegment.get(segmentId) ?? [])).size,
   };
 }
 
@@ -158,8 +168,9 @@ export function goalDistances(
 }
 
 /**
- * Events of a move that covered a section for the first time. `completedSegmentIds` may already include the move:
- * the engine marks a segment as new by direction, so the way back over a covered section is dropped here.
+ * Events of a move that covered a section for the first time, one for each section and under its counted id.
+ * `completedSegmentIds` may already include the move: the engine marks a segment as new by direction, so the way
+ * back over a covered section is dropped here.
  */
 export function newGoalSegmentEvents(
   goal: GoalModel,
@@ -169,13 +180,11 @@ export function newGoalSegmentEvents(
   const added = events.flatMap((event) => event.type === "segment-traversed" && event.newlyCompleted ? [event] : []);
   const addedIds = new Set(added.map(({ segmentId }) => segmentId));
   const covered = new Set(goal.toSectionIds(completedSegmentIds.filter((id) => !addedIds.has(id))));
-  return added.filter(({ segmentId }) => {
-    if (!goal.segmentIds.has(segmentId)) return false;
-    const [sectionId = segmentId] = goal.toSectionIds([segmentId]);
-    if (covered.has(sectionId)) return false;
-    covered.add(sectionId);
-    return true;
-  });
+  return added.filter(({ segmentId }) => goal.segmentIds.has(segmentId)).flatMap((event) =>
+    goal.toSectionIds([event.segmentId]).filter((id) => !covered.has(id)).map((id) => {
+      covered.add(id);
+      return { ...event, segmentId: id };
+    }));
 }
 
 /** A run of neighbouring sections still to be covered. */
