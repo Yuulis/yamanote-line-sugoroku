@@ -128,6 +128,8 @@ test("the opened list fits every small window and names everybody", { tag: "@lay
 });
 
 test("the time left is told inside every decision, which still fits", { tag: "@layout" }, async ({ page, railwayBundle }) => {
+  // Many windows in one game: up to 30 s on a slow CI runner.
+  test.setTimeout(60_000);
   // In this game the first player gets every kind of decision, in this order.
   const server = new TestRoom(railwayBundle.network, { seed: "seed-12" });
   await startGameOfFour(page, server);
@@ -137,7 +139,8 @@ test("the time left is told inside every decision, which still fits", { tag: "@l
     for (const viewport of [{ width, height }, { width: height, height: width }, { width: 320, height: 568 }]) {
       await page.setViewportSize(viewport);
       await expect(clock(dialog)).toBeInViewport({ ratio: 1 });
-      await expect(dialog.getByText(text)).toBeInViewport({ ratio: 1 });
+      // Exact: in the last seconds a hidden status reads the same text out.
+      await expect(dialog.getByText(text, { exact: true })).toBeInViewport({ ratio: 1 });
       await expect(action).toBeInViewport({ ratio: 1 });
     }
     await page.setViewportSize({ width, height });

@@ -23,6 +23,8 @@ function turnPasses(server: TestRoom): void {
 }
 
 test("a player who does nothing is played automatically and can always come back", { tag: "@layout" }, async ({ page, railwayBundle }) => {
+  // Many windows in one game: up to 30 s on a slow CI runner.
+  test.setTimeout(60_000);
   const server = new TestRoom(railwayBundle.network, { idleTurns: 2 });
   await startGameOfFour(page, server, LONG_NAME, [LONG_NAME, "ミナ", "そら"]);
   turnPasses(server);
