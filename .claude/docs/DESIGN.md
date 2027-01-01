@@ -14,9 +14,9 @@
 
 ## 背景・目的 (Background & Purpose)
 
-現実の鉄道駅をマスとし、サイコロの出目だけ駅を進むブラウザ向けの1人用すごろく「山手線すごろく — 東京近郊版」。実地図（MapLibre GL JS）の上で移動し、次に乗る路線と向きは到着駅の抽選で決まる。既存作品から着想を得た独立作品であり、原作の題名・キャラクター・イラスト・セリフ等は使用しない。非公式のファンメイド作品である。
+現実の鉄道駅をマスとし、サイコロの出目だけ駅を進むブラウザ向けの1人用すごろく「山手線すごろく — 東京・関西版」（v2.1.0 までは「東京近郊版」）。実地図（MapLibre GL JS）の上で移動し、次に乗る路線と向きは到着駅の抽選で決まる。既存作品から着想を得た独立作品であり、原作の題名・キャラクター・イラスト・セリフ等は使用しない。非公式のファンメイド作品である。
 
-Current product (v1.0.0, 2026-12-25): ruleset `tokyo-suburban-items-3`, save format v5, `dataVersion` `n02-2025-7974da15af8e`. The bundle has 1,586 stations, 135 engine services and 3,988 directed segments, shown as 15 operators and 134 line groups. The player starts at Shimbashi, must traverse all 30 Yamanote outer segments, and clears by arriving at Shimbashi. Rules and odds: `docs/manual/tokyo-suburban/rules.md`.
+Current product (v1.0.0, 2026-12-25): ruleset `tokyo-suburban-items-3`, save format v5, `dataVersion` `n02-2025-7974da15af8e`. The bundle has 1,586 stations, 135 engine services and 3,988 directed segments, shown as 15 operators and 134 line groups. The player starts at Shimbashi, must traverse all 30 Yamanote outer segments, and clears by arriving at Shimbashi. Rules and odds: `docs/manual/tokyo-suburban/rules.md`. Being prepared as v3.0.0: Kanto, the Tokaido Shinkansen and Kansai in one bundle (`n02-2025-379eac23f9b8`, 3,233 stations, 255 lines, 65 operators), with 13 goals.
 
 Game length: the last 5,000-game baseline (2026-11-26, ruleset `tokyo-suburban-items-2`) is median 65 / p90 144 / p99 245 turns for the greedy policy and 109 / 234 / 374 for the random policy (`.claude/docs/research/item-system-simulation.md`). It has not been re-run at that size for `tokyo-suburban-items-3`.
 
@@ -365,6 +365,7 @@ An edition (`src/features/editions`) binds a data directory, a `GameConfig`, dis
 | Kansai (#238): stations of different names that the operators treat as one transfer are one station (大阪/梅田/東梅田/西梅田/北新地 and nine more), named after the main one, with the platform distance in offset_exceptions.csv | Same rule as in Tokyo; the lottery then offers the transfers people really use | Join only stations of the same name | 2026-12-31 |
 | The raw-size caps of the capital-region budget profile rise to 4 MiB (GeoJSON) and 8 MiB (total); the gzip caps stay | Players download gzip; the user agreed on 2026-12-26 that raw size does not matter | Remove the raw caps | 2026-12-31 |
 | Kansai (#238), PR 4: the host picks the goal of a room in the lobby, from the Yamanote lap (first), the Osaka Loop lap and the special rapid. The room keeps the next goal and every game its own, so a result still on a screen does not change. The choice for playing alone is overridden while in a room, not overwritten | Approved with the plan (2027-01-01). The first of three players clears after about 60, 15 and 15 turns; the other goals would take too long for a race. Both networks together take 17 MB and 50 ms each to build | Goal chosen when creating the room; every goal; one network for all goals (the lap needs a Yamanote line without its reverse direction) | 2027-01-01 |
+| Kansai (#238), PR 5: the edition is called 「東京・関西版」 in the app, the logo and the share image; its id stays `tokyo-suburban`, and the hook line 「山手線を一周して新橋へ」 stays | Approved with the plan (2027-01-01). Save keys, records and the folder of the manual depend on the id; the lap is still what the game is named after | Keep 「東京近郊版」; rename the id as well | 2027-01-01 |
 
 ## TODO / Open Questions
 

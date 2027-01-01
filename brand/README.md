@@ -2,7 +2,7 @@
 
 Source and provenance for the provisional brand chosen in decision D2
 (`.claude/docs/DESIGN.md`, 2026-10-21): an original "loop ring + die" mark and
-the horizontal wordmark 「山手線すごろく」 / 「東京近郊版」. The mark and name may
+the horizontal wordmark 「山手線すごろく」 / 「東京・関西版」. The mark and name may
 change after the name/trademark check, so everything here is regenerated from
 one script.
 

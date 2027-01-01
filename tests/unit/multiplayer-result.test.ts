@@ -9,7 +9,7 @@ import { rankPlayers } from "../../src/features/multiplayer/ranking";
 import { mountReact } from "./helpers/reactDom";
 
 const NAMES = ["あおい", "けんた", "ミナ", "そら"];
-const DISPLAY = { title: "山手線すごろく", subtitle: "東京近郊版" };
+const DISPLAY = { title: "山手線すごろく", subtitle: "東京・関西版" };
 const REQUIRED = 30;
 const SUMMARY = { turns: 28, moves: 96, transfers: 11 };
 
@@ -28,7 +28,7 @@ describe("the result of a race", () => {
     expect([title, summary, byTransfers]).toEqual(["1位", "山手線を一周しました。", false]);
     expect(copy).toMatchObject({ title: "1位", headline: "4人中", mark: { label: "全30区間", value: "踏破" }, finishWord: null });
     expect(copy.shareText(SUMMARY).split("\n").slice(0, 2)).toEqual([
-      "山手線すごろく 東京近郊版をみんなで遊んで、4人中1位！", "踏破した区間 30/30・ターン数 28・乗換回数 11",
+      "山手線すごろく 東京・関西版をみんなで遊んで、4人中1位！", "踏破した区間 30/30・ターン数 28・乗換回数 11",
     ]);
   });
 
@@ -36,7 +36,7 @@ describe("the result of a race", () => {
     const { title, summary, copy } = ordinary(4);
     expect([title, summary]).toEqual(["3位", "あおいさんが山手線を一周しました。"]);
     expect(copy).toMatchObject({ mark: { label: "踏破した区間", value: "18/30" }, finishWord: "到着" });
-    expect(copy.shareText({ ...SUMMARY, transfers: 14 }).split("\n")[0]).toBe("山手線すごろく 東京近郊版をみんなで遊んで、4人中3位でした");
+    expect(copy.shareText({ ...SUMMARY, transfers: 14 }).split("\n")[0]).toBe("山手線すごろく 東京・関西版をみんなで遊んで、4人中3位でした");
   });
 
   it("says how it ended when nobody went round", () => {
@@ -76,7 +76,7 @@ describe("the result of a race", () => {
     const end = raceResult({ goal: "special-rapid", players, ranking }, 1, { requiredCount: 22, copy }, DISPLAY)!;
     expect([end.summary, end.clearedMark]).toEqual(["新快速の全区間を踏破しました。", "全線踏破"]);
     expect(end.copy.shareText(SUMMARY).split("\n").slice(0, 2)).toEqual([
-      "山手線すごろく 東京近郊版をみんなで遊んで、2人中1位！", "目標 新快速・踏破した区間 22/22・ターン数 28・乗換回数 11",
+      "山手線すごろく 東京・関西版をみんなで遊んで、2人中1位！", "目標 新快速・踏破した区間 22/22・ターン数 28・乗換回数 11",
     ]);
   });
 

@@ -99,7 +99,7 @@ test("[8.3-1] title, then map and controls are visible without hiding the map", 
   page,
 }) => {
   await openTitle(page);
-  await expect(page).toHaveTitle("山手線すごろく — 東京近郊版");
+  await expect(page).toHaveTitle("山手線すごろく — 東京・関西版");
   await expect(titleScreen(page).getByRole("combobox", { name: "遊ぶ版" })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "はじめから" })).toBeVisible();
 
@@ -151,7 +151,7 @@ test("[8.3-8] data and map attribution are reachable on the title and play scree
   const source = await loadManifestSource(railwayBundle);
   await openTitle(page);
   await expect(titleScreen(page).getByRole("img", { name: "山手線すごろく" })).toBeVisible();
-  await expect(titleScreen(page).getByText("東京近郊版", { exact: true })).toBeAttached();
+  await expect(titleScreen(page).getByText("東京・関西版", { exact: true })).toBeAttached();
   await expect(titleScreen(page).getByRole("button", { name: "クレジット" })).toBeVisible();
   await expect(titleScreen(page).getByText("乗る路線はサイコロと抽選まかせ。", { exact: true })).toBeVisible();
   await expect(titleScreen(page).locator(".title-ticket__stop")).toHaveText(["スタート 新橋", "ゴール 新橋"]);

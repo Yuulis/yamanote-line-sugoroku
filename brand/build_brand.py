@@ -35,7 +35,7 @@ CREAM = "#faf7ef"
 MUTED = "#5f6b70"
 
 TITLE = "山手線すごろく"
-SUBTITLE = "東京近郊版"
+SUBTITLE = "東京・関西版"
 HOOK = "サイコロと抽選まかせで、山手線を一周して新橋へ。"
 SITE_HOST = "yamanote-line-sugoroku.vercel.app"
 
@@ -239,7 +239,7 @@ def build_manifest() -> str:
     manifest = {
         "name": f"{TITLE} — {SUBTITLE}",
         "short_name": TITLE,
-        "description": "サイコロと抽選で東京近郊の路線を乗り継ぎ、山手線を一周して新橋を目指すすごろく。",
+        "description": "サイコロと抽選で東京近郊と関西の路線を乗り継ぎ、山手線を一周して新橋を目指すすごろく。",
         "lang": "ja",
         "start_url": "/",
         "scope": "/",

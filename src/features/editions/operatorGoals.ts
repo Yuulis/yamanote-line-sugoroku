@@ -34,7 +34,7 @@ const OPERATORS: readonly OperatorRow[] = [
   { id: "keio", label: "京王", typicalTurns: 140, sections: 68,
     start: "shinjuku", startName: "新宿", startService: "keio-main",
     services: ["keio-main", "keio-sagamihara", "keio-takao", "keio-keibajo", "keio-dobutsuen", "keio-inokashira"] },
-  { id: "odakyu", label: "小田急", typicalTurns: 100, sections: 69,
+  { id: "odakyu", label: "小田急", typicalTurns: 110, sections: 69,
     start: "shinjuku", startName: "新宿", startService: "odakyu-odawara",
     services: ["odakyu-odawara", "odakyu-enoshima", "odakyu-tama"] },
   { id: "keikyu", label: "京急", typicalTurns: 130, sections: 72,

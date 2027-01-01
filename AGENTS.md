@@ -7,7 +7,7 @@ under `.claude/` and is listed in Orchestra References.
 
 ## Project
 
-A browser-based original solo board game (React + TypeScript + MapLibre GL JS, deployed on Vercel). The current ruleset is the Tokyo-suburban edition with items: the player rolls dice to ride JR, private, and subway services on a real map, starting at Shimbashi, and clears the game by covering all 30 outer-loop Yamanote Line segments and arriving back at Shimbashi. A Python pipeline (uv) builds and validates the railway data in `public/data/` from MLIT National Land Numerical Information (N02) railway data. Unofficial fan-made work.
+A browser-based original solo board game (React + TypeScript + MapLibre GL JS, deployed on Vercel). The one edition (東京・関西版, id `tokyo-suburban`) covers Kanto, the Tokaido Shinkansen and Kansai: the player rolls dice to ride JR, private, and subway services on a real map. The main goal starts at Shimbashi and is cleared by covering all 30 outer-loop Yamanote Line segments and arriving back at Shimbashi; other goals cover the Osaka Loop, the special rapid, both loops or one operator. A Python pipeline (uv) builds and validates the railway data in `public/data/` from MLIT National Land Numerical Information (N02) railway data. Unofficial fan-made work.
 
 Layout:
 

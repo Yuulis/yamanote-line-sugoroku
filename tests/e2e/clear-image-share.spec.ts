@@ -121,7 +121,7 @@ async function waitForImageActions(clear: Locator): Promise<void> {
 async function expectedShareText(clear: Locator): Promise<string> {
   const [turns, moves, transfers] = (await clear.locator(".clear-screen__stats dd").allTextContents())
     .slice(0, 3).map((text) => text.replace(/\D/g, ""));
-  return `山手線すごろく 東京近郊版をクリア！\n所要ターン数 ${turns}・移動回数 ${moves}・乗換回数 ${transfers}\n#山手線すごろく\nhttps://yamanote-line-sugoroku.vercel.app`;
+  return `山手線すごろく 東京・関西版をクリア！\n所要ターン数 ${turns}・移動回数 ${moves}・乗換回数 ${transfers}\n#山手線すごろく\nhttps://yamanote-line-sugoroku.vercel.app`;
 }
 
 function intentUrl(text: string): string {

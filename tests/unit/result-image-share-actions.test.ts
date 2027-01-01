@@ -6,7 +6,7 @@ import {
   type ResultImageShareDependencies,
 } from "../../src/features/game/resultImageShareActions";
 
-const TEXT = "山手線すごろく 東京近郊版をクリア！\n所要ターン数 1・移動回数 1・乗換回数 0\n#山手線すごろく\nhttps://yamanote-line-sugoroku.vercel.app";
+const TEXT = "山手線すごろく 東京・関西版をクリア！\n所要ターン数 1・移動回数 1・乗換回数 0\n#山手線すごろく\nhttps://yamanote-line-sugoroku.vercel.app";
 const INTENT = `https://x.com/intent/post?text=${encodeURIComponent(TEXT)}`;
 const blob = new Blob(["png"], { type: "image/png" });
 const file = new File([blob], "yamanote-sugoroku-route.png", { type: "image/png" });
