@@ -1,6 +1,7 @@
 import { mkdirSync } from "node:fs";
 import { resolve } from "node:path";
 import type { Page } from "@playwright/test";
+import { LINE_GOALS } from "../../src/features/editions/lineGoals";
 import { OPERATOR_GOALS } from "../../src/features/editions/operatorGoals";
 import { DEFAULT_GAME_CONFIG } from "../../src/features/game/gameConfig";
 import { createItemGame, playItemTurn, resolveItemDiscard, serializeGame } from "../../src/features/game/engine";
@@ -18,6 +19,7 @@ import {
   writeSaveText,
 } from "./support/app";
 
+const CHOSEN_GOALS = [...LINE_GOALS, ...OPERATOR_GOALS];
 const DESKTOP_VIEWPORT = { width: 1280, height: 800 };
 const RESIZED_DESKTOP_VIEWPORT = { width: 1024, height: 768 };
 const PHONE_VIEWPORT = { width: 320, height: 568 };
@@ -232,7 +234,7 @@ for (const [group, viewports] of Object.entries(TITLE_VIEWPORTS)) {
   }
 }
 
-test.describe("operator goals", () => {
+test.describe("goals beside the lap", () => {
   test.use({ dataset: "real" });
   for (const [group, viewports] of Object.entries(TITLE_VIEWPORTS)) {
     test(`${group} titles show the lines of the chosen goal beside the ticket`, { tag: "@layout" }, async ({ page, railwayBundle }) => {
@@ -240,9 +242,9 @@ test.describe("operator goals", () => {
       await page.goto("/");
       await expect.poll(async () => (await readMap(page))?.styleLoaded).toBe(true);
       const picker = titleScreen(page).getByRole("combobox", { name: "目標", exact: true });
-      // The widest network, and the longest name.
-      for (const id of ["tokyo-metro", "yokohama-subway"]) {
-        const { config, ticket } = OPERATOR_GOALS.find((goal) => goal.id === id)!;
+      // The most lines, the longest name, and the widest area.
+      for (const id of ["tokyo-metro", "yokohama-subway", "both-loops"]) {
+        const { config, ticket } = CHOSEN_GOALS.find((goal) => goal.id === id)!;
         const points = config.coverServiceIds!.flatMap((serviceId) =>
           Object.values(railwayBundle.network.servicesById.get(serviceId)!.platformCoordinates));
         await picker.selectOption(id);

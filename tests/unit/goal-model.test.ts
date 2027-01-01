@@ -96,13 +96,14 @@ describe("goal distance", () => {
     expect(at("a", M_LOOP, 1, [...LINE_DONE, id(M_SPUR, "b", "s1"), id(M_SPUR, "s1", "s2")])).toBeNull();
   });
 
-  it("keeps the loop goal's words", () => {
-    expect(at("y", M_LINE, 1, [], multiConfig())).toEqual({ hops: 1, trend: "closer", text: "山手線まで あと1駅（近づく）" });
+  it("names the loop of a loop goal", () => {
+    expect(at("y", M_LINE, 1, [], multiConfig())).toEqual({ hops: 1, trend: "closer", text: `${loop.copy.name}まで あと1駅（近づく）` });
   });
 });
 
 describe("goal milestones", () => {
   it.each([
+    [19, [5, 9, 14, 18]],
     [26, [7, 13, 16, 21, 25]],
     [40, [10, 20, 30, 35, 39]],
     [176, [44, 88, 132, 166, 171, 175]],

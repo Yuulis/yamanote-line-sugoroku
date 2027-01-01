@@ -31,14 +31,19 @@ export interface EditionDisplay {
 
 export type GoalId = string;
 
-/** One way to clear an edition, chosen on the title screen. */
-export interface EditionGoal {
+/** One way to clear the game, before it belongs to an edition. */
+export interface GoalDefinition {
+  /** Part of the save and record keys: never rename or reuse one. */
   readonly id: GoalId;
   readonly label: string;
   /** Rough length shown before the player chooses. */
   readonly typicalTurns: number;
   readonly config: DeepReadonly<GameConfig>;
   readonly ticket: EditionTicket;
+}
+
+/** A goal of an edition, chosen on the title screen. */
+export interface EditionGoal extends GoalDefinition {
   readonly saveKey: string;
 }
 

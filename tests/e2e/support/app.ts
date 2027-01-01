@@ -2,6 +2,7 @@ import { expect, type APIRequestContext, type Locator, type Page } from "@playwr
 import type { ItemGameState, ItemTurnRecord } from "../../../src/types/network";
 import type { RailwayBundle } from "../fixtures/bundle";
 import { goalChoiceKey } from "../../../src/features/editions/goalChoice";
+import { LINE_GOALS } from "../../../src/features/editions/lineGoals";
 import { OPERATOR_GOALS } from "../../../src/features/editions/operatorGoals";
 import { LAYER_IDS, SOURCE_IDS } from "../../../src/features/map/mapConfig";
 import { createItemGame, playItemTurn, resolveItemDiscard } from "../../../src/features/game/engine";
@@ -402,7 +403,7 @@ export async function freezeClock(page: Page): Promise<void> {
 export async function readSaveText(page: Page): Promise<string | null> {
   return page.evaluate(({ choiceKey, keys, lapKey }) => localStorage.getItem(keys[localStorage.getItem(choiceKey) ?? ""] ?? lapKey), {
     choiceKey: goalChoiceKey(EDITION_ID),
-    keys: Object.fromEntries(OPERATOR_GOALS.map(({ id }) => [id, operatorSaveKey(id)])),
+    keys: Object.fromEntries([...LINE_GOALS, ...OPERATOR_GOALS].map(({ id }) => [id, operatorSaveKey(id)])),
     lapKey: SAVE_STORAGE_KEY,
   });
 }

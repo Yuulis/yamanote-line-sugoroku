@@ -3,6 +3,7 @@ import type { GameConfig, ServiceId } from "../../types/network";
 import {
   buildRailwayNetwork,
   GameEngineError,
+  isCoverageGoal,
   isGameEngineError,
   type RailwayNetwork,
   serviceCourses,
@@ -33,7 +34,7 @@ export function networkFromData(
         services: services.value.services,
         segments: segments.value,
       },
-      { expectedStationCounts, bothDirections: config.coverServiceIds !== undefined },
+      { expectedStationCounts, bothDirections: isCoverageGoal(config) || config.targetServiceId !== DEFAULT_GAME_CONFIG.targetServiceId },
     );
     validateConfig(config, network);
     if (data.geometry.ok) {

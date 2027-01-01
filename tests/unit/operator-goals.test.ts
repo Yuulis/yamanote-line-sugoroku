@@ -1,6 +1,7 @@
 // The operator goals against the shipped data (Issue #239): their tables are written by hand.
 import { beforeAll, describe, expect, it } from "vitest";
 import { goalChoiceKey, readGoalChoice, writeGoalChoice } from "../../src/features/editions/goalChoice";
+import { LINE_GOALS } from "../../src/features/editions/lineGoals";
 import { OPERATOR_GOALS } from "../../src/features/editions/operatorGoals";
 import { isLoopRecordsId, LOOP_GOAL_ID, recordsIdForGoal } from "../../src/features/editions/goalIds";
 import { EDITIONS, editionForGoal, loopServiceId, selectedGoal } from "../../src/features/editions/registry";
@@ -71,7 +72,7 @@ describe("operator goals", () => {
 describe("goals of the edition", () => {
   it("has the lap first, unchanged, and keeps ids, saves and records apart", () => {
     expect(goals[0]).toMatchObject({ id: LOOP_GOAL_ID, config: edition.config, saveKey: edition.saveKey, ticket: edition.display.ticket });
-    expect(goals).toHaveLength(1 + OPERATOR_GOALS.length);
+    expect(goals).toHaveLength(1 + LINE_GOALS.length + OPERATOR_GOALS.length);
     for (const key of ["id", "label", "saveKey"] as const) expect(new Set(goals.map((goal) => goal[key])).size).toBe(goals.length);
     // Tests and support instructions find saves by this word.
     expect(goals.every(({ saveKey }) => saveKey.includes("save"))).toBe(true);

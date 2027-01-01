@@ -2,9 +2,9 @@
 // so everything here derives from the finished game, once per game.
 
 import { isLoopRecordsId } from "../editions/goalIds";
-import { isCoverageGoal, type RailwayNetwork, type SavedGameState } from "../game/engine";
+import { type RailwayNetwork, type SavedGameState } from "../game/engine";
 import type { PresentationResolver } from "../game/presentationResolver";
-import { addRiddenSegments, type CumulativeRecords, metAchievementIds } from "./achievements";
+import { addRiddenSegments, type CumulativeRecords, isYamanoteLap, metAchievementIds } from "./achievements";
 import { deriveCoverage } from "./coverage";
 
 /** What the latest clear changed; the clear screen shows it again after a reload. */
@@ -84,7 +84,7 @@ export function recordClear(
   const segmentIds = addRiddenSegments(records.segmentIds, game);
   const { clears, achievedIds } = cumulativeRecords(records);
   const achievements = metAchievementIds({
-    clears: clears + (isCoverageGoal(game.config) ? 0 : 1), network, game, coverage: deriveCoverage(segmentIds, network, presentation),
+    clears: clears + (isYamanoteLap(game) ? 1 : 0), network, game, coverage: deriveCoverage(segmentIds, network, presentation),
   }).filter((id) => !achievedIds.has(id));
   const next: PersonalBest = {
     clears: before.clears + 1,

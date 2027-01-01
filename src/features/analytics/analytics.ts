@@ -1,5 +1,6 @@
 import { ANIMATION_SPEEDS } from "../game/gameConfig";
 import { LOOP_GOAL_ID } from "../editions/goalIds";
+import { LINE_GOALS } from "../editions/lineGoals";
 import { OPERATOR_GOALS } from "../editions/operatorGoals";
 import { PRESENTATION_LEVELS } from "../game/gameSettings";
 import { COMPACT_HUD_MEDIA_QUERY } from "../map/mapConfig";
@@ -59,7 +60,7 @@ const EVENT_KEYS: Record<EventName, readonly string[]> = {
 };
 const EVENT_VALUES: Record<string, readonly string[]> = {
   mode: ["new", "resume"],
-  goal: [LOOP_GOAL_ID, ...OPERATOR_GOALS.map(({ id }) => id)],
+  goal: [LOOP_GOAL_ID, ...[...LINE_GOALS, ...OPERATOR_GOALS].map(({ id }) => id)],
   speed: ANIMATION_SPEEDS.map((speed) => speed.id),
   follow: ["on", "off"],
   presentation: PRESENTATION_LEVELS.map((level) => level.id),

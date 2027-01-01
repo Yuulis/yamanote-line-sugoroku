@@ -9,7 +9,7 @@ import { deriveCollectionProgress, type CollectionProgress, type CollectionVisit
 import { createGoalModel, type GoalModel } from "./goalModel";
 import { deriveGoalProximity, type TargetProximity } from "./targetProximity";
 import { compactRollFor, compactRollText, effectChipModels, type EffectChipModel } from "./hudPresentation";
-import { arrivalLogText, arrivalSummary, displayedRide, itemTurnAnnouncement, landingText, lastRollText, stationName, turnMomentAnnouncement } from "./presentation";
+import { arrivalLogText, arrivalSummary, displayedRide, itemTurnAnnouncement, landingText, lastRollText, mainStationName, stationName, turnMomentAnnouncement } from "./presentation";
 import type { PresentationResolver } from "./presentationResolver";
 import type { ItemSessionView } from "./itemSession";
 import { progressMilestoneToast, targetSegmentsMilestoneToast, turnToasts, type ToastInput } from "./toastQueue";
@@ -336,7 +336,7 @@ function publishedGuideCandidates(
       kind: "start",
       targetName: goalName(input, goal),
       targetSegmentCount: goal.requiredCount,
-      returnName: goal.returnStationId === null ? null : input.presentation.stationName(goal.returnStationId),
+      returnName: goal.returnStationId === null ? null : mainStationName(input.network, goal.returnStationId, input.presentation),
     });
     return start ? [start] : [];
   }
@@ -418,9 +418,9 @@ export function deriveTurnMomentDisplay(input: TurnMomentDisplayInput): TurnMome
     firstCompletionTurn < publicationTurn || (firstCompletionTurn === publicationTurn && completionArrivalPublished)
   );
   const goalStationId = goalModel.returnStationId;
+  const goalStationLabel = goalStationId === null ? "" : mainStationName(input.network, goalStationId, input.presentation);
   const goalGuidance: GoalGuidance | null = goalStationId !== null && goalGuidancePublished && !(goal && completionArrivalPublished)
-    ? { stationId: goalStationId, stationName: input.presentation.stationName(goalStationId),
-      text: `${input.presentation.stationName(goalStationId)}に着けばクリア` }
+    ? { stationId: goalStationId, stationName: goalStationLabel, text: `${goalStationLabel}に着けばクリア` }
     : null;
   const markerBearing = displayedHeading(progress, ride, input.network);
   const arrivalText = isBeforeArrival || !current ? null : arrivalLogText(
@@ -477,7 +477,7 @@ export function deriveTurnMomentDisplay(input: TurnMomentDisplayInput): TurnMome
     ? turnToasts(input.session.sessionId, input.session.lastMove, input.network, input.presentation) : [];
   // The milestone is public with the guidance (arrival); it precedes this turn's item events.
   const milestoneToasts = goalGuidance && firstCompletionTurn !== null && movementComplete
-    ? [targetSegmentsMilestoneToast(input.session.sessionId, firstCompletionTurn, goalGuidance.stationName)] : [];
+    ? [targetSegmentsMilestoneToast(input.session.sessionId, firstCompletionTurn, goalGuidance.stationName, requiredCount)] : [];
   // A milestone below the full count that this turn newly crossed (D9: only the highest, so the completing turn has
   // none; D10: the full count keeps its own guidance, toast and sentence), public from its arrival. A turn the
   // session was entered with is history: it never toasts, announces or flashes.

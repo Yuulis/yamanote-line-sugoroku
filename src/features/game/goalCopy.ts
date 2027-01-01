@@ -1,9 +1,12 @@
 import type { ItemKind } from "../../types/network";
 
+type GoalItemKind = Extract<ItemKind, "direction-ticket" | "deadhead" | "transfer-guide">;
+
 /** Every sentence that names the goal, so a screen never spells out a line of its own. */
 export interface GoalCopy {
-  /** What the goal is about: the loop line, or an operator. */
+  /** What the goal is about: the loop line, an operator, or the lines to cover. */
   readonly name: string;
+  readonly linesName: string;
   readonly progressLabel: string;
   readonly remainingLabel: string;
   /** Label of the distance on the HUD, followed by 「あと3駅」. */
@@ -17,7 +20,8 @@ export interface GoalCopy {
   readonly directionDistance: (hops: number) => string;
   readonly closerDirection: string;
   readonly fartherDirection: string;
-  readonly itemEffects: Readonly<Partial<Record<ItemKind, string>>>;
+  /** The items whose effect depends on the goal. */
+  readonly itemEffects: Readonly<Record<GoalItemKind, string>>;
   readonly itemHints: Readonly<Record<
     "rapidCloser" | "rapidFarther" | "deadheadStays" | "transferOutOfReach" | "transferSuspended", string>>;
   readonly fixedDirection: string;
@@ -29,46 +33,59 @@ export interface GoalCopy {
   readonly shareHeadline: (editionTitle: string) => string;
 }
 
-const LOOP_NAME = "山手線";
-const LOOP_SEGMENT_COUNT = 30;
+/** The loop the game is named after: clearing it is clearing the game, so a shared result does not name it again. */
+const MAIN_LOOP: LoopGoal = { name: "山手線", directionLabel: "外回り", segmentCount: 30 };
 
-/** Ride the whole outer loop of the Yamanote Line and come back. */
-export function loopGoalCopy(segmentCount: number): GoalCopy {
+export interface LoopGoal {
+  readonly name: string;
+  /** The direction the loop is ridden in, such as 「外回り」. */
+  readonly directionLabel: string;
+  readonly segmentCount: number;
+}
+
+/** Ride a whole loop line in its direction and come back. */
+export function loopGoalCopy({ name, directionLabel, segmentCount }: LoopGoal): GoalCopy {
   return {
-    name: LOOP_NAME,
-    progressLabel: "山手線の踏破区間",
-    remainingLabel: "山手線の未踏破区間",
-    distanceLabel: "山手線まで",
+    name,
+    linesName: name,
+    progressLabel: `${name}の踏破区間`,
+    remainingLabel: `${name}の未踏破区間`,
+    distanceLabel: `${name}まで`,
     distanceOnGoalLines: false,
-    distanceHint: "数字は、次の駅から山手線までの駅数です。",
-    noDistanceText: "山手線へ行けません",
-    atGoalText: "山手線の駅",
-    directionDistance: (hops) => Number.isFinite(hops) ? `次の駅から山手線まで${hops}駅` : "次の駅から山手線へ到達できません",
-    closerDirection: "山手線に近づく方向",
-    fartherDirection: "山手線から遠ざかる方向",
-    itemEffects: {},
-    itemHints: {
-      rapidCloser: "おすすめ：現在の向きは山手線に近づきます",
-      rapidFarther: "注意：現在の向きは山手線から遠ざかります",
-      deadheadStays: "おすすめしない：山手線の駅にいるため、同じ駅にとどまり1ターン使います",
-      transferOutOfReach: "注意：今の向きでは、6駅先までに山手線の駅がありません",
-      transferSuspended: "注意：山手線が運休中のため、使っても乗れません",
+    distanceHint: `数字は、次の駅から${name}までの駅数です。`,
+    noDistanceText: `${name}へ行けません`,
+    atGoalText: `${name}の駅`,
+    directionDistance: (hops) => Number.isFinite(hops) ? `次の駅から${name}まで${hops}駅` : `次の駅から${name}へ到達できません`,
+    closerDirection: `${name}に近づく方向`,
+    fartherDirection: `${name}から遠ざかる方向`,
+    itemEffects: {
+      "direction-ticket": `${name}以外の路線で進む向きを選べる`,
+      deadhead: `いちばん近い${name}の駅へ移る（サイコロは振らない）`,
+      "transfer-guide": `着いた駅に${name}があれば、次は必ず${name}に乗れる`,
     },
-    fixedDirection: "山手線は向きが固定",
+    itemHints: {
+      rapidCloser: `おすすめ：現在の向きは${name}に近づきます`,
+      rapidFarther: `注意：現在の向きは${name}から遠ざかります`,
+      deadheadStays: `おすすめしない：${name}の駅にいるため、同じ駅にとどまり1ターン使います`,
+      transferOutOfReach: `注意：今の向きでは、6駅先までに${name}の駅がありません`,
+      transferSuspended: `注意：${name}が運休中のため、使っても乗れません`,
+    },
+    fixedDirection: `${name}は向きが固定`,
     reached: "ゴールに到着しました",
     clearMark: `全${segmentCount}区間`,
-    clearSummary: (startName) => `山手線の外回り全${segmentCount}区間を踏破し、${startName}に戻りました。`,
-    shareHeadline: (editionTitle) => `${editionTitle}をクリア！`,
+    clearSummary: (startName) => `${name}の${directionLabel}全${segmentCount}区間を踏破し、${startName}に戻りました。`,
+    shareHeadline: (editionTitle) => name === MAIN_LOOP.name ? `${editionTitle}をクリア！` : `${editionTitle}を${name}一周でクリア！`,
   };
 }
 
-/** The copy of the production loop goal; leaf components fall back to it. */
-export const LOOP_GOAL_COPY: GoalCopy = loopGoalCopy(LOOP_SEGMENT_COUNT);
+/** The copy of the edition's own goal; leaf components fall back to it. */
+export const LOOP_GOAL_COPY: GoalCopy = loopGoalCopy(MAIN_LOOP);
 
-/** Ride every section of an operator's lines, in any direction. */
-export function coverageGoalCopy(name: string, sectionCount: number): GoalCopy {
+/** Ride every section of some lines, in any direction. `linesName` is how a sentence calls them: 「東急の路線」, or 「新快速」. */
+export function coverageGoalCopy(name: string, sectionCount: number, linesName = `${name}の路線`): GoalCopy {
   return {
     name,
+    linesName,
     progressLabel: `${name}の踏破区間`,
     remainingLabel: `${name}の未踏破区間`,
     distanceLabel: "未踏破まで",
@@ -83,7 +100,7 @@ export function coverageGoalCopy(name: string, sectionCount: number): GoalCopy {
     itemEffects: {
       "direction-ticket": "いま乗っている路線で進む向きを選べる",
       deadhead: "いちばん近い未踏破の区間の駅へ移る（サイコロは振らない）",
-      "transfer-guide": `着いた駅に、未踏破の区間が残る${name}の路線があれば、次は必ずその路線に乗れる`,
+      "transfer-guide": `着いた駅に、未踏破の区間が残る${linesName}があれば、次は必ずその路線に乗れる`,
     },
     itemHints: {
       rapidCloser: "おすすめ：現在の向きは未踏破の区間に近づきます",

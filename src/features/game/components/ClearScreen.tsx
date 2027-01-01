@@ -9,7 +9,7 @@ import { useClearImageShare } from "../useClearImageShare";
 import { ShareImageDialog } from "./ShareImageDialog";
 import type { RouteImageState } from "../../map/routeImage";
 import { type SaveWriteResult, saveStatusMessage } from "../store/persistence";
-import { stationName } from "../presentation";
+import { mainStationName } from "../presentation";
 import type { PresentationResolver } from "../presentationResolver";
 import type { CollectionProgress } from "../collectionProgress";
 import { trackEvent } from "../../analytics/analytics";
@@ -348,7 +348,7 @@ export function ClearScreen({ game, network, presentation, result, historyRows, 
   const newAchievements = record ? achievementNames(record.receipt.achievements) : [];
   // A failed save already warns that this clear is lost.
   const recordNotKept = record?.kept === false && saveStatus === "saved";
-  const goalName = stationName(network, game.config.startStationId, presentation);
+  const goalName = mainStationName(network, game.config.startStationId, presentation);
   const targetBadge = goal.badge;
   const bandStyle = {
     "--strip-color": targetBadge.color ?? "var(--color-ink)",

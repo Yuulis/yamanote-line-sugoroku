@@ -148,8 +148,6 @@ export function turnToasts(
   return toasts;
 }
 
-/** Target-segment count whose completion is announced; #65 adds thresholds as further negative indexes. */
-const TARGET_SEGMENTS_MILESTONE = LOOP_FULL_COUNT;
 /** Negative, so the milestone sorts before every item event (indexes start at zero) of its turn. */
 const MILESTONE_EVENT_INDEX = -1;
 
@@ -182,13 +180,14 @@ export function targetSegmentsMilestoneToast(
   sessionId: number,
   completionTurn: number,
   goalStationName: string,
+  requiredCount: number = LOOP_FULL_COUNT,
 ): ToastInput {
   return {
-    key: `${sessionId}:milestone:target-segments:${TARGET_SEGMENTS_MILESTONE}`,
+    key: `${sessionId}:milestone:target-segments:${requiredCount}`,
     sessionId,
     turn: completionTurn,
     eventIndex: MILESTONE_EVENT_INDEX,
-    text: `${TARGET_SEGMENTS_MILESTONE}区間を踏破！あとは${goalStationName}に着けばクリア`,
+    text: `${requiredCount}区間を踏破！あとは${goalStationName}に着けばクリア`,
     tone: "neutral",
     milestone: true,
     sticky: false,

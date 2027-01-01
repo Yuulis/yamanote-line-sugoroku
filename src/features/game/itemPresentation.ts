@@ -76,19 +76,19 @@ export interface ItemDescription {
 /** Names of every item, and effects worded for the loop goal; `itemEffect` applies the goal in play. */
 export const ITEM_DESCRIPTIONS: Readonly<Record<ItemKind, ItemDescription>> = {
   "route-ticket": { name: "路線指定券", effect: "今いる駅で乗る路線を選べる（向きは抽選）" },
-  "direction-ticket": { name: "方向指定券", effect: "山手線以外の路線で進む向きを選べる" },
+  "direction-ticket": { name: "方向指定券", effect: LOOP_GOAL_COPY.itemEffects["direction-ticket"] },
   "roll-adjust": { name: "出目調整券±1", effect: "出目に1を足すか引くかできる（1より小さくはできない）" },
   "roll-adjust-2": { name: "出目調整券±2", effect: "出目に2を足すか引くかできる（1より小さくはできない）" },
   "roll-adjust-3": { name: "出目調整券±3", effect: "出目に3を足すか引くかできる（1より小さくはできない）" },
   double: { name: "倍速券", effect: "この回の出目が2倍になる" },
   rapid: { name: "快速券", effect: "2路線以上が止まる駅だけを1駅と数えて進む" },
-  deadhead: { name: "回送列車", effect: "いちばん近い山手線の駅へ移る（サイコロは振らない）" },
+  deadhead: { name: "回送列車", effect: LOOP_GOAL_COPY.itemEffects.deadhead },
   "delay-certificate": {
     name: "遅延証明書",
     effect: "持っているだけで、次に拾う不利なアイテムを1回打ち消す（枠を1つ使う）",
   },
   reroll: { name: "振り直し券", effect: "サイコロを1回だけ振り直せる（2回目の出目で進む）" },
-  "transfer-guide": { name: "乗換案内", effect: "着いた駅に山手線があれば、次は必ず山手線に乗れる" },
+  "transfer-guide": { name: "乗換案内", effect: LOOP_GOAL_COPY.itemEffects["transfer-guide"] },
   local: { name: "各停券", effect: "次の駅へ1駅だけ進む（サイコロは振らない）" },
   delay: { name: "遅延", effect: "3ターン後の出目が1" },
   suspension: { name: "運休", effect: "その路線が5ターン乗れない" },
@@ -102,7 +102,8 @@ export const AUTOMATIC_ITEM_TIMING = "拾うと自動で発動";
 const TURN_COUNT_PATTERN = /\d+(?=ターン)/;
 
 export function itemEffect(kind: ItemKind, copy: Pick<GoalCopy, "itemEffects"> = LOOP_GOAL_COPY): string {
-  return copy.itemEffects[kind] ?? ITEM_DESCRIPTIONS[kind].effect;
+  const byGoal: Readonly<Partial<Record<ItemKind, string>>> = copy.itemEffects;
+  return byGoal[kind] ?? ITEM_DESCRIPTIONS[kind].effect;
 }
 
 /** Descriptions carry the production turn counts; swap in the configured ones. */
