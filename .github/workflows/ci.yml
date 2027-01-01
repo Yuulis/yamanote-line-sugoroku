@@ -165,9 +165,9 @@ jobs:
             *) scope=quick ;;
           esac
           if [ "$scope" = full ]; then
-            matrix='{"include":[{"project":"desktop-chromium","browser":"chromium","shard_index":1,"shard_total":2},{"project":"desktop-chromium","browser":"chromium","shard_index":2,"shard_total":2},{"project":"phone-chromium","browser":"chromium","shard_index":1,"shard_total":2},{"project":"phone-chromium","browser":"chromium","shard_index":2,"shard_total":2}]}'
+            matrix='{"include":[{"project":"desktop-chromium","browser":"chromium","shard_index":1,"shard_total":3},{"project":"desktop-chromium","browser":"chromium","shard_index":2,"shard_total":3},{"project":"desktop-chromium","browser":"chromium","shard_index":3,"shard_total":3},{"project":"phone-chromium","browser":"chromium","shard_index":1,"shard_total":2},{"project":"phone-chromium","browser":"chromium","shard_index":2,"shard_total":2}]}'
           else
-            matrix='{"include":[{"project":"desktop-chromium","browser":"chromium","shard_index":1,"shard_total":2},{"project":"desktop-chromium","browser":"chromium","shard_index":2,"shard_total":2}]}'
+            matrix='{"include":[{"project":"desktop-chromium","browser":"chromium","shard_index":1,"shard_total":3},{"project":"desktop-chromium","browser":"chromium","shard_index":2,"shard_total":3},{"project":"desktop-chromium","browser":"chromium","shard_index":3,"shard_total":3}]}'
           fi
           echo "scope=$scope" >> "$GITHUB_OUTPUT"
           echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
@@ -230,8 +230,8 @@ jobs:
   # Host-runner legs retain their existing setup for Chromium and phone
   # Chromium. Firefox and WebKit use separate jobs in the official Playwright
   # container; quick scope still runs desktop Chromium only.
-  # desktop-chromium is split into two shards in both scopes (2026-11-12):
-  # one leg took 9-11 min; two shards were estimated at ~3.2 / 5.8 min of tests.
+  # desktop-chromium is split into three shards in both scopes (2027-01-01):
+  # two took 15-17 min each and hit the 20-minute limit after a slow setup.
   # phone-chromium is split into two shards (2026-12-24): one leg took 13-18 min
   # and once hit the 20-minute limit after a slow setup.
   # desktop-webkit remains split into three Playwright shards (issue #83
