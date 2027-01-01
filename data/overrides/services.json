@@ -9106,6 +9106,48 @@
       "areaPrefectures": [
         "東京都"
       ]
+    },
+    {
+      "id": "jr-tohoku",
+      "name": "東北本線",
+      "kind": "local",
+      "lineIds": [
+        "jr-tohoku"
+      ],
+      "color": "#3CB371",
+      "circular": false,
+      "directionLabels": {
+        "forward": "新白河方面",
+        "backward": "黒磯方面"
+      },
+      "endpoints": {
+        "first": "terminus",
+        "last": "terminus"
+      },
+      "expectedStopCount": 6,
+      "lengthRef": {
+        "km": 22.1,
+        "toleranceKm": 0.5,
+        "source": "Operating distance 黒磯–新白河 22.1 km (https://ja.wikipedia.org/wiki/東北本線)."
+      },
+      "stationNumberRules": {
+        "sequence": [
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        "reason": "The operator publishes no station numbers for these stops."
+      },
+      "scopeSource": "The section of the local trains between 黒磯 and 新白河 (Issue #261); scope.csv lists every stop.",
+      "operator": "東日本旅客鉄道",
+      "n02Operator": "東日本旅客鉄道",
+      "areaPrefectures": [
+        "栃木県",
+        "福島県"
+      ]
     }
   ],
   "lines": [
@@ -9968,6 +10010,11 @@
       "id": "takao-cable",
       "name": "高尾山ケーブルカー",
       "color": "#C9302C"
+    },
+    {
+      "id": "jr-tohoku",
+      "name": "東北本線",
+      "color": "#3CB371"
     }
   ]
 }

@@ -78,7 +78,7 @@ describe("goal switching", { timeout: TEST_TIMEOUT_MS }, () => {
   it("lists every goal with its length, the lap first", async () => {
     await open();
     expect(picker().labels![0]!.textContent).toBe("目標");
-    expect([...picker().options].slice(0, 2).map(({ text }) => text)).toEqual(["山手線一周（約100ターン）", "東京メトロ（約300ターン）"]);
+    expect([...picker().options].slice(0, 2).map(({ text }) => text)).toEqual(["山手線一周（約100ターン）", "東京メトロ（約320ターン）"]);
     expect(picker().value).toBe(LOOP.id);
     expect(ticketText()).toBe("スタート 新橋ゴール 新橋山手線 外回り 全30区間");
   });

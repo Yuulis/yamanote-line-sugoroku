@@ -784,6 +784,11 @@
       "id": "takao-cable",
       "name": "高尾山ケーブルカー",
       "color": "#C9302C"
+    },
+    {
+      "id": "jr-tohoku",
+      "name": "東北本線",
+      "color": "#3CB371"
     }
   ],
   "services": [
@@ -19311,6 +19316,59 @@
         "takao-cable-takaosan": [
           139.256075,
           35.631075
+        ]
+      },
+      "endpoints": {
+        "first": "terminus",
+        "last": "terminus"
+      }
+    },
+    {
+      "id": "jr-tohoku",
+      "name": "東北本線",
+      "operator": "東日本旅客鉄道",
+      "kind": "local",
+      "lineIds": [
+        "jr-tohoku"
+      ],
+      "stationIds": [
+        "kuroiso",
+        "takaku",
+        "kurodahara",
+        "toyohara",
+        "shirasaka",
+        "shin-shirakawa"
+      ],
+      "circular": false,
+      "color": "#3CB371",
+      "directionLabels": {
+        "forward": "新白河方面",
+        "backward": "黒磯方面"
+      },
+      "platformCoordinates": {
+        "kuroiso": [
+          140.06015,
+          36.97012
+        ],
+        "takaku": [
+          140.08735,
+          36.99651
+        ],
+        "kurodahara": [
+          140.120786,
+          37.023448
+        ],
+        "toyohara": [
+          140.155077,
+          37.054973
+        ],
+        "shirasaka": [
+          140.184705,
+          37.095275
+        ],
+        "shin-shirakawa": [
+          140.187535,
+          37.12254
         ]
       },
       "endpoints": {

@@ -3583,6 +3583,17 @@
         "keio-takaosanguchi",
         "takao-cable-takaosan"
       ]
+    },
+    {
+      "id": "jr-tohoku",
+      "stationIds": [
+        "kuroiso",
+        "takaku",
+        "kurodahara",
+        "toyohara",
+        "shirasaka",
+        "shin-shirakawa"
+      ]
     }
   ],
   "stationIds": [
@@ -5675,6 +5686,11 @@
     "yagan-kami-miyori-shiobara-onsenguchi",
     "yagan-ojika-kogen",
     "yagan-aizukogen-ozeguchi",
-    "takao-cable-takaosan"
+    "takao-cable-takaosan",
+    "takaku",
+    "kurodahara",
+    "toyohara",
+    "shirasaka",
+    "shin-shirakawa"
   ]
 }

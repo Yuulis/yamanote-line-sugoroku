@@ -46,7 +46,7 @@ const EXPECTED_UNCODED_IDS: readonly string[] = [
   "jr-hachiko", "jr-kawagoe-west", "jr-sagami", "jr-kashima", "jr-sotobo",
   "jr-uchibo", "jr-kururi", "jr-togane", "jr-koumi", "jr-oito",
   "jr-shinetsu-yokokawa", "jr-joetsu", "jr-agatsuma", "jr-ryomo", "jr-mito", "jr-nikko",
-  "jr-karasuyama", "jr-suigun",
+  "jr-karasuyama", "jr-suigun", "jr-tohoku",
   "yokohama-seaside", "utsunomiya-lrt", "yukarigaoka", "kominato", "isumi", "joso", "ryugasaki", "oarai-kashima",
   "hitachinaka", "moka", "joshin", "jomo", "yagan", "takao-cable",
 ];
@@ -128,7 +128,7 @@ describe("line badge catalogue", () => {
 
     expect(new Set([...codedIds, ...uncodedIds])).toEqual(new Set(manifestIds));
     expect(codedIds.length).toBe(125);
-    expect(uncodedIds.length).toBe(32);
+    expect(uncodedIds.length).toBe(33);
     expect(codedIds.filter((id: string) => NO_CODE_LINE_GROUP_IDS.has(id))).toEqual([]);
     expect(new Set(uncodedIds)).toEqual(new Set(EXPECTED_UNCODED_IDS));
   });

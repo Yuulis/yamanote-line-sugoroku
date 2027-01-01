@@ -31,14 +31,14 @@ describe("deriveCoverage", () => {
     ]);
   });
 
-  it("finds 2,555 segments, 157 lines and 46 operators in the shipped data, all covered by riding everything", async () => {
+  it("finds 2,560 segments, 158 lines and 46 operators in the shipped data, all covered by riding everything", async () => {
     const { network: shipped, data } = await loadBundle("real");
     if (!data.manifest.ok) throw new Error("manifest failed to load");
     const resolver = createPresentationResolver(shipped, data.manifest.value.uiPresentation);
     const coverage = deriveCoverage([...shipped.segmentsById.keys()].map(coverageId), shipped, resolver);
-    expect(coverage).toMatchObject({ covered: 2_555, total: 2_555 });
+    expect(coverage).toMatchObject({ covered: 2_560, total: 2_560 });
     expect(coverage.operators).toHaveLength(46);
-    expect(coverage.operators.flatMap(({ lines }) => lines)).toHaveLength(157);
+    expect(coverage.operators.flatMap(({ lines }) => lines)).toHaveLength(158);
     // Every id has the documented shape, so no direction is counted on its own.
     const segments = [...shipped.segmentsById.values()];
     expect(segments.every(({ id, from, to }) => id.split(":").slice(1).join() === [from, to].join())).toBe(true);

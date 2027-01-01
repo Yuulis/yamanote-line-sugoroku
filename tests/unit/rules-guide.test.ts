@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { OPERATOR_GOALS } from "../../src/features/editions/operatorGoals";
 import {
   ANIMATION_SPEEDS,
   CLASSIC_GAME_CONFIG,
@@ -278,6 +279,14 @@ describe("rules guide model", () => {
     expect(weighted).toContain(`目標路線以外の路線では、${redraw}`);
     expect(equal).toContain(`目標路線以外の路線では、${redraw}`);
     expect(equal).toContain("目標路線以外の路線では、進む向きはどちらも同じ確率です。");
+  });
+
+  it("says for every kind of goal that a line that parts draws its destination too", () => {
+    const coverage = OPERATOR_GOALS[0]!.config;
+
+    for (const config of [ITEM_GAME_CONFIG, coverage]) {
+      expect(text(buildRulesGuide(config), "lottery")).toContain("枝分かれする路線では、行き先も抽選します。");
+    }
   });
 
   it("says that the current line can be drawn again", () => {

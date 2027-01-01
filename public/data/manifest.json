@@ -1,6 +1,6 @@
 {
   "schemaVersion": 3,
-  "dataVersion": "n02-2025-4c1379341d35",
+  "dataVersion": "n02-2025-4391bc774af8",
   "updatedAt": "2026-12-31",
   "source": {
     "name": "国土数値情報（鉄道データ）",
@@ -1611,6 +1611,15 @@
         "color": "#C9302C",
         "serviceIds": [
           "takao-cable"
+        ]
+      },
+      {
+        "id": "jr-tohoku",
+        "name": "東北本線",
+        "operatorId": "東日本旅客鉄道",
+        "color": "#3CB371",
+        "serviceIds": [
+          "jr-tohoku"
         ]
       }
     ],

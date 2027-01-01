@@ -101,6 +101,7 @@ const ROUTE_DRAW_TEXTS: readonly string[] = [
   "いまの路線も候補に入るので、同じ路線が続くこともあります。",
 ];
 const ONE_DIRECTION_TEXT = "向きが1つしかない駅では、その向きに進みます。";
+const BRANCH_TEXT = "枝分かれする路線では、行き先も抽選します。行き先は、止まるたびに変わることがあります。";
 const LOTTERY_DETAILS_LABEL = "抽選の確率";
 const ENDPOINT_TEXT = "終点や収録範囲の端に着くと、出目が余っていても止まります。";
 const GOAL_DETAILS_LABEL = "止まり方の決まり";
@@ -143,6 +144,7 @@ function lotterySection(config: GameConfig, { target: name, directionLabel }: Go
         serviceShareText(config.serviceLottery.target, name),
         otherRoutesText(config.serviceLottery.kindWeights, name),
         ...directionOdds(config.directionLottery, name),
+        BRANCH_TEXT,
       ],
     },
   };
@@ -185,6 +187,7 @@ function coverageLotterySection(config: GameConfig, { target: name }: GoalNames)
         coverageShareText(config.serviceLottery.target, name),
         coverageKindText(config.serviceLottery.kindWeights),
         ...coverageDirectionOdds(config.directionLottery),
+        BRANCH_TEXT,
       ],
     },
   };

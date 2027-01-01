@@ -1,0 +1,7 @@
+order,station_id,station_number,platform_selector,original_name,n02_name,n02_operator,source_reason
+0,kuroiso,,,黒磯,黒磯,東日本旅客鉄道,"Added for v3.0.0 (Issue #261); order, municipality and mileage checked against https://ja.wikipedia.org/wiki/東北本線, platform name against N02."
+1,takaku,,,高久,高久,東日本旅客鉄道,"Added for v3.0.0 (Issue #261); order, municipality and mileage checked against https://ja.wikipedia.org/wiki/東北本線, platform name against N02."
+2,kurodahara,,,黒田原,黒田原,東日本旅客鉄道,"Added for v3.0.0 (Issue #261); order, municipality and mileage checked against https://ja.wikipedia.org/wiki/東北本線, platform name against N02."
+3,toyohara,,,豊原,豊原,東日本旅客鉄道,"Added for v3.0.0 (Issue #261); order, municipality and mileage checked against https://ja.wikipedia.org/wiki/東北本線, platform name against N02."
+4,shirasaka,,,白坂,白坂,東日本旅客鉄道,"Added for v3.0.0 (Issue #261); order, municipality and mileage checked against https://ja.wikipedia.org/wiki/東北本線, platform name against N02."
+5,shin-shirakawa,,,新白河,新白河,東日本旅客鉄道,"Added for v3.0.0 (Issue #261); order, municipality and mileage checked against https://ja.wikipedia.org/wiki/東北本線, platform name against N02."
