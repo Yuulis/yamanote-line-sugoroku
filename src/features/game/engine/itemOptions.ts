@@ -37,7 +37,7 @@ export interface RelocationOutcome {
   toStationId: StationId;
   serviceId: ServiceId;
   direction: Direction;
-  /** Directed distance used to select the destination; no segments are ridden. */
+  /** Directed hops to the destination: the length of the way there. */
   distance: number;
 }
 

@@ -204,7 +204,7 @@ describe("clear route construction", () => {
     ]);
   });
 
-  it("ends where a last relocation led to, and keeps that station inside the bounds", () => {
+  it("ends where a last relocation led to, with its way drawn and inside the bounds", () => {
     const ride = itemRide("x", "b", [segmentId]);
     const finish = (records: ItemTurnRecord[]) => {
       const { route } = deriveClearResult({ game: itemGame(records), network, geometry: geometry(), presentation, display });
@@ -213,13 +213,25 @@ describe("clear route construction", () => {
     const ridden = finish([ride]);
     expect(ridden.position).toEqual(ridden.drawnTo);
     const stay = itemDeadhead("b");
-    const relocated = finish([ride, { ...stay, toStationId: "y", relocation: { ...stay.relocation, toStationId: "y", distance: 1 } }]);
-    const station = network.stationsById.get("y")!.coordinates;
+    const relocated = finish([ride, { ...stay, toStationId: "y", traversedSegmentIds: [`${M_LINE}:b:y`], physicalHops: 1,
+      relocation: { ...stay.relocation, toStationId: "y", distance: 1 } }]);
+    const station = network.servicesById.get(M_LINE)!.platformCoordinates.y!;
     expect(relocated.position).toEqual(station);
-    expect(relocated.position).not.toEqual(relocated.drawnTo);
+    expect(relocated.drawnTo).toEqual(station);
     const [[west, south], [east, north]] = relocated.bounds;
     expect(west <= station[0] && station[0] <= east && south <= station[1] && station[1] <= north).toBe(true);
     expect(relocated.bounds).not.toEqual(ridden.bounds);
+  });
+
+  it("draws the way of a deadhead train as legs of its own, one for each line", () => {
+    const stay = itemDeadhead("x");
+    const way = [`${M_LINE}:x:b`, `${M_SPUR}:b:s1`];
+    const { route } = deriveClearResult({ game: itemGame([
+      { ...stay, turn: 1, toStationId: "s1", traversedSegmentIds: way, physicalHops: 2, relocation: { ...stay.relocation, toStationId: "s1", distance: 2 } },
+    ]), network, geometry: geometry(), presentation, display });
+    expect(route?.steps.map(({ segmentId: id }) => id)).toEqual(way);
+    expect(route?.legs.map((leg) => [leg.serviceId, leg.firstStepIndex, leg.endStepIndexExclusive])).toEqual([[M_LINE, 0, 1], [M_SPUR, 1, 2]]);
+    expect(route?.turnSpans).toMatchObject([{ recordIndex: 0, firstStepIndex: 0, endStepIndexExclusive: 2 }]);
   });
 
   it("breaks route leg continuity across a same-station deadhead", () => {

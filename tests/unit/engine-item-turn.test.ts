@@ -307,18 +307,20 @@ describe("forced effects, clearing and deadhead", () => {
     expectInvalid(() => beginItemTurn(result.state, noItems, network), "GAME_NOT_PLAYING");
   });
 
-  it("deadhead uses no die, lottery, segments or clear, but drops at the arrival", () => {
+  it("deadhead uses no die, lottery or clear, but rides its route and drops at the arrival", () => {
     const realNetwork = buildRailwayNetwork(inputWithShuttle());
     const base = createItemGame({ ...ITEM_GAME_CONFIG, itemPolicy: { ...policy, dropChancePerMille: 1000, harmfulChancePercent: 0, beneficialKinds: ["double"], beneficialWeights: [1] } }, "deadhead", realNetwork);
     const state = holding({ ...base, currentStationId: "test-b", currentServiceId: OTHER_SERVICE_ID,
       completedSegmentIds: [...SEGMENT_IDS], effects: { ...base.effects, detourPending: true } }, "deadhead");
     const result = beginItemTurn(deepFreeze(state), command("deadhead"), realNetwork);
+    const way = result.events.flatMap((event) => event.type === "segment-traversed" ? [event.segmentId] : []);
+    expect(way.length).toBeGreaterThan(0);
     expect(result.record).toMatchObject({ kind: "deadhead", rawRoll: null, effectiveFace: null,
-      physicalHops: 0, traversedSegmentIds: [], landing: null, stopReason: "relocation", toStationId: START });
+      physicalHops: way.length, traversedSegmentIds: way, landing: null, stopReason: "relocation", toStationId: START });
     expect(result.state).toMatchObject({ status: "playing", turn: 1, currentStationId: START, rngState: state.rngState,
-      completedSegmentIds: SEGMENT_IDS, inventory: [{ id: "item-1", kind: "double" }], effects: { detourPending: true } });
+      completedSegmentIds: [...SEGMENT_IDS, ...way], inventory: [{ id: "item-1", kind: "double" }], effects: { detourPending: true } });
     expect(result.state.itemRngState).not.toBe(state.itemRngState);
-    expect(result.events.some((event) => event.type === "landing-resolved" || event.type === "segment-traversed")).toBe(false);
+    expect(result.events.some((event) => event.type === "landing-resolved")).toBe(false);
     expectInvalid(() => playItemTurn(state, { command: command("deadhead"), adjustment: { instanceId: "held-1", delta: 1 } }, realNetwork));
     expectInvalid(() => beginItemTurn(holding(state, "deadhead", "double"), { items: [command("deadhead").items[0]!, { kind: "double", instanceId: "held-1" }] }, realNetwork));
   });

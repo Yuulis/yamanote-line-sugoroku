@@ -49,8 +49,11 @@ function ride(...stationIds: string[]): ItemTurnRecord {
     resolvedRide: { serviceId: SERVICE, direction: 1 },
   } as unknown as ItemTurnRecord;
 }
-const jump = (fromStationId: string, toStationId: string) =>
-  ({ kind: "deadhead", turn: 1, fromStationId, toStationId, traversedSegmentIds: [], resolvedRide: null }) as unknown as ItemTurnRecord;
+/** A deadhead train over these stops; over one alone it stays there. */
+const deadhead = (...stationIds: string[]) => ({
+  kind: "deadhead", turn: 1, fromStationId: stationIds[0], toStationId: stationIds.at(-1),
+  traversedSegmentIds: stationIds.slice(1).map((to, index) => segmentBetween(stationIds[index]!, to)), resolvedRide: null,
+}) as unknown as ItemTurnRecord;
 
 /** Everybody stands where their record ends. */
 function boardWith(moves: Record<number, ItemTurnRecord>, resting: Record<number, string> = {}): Board {
@@ -72,7 +75,10 @@ describe("the way of a piece", () => {
     }
   });
 
-  it("is empty for a relocation", () => expect(ridePath(jump(A, C), network, geometry)).toEqual([]));
+  it("follows the route of a deadhead train, and is empty when that stays where it is", () => {
+    expect(ridePath(deadhead(A, B, C), network, geometry).map(({ toStationId }) => toStationId)).toEqual([B, C]);
+    expect(ridePath(deadhead(A), network, geometry)).toEqual([]);
+  });
 
   it("takes a little less time than the own one, however long that is", () => {
     const one = ridePath(ride(A, B), network, geometry);
@@ -83,12 +89,12 @@ describe("the way of a piece", () => {
 });
 
 describe("where the pieces are", () => {
-  const board = boardWith({ 2: ride(A, B), 3: jump(A, C) }, { 4: D });
+  const board = boardWith({ 2: ride(A, B), 3: deadhead(C) }, { 4: D });
   const place = (departed: boolean, arrived: boolean) => placePieces(board, [2, 3, 4], departed, () => arrived, pathsOf(board), network);
 
   it("keeps everybody where they were until the ride begins", () =>
-    expect(place(false, false).map(({ stationId }) => stationId)).toEqual([A, A, D]));
-  it("moves who rides and puts down who was relocated", () => expect(place(true, false).map(({ stationId }) => stationId)).toEqual([null, C, D]));
+    expect(place(false, false).map(({ stationId }) => stationId)).toEqual([A, C, D]));
+  it("moves who rides and leaves who stays where they are", () => expect(place(true, false).map(({ stationId }) => stationId)).toEqual([null, C, D]));
   it("ends at the platforms", () => expect(place(true, true)).toEqual([
     { playerId: 2, stationId: B, position: at(B) }, { playerId: 3, stationId: C, position: at(C) }, { playerId: 4, stationId: D, position: at(D) },
   ]));
@@ -196,7 +202,7 @@ describe("the tags on the map", () => {
   });
 
   it("rides although the own piece is relocated", () => {
-    const board = boardWith({ 1: jump(A, D), 2: ride(A, B) });
+    const board = boardWith({ 1: deadhead(A), 2: ride(A, B) });
     show(board, { ...REST, stationId: D, position: at(D) });
     expect(labels()).toEqual(["けんたさん：移動中"]);
     pass(1100);

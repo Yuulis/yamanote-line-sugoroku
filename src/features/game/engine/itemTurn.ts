@@ -143,7 +143,7 @@ function resolveArrival(
   const resolvedRide = { ...prepared.ride };
   const record: ItemTurnRecord = moved.mode === "deadhead" ? {
     ...common, kind: "deadhead", resolvedRide: null, rawRoll: null, effectiveFace: null, adjustment: null,
-    movementMode: "deadhead", pips: null, hopBudget: null, physicalHops: 0, unusedPips: null,
+    movementMode: "deadhead", pips: null, hopBudget: null, physicalHops: moved.physicalHops, unusedPips: null,
     stopReason: "relocation", relocation: moved.relocation,
   } : moved.mode === "local" ? {
     ...common, kind: "local", resolvedRide, rawRoll: null, effectiveFace: null, adjustment: null,

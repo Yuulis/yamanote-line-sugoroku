@@ -279,7 +279,7 @@ export interface ItemDeadheadRecord extends ItemRecordBase {
   movementMode: "deadhead";
   pips: null;
   hopBudget: null;
-  physicalHops: 0;
+  physicalHops: number;
   unusedPips: null;
   stopReason: "relocation";
   relocation: { fromStationId: StationId; toStationId: StationId; serviceId: ServiceId; direction: Direction; distance: number };

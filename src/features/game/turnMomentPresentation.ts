@@ -175,8 +175,18 @@ function visibleProgress(input: TurnMomentDisplayInput, phase: TurnPublicationPh
   return lotteryPublished ? input.progress : arrivalProgress(input);
 }
 
+/** The line a deadhead train is running on right now; null for any other move. */
+function deadheadRide({ session, progress }: TurnMomentDisplayInput): TurnMomentDisplay["ride"] | null {
+  if (session.lastMove?.itemRecord?.kind !== "deadhead") return null;
+  const hops = session.animation?.events.filter((event) => event.type === "segment-traversed") ?? [];
+  const hop = hops[Math.min(progress.stepsCompleted, hops.length - 1)];
+  return hop ? { serviceId: hop.serviceId, direction: hop.direction } : null;
+}
+
 function visibleRide(input: TurnMomentDisplayInput, phase: TurnPublicationPhase, lotteryPublished: boolean): TurnMomentDisplay["ride"] {
   if (lotteryPublished) return displayedRide(input.session);
+  const deadhead = phase === "moving" ? deadheadRide(input) : null;
+  if (deadhead) return deadhead;
   if (phase === "pre-move" || phase === "moving") {
     const originRide = input.attempt?.origin.ride;
     if (originRide) return originRide;
@@ -195,12 +205,8 @@ function visibleTraversalVisits(input: TurnMomentDisplayInput, phase: TurnPublic
   return records.flatMap((record) => {
     const current = record.turn === activeTurn;
     if (current && phase === "pre-move") return [];
-    const traversedSegmentIds = current && phase === "moving"
-      ? record.traversedSegmentIds.slice(0, input.progress.stepsCompleted) : record.traversedSegmentIds;
-    if ("kind" in record && record.kind === "deadhead") {
-      return [{ traversedSegmentIds, ...(current && phase === "moving" ? {} : { relocationDestinationId: record.toStationId }) }];
-    }
-    return [{ traversedSegmentIds }];
+    return [{ traversedSegmentIds: current && phase === "moving"
+      ? record.traversedSegmentIds.slice(0, input.progress.stepsCompleted) : record.traversedSegmentIds }];
   });
 }
 

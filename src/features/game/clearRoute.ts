@@ -95,14 +95,9 @@ function buildDrawnHops(
       continuityBreakPending = true;
       return null;
     }
-    if (traversal.kind === "deadhead") {
-      continuityBreakPending = true;
-      currentLineGroupId = null;
-      continue;
-    }
-
-    const rideLineGroupId = lineGroupId(traversal.ride.serviceId);
-    if (currentLineGroupId !== null && currentLineGroupId !== rideLineGroupId) {
+    // A deadhead train belongs to no line: its route starts and ends a leg, and breaks where its own lines change.
+    const rideLineGroupId = traversal.kind === "ride" ? lineGroupId(traversal.ride.serviceId) : null;
+    if (rideLineGroupId === null || (currentLineGroupId !== null && currentLineGroupId !== rideLineGroupId)) {
       continuityBreakPending = true;
     }
     currentLineGroupId = rideLineGroupId;
@@ -119,6 +114,10 @@ function buildDrawnHops(
       }
     }
 
+    if (traversal.kind === "deadhead") {
+      continuityBreakPending = true;
+      continue;
+    }
     if (traversal.landing) {
       const landingLineGroupId = lineGroupId(traversal.landing.serviceId);
       if (landingLineGroupId !== rideLineGroupId) {
@@ -184,7 +183,7 @@ export function buildClearRoute(
   for (const traversal of traversals) {
     if (traversal.kind === "invalid") return null;
     const firstStepIndex = spanStepIndex;
-    const stepCount = traversal.kind === "ride" ? traversal.hops.length : 0;
+    const stepCount = traversal.hops.length;
     const destinationCoordinates = network.stationsById.get(traversal.toStationId)?.coordinates;
     turnSpans.push({
       recordIndex: traversal.recordIndex,
@@ -211,7 +210,7 @@ export function buildClearRoute(
   }
 
   const route = { steps, legs, turnSpans, bounds: calculateBounds(steps) };
-  // A game that others ended can stop with a relocation, beyond everything that is drawn.
+  // The last turn may have drawn nothing, away from everything that is drawn.
   const finish = clearRouteFinish(route);
   if (!finish) return route;
   const [[west, south], [east, north]] = route.bounds;
@@ -280,7 +279,7 @@ function legCoordinates(route: ClearRoute, leg: ClearRouteLeg, cursorStepIndex =
 
 /**
  * The complete travelled route, one LineString per leg in the ridden service's colour. A leg break starts a new
- * LineString, so a relocation or a change of line never produces a connecting line.
+ * LineString, so a change of line never produces a connecting line.
  */
 export function buildClearRouteGeoJson(
   route: ClearRoute,
@@ -309,7 +308,7 @@ export interface ClearReplayCursor {
 
 /**
  * Where the replay marker stands: the tip of the partially drawn route, or the destination of a turn that drew
- * nothing (a relocation). Null once the cursor is past the last turn or its coordinates cannot be resolved.
+ * nothing. Null once the cursor is past the last turn or its coordinates cannot be resolved.
  */
 export function clearReplayHeadPosition(route: ClearRoute, cursor: ClearReplayCursor): Position | null {
   if (!Number.isInteger(cursor.recordIndex)) return null;

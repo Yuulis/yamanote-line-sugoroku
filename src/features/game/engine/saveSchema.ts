@@ -100,7 +100,7 @@ export const itemRecordShape: Shape = tagged("kind", {
     adjustment: oneOf(null), movementMode: oneOf("local"), pips: oneOf(1), hopBudget: oneOf(1), physicalHops: oneOf(1), unusedPips: oneOf(0),
     stopReason: oneOf("roll", "goal") }),
   deadhead: object({ ...commonRecord, kind: oneOf("deadhead"), resolvedRide: oneOf(null), rawRoll: oneOf(null), effectiveFace: oneOf(null),
-    adjustment: oneOf(null), movementMode: oneOf("deadhead"), pips: oneOf(null), hopBudget: oneOf(null), physicalHops: oneOf(0), unusedPips: oneOf(null),
+    adjustment: oneOf(null), movementMode: oneOf("deadhead"), pips: oneOf(null), hopBudget: oneOf(null), physicalHops: integer(), unusedPips: oneOf(null),
     stopReason: oneOf("relocation"), relocation: object({ fromStationId: string, toStationId: string, serviceId: string, direction, distance: integer() }) }),
 });
 export const POSITION_KEYS = ["saveVersion", "dataVersion", "status", "config", "currentStationId", "currentServiceId", "direction", "turn", "completedSegmentIds", "rngSeed", "rngState"] as const;

@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
   advanceWithMode, buildRailwayNetwork, createGame, GameEngineError,
-  nearestTargetStation, type RailwayNetwork,
+  nearestTargetStation, type RailwayNetwork, relocationHops, shortestRoute,
 } from "../../src/features/game/engine";
 import { advance, type GamePosition } from "../../src/features/game/engine/movement";
 import type { Direction, ServicePattern } from "../../src/types/network";
@@ -155,12 +155,14 @@ describe("directed nearest-target search and deadhead", () => {
     expect(() => nearestTargetStation(network, M_LOOP, "unknown")).toThrowError(expect.objectContaining({ code: "INVALID_STATE" }));
   });
 
-  it("relocates without a roll, fabricated segment, or completion", () => {
+  it("relocates along the shortest route, without a roll or a clear", () => {
     const position = deepFreeze({ ...at("y", M_LINE), completedSegmentIds: [...LOOP_SEGMENT_IDS] });
     const result = advanceWithMode(position, { mode: "deadhead" }, network);
     expect(result).toEqual({
-      mode: "deadhead", stationId: "b", pips: null, hopBudget: null, physicalHops: 0,
-      traversedSegmentIds: [], completedSegmentIds: [...LOOP_SEGMENT_IDS], events: [],
+      mode: "deadhead", stationId: "b", pips: null, hopBudget: null, physicalHops: 1,
+      traversedSegmentIds: [`${M_LINE}:y:b`], completedSegmentIds: [...LOOP_SEGMENT_IDS, `${M_LINE}:y:b`],
+      events: [{ type: "segment-traversed", step: 1, serviceId: M_LINE, direction: -1, segmentId: `${M_LINE}:y:b`,
+        fromStationId: "y", toStationId: "b", newlyCompleted: true }],
       cleared: false, stopReason: "relocation", unusedPips: null,
       relocation: { fromStationId: "y", toStationId: "b", serviceId: M_LOOP, direction: 1, distance: 1 },
     });
@@ -171,8 +173,41 @@ describe("directed nearest-target search and deadhead", () => {
   it("never clears by relocating to the goal, including a zero-distance relocation", () => {
     const position = { ...at("start"), completedSegmentIds: [...LOOP_SEGMENT_IDS] };
     expect(advanceWithMode(position, { mode: "deadhead" }, network)).toMatchObject({
-      stationId: "start", cleared: false, physicalHops: 0, relocation: { distance: 0, serviceId: M_LOOP, direction: 1 },
+      stationId: "start", cleared: false, physicalHops: 0, traversedSegmentIds: [], relocation: { distance: 0, serviceId: M_LOOP, direction: 1 },
     });
+  });
+});
+
+describe("the route of a deadhead train", () => {
+  it("is empty at the destination and fails without a way there", () => {
+    expect(shortestRoute(network, "b", "b", M_LINE)).toEqual([]);
+    const input = multiServiceInput();
+    const isolated = buildRailwayNetwork({ ...input, segments: input.segments.filter((segment) => segment.from !== "s2") });
+    expect(() => shortestRoute(isolated, "s2", "b", M_SPUR)).toThrowError(expect.objectContaining({ code: "INVALID_STATE" }));
+  });
+
+  it("changes lines as rarely as an equally short route allows, whatever the order of the segments", () => {
+    const input = multiServiceInput();
+    // A second line on the first hop of the spur: taking it would need one more change.
+    const spur = input.services.find(({ id }) => id === M_SPUR)!;
+    if (spur.circular || spur.courses) throw new Error("Expected a plain line");
+    const twin: ServicePattern = { ...spur, id: "twin", lineIds: ["twin"], stationIds: ["s2", "s1"],
+      platformCoordinates: { s2: spur.platformCoordinates.s2!, s1: spur.platformCoordinates.s1! } };
+    const segments = [["s2", "s1"], ["s1", "s2"]].map(([from, to]) =>
+      ({ id: `twin:${from}:${to}`, serviceId: "twin", from: from!, to: to!, geometryFeatureIds: ["twin"] as [string] }));
+    for (const order of [[...segments, ...input.segments], [...input.segments, ...segments]]) {
+      const graph = buildRailwayNetwork({ ...input, services: [...input.services, twin], segments: order });
+      expect(shortestRoute(graph, "s2", "b", M_SPUR)).toEqual([`${M_SPUR}:s2:s1`, `${M_SPUR}:s1:b`]);
+      expect(shortestRoute(graph, "s2", "b", M_LINE)).toEqual([`${M_SPUR}:s2:s1`, `${M_SPUR}:s1:b`]);
+      expect(shortestRoute(graph, "s2", "s1", "twin")).toEqual(["twin:s2:s1"]);
+    }
+  });
+
+  it("is not a chain when a hop is missing or starts elsewhere", () => {
+    expect(relocationHops(network, "x", [`${M_LINE}:x:b`, `${M_LINE}:y:d`])).toBeNull();
+    expect(relocationHops(network, "b", [`${M_LINE}:x:b`])).toBeNull();
+    expect(relocationHops(network, "x", ["unknown"])).toBeNull();
+    expect(relocationHops(network, "x", [])).toEqual([]);
   });
 });
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isItemSave, playItemTurn, targetHopDistances, type ItemGameState } from "../../src/features/game/engine";
+import { isItemSave, playItemTurn, relocationHops, targetHopDistances, type ItemGameState } from "../../src/features/game/engine";
 import type { Direction } from "../../src/types/network";
 import { displayedProgress, sessionProgress } from "../../src/features/game/animation/displayedProgress";
 import { captureTurnPresentationPolicy } from "../../src/features/game/animation/turnMomentPolicy";
@@ -36,8 +36,7 @@ function attemptFor(stage: RollAttempt["stage"] = "released"): RollAttempt {
 function progress(session: GameSession) { return displayedProgress(sessionProgress(session), network, null); }
 
 function itemVisits(game: ItemGameState) {
-  return game.movementHistory.map((record) => ({ traversedSegmentIds: record.traversedSegmentIds,
-    ...(record.kind === "deadhead" ? { relocationDestinationId: record.toStationId } : {}) }));
+  return game.movementHistory.map(({ traversedSegmentIds }) => ({ traversedSegmentIds }));
 }
 
 function display(session: GameSession, attempt: RollAttempt | null = null, revealStage: TurnRevealState = "done", omitted = true,
@@ -150,6 +149,19 @@ describe("HUD progress publication", () => {
     expect(preMove.collection).toEqual(withoutDeadhead);
     expect(arrival.phase).toBe("arrival");
     expect(arrival.collection).toEqual(expectedDeadhead);
+
+    const events = relocationHops(network, destination.fromStationId, destination.traversedSegmentIds)!;
+    expect(events.length).toBeGreaterThan(1);
+    const running = { ...session, phase: "animating" as const,
+      animation: { sessionId: session.sessionId, turn: destination.turn, fromStationId: destination.fromStationId, events } };
+    for (const stepsCompleted of [0, ...events.map(({ step }) => step)]) {
+      const stationId = events[stepsCompleted - 1]?.toStationId ?? destination.fromStationId;
+      const { ride, collection } = display(running, null, "waiting", false, null, { ...progress(running), stationId, stepsCompleted });
+      expect(network.servicesById.get(ride.serviceId)!.stationIds, "the line shown serves the station shown").toContain(stationId);
+      expect(ride.serviceId).toBe((events[stepsCompleted] ?? events.at(-1)!).serviceId);
+      expect(collection).toEqual(deriveCollectionProgress(deadhead.config.startStationId, [...itemVisits(arrivalState).slice(0, -1),
+        { traversedSegmentIds: destination.traversedSegmentIds.slice(0, stepsCompleted) }], network, presentation));
+    }
 
     const pendingGame = itemScenario("discard", network);
     const pendingRecord = pendingGame.movementHistory.at(-1);

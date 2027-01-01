@@ -76,13 +76,13 @@ function rideRecord(
   };
 }
 
-function deadheadRecord(fromStationId: string, toStationId: string, itemEvents: ItemEvent[] = []): Extract<ItemTurnRecord, { kind: "deadhead" }> {
+function deadheadRecord(fromStationId: string, toStationId: string, itemEvents: ItemEvent[] = [], traversedSegmentIds: string[] = []): Extract<ItemTurnRecord, { kind: "deadhead" }> {
   return {
-    kind: "deadhead", turn: 1, fromStationId, toStationId, command: { items: [] }, traversedSegmentIds: [],
+    kind: "deadhead", turn: 1, fromStationId, toStationId, command: { items: [] }, traversedSegmentIds,
     landing: null, landingSnapshot: null, itemEvents, discardedInstanceId: null, resolvedRide: null,
     rawRoll: null, effectiveFace: null, adjustment: null, movementMode: "deadhead", pips: null,
-    hopBudget: null, physicalHops: 0, unusedPips: null, stopReason: "relocation",
-    relocation: { fromStationId, toStationId, serviceId: M_LOOP, direction: 1, distance: 0 },
+    hopBudget: null, physicalHops: traversedSegmentIds.length, unusedPips: null, stopReason: "relocation",
+    relocation: { fromStationId, toStationId, serviceId: M_LOOP, direction: 1, distance: traversedSegmentIds.length },
   };
 }
 
@@ -237,7 +237,7 @@ describe("deriveClearResult", () => {
     expect(result.highlights.farthestStation?.stationId).toBe("b");
   });
 
-  it("includes a different deadhead destination when selecting the farthest station", () => {
+  it("looks for the farthest station along the way of a deadhead train too", () => {
     const destinationCoordinates: [number, number] = [150, 45];
     const candidateNetwork = buildRailwayNetwork({
       ...baseInput,
@@ -247,7 +247,7 @@ describe("deriveClearResult", () => {
     });
     const result = deriveClearResult(input(itemGame([
       rideRecord(M_LINE, 1, "x", "b", [`${M_LINE}:x:b`]),
-      deadheadRecord("b", "s2"),
+      deadheadRecord("b", "b", [], [`${M_SPUR}:b:s1`, `${M_SPUR}:s1:s2`, `${M_SPUR}:s2:s1`, `${M_SPUR}:s1:b`]),
     ], "x"), { network: candidateNetwork }));
 
     expect(result.highlights.farthestStation?.stationId).toBe("s2");
@@ -267,7 +267,31 @@ describe("deriveClearResult", () => {
   it("narrows deadhead before reading ride fields and validates same-station relocation", () => {
     const deadhead = deadheadRecord("b", "b");
     const traversal = mapSavedRecord(deadhead, 0, "b", input(itemGame([deadhead])));
-    expect(traversal).toEqual({ kind: "deadhead", recordIndex: 0, toStationId: "b" });
+    expect(traversal).toEqual({ kind: "deadhead", recordIndex: 0, toStationId: "b", hops: [] });
+  });
+
+  it("counts the way of a deadhead train as moves over the lines it used, but not as a ride", () => {
+    const way = [`${M_LINE}:x:b`, `${M_SPUR}:b:s1`];
+    const deadhead = deadheadRecord("x", "s1", [], way);
+    const game = itemGame([deadhead], "x");
+    const traversal = mapSavedRecord(deadhead, 0, "x", input(game));
+    if (traversal.kind !== "deadhead") throw new Error("Expected a deadhead");
+    expect(traversal.hops.map(({ event, lineGroupId }) => [event.segmentId, event.step, event.serviceId, lineGroupId])).toEqual([
+      [way[0], 1, M_LINE, "line-group"], [way[1], 2, M_SPUR, "spur-group"],
+    ]);
+    const result = deriveClearResult(input(game));
+    expect(result.summary.moves).toBe(2);
+    expect(result.highlights).toMatchObject({ longestRide: null, mostUsedLine: null });
+  });
+
+  it.each([
+    ["is broken", [`${M_LINE}:x:b`, `${M_LINE}:y:d`], "d"],
+    ["ends elsewhere", [`${M_LINE}:x:b`], "y"],
+    ["is missing", [], "b"],
+    ["names an unknown segment", ["wrong-segment"], "b"],
+  ])("rejects a deadhead whose way %s", (_name, way, to) => {
+    const deadhead = deadheadRecord("x", to, [], way);
+    expect(mapSavedRecord(deadhead, 0, "x", input(itemGame([deadhead], "x")))).toEqual({ kind: "invalid" });
   });
 
   it("keeps topology highlights identical when only geometry is invalid", () => {

@@ -159,7 +159,7 @@ function structuralTurn(state: ItemGameState, record: ItemTurnRecord, network: R
     discardedInstanceId: record.discardedInstanceId };
   const expected: ItemTurnRecord = moved.mode === "deadhead" ? {
     ...common, kind: "deadhead", resolvedRide: null, rawRoll: null, effectiveFace: null, adjustment: null,
-    movementMode: "deadhead", pips: null, hopBudget: null, physicalHops: 0, unusedPips: null, stopReason: "relocation", relocation: moved.relocation,
+    movementMode: "deadhead", pips: null, hopBudget: null, physicalHops: moved.physicalHops, unusedPips: null, stopReason: "relocation", relocation: moved.relocation,
   } : moved.mode === "local" ? {
     ...common, kind: "local", resolvedRide: prepared.ride, rawRoll: null, effectiveFace: null, adjustment: null,
     movementMode: "local", pips: 1, hopBudget: 1, physicalHops: 1, unusedPips: 0, stopReason: moved.cleared ? "goal" : "roll",

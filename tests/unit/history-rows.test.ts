@@ -159,10 +159,10 @@ describe("history rows from an item save", () => {
     expect(useItem("deadhead", "deadhead")).toEqual({
       kind: "deadhead", recordIndex: 0, turn: 6, turnText: "6ターン目", rawRoll: null, effectiveRoll: null, adjusted: false,
       roll: { faces: [], modifier: null, note: "回送（サイコロなし）" }, otherEffectText: "",
-      effectKinds: ["deadhead"], effectText: "回送", fromStationName: "大森", toStationName: "品川", hopCount: 0,
-      lineName: null, directionText: null, lineBadge: null, rollText: "回送", moveText: "大森 → 品川（0駅）", lineText: null,
+      effectKinds: ["deadhead"], effectText: "回送", fromStationName: "大森", toStationName: "品川", hopCount: 2,
+      lineName: null, directionText: null, lineBadge: null, rollText: "回送", moveText: "大森 → 品川（2駅）", lineText: null,
       notes: [
-        { kind: "landing", label: null, text: "回送列車で品川へ移りました（走行区間なし）" },
+        { kind: "landing", label: null, text: "回送列車で品川へ移りました（2駅）" },
         { kind: "item", label: "アイテム", text: "回送列車を使いました" },
       ],
     });

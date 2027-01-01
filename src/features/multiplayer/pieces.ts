@@ -3,7 +3,7 @@ import type { Position } from "../../types/data";
 import type { ItemTurnRecord } from "../../types/network";
 import { type GeometryIndex, type StepPath, stepPath } from "../game/animation/movePath";
 import { hopDurationMs, MAX_MOVE_DURATION_MS } from "../game/animation/timeline";
-import { platformPosition, type RailwayNetwork } from "../game/engine";
+import { platformPosition, type RailwayNetwork, relocationHops } from "../game/engine";
 import type { GameView, PlayerRecord, PublicPlayer } from "./gameProtocol";
 
 type Place = Pick<PublicPlayer, "id" | "stationId" | "serviceId" | "coveredSections" | "transfers">;
@@ -30,12 +30,16 @@ export function movedBoard(from: Board, view: GameView, moves: readonly PlayerRe
 
 /** The others arrive before the own piece, which the player is watching. */
 const SHARE_OF_OWN_MOVE = 0.9;
-/** For a turn in which the own piece jumps without riding. */
+/** For a turn in which the own piece stays where it is. */
 const UNACCOMPANIED_MS = 1000;
 
-/** The ride of a recorded turn along the tracks; empty when the piece was simply put somewhere else. */
+/** The ride of a recorded turn along the tracks. */
 export function ridePath(record: ItemTurnRecord, network: RailwayNetwork, geometry: GeometryIndex): StepPath[] {
-  if (record.kind === "deadhead") return [];
+  if (record.kind === "deadhead") {
+    const hops = relocationHops(network, record.fromStationId, record.traversedSegmentIds);
+    if (!hops) throw new Error(`broken route in turn ${record.turn}`);
+    return hops.map((hop) => stepPath(hop, network, geometry));
+  }
   const { serviceId, direction } = record.resolvedRide;
   let fromStationId = record.fromStationId;
   return record.traversedSegmentIds.map((segmentId, index) => {

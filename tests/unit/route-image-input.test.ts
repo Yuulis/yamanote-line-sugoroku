@@ -40,13 +40,15 @@ describe("buildRouteImageInput", () => {
     ]);
   });
 
-  it("counts ridden stations and the destination of a deadhead", () => {
-    const elsewhere = [...network.stationsById.keys()].find((id) => id !== firstSegment.from && id !== firstSegment.to)!;
+  it("counts the stations and lines of every turn, a deadhead included", () => {
+    const other = [...network.segmentsById.values()].find(({ serviceId, from, to }) =>
+      presentation.lineGroupId(serviceId) !== presentation.lineGroupId(firstSegment.serviceId)
+      && ![from, to].some((id) => id === firstSegment.from || id === firstSegment.to || id === M_START))!;
     const input = build(routeOf([]), [
       { traversedSegmentIds: [firstSegment.id] },
-      { kind: "deadhead", traversedSegmentIds: [], toStationId: elsewhere },
+      { kind: "deadhead", traversedSegmentIds: [other.id], toStationId: other.to },
     ])!;
-    expect(input.collection).toMatchObject({ visitedStations: 3, riddenLines: 1 });
+    expect(input.collection).toMatchObject({ visitedStations: new Set([M_START, firstSegment.from, firstSegment.to, other.from, other.to]).size, riddenLines: 2 });
   });
 
   it("names the target line, the goal, the edition and the site", () => {

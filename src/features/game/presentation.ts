@@ -88,6 +88,11 @@ export function lastRollText(
 
 export const LOTTERY_INLINE_LIMIT = 4;
 
+function relocationText(lastMove: LastMove, arrival: string): string {
+  const hops = lastMove.itemRecord?.traversedSegmentIds.length ?? 0;
+  return hops > 0 ? `回送列車で${arrival}へ移りました（${hops}駅）` : `回送列車で${arrival}にとどまりました`;
+}
+
 export function landingText(
   lastMove: LastMove | null,
   network: RailwayNetwork,
@@ -95,7 +100,7 @@ export function landingText(
 ): string {
   const event = lastMove?.landing;
   if (lastMove?.stopReason === "relocation") {
-    return `回送列車で${stationName(network, lastMove.stopStationId, presentation)}へ移りました（走行区間なし）`;
+    return relocationText(lastMove, stationName(network, lastMove.stopStationId, presentation));
   }
   if (!event || !lastMove) return "—";
   const service = serviceName(network, event.serviceId, presentation);
@@ -177,7 +182,7 @@ export function arrivalSummary(
   network: RailwayNetwork, presentation?: PresentationResolver, reachedText: string = LOOP_GOAL_COPY.reached,
 ): string {
   const arrival = stationName(network, lastMove.stopStationId, presentation);
-  const movement = lastMove.stopReason === "relocation" ? `回送列車で${arrival}へ移りました（走行区間なし）`
+  const movement = lastMove.stopReason === "relocation" ? relocationText(lastMove, arrival)
     : lastMove.itemRecord?.kind === "local" ? `各停で1駅進み、${arrival}に到着`
       : `出目${lastRollText(lastMove, network, presentation)}、${arrival}に到着`;
   const landing = lastMove.stopReason === "relocation" ? "" : lastMove.stopReason === "goal"
