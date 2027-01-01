@@ -37,6 +37,8 @@ const TITLE_VIEWPORTS = {
   phone: [{ width: 390, height: 844 }, { width: 844, height: 390 }, PHONE_VIEWPORT, { width: 568, height: 320 }],
 };
 const SCREENSHOT_DIRECTORY = resolve(process.cwd(), ".claude/logs/screenshots");
+/** Every goal and size frames the shipped network anew, which a software-rendered CI browser does slowly. */
+const GOAL_TITLES_TIMEOUT_MS = 90_000;
 const COMPLETION_TURN_LIMIT = 100;
 
 test.use({ dataset: "capital-region", gameSeed: CAPITAL_GAME_SEED });
@@ -236,6 +238,7 @@ test.describe("goals beside the lap", () => {
   test.use({ dataset: "real" });
   for (const [group, viewports] of Object.entries(TITLE_VIEWPORTS)) {
     test(`${group} titles show the lines of the chosen goal beside the ticket`, { tag: "@layout" }, async ({ page, railwayBundle }) => {
+      test.setTimeout(GOAL_TITLES_TIMEOUT_MS);
       await page.goto("/");
       await expect.poll(async () => (await readMap(page))?.styleLoaded).toBe(true);
       const picker = titleScreen(page).getByRole("combobox", { name: "目標", exact: true });
