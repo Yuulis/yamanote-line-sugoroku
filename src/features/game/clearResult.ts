@@ -15,7 +15,7 @@ import type { GeometryIndex, StepPath } from "./animation/movePath";
 import { buildClearRoute } from "./clearRoute";
 import { buildShareText } from "./shareText";
 import { summarizeGame, type GameSummary } from "./gameSummary";
-import { findSegment, isCoverageGoal, nextStationId, type RailwayNetwork } from "./engine";
+import { findSegment, isCoverageGoal, nextStationId, stopsAhead, type RailwayNetwork } from "./engine";
 import { createGoalModel } from "./goalModel";
 import type { SegmentTraversedEvent } from "./engine/types";
 import type { PresentationResolver } from "./presentationResolver";
@@ -95,7 +95,7 @@ export interface ClearResult {
 }
 
 function isDirection(value: unknown): value is Direction {
-  return value === 1 || value === -1;
+  return Number.isSafeInteger(value) && value !== 0;
 }
 
 function isLandingChoice(value: LandingChoice | null, stationId: StationId, input: ClearResultInput): boolean {
@@ -150,8 +150,9 @@ export function mapSavedRecord(
 
   const hops: ClearHop[] = [];
   let currentStationId = record.fromStationId;
+  const ahead = stopsAhead(input.network, ride.serviceId, currentStationId, ride.direction);
   for (const [hopIndex, savedSegmentId] of record.traversedSegmentIds.entries()) {
-    const next = nextStationId(input.network, ride.serviceId, currentStationId, ride.direction);
+    const next = ahead.next().value;
     if (!next) return invalidTraversal();
     const segment = findSegment(input.network, ride.serviceId, currentStationId, next);
     if (!segment || segment.id !== savedSegmentId) return invalidTraversal();

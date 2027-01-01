@@ -11,7 +11,7 @@ import type {
 import { GameEngineError } from "./errors";
 import { isCoverageGoal, openCoverageSections } from "./coverage";
 import { hasFixedDirection, stopsAtGoal, targetSegmentIds } from "./goal";
-import { findSegment, nextStationId, type RailwayNetwork } from "./network";
+import { findSegment, nextStationId, type RailwayNetwork, serviceCourse, stopsAhead } from "./network";
 import type { MoveEvent } from "./types";
 
 /** A game state without its history: all a turn needs to read. */
@@ -45,7 +45,7 @@ export function assertSettledPosition(state: GamePosition, network: RailwayNetwo
   if (!service?.stationIds.includes(currentStationId)) {
     invalidState(`Station ${currentStationId} is not on service ${currentServiceId}`);
   }
-  if (direction !== 1 && direction !== -1) invalidState("Direction must be 1 or -1");
+  if (!serviceCourse(service, direction)) invalidState(`Service ${currentServiceId} has no direction ${direction}`);
   if (hasFixedDirection(config, currentServiceId) && direction !== config.targetDirection) {
     invalidState("The target service is only ridden in the target direction");
   }
@@ -55,7 +55,7 @@ export function assertSettledPosition(state: GamePosition, network: RailwayNetwo
 }
 
 type GoalWatcher = (
-  segmentId: SegmentId, stationId: StationId, completed: ReadonlySet<SegmentId>, isFinalRolledStep: boolean,
+  segmentId: SegmentId, stationId: StationId, completed: ReadonlySet<SegmentId>, isFinalRolledStep: boolean, isLineEnd: boolean,
 ) => boolean;
 
 /**
@@ -76,9 +76,9 @@ function goalWatcher(state: GamePosition, network: RailwayNetwork): GoalWatcher 
     };
   }
   const required = targetSegmentIds(config, network);
-  return (_segmentId, stationId, completed, isFinalRolledStep) => stationId === config.startStationId
+  return (_segmentId, stationId, completed, isFinalRolledStep, isLineEnd) => stationId === config.startStationId
     && required.every((id) => completed.has(id))
-    && stopsAtGoal(config, currentServiceId, isFinalRolledStep);
+    && stopsAtGoal(config, currentServiceId, isFinalRolledStep, isLineEnd);
 }
 
 /**
@@ -91,8 +91,8 @@ function goalWatcher(state: GamePosition, network: RailwayNetwork): GoalWatcher 
  * a terminus is an ordinary `roll` stop.
  *
  * The goal predicate's "last step" means the final rolled step
- * (`step === roll`), never "the move ended here": an endpoint truncation at
- * the start station is not an exact stop.
+ * (`step === roll`), never "the move ended here"; a line that ends at the
+ * start station is passed to the arrival policy separately.
  */
 export function advance(state: GamePosition, roll: number, network: RailwayNetwork): Advance {
   const { currentServiceId: serviceId, direction } = state;
@@ -102,9 +102,11 @@ export function advance(state: GamePosition, roll: number, network: RailwayNetwo
   const traversedSegmentIds: SegmentId[] = [];
   const events: MoveEvent[] = [];
   let stationId: StationId = state.currentStationId;
+  const ahead = stopsAhead(network, serviceId, stationId, direction);
+  let upcoming = ahead.next().value;
 
   for (let step = 1; step <= roll; step += 1) {
-    const toStationId = nextStationId(network, serviceId, stationId, direction);
+    const toStationId = upcoming;
     if (toStationId === undefined) {
       const discardedPips = roll - traversedSegmentIds.length;
       events.push({ type: "endpoint-reached", step: step - 1, stationId, discardedPips });
@@ -137,8 +139,9 @@ export function advance(state: GamePosition, roll: number, network: RailwayNetwo
       newlyCompleted,
     });
     stationId = toStationId;
+    upcoming = ahead.next().value;
 
-    if (goalReached(segment.id, stationId, completed, step === roll)) {
+    if (goalReached(segment.id, stationId, completed, step === roll, upcoming === undefined)) {
       events.push({ type: "goal-reached", step, stationId });
       return {
         stationId,

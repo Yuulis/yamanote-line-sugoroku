@@ -18,7 +18,7 @@ const VIEW = {
   phase: "idle", identity: { sessionId: 7, turn: 0, decisionRevision: 3 }, inventory: [],
   position: { currentStationId: "shimbashi", currentServiceId: "jr-yamanote", direction: 1 },
   draft: { items: [] }, usableItems: [],
-  hints: { routes: [], direction: { directions: [], closerDirection: null }, rapidHeadsTowardTarget: false,
+  hints: { routes: [], direction: { directions: [], closerDirections: [] }, rapidHeadsTowardTarget: false,
     deadheadDestination: null, deadheadRecommended: false, suspensionIgnored: false, suspendedServiceIds: [] },
   decision: null, effects: { delayDueTurns: [], suspensions: [], detourPending: false, oversleepPending: false }, events: [],
 } as unknown as ItemSessionView;

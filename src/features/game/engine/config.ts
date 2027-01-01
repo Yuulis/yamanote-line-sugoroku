@@ -1,7 +1,7 @@
 import type { Direction, GameConfig, ItemPolicy, ServicePattern } from "../../../types/network";
 import { BENEFICIAL_ITEM_KINDS, HARMFUL_ITEM_KINDS, SERVICE_KINDS } from "../../../types/network";
 import { GameEngineError } from "./errors";
-import { DIRECTIONS, findSegment, nextStationId, type RailwayNetwork, servicePairs } from "./network";
+import { findSegment, nextStationId, type RailwayNetwork, serviceCourses, servicePairs } from "./network";
 import { MAX_WEIGHT_TOTAL } from "./rng";
 
 export const GOAL_ARRIVAL_POLICIES = [
@@ -169,6 +169,10 @@ function assertSegments(
   }
 }
 
+function assertAllSegments(network: RailwayNetwork, service: ServicePattern): void {
+  for (const { direction } of serviceCourses(service)) assertSegments(network, service, direction);
+}
+
 /**
  * A coverage goal: known services listed once, a start on one of them facing a
  * next stop, and both directions of every service, so any section can be
@@ -181,9 +185,7 @@ function validateCoverageGoal(config: GameConfig, serviceIds: readonly string[],
   if (unknown !== undefined) invalid(`Unknown service to cover ${unknown}`);
   if (!serviceIds.includes(config.targetServiceId)) invalid("A coverage goal starts on one of its own services");
   if (config.goalArrivalPolicy !== "pass-through") invalid("A coverage goal needs the pass-through arrival policy");
-  for (const service of network.servicesById.values()) {
-    for (const direction of DIRECTIONS) assertSegments(network, service, direction);
-  }
+  for (const service of network.servicesById.values()) assertAllSegments(network, service);
   if (nextStationId(network, config.targetServiceId, config.startStationId, config.targetDirection) === undefined) {
     invalid(`No next stop from ${config.startStationId} in the starting direction`);
   }
@@ -195,10 +197,10 @@ function validateCoverageGoal(config: GameConfig, serviceIds: readonly string[],
  * - the target service exists, is circular (the goal is a return to the
  *   start), stops at the start station, and has every directed segment in
  *   the target direction;
- * - every other service has both directions for every adjacent pair, so
+ * - every other service has a segment for every hop of every course, so
  *   missing track data can never look like a terminus;
- * - the start station is not an end of any linear service (an endpoint
- *   truncation there would blur the exact-stop goal rule).
+ * - under `exact-stop`, no line ends at the start station: a truncation there
+ *   would blur the rule.
  *
  * @throws GameEngineError `INVALID_CONFIG`
  */
@@ -225,9 +227,10 @@ export function validateConfig(config: GameConfig, network: RailwayNetwork): voi
   assertSegments(network, target, config.targetDirection);
   for (const service of network.servicesById.values()) {
     if (service.id === target.id) continue;
-    for (const direction of DIRECTIONS) assertSegments(network, service, direction);
-    const ends = [service.stationIds[0], service.stationIds.at(-1)];
-    if (!service.circular && ends.includes(config.startStationId)) {
+    assertAllSegments(network, service);
+    const endsAtStart = !service.circular &&
+      serviceCourses(service).some(({ stationIds }) => stationIds.at(-1) === config.startStationId);
+    if (endsAtStart && config.goalArrivalPolicy === "exact-stop") {
       invalid(`Start station ${config.startStationId} is an end of ${service.id}`);
     }
   }

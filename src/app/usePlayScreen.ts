@@ -341,7 +341,9 @@ export function usePlayScreen({
   const arrivalModel = turnDisplay ? turnMomentArrivalModel(turnDisplay.phase, presentedRevealStage,
     stationName(network, turnDisplay.progress.stationId, presentation),
     // The published ride is still the one that arrived here: the draw for the next one comes after this banner.
-    deriveRouteRail({ ...turnDisplay.ride, stationId: turnDisplay.progress.stationId }, network),
+    deriveRouteRail({
+      ...turnDisplay.ride, stationId: turnDisplay.progress.stationId, previousStationId: turnDisplay.progress.previousStationId,
+    }, network),
     lineBadgeFor(turnDisplay.ride.serviceId, presentation, network.servicesById.get(turnDisplay.ride.serviceId)?.color).color) : null;
 
   const showClear = turnDisplay?.showClear === true || (gameOver && turnDisplay?.phase === "published" && animation === null);

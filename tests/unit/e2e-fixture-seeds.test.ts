@@ -29,7 +29,7 @@ function endpointKind(result: ProductTurnResult | MoveResult): string | null {
   const record = result.state.movementHistory.at(-1);
   if (!record) return null;
   const service = network.servicesById.get("kind" in record ? record.resolvedRide!.serviceId : record.serviceId);
-  if (!service || service.circular) return null;
+  if (!service?.endpoints) return null;
   return record.toStationId === service.stationIds[0] ? service.endpoints.first : service.endpoints.last;
 }
 

@@ -25,8 +25,11 @@ export interface DirectionHint {
    * goal: 0 when the next section is open, otherwise the hops to an open one.
    */
   directions: readonly { direction: Direction; nextStationId: StationId; targetHops: number }[];
-  /** Null on a tie (including two unreachable directions). */
-  closerDirection: Direction | null;
+  /**
+   * The directions whose next stop is nearest: the lottery favours them.
+   * Several when they part later on; empty when all are equally far.
+   */
+  closerDirections: readonly Direction[];
 }
 
 export interface RelocationOutcome {
@@ -81,8 +84,9 @@ export function directionHint(position: ItemOptionPosition, network: RailwayNetw
     return { direction, nextStationId: next, targetHops };
   });
   const minimum = Math.min(...directions.map((option) => option.targetHops));
-  const best = directions.filter((option) => option.targetHops === minimum);
-  return { directions, closerDirection: Number.isFinite(minimum) && best.length === 1 ? best[0]!.direction : null };
+  const nearest = directions.filter((option) => option.targetHops === minimum);
+  const differ = nearest.length < directions.length || directions.length === 1;
+  return { directions, closerDirections: Number.isFinite(minimum) && differ ? nearest.map(({ direction }) => direction) : [] };
 }
 
 /** Graph guidance only: on target (or an open section), or the current next stop is nearer to it. */

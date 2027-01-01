@@ -83,7 +83,12 @@ export {
 } from "./landing";
 export {
   buildRailwayNetwork,
+  courseStopIndex,
   DIRECTIONS,
+  serviceCourse,
+  serviceCourses,
+  servicePairs,
+  stopsAhead,
   findSegment,
   movableDirections,
   nextStationId,

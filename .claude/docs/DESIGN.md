@@ -353,6 +353,9 @@ An edition (`src/features/editions`) binds a data directory, a `GameConfig`, dis
 | The room server logs errors only (`invocation_logs: false`) | Invocation logs keep the headers of every request, the IP address among them, and the privacy policy would have to cover that | Full logs for seven days | 2026-12-30 |
 | Issues of Cloudflare are on for the room server, traces are off (`server/wrangler.jsonc`, #230). A unit test ties the periods and this setting to the wording of public/privacy.html | Issues groups errors only. Traces would keep region, browser, device and the room code in the URL for seven days, which the policy would have to say | Traces on staging only, when something is slow | 2026-12-31 |
 | Races are measured with events of their own (`room_join`, `room_abandon`, `race_start`, `race_end`, `race_leave`); only the host's device reports a game, and time-outs and reconnects are the host's own (#230) | One report per game instead of one per player, and the figures of lone players stay comparable. The server tells nobody who ran out of time. No name or room code is sent; Google's own page views drop the fragment with the code (checked 2026-12-31 with sending blocked) | Counting on the server as well, which would include people who opted out; reporting a closed tab, which a reload would trigger too | 2026-12-31 |
+| #261 (2026-12-31): 分岐のある同名路線10組を1サービスにまとめ、行き先つきで直通させる。`direction` を系統（向きつきの停車順）の番号に広げ、+1/-1 は分岐のない路線の上下のままにする。 | 出目が余っても分岐駅で止まる不自然さをなくす。セーブと対戦の形をほぼ保てる。 | 表示だけまとめる、分岐駅で必ず止める、停車順の添字をセーブに持つ | 2026-12-31 |
+| #261 (2026-12-31): 1都6県の路線は運転上の終点まで収録する（常磐線→仙台、上越線→長岡、水郡線→郡山、鹿島線→鹿島サッカースタジアム、野岩鉄道→会津高原尾瀬口、御殿場線→沼津）。小海線は小諸、大糸線は南小谷まで。 | 東京近郊区間の端で路線が途中で切れないようにする。 | 東京近郊区間で打ち切る（以前の決定）、正式な線名の終点まで | 2026-12-31 |
+| #261 (2026-12-31): 箱根登山ケーブルカーと高尾山ケーブルカーを加える。御岳山・大山・筑波山、新幹線、ディズニーリゾートライン、久留里線の久留里以遠は加えない。 | 鉄道網とつながるものだけを入れ、実在しない乗換を作らない。 | ケーブルカーをすべて除く、バス連絡を乗換とみなす | 2026-12-31 |
 
 ## TODO / Open Questions
 

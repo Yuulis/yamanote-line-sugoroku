@@ -1,5 +1,5 @@
-import type { EndpointKind, GameState, ItemGameState, ItemTurnRecord, MoveRecord } from "../../types/network";
-import type { RailwayNetwork } from "./engine";
+import type { Direction, EndpointKind, GameState, ItemGameState, ItemTurnRecord, MoveRecord } from "../../types/network";
+import { serviceCourse, stopsAhead, type RailwayNetwork } from "./engine";
 import type { PresentationResolver } from "./presentationResolver";
 
 /** Labels preserve the distinction between physical and catalogue endpoints. */
@@ -46,17 +46,20 @@ export function summarizeGame(game: GameState | ItemGameState, presentation?: Li
   return { turns: game.turn, moves, transfers };
 }
 
-/** Endpoint kind belongs to the ridden service, even if the landing transfers away. */
+/**
+ * How the ride's train ends where the passenger got off, or null when it runs
+ * on. It belongs to the ridden service, even if the landing transfers away.
+ */
 export function endpointKindAt(
   network: RailwayNetwork,
-  serviceId: string,
-  stationId: string,
+  ride: { readonly serviceId: string; readonly direction: Direction },
+  record: Pick<MoveRecord, "fromStationId"> & { readonly traversedSegmentIds: readonly string[] },
 ): EndpointKind | null {
-  const service = network.servicesById.get(serviceId);
+  const service = network.servicesById.get(ride.serviceId);
   if (!service || service.circular) return null;
-  if (stationId === service.stationIds[0]) return service.endpoints.first;
-  if (stationId === service.stationIds.at(-1)) return service.endpoints.last;
-  return null;
+  const ahead = [...stopsAhead(network, ride.serviceId, record.fromStationId, ride.direction)];
+  if (ahead.length !== record.traversedSegmentIds.length) return null;
+  return serviceCourse(service, ride.direction)?.end ?? null;
 }
 
 /** Pips the move did not use because it stopped early (goal or endpoint). */

@@ -1,7 +1,7 @@
 // Pure text and presentation rules. The already-committed lottery is revealed
 // only after the accepted animation finish; these helpers never draw randomness.
 import type { DeepReadonly, Direction, ItemEffectsState, ItemEvent, ItemTurnRecord, MoveRecord } from "../../types/network";
-import type { RailwayNetwork } from "./engine";
+import { serviceCourse, type RailwayNetwork } from "./engine";
 import { endpointKindLabel } from "./gameSummary";
 import { itemLastMove, type ItemSessionView } from "./itemSession";
 import type { GameSession, LastMove } from "./gameSession";
@@ -27,8 +27,8 @@ export function serviceName(
 }
 
 export function directionLabel(network: RailwayNetwork, serviceId: string, direction: Direction): string {
-  const labels = network.servicesById.get(serviceId)?.directionLabels;
-  return (direction === 1 ? labels?.forward : labels?.backward) ?? String(direction);
+  const service = network.servicesById.get(serviceId);
+  return (service && serviceCourse(service, direction)?.label) ?? String(direction);
 }
 
 /** Describe an actual service change, while keeping same-group Oedo hops as direction changes. */

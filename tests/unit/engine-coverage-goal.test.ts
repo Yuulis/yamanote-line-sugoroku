@@ -186,7 +186,7 @@ describe("coverage item hints", () => {
     expect(hint.directions).toEqual([
       { direction: 1, nextStationId: "d", targetHops: 3 }, { direction: -1, nextStationId: "b", targetHops: 1 },
     ]);
-    expect(hint.closerDirection).toBe(-1);
+    expect(hint.closerDirections).toEqual([-1]);
     expect(rapidHeadsTowardTarget(at("y", M_LINE, -1, LINE_DONE), network)).toBe(true);
     expect(rapidHeadsTowardTarget(at("y", M_LINE, 1, LINE_DONE), network)).toBe(false);
   });

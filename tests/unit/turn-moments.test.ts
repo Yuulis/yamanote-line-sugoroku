@@ -21,7 +21,7 @@ const VIEW = {
   phase: "idle", identity: { sessionId: 7, turn: 0, decisionRevision: 3 }, inventory: [],
   position: { currentStationId: "shimbashi", currentServiceId: "jr-yamanote", direction: 1 },
   draft: { items: [] }, usableItems: [],
-  hints: { routes: [], direction: { directions: [{ direction: 1, nextStationId: "yoyogi", targetHops: 1 }], closerDirection: 1 },
+  hints: { routes: [], direction: { directions: [{ direction: 1, nextStationId: "yoyogi", targetHops: 1 }], closerDirections: [1] },
     rapidHeadsTowardTarget: false,
     deadheadDestination: { fromStationId: "shimbashi", toStationId: "yoyogi", serviceId: "jr-yamanote", direction: 1, distance: 1 },
     deadheadRecommended: false, localStopId: "yoyogi", transferGuide: "reachable", suspensionIgnored: false, suspendedServiceIds: [] },

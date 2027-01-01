@@ -6,7 +6,7 @@ import type {
 } from "../../types/network";
 import {
   beginItemTurn, coverageOutlook, createItemGame, deadheadDestination, directionHint, finishItemTurn,
-  hasFixedDirection, isCoverageGoal, isItemSave, nextStationId,
+  hasFixedDirection, isCoverageGoal, isItemSave, nextStationId, stopsAhead,
   rapidHeadsTowardTarget, resolveItemDiscard, routeTicketOptions,
   type ItemOptionPosition, type ItemTurnEvent, type ItemTurnResult, type MoveEvent, type RailwayNetwork,
 } from "./engine";
@@ -61,11 +61,11 @@ function transferGuideOutlook(
   const running = goalServiceIds.filter((serviceId) => !suspendedServiceIds.includes(serviceId));
   if (running.length === 0) return "suspended";
   const targetStops = new Set(running.flatMap((serviceId) => network.servicesById.get(serviceId)!.stationIds));
-  let stationId: string | undefined = position.currentStationId;
-  for (let stop = 0; stop < MAX_DIE_FACE; stop += 1) {
-    stationId = nextStationId(network, position.currentServiceId, stationId, position.direction);
-    if (stationId === undefined) return "out-of-reach";
+  let stop = 0;
+  for (const stationId of stopsAhead(network, position.currentServiceId, position.currentStationId, position.direction)) {
     if (targetStops.has(stationId)) return "reachable";
+    stop += 1;
+    if (stop === MAX_DIE_FACE) break;
   }
   return "out-of-reach";
 }
@@ -100,7 +100,7 @@ export function itemLastMove(record: DeepReadonly<ItemTurnRecord> | undefined, n
   return {
     roll: record.effectiveFace, itemRecord: record, unusedPips: record.unusedPips, stopReason: record.stopReason,
     stopStationId: record.toStationId, serviceId: ride.serviceId, direction: ride.direction,
-    endpointKind: endpointKindAt(network, ride.serviceId, record.toStationId),
+    endpointKind: endpointKindAt(network, ride, record),
     landing: landing && snapshot && service ? {
       type: "landing-resolved", stationId: record.toStationId,
       serviceCandidates: snapshot.services.map((candidate) => candidate.serviceId),
@@ -292,7 +292,7 @@ export function itemSessionView(session: GameSession, network: RailwayNetwork): 
       else if (isAfterRollKind(owned.kind)) reason = "after-roll";
       else if (owned.kind === "route-ticket" && !hasRouteChoice) reason = hasSuspendedAlternative ? "suspended-route" : "no-route-choice";
       else if (owned.kind === "direction-ticket" && hasFixedDirection(game.config, position.currentServiceId)) reason = "fixed-direction";
-      else if (owned.kind === "direction-ticket" && direction.directions.length !== 2) reason = "single-direction";
+      else if (owned.kind === "direction-ticket" && direction.directions.length < 2) reason = "single-direction";
       else if (owned.kind === "rapid" && !rapidAvailable) reason = "no-rapid-stop";
       return { instanceId: owned.id, kind: owned.kind, usable: reason === null, reason,
         selected: selected?.instanceId === owned.id,

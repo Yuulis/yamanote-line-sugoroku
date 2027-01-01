@@ -110,7 +110,7 @@ export function choosePreRoll(state: ItemGameState, network: engine.RailwayNetwo
     const remains = coverage || targets.some((id) => !state.completedSegmentIds.includes(id));
     if (has("deadhead") && remains && engine.deadheadDestination(state, network).distance >= 3) kind = "deadhead";
     else if (boardsTarget) kind = "route-ticket";
-    else if (has("direction-ticket") && hint.closerDirection !== null && hint.closerDirection !== state.direction) kind = "direction-ticket";
+    else if (has("direction-ticket") && hint.closerDirections.length > 0 && !hint.closerDirections.includes(state.direction)) kind = "direction-ticket";
     else if (has("double") && onTarget) kind = "double";
     else if (has("rapid") && engine.rapidHeadsTowardTarget(state, network)) kind = "rapid";
     else if (has("route-ticket") && !onTarget && routes.length >= 2) {
@@ -144,7 +144,7 @@ export function choosePreRoll(state: ItemGameState, network: engine.RailwayNetwo
     }
     action = { kind, instanceId, serviceId: route };
   } else if (kind === "direction-ticket") {
-    let direction = hint.closerDirection ?? state.direction;
+    let direction = hint.closerDirections[0] ?? state.direction;
     if (policy === "random") {
       const chosen = pick(hint.directions.map((d) => d.direction), rng);
       direction = chosen.value;

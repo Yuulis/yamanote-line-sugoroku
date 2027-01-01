@@ -50,7 +50,10 @@ function tagged(tag: string, variants: Record<string, Shape>): Shape {
     variants[key]!(value, path);
   };
 }
-const direction = oneOf(1, -1);
+/** A course number; the replay checks that the service has it. */
+const direction: Shape = (value, path) => {
+  if (!Number.isSafeInteger(value) || value === 0) invalidSave(`${path} must be a non-zero integer`);
+};
 const boolean = oneOf(true, false);
 const id: Shape = (value, path) => {
   string(value, path);

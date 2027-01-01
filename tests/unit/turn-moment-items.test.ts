@@ -125,7 +125,7 @@ describe("turn moment item publication", () => {
       expect(masked.itemView?.hints.routes.map((route) => route.serviceId)).toEqual(["jr-yamanote", "fixture-south"]);
       expect(masked.itemView?.hints.direction).toEqual({ directions: [
         { direction: 1, nextStationId: "fixture-oimachi", targetHops: 1 },
-      ], closerDirection: 1 });
+      ], closerDirections: [1] });
       expect(masked.itemView?.hints.rapidHeadsTowardTarget).toBe(false);
       expect(masked.itemView?.hints.deadheadRecommended).toBe(false);
       expect(masked.itemView?.usableItems).toEqual([
@@ -136,7 +136,7 @@ describe("turn moment item publication", () => {
     expect(published.itemView?.hints.routes.map((route) => route.serviceId)).toEqual(["fixture-south"]);
     expect(published.itemView?.hints.direction).toEqual({ directions: [
       { direction: -1, nextStationId: "fixture-oimachi", targetHops: 1 },
-    ], closerDirection: -1 });
+    ], closerDirections: [-1] });
     expect(published.itemView?.hints.rapidHeadsTowardTarget).toBe(true);
     expect(published.itemView?.hints.deadheadRecommended).toBe(true);
     expect(published.itemView?.usableItems).toEqual([

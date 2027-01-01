@@ -4,7 +4,7 @@ import type { SegmentId, StationId } from "../../../types/network";
 import { GameEngineError } from "./errors";
 import { deadheadDestination, type RelocationOutcome } from "./itemOptions";
 import { advance, assertSettledPosition, type Advance, type GamePosition } from "./movement";
-import { nextStationId, type RailwayNetwork } from "./network";
+import { type RailwayNetwork, stopsAhead } from "./network";
 
 const OVERSLEEP_LOOP_HOPS = 6;
 const RAPID_MIN_SERVICES = 2;
@@ -48,15 +48,12 @@ function rapidHopBudget(state: GamePosition, pips: number, network: RailwayNetwo
   if (service.circular && !service.stationIds.some((id) => isRapidStop(network, id))) {
     throw new GameEngineError("INVALID_STATE", `Rapid movement cannot spend pips on ${service.id}: no transfer stops`);
   }
-  let stationId = state.currentStationId;
   let remaining = pips;
   let hops = 0;
-  while (remaining > 0) {
-    const next = nextStationId(network, service.id, stationId, state.direction);
-    if (next === undefined) break;
-    stationId = next;
+  for (const stationId of stopsAhead(network, service.id, state.currentStationId, state.direction)) {
     hops += 1;
     if (isRapidStop(network, stationId)) remaining -= 1;
+    if (remaining === 0) break;
   }
   return hops;
 }
@@ -64,8 +61,7 @@ function rapidHopBudget(state: GamePosition, pips: number, network: RailwayNetwo
 function oversleepHopBudget(state: GamePosition, network: RailwayNetwork): number {
   const service = network.servicesById.get(state.currentServiceId)!;
   if (service.circular) return OVERSLEEP_LOOP_HOPS;
-  const index = service.stationIds.indexOf(state.currentStationId);
-  return state.direction === 1 ? service.stationIds.length - index - 1 : index;
+  return [...stopsAhead(network, service.id, state.currentStationId, state.direction)].length;
 }
 
 /**

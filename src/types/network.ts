@@ -14,7 +14,11 @@ export interface ServicesData { lines: LineMetadata[]; services: ServicePattern[
 export type StationId = string;
 export type ServiceId = string;
 export type SegmentId = string;
-export type Direction = 1 | -1;
+/**
+ * Which way a ride goes: the number of one of the service's courses, never 0.
+ * 1 and -1 follow and reverse `stationIds`; only a branched service has others.
+ */
+export type Direction = number;
 
 export interface Station {
   id: StationId;
@@ -34,15 +38,30 @@ interface ServicePatternBase {
   operator: string;
   kind: ServiceKind;
   lineIds: NonEmptyArray<LineId>;
-  stationIds: StationId[]; // order for direction +1
+  /** Every stop once: the order for direction 1, or any order when there are `courses`. */
+  stationIds: StationId[];
   color: string;
-  directionLabels: { forward: string; backward: string };
   platformCoordinates: Record<StationId, [longitude: number, latitude: number]>;
 }
 
+/**
+ * One through train of a branched service: its stops in travel order, up to
+ * where it ends. A course may call at a station twice (大江戸線 at 都庁前); a
+ * passenger boards it at the first call.
+ */
+export interface ServiceCourse {
+  direction: Direction;
+  label: string;
+  stationIds: StationId[];
+  end: EndpointKind;
+}
+
+interface DirectionLabels { forward: string; backward: string }
+
 export type ServicePattern = ServicePatternBase & (
-  | { circular: true; endpoints?: never }
-  | { circular: false; endpoints: { first: EndpointKind; last: EndpointKind } }
+  | { circular: true; directionLabels: DirectionLabels; endpoints?: never; courses?: never }
+  | { circular: false; directionLabels: DirectionLabels; endpoints: { first: EndpointKind; last: EndpointKind }; courses?: never }
+  | { circular: false; courses: NonEmptyArray<ServiceCourse>; directionLabels?: never; endpoints?: never }
 );
 
 export interface Segment {
@@ -142,7 +161,7 @@ export interface GameConfig {
   rulesetVersion: string;
   targetServiceId: ServiceId;
   startStationId: StationId;
-  targetDirection: Direction;
+  targetDirection: 1 | -1;
   goalArrivalPolicy: "truncate-on-target-service" | "exact-stop" | "pass-through";
   serviceLottery: ServiceLotteryPolicy;
   directionLottery: DirectionLotteryPolicy;

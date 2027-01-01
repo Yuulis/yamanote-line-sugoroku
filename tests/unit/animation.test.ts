@@ -299,6 +299,7 @@ describe("displayedProgress", () => {
     const view = { fromStationId: start.currentStationId, steps, frame };
     expect(displayedProgress(moved, network, view)).toEqual({
       stationId: STATION_IDS[2],
+      previousStationId: STATION_IDS[1],
       position: [1, 1],
       completedSegmentIds: SEGMENT_IDS.slice(0, 2),
       stepsCompleted: 2,

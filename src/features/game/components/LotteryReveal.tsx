@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from "react";
 import type { Direction } from "../../../types/network";
 import type { LastMove } from "../gameSession";
-import type { RailwayNetwork } from "../engine";
+import { serviceCourses, type RailwayNetwork } from "../engine";
 import { lineBadgeFor } from "../lineBadge";
 import { directionLabel } from "../presentation";
 import type { PresentationResolver } from "../presentationResolver";
@@ -116,12 +116,15 @@ function unique<T>(values: readonly T[]): T[] {
 
 /**
  * Labels the direction row must be wide enough for, independent of the drawn outcome. While the route is drawn the
- * drawn service is still unknown, so both directions of every candidate service count (plus the placeholder); when
- * the route is shown statically, the drawn service's two labels leak nothing.
+ * drawn service is still unknown, so every direction of each candidate service count (plus the placeholder); when
+ * the route is shown statically, the drawn service's labels leak nothing.
  */
 export function lotteryDirectionSizingLabels(landing: LotteryRevealProps["landing"], network: RailwayNetwork): string[] {
   const services = landing.serviceDrawRequired ? landing.serviceCandidates : [landing.serviceId];
-  const labels = services.flatMap((id) => [directionLabel(network, id, 1), directionLabel(network, id, -1)]);
+  const labels = services.flatMap((id): string[] => {
+    const service = network.servicesById.get(id);
+    return service ? serviceCourses(service).map(({ label }) => label) : [];
+  });
   return unique(landing.serviceDrawRequired ? [...labels, DIRECTION_PLACEHOLDER] : labels);
 }
 

@@ -1,5 +1,5 @@
 import type { Direction } from "../../types/network";
-import type { RailwayNetwork } from "./engine";
+import { courseStopIndex, serviceCourse, type RailwayNetwork } from "./engine";
 
 /** Drawing box of the rail; the component scales it to its container. */
 export const ROUTE_RAIL_VIEW_BOX = { width: 292, height: 26 } as const;
@@ -27,6 +27,8 @@ export interface RouteRailModel {
 export interface RouteRailInput {
   readonly serviceId: string;
   readonly stationId: string;
+  /** The station before it on the ride, for a train that calls there twice. */
+  readonly previousStationId?: string | undefined;
   readonly direction: Direction;
 }
 
@@ -38,13 +40,14 @@ export interface RouteRailInput {
 export function deriveRouteRail(input: RouteRailInput, network: RailwayNetwork): RouteRailModel | null {
   const service = network.servicesById.get(input.serviceId);
   if (!service) return null;
-  const ids = service.stationIds;
-  const position = ids.indexOf(input.stationId);
+  const course = serviceCourse(service, input.direction);
+  if (!course) return null;
+  const position = courseStopIndex(course, input.stationId, input.previousStationId);
   if (position < 0) return null;
 
-  const exists = (index: number): boolean => service.circular === true || (index >= 0 && index < ids.length);
+  const exists = (index: number): boolean => service.circular === true || (index >= 0 && index < course.stationIds.length);
   const slots = ROUTE_RAIL_SLOT_X.map((x, slot) => {
-    const index = position + (slot - ROUTE_RAIL_CURRENT_SLOT) * input.direction;
+    const index = position + slot - ROUTE_RAIL_CURRENT_SLOT;
     return { x, current: slot === ROUTE_RAIL_CURRENT_SLOT, index };
   });
   const stops = slots.filter((slot) => exists(slot.index)).map((slot): RouteRailStop => ({
@@ -56,9 +59,9 @@ export function deriveRouteRail(input: RouteRailInput, network: RailwayNetwork):
   const first = stops[0]!;
   const last = stops[stops.length - 1]!;
   const lastSlotIndex = slots[slots.length - 1]!.index;
-  const arrow = exists(lastSlotIndex) && exists(lastSlotIndex + input.direction);
+  const arrow = exists(lastSlotIndex) && exists(lastSlotIndex + 1);
   const firstSlotIndex = slots[0]!.index;
-  const runsOnBehind = exists(firstSlotIndex) && exists(firstSlotIndex - input.direction);
+  const runsOnBehind = exists(firstSlotIndex) && exists(firstSlotIndex - 1);
   return {
     lineFrom: runsOnBehind ? 0 : first.x,
     lineTo: arrow ? ROUTE_RAIL_ARROW_X : last.x,

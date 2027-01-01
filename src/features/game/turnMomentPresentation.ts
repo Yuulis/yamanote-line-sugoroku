@@ -159,6 +159,7 @@ function arrivalProgress(input: TurnMomentDisplayInput): DisplayedProgress {
   return {
     ...progress,
     stationId: move.stopStationId,
+    previousStationId: network.segmentsById.get(move.itemRecord?.traversedSegmentIds.at(-1) ?? "")?.from,
     position: platformPosition(network, move.serviceId, move.stopStationId),
   };
 }
@@ -395,7 +396,7 @@ export function deriveTurnMomentDisplay(input: TurnMomentDisplayInput): TurnMome
   const { requiredCount, sectionIds } = goalModel;
   const reachedText = goalModel.copy.reached;
   const completedCount = goalModel.completedCount(progress.completedSegmentIds);
-  const proximity = deriveGoalProximity({ stationId: progress.stationId, ride, config: input.session.game.config,
+  const proximity = deriveGoalProximity({ stationId: progress.stationId, previousStationId: progress.previousStationId, ride, config: input.session.game.config,
     goal: goalModel, completedSegmentIds: progress.completedSegmentIds }, input.network);
   const collection = deriveCollectionProgress(input.session.game.config.startStationId,
     visibleTraversalVisits(input, phase), input.network, input.presentation);
