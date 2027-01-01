@@ -29,6 +29,8 @@ const OSAKA_LOOP_CONFIG: GameConfig = {
   rulesetVersion: OSAKA_LOOP_RULESET_VERSION,
   targetServiceId: "jrw-osaka-loop",
   startStationId: "osaka",
+  // The loop is short: with one half, as on the Yamanote line, many games never left it (Issue #313).
+  serviceLottery: { ...ITEM_GAME_CONFIG.serviceLottery, target: { kind: "share", numerator: 1, denominator: 3 } },
 };
 
 /** Goals about a line or two rather than an operator. `typicalTurns` as in operatorGoals.ts. */
@@ -49,7 +51,7 @@ export const LINE_GOALS: readonly GoalDefinition[] = [
   {
     id: OSAKA_LOOP_GOAL_ID,
     label: "大阪環状線一周",
-    typicalTurns: 40,
+    typicalTurns: 80,
     config: OSAKA_LOOP_CONFIG,
     ticket: {
       start: "大阪", goal: "大阪", direction: "外回り", distance: "全19区間",
@@ -59,7 +61,7 @@ export const LINE_GOALS: readonly GoalDefinition[] = [
   {
     id: SPECIAL_RAPID_GOAL_ID,
     label: "新快速",
-    typicalTurns: 70,
+    typicalTurns: 90,
     config: coverageGoalConfig({
       rulesetVersion: LINE_COVERAGE_RULESET_VERSION,
       start: "maibara", startService: "jrw-special-rapid", services: ["jrw-special-rapid"],

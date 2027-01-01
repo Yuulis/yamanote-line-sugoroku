@@ -308,7 +308,7 @@ function itemRows(policy: ItemPolicy | undefined, copy: GoalCopy): readonly Rule
   }));
 }
 
-function itemSection(policy: ItemPolicy | undefined): SectionBody {
+function itemSection({ itemPolicy: policy, coverServiceIds }: GameConfig, target: string): SectionBody {
   if (!policy) return { paragraphs: [NO_ITEMS_TEXT], details: null };
   const harmful = hasHarmfulItems(policy);
   const pickupPercent = policy.dropChancePerMille / PER_MILLE_PER_PERCENT;
@@ -325,6 +325,8 @@ function itemSection(policy: ItemPolicy | undefined): SectionBody {
         "持ち物がいっぱいのときに拾うと、新しいものも含めて、捨てるものを1つ選びます。",
         ...(harmful && policy.harmfulKinds.includes("suspension")
           ? ["運休になるのは、着いた駅に止まる路線のうち、次に乗る路線以外の1つです。"] : []),
+        ...(harmful && policy.harmfulKinds.includes("oversleep") && coverServiceIds?.length === 1
+          ? [`次に乗る路線が${target}のときは、寝過ごしは出ません。`] : []),
       ],
     },
   };
@@ -344,7 +346,7 @@ export function buildRulesGuide(config: GameConfig, options: RulesGuideOptions =
   const bodyById: Readonly<Record<RulesSectionId, SectionBody>> = {
     goal: covers ? coverageGoalSection(names, options.targetSegmentCount, options.sectionLineNames) : goalSection(config, names, options.targetSegmentCount),
     lottery: covers ? coverageLotterySection(config, names) : lotterySection(config, names),
-    items: itemSection(config.itemPolicy),
+    items: itemSection(config, target),
     controls: controlsSection(),
     save: SAVE_SECTION,
     together: TOGETHER_SECTION,

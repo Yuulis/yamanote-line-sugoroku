@@ -8,7 +8,7 @@ import { clearDetour, consumeInventoryInstance } from "./itemEffects";
 import { isAdjustedFaceInRange, isRollAdjustDeltaForKind, isRollAdjustKind } from "../itemRollAdjust";
 import { advanceWithMode, type ItemMovementResult } from "./itemMovement";
 import { itemLandingOptions } from "./itemOptions";
-import { drawItemDrop, resolvePendingItemDiscard, suspendableServices } from "./items";
+import { canOversleepOn, drawItemDrop, resolvePendingItemDiscard, suspendableServices } from "./items";
 import { assertItemPlaying, deepFreeze, invalidItemTurn, ownedItem, prepareItemTurn, revealItemRoll, type PreparedItemTurn } from "./itemTurnPreparation";
 import { drawLanding, resolveLandingEvent } from "./landing";
 import type { RailwayNetwork } from "./network";
@@ -133,7 +133,8 @@ function resolveArrival(
   }
   const nextRide = moved.mode === "deadhead" ? moved.relocation : landing ?? prepared.ride;
   const drop = moved.cleared ? null : drawItemDrop(state.itemRngState, prepared.turn, state.config.itemPolicy,
-    prepared.inventory, effects, suspendableServices(network.servicesByStation.get(moved.stationId) ?? [], nextRide.serviceId));
+    prepared.inventory, effects, suspendableServices(network.servicesByStation.get(moved.stationId) ?? [], nextRide.serviceId),
+    canOversleepOn(state.config, nextRide.serviceId));
   events.push(...(drop?.events ?? []));
   const common = {
     turn: prepared.turn, fromStationId: state.currentStationId, toStationId: moved.stationId,

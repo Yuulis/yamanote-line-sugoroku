@@ -341,10 +341,17 @@ test("leaving a running game asks first; leaving its result does not", async ({ 
 test.describe("goals of a room", () => {
   test.use({ dataset: "real" });
   const ownGoal = OPERATOR_GOALS[0]!.id;
-  const networksOf = ({ data }: RailwayBundle) => (goal: string): RailwayNetwork => {
-    const built = networkFromData(data, raceGoal(goal).config);
-    if (!built.ok) throw new Error(built.reason);
-    return built.network;
+  /** One network for each goal: the room asks for it at every step. */
+  const networksOf = ({ data }: RailwayBundle) => {
+    const networks = new Map<string, RailwayNetwork>();
+    return (goal: string): RailwayNetwork => {
+      const known = networks.get(goal);
+      if (known) return known;
+      const built = networkFromData(data, raceGoal(goal).config);
+      if (!built.ok) throw new Error(built.reason);
+      networks.set(goal, built.network);
+      return built.network;
+    };
   };
   const goals = (page: Page) => page.getByRole("combobox", { name: "目標", exact: true });
 
@@ -395,7 +402,7 @@ test.describe("goals of a room", () => {
     await expect(room(page).getByText("目標 山手線一周 約60ターン")).toBeVisible();
     await expect(goals(page)).toHaveCount(0);
     server.chooseGoalAs(host, "osaka-loop");
-    await expect(room(page).getByText("目標 大阪環状線一周 約15ターン")).toBeVisible();
+    await expect(room(page).getByText("目標 大阪環状線一周 約30ターン")).toBeVisible();
     await expect(room(page)).toContainText("大阪から出発。 最初に大阪環状線を一周した人が勝ち。");
     server.startAs(host);
     await expect(panelStat(page, "現在駅")).toHaveText(/^大阪/);

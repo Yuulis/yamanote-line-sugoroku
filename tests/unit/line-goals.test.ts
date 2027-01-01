@@ -80,6 +80,18 @@ describe("line goals", () => {
     expect(JSON.stringify(rules)).toContain("琵琶湖・京都・神戸線、北陸線、山陽線、赤穂線、湖西線に乗っても踏破");
   });
 
+  it("draws the Osaka Loop less often than the Yamanote Line", () => {
+    const rules = (config: GameConfig) => JSON.stringify(buildRulesGuide(config, { targetServiceName: "環状線" }));
+    expect(rules(goalOf(OSAKA_LOOP_GOAL_ID).config)).toContain("環状線があるときは、3分の1の確率");
+    expect(rules(edition.config)).toContain("環状線があるときは、2分の1の確率");
+  });
+
+  it("promises no oversleeping on the line of a goal about a single line only", () => {
+    const promise = "次に乗る路線が新快速のときは、寝過ごしは出ません。";
+    const told = LINE_GOALS.filter(({ config }) => JSON.stringify(buildRulesGuide(config, { targetServiceName: "新快速" })).includes(promise));
+    expect(told.map(({ id }) => id)).toEqual(["special-rapid"]);
+  });
+
   it("calls a single line by its name alone", () => {
     const { goal: { copy } } = played.get("special-rapid")!;
     expect(copy.itemEffects["transfer-guide"]).toBe("着いた駅に、未踏破の区間が残る新快速があれば、次は必ずその路線に乗れる");
