@@ -1,8 +1,10 @@
 /** What the end of a race says to one player. Pure. */
 import type { EditionDisplay } from "../editions/types";
+import type { GoalModel } from "../game/goalModel";
 import type { ResultCopy } from "../game/resultCopy";
 import { shareTextOf } from "../game/shareText";
 import type { GameView, RankedPlayer } from "./gameProtocol";
+import { FIRST_RACE_GOAL_ID, raceGoal } from "./raceGoals";
 import type { RoomView } from "./protocol";
 import type { RoomFailure } from "./roomServer";
 import { problemText } from "./roomText";
@@ -19,10 +21,12 @@ export interface RaceResult {
   readonly own: RaceResultRow;
   /** 「3位」 or 「1位（同着）」. */
   readonly title: string;
-  /** Who went round, in a sentence. Names others, so it stays on this screen. */
+  /** Who cleared the goal, in a sentence. Names others, so it stays on this screen. */
   readonly summary: string;
-  /** Somebody went round. Otherwise the last one left has ended the game. */
+  /** Somebody cleared the goal. Otherwise the last one left has ended the game. */
   readonly decided: boolean;
+  /** Beside the name of whoever cleared: 「一周」. */
+  readonly clearedMark: string;
   /** Players with the same number of sections were told apart by their transfers. */
   readonly byTransfers: boolean;
   /** For the picture and the text to share: the own rank and the number of players, but nobody's name. */
@@ -34,16 +38,17 @@ const level = (left: RankedPlayer, right: RankedPlayer): boolean =>
 
 const joinNames = (rows: readonly RaceResultRow[]): string => rows.map(({ name }) => `${name}さん`).join("と");
 
-function summaryOf(rows: readonly RaceResultRow[], own: RaceResultRow): string {
+function summaryOf(rows: readonly RaceResultRow[], own: RaceResultRow, feat: string): string {
   if (!rows.some(({ cleared }) => cleared)) return "ほかの人が全員抜けたので、ここで終わりました。";
   const others = rows.filter((row) => row.cleared && row !== own);
-  if (!own.cleared) return `${joinNames(others)}が山手線を一周しました。`;
-  return others.length === 0 ? "山手線を一周しました。" : `${joinNames(others)}と同じターンに山手線を一周しました。`;
+  if (!own.cleared) return `${joinNames(others)}が${feat}しました。`;
+  return others.length === 0 ? `${feat}しました。` : `${joinNames(others)}と同じターンに${feat}しました。`;
 }
 
 /** Null until the game is over. */
 export function raceResult(
-  { players, ranking }: Pick<GameView, "players" | "ranking">, ownId: number, requiredCount: number, display: Pick<EditionDisplay, "title" | "subtitle">,
+  { goal: goalId, players, ranking }: Pick<GameView, "goal" | "players" | "ranking">, ownId: number,
+  { requiredCount, copy }: Pick<GoalModel, "requiredCount" | "copy">, display: Pick<EditionDisplay, "title" | "subtitle">,
 ): RaceResult | null {
   if (!ranking) return null;
   const rows = ranking.map((entry): RaceResultRow => {
@@ -56,7 +61,7 @@ export function raceResult(
   const sections = `${own.coveredSections}/${requiredCount}`;
   const place = `${rows.length}人中${title}`;
   return {
-    rows, own, title, summary: summaryOf(rows, own), decided: rows.some(({ cleared }) => cleared),
+    rows, own, title, summary: summaryOf(rows, own, copy.feat), clearedMark: copy.featMark, decided: rows.some(({ cleared }) => cleared),
     byTransfers: rows.some((row, index) => index > 0 && row.rank !== rows[index - 1]!.rank && level(row, rows[index - 1]!)),
     copy: {
       title, headline: `${rows.length}人中`,
@@ -64,7 +69,8 @@ export function raceResult(
       finishWord: own.cleared ? null : "到着",
       shareText: ({ turns, transfers }) => shareTextOf(
         `${display.title} ${display.subtitle}をみんなで遊んで、${place}${own.rank === 1 ? "！" : "でした"}`,
-        `踏破した区間 ${sections}・ターン数 ${turns}・乗換回数 ${transfers}`),
+        // The first goal is what the game is named after.
+        `${goalId === FIRST_RACE_GOAL_ID ? "" : `目標 ${raceGoal(goalId).label}・`}踏破した区間 ${sections}・ターン数 ${turns}・乗換回数 ${transfers}`),
     },
   };
 }

@@ -2,14 +2,16 @@
  * The rules of a room, as pure functions over the stored record. Who is
  * connected is passed in: it follows from the open sockets and is never stored.
  */
+import type { GoalId } from "../../src/features/editions/types";
 import {
   MAX_PLAYERS, MIN_PLAYERS, normalizePlayerName, sameVersions,
   type RoomError, type RoomPhase, type RoomView, type Versions,
 } from "../../src/features/multiplayer/protocol";
+import { FIRST_RACE_GOAL_ID } from "../../src/features/multiplayer/raceGoals";
 import type { Match } from "./match";
 
 /** Raise when the stored shape changes; older rooms are then treated as gone. */
-export const ROOM_SCHEMA = 4;
+export const ROOM_SCHEMA = 5;
 
 export interface Player {
   id: number;
@@ -27,6 +29,8 @@ export interface RoomRecord {
   /** Also the time of the first return to the lobby: the room's age starts anew. */
   createdAt: number;
   phase: RoomPhase;
+  /** For the next game; a match keeps its own. */
+  goal: GoalId;
   nextPlayerId: number;
   /** In the order they joined. */
   players: Player[];
@@ -42,7 +46,7 @@ function refuse(error: RoomError): { ok: false; error: RoomError } {
 }
 
 export function createRoom(code: string, now: number, versions: Versions): RoomRecord {
-  return { schema: ROOM_SCHEMA, versions, code, createdAt: now, phase: "lobby", nextPlayerId: 1, players: [], match: null };
+  return { schema: ROOM_SCHEMA, versions, code, createdAt: now, phase: "lobby", goal: FIRST_RACE_GOAL_ID, nextPlayerId: 1, players: [], match: null };
 }
 
 /**
@@ -117,6 +121,12 @@ export function hostOf(record: RoomRecord, connected: Connected): number | null 
   return (inLobby(record, connected)[0] ?? record.players.find((player) => connected.has(player.id)))?.id ?? null;
 }
 
+/** The same record when nothing changes: also for a choice that crossed the start or a new host on its way. */
+export function chooseGoal(record: RoomRecord, playerId: number, goal: GoalId, connected: Connected): RoomRecord {
+  if (record.phase !== "lobby" || record.goal === goal || hostOf(record, connected) !== playerId) return record;
+  return { ...record, goal };
+}
+
 /** Start with the connected players in the lobby; the others lose their seats. */
 export function startGame(record: RoomRecord, playerId: number, connected: Connected): Result<{ record: RoomRecord }> {
   if (record.phase !== "lobby") return refuse("already-started");
@@ -128,7 +138,7 @@ export function startGame(record: RoomRecord, playerId: number, connected: Conne
 
 export function viewRoom(record: RoomRecord, connected: Connected): RoomView {
   return {
-    code: record.code, phase: record.phase, hostId: hostOf(record, connected),
+    code: record.code, phase: record.phase, hostId: hostOf(record, connected), goal: record.goal,
     players: record.players.map(({ id, name, atResult }) => ({ id, name, connected: connected.has(id), atResult })),
   };
 }

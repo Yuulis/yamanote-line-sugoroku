@@ -24,6 +24,11 @@
 /* Upright, the head line and the code need the height more than the logo does. */
 .room-ticket:is(.room-ticket--menu, .room-ticket--lobby) :is(.room-ticket__logo, .title-ticket__journey) { display: none; }
 
+/* What the guests see in the place of the host's picker. */
+.room-goal { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 10px; font-size: 14px; font-weight: 700; }
+.room-goal > span { color: var(--ticket-label); }
+.room-goal > strong { font-size: 18px; font-weight: 800; }
+
 .room-code { font-size: 38px; font-weight: 800; line-height: 1.15; }
 .room-code__label { display: block; color: var(--ticket-label); font-size: 14px; font-weight: 700; }
 .room-code__value { letter-spacing: 0.05em; white-space: nowrap; }
@@ -183,6 +188,7 @@ label.room-field {
   font-size: 16px;
   font-weight: 800;
   text-align: center;
+  word-break: keep-all;
   overflow-wrap: anywhere;
 }
 
@@ -288,7 +294,7 @@ label.room-field {
   .room-join { margin-top: 0; }
   .room-join__lead { display: none; }
   .room-ticket--menu .room-field input { height: 44px; }
-  .room-ticket--menu .room-ticket__note { display: none; }
+  .room-ticket:is(.room-ticket--menu, .room-ticket--lobby) .room-ticket__note { display: none; }
   .room-problem { padding: 6px 10px; }
   .room-problem > h1 { font-size: 15px; }
   .room-problem > p { margin-top: 0; font-size: 13px; }
@@ -297,6 +303,7 @@ label.room-field {
   .room-player__name { font-size: 13px; }
   .title-ticket__gate .room-main,
   .title-ticket__gate .room-wait { min-height: 44px; }
+  .title-ticket__gate .room-wait { padding-block: 2px; font-size: 13px; line-height: 1.3; }
   .title-ticket__gate .room-main:disabled { font-size: 14px; }
   .title-ticket__gate .room-link { margin-block: 0 -4px; }
 }

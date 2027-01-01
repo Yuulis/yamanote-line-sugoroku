@@ -1,15 +1,18 @@
 /** The parts of the room screens that need no browser: texts, the invitation, and what is kept on the device. */
 import { describe, expect, it } from "vitest";
+import { EDITIONS } from "../../src/features/editions/registry";
 import { invitationHash, invitedCode, mayHoldSeat, SEAT_STORAGE_KEY } from "../../src/features/multiplayer/loadMultiplayer";
 import { readPlayerName, writePlayerName } from "../../src/features/multiplayer/playerName";
 import { ROOM_ERRORS, type RoomView } from "../../src/features/multiplayer/protocol";
+import { RACE_GOALS, RACE_RULESET } from "../../src/features/multiplayer/raceGoals";
+import { roomVersions } from "../../src/features/multiplayer/useRoom";
 import { lobbyNews, problemText, spacedCode } from "../../src/features/multiplayer/roomText";
 
 const AOI = { id: 1, name: "あおい", connected: true, atResult: false };
 const KENTA = { id: 2, name: "けんた", connected: true, atResult: false };
 
 function lobby(players: RoomView["players"], hostId = 1): RoomView {
-  return { code: "K7M4QX", phase: "lobby", hostId, players };
+  return { code: "K7M4QX", phase: "lobby", hostId, goal: "yamanote-loop", players };
 }
 
 function memory(): Storage {
@@ -35,9 +38,24 @@ describe("lobbyNews", () => {
     expect(lobbyNews(lobby(before), lobby(now), 1)).toBe(text);
   });
 
+  it("tells of another goal", () => {
+    expect(lobbyNews(lobby([AOI, KENTA]), { ...lobby([AOI, KENTA]), goal: "osaka-loop" }, 1)).toBe("目標は大阪環状線一周になりました。");
+  });
+
   it("tells the player who becomes the host", () => {
     const news = lobbyNews(lobby([AOI, KENTA]), lobby([KENTA], 2), 2);
     expect(news).toBe("あおいさんが抜けました。参加者は1人です。あなたがホストになりました。");
+  });
+});
+
+describe("the goals of a room", () => {
+  it("are goals of the edition under the same rules, which the versions name", () => {
+    expect(RACE_GOALS.map(({ label }) => label)).toEqual(["山手線一周", "大阪環状線一周", "新快速"]);
+    for (const goal of RACE_GOALS) {
+      expect(EDITIONS[0].goals!.find(({ id }) => id === goal.id)).toMatchObject({ config: goal.config, ticket: goal.ticket });
+      expect(RACE_RULESET.split("+")).toContain(goal.config.rulesetVersion);
+    }
+    expect(roomVersions("data-1")).toMatchObject({ ruleset: RACE_RULESET, dataVersion: "data-1" });
   });
 });
 

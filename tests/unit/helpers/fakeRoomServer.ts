@@ -3,6 +3,7 @@ import {
   attendanceOf, comeBack, createMatch, expire, finish, giveUp, ownProgress, settleAbsent, submit, viewMatch, type Context, type Match, type Progress,
 } from "../../../server/src/match";
 import type { RailwayNetwork } from "../../../src/features/game/engine";
+import { FIRST_RACE_GOAL_ID } from "../../../src/features/multiplayer/raceGoals";
 import type { Decision } from "../../../src/features/multiplayer/gameProtocol";
 import {
   CLOSE_LEFT, CLOSE_REFUSED, PING, PONG, type ClientMessage, type RoomError, type RoomView, type ServerMessage,
@@ -26,12 +27,14 @@ export class FakeRoomServer {
   reachable = true;
   answersPings = true;
   match: Match | null = null;
+  goal = FIRST_RACE_GOAL_ID;
   private readonly log: ItemTurnRecord[] = [];
   /** Those who came back from the result. */
   private readonly inLobby = new Set<number>();
   private rivalIs: "here" | "away" | "gone" = "here";
 
-  constructor(private readonly network: RailwayNetwork, private readonly seed = "fake", private readonly idleTurns = Number.POSITIVE_INFINITY) {}
+  /** `network` has to fit the goal. */
+  constructor(public network: RailwayNetwork, private readonly seed = "fake", private readonly idleTurns = Number.POSITIVE_INFINITY) {}
 
   /** The connection that is open now. */
   get socket(): FakeSocket {
@@ -43,7 +46,7 @@ export class FakeRoomServer {
   get room(): RoomView {
     const over = this.match?.step === "over";
     const phase = this.match === null || this.inLobby.size > 0 ? "lobby" : over ? "over" : "playing";
-    return { code: ROOM_CODE, phase, hostId: OWN_ID,
+    return { code: ROOM_CODE, phase, hostId: OWN_ID, goal: this.goal,
       players: SEATS.filter(({ id }) => id === OWN_ID || this.rivalIs !== "gone")
         .map((seat) => ({ ...seat, connected: seat.id === OWN_ID || this.rivalIs === "here", atResult: over && !this.inLobby.has(seat.id) })) };
   }
@@ -73,13 +76,16 @@ export class FakeRoomServer {
       if (!this.match || this.inLobby.has(OWN_ID)) return;
       this.sendGame();
       this.applyChange(comeBack(this.match, OWN_ID, this.context));
+    } else if (message.type === "goal") {
+      this.goal = message.goal;
+      socket.deliver({ type: "room", room: this.room });
     } else if (message.type === "again") {
       this.inLobby.add(OWN_ID);
       socket.deliver({ type: "room", room: this.room });
     } else if (message.type === "start") {
       this.inLobby.clear();
       this.log.length = 0;
-      this.match = createMatch(SEATS, this.seed, this.context);
+      this.match = createMatch(SEATS, this.goal, this.seed, this.context);
       socket.deliver({ type: "room", room: this.room });
       this.sendGame();
     } else if (message.type === "leave" || message.type === "farewell") {

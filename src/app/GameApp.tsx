@@ -7,8 +7,9 @@ import { ConfirmDialog } from "../features/game/components/ConfirmDialog";
 import { tearTicket } from "../features/game/components/ticketTear";
 import { TitleScreen, type TitleTrigger } from "../features/game/components/TitleScreen";
 import { type RailwayNetwork, isItemSave, platformPosition } from "../features/game/engine";
+import type { NetworkSource } from "../features/game/networkFromData";
 import { createGoalModel, goalMapBadge } from "../features/game/goalModel";
-import { LOOP_GOAL_ID, recordsIdForGoal } from "../features/editions/goalIds";
+import { recordsIdForGoal } from "../features/editions/goalIds";
 import { goalTrackOf, loopServiceId } from "../features/editions/registry";
 import type { Edition, EditionGoal, EditionId, EditionRegistry, GoalId } from "../features/editions/types";
 import { deriveCoverage } from "../features/records/coverage";
@@ -39,7 +40,11 @@ import { type TurnMomentBoundary, usePlayScreen } from "./usePlayScreen";
 interface GameAppProps {
   data: RailwayData;
   network: RailwayNetwork;
+  /** For the other goals, which a room can play for. */
+  networks?: NetworkSource;
   edition: Edition;
+  /** A room plays for this goal; null once it is left. */
+  onRoomGoal?: (id: GoalId | null) => void;
   picker: {
     editions: EditionRegistry;
     editionId: EditionId;
@@ -61,9 +66,10 @@ type PendingConfirm = { kind: "new-game"; message: string } | { kind: "delete-sa
 const NO_SAVE_KEYS: readonly string[] = [];
 const NO_LINES: readonly LineMetadata[] = [];
 const NO_STATIONS: readonly string[] = [];
+function noop(): void {}
 
 /** Title, play and clear screens over one persistent map. */
-export function GameApp({ data, network, edition, picker, turnMomentBoundary, initialTitleFocus }: GameAppProps): React.JSX.Element {
+export function GameApp({ data, network, networks, edition, onRoomGoal, picker, turnMomentBoundary, initialTitleFocus }: GameAppProps): React.JSX.Element {
   const [pendingInitialTitleFocus, setPendingInitialTitleFocus] = useState(initialTitleFocus);
   const consumeInitialTitleFocus = useCallback((): void => setPendingInitialTitleFocus(undefined), []);
   const storage = useMemo(getBrowserStorage, []);
@@ -146,16 +152,20 @@ export function GameApp({ data, network, edition, picker, turnMomentBoundary, in
   const { onGoalChange } = picker;
   const { showTitle: showSoloTitle } = app;
   const soloPlaying = app.state.screen === "game";
+  const { goals } = edition;
+  const networkFor = useCallback((goalId: GoalId): RailwayNetwork => {
+    const wanted = goals?.find(({ id }) => id === goalId);
+    const result = wanted && networks?.(wanted.config);
+    return result?.ok ? result.network : network;
+  }, [goals, networks, network]);
   const multiplayer = useMultiplayer({
-    network, storage,
+    dataVersion: network.dataVersion, networkFor, storage, onGoal: onRoomGoal ?? noop,
     onOpen: () => {
       setNotice(null);
-      // An invitation can arrive at any time. A question about a save would now be about the lap's.
+      // An invitation can arrive at any time. A question about a save would now be about another goal's.
       setConfirm(null);
       // A game is saved after every turn.
       if (soloPlaying) showSoloTitle();
-      // A race is always a lap.
-      if (edition.goalId !== undefined && edition.goalId !== LOOP_GOAL_ID) onGoalChange?.(LOOP_GOAL_ID);
     },
     onLoadFailed: () => setNotice("みんなで遊ぶ画面を読み込めませんでした。通信の状態を確かめて、ページを再読み込みしてください。"),
     onEnterGame: leaveTitle,
@@ -185,7 +195,7 @@ export function GameApp({ data, network, edition, picker, turnMomentBoundary, in
   const news = useMemo(() => {
     if (!race || sessionId === null) return undefined;
     const { module, board, players, ownId } = race;
-    return module.newsToasts(module.rivalNews(board, { players, ownId, requiredCount: goal.requiredCount, goalStationName }), sessionId);
+    return module.newsToasts(module.rivalNews(board, { players, ownId, goal, goalStationName }), sessionId);
   }, [race?.module, race?.board, race?.players, race?.ownId, sessionId, goal, goalStationName]);
   const announcements = useMemo(() => race && room && sessionId !== null ? race.module.presenceToasts(room.presenceNews, sessionId) : undefined,
     [race?.module, room?.presenceNews, sessionId]);
@@ -247,8 +257,8 @@ export function GameApp({ data, network, edition, picker, turnMomentBoundary, in
   }, [askAlone, raceStartedAt]);
   const raceView = race?.game;
   const result = useMemo(() => showClear && raceModule && raceView && ownId !== undefined
-    ? raceModule.raceResult(raceView, ownId, goal.requiredCount, edition.display) : null,
-  [showClear, raceModule, raceView, ownId, goal.requiredCount, edition.display]);
+    ? raceModule.raceResult(raceView, ownId, goal, edition.display) : null,
+  [showClear, raceModule, raceView, ownId, goal, edition.display]);
   const showTitle = useCallback(() => {
     setNotice(null);
     resetNoticeAnnouncement();
@@ -300,6 +310,7 @@ export function GameApp({ data, network, edition, picker, turnMomentBoundary, in
           entry={multiplayer.entry}
           storage={storage}
           display={edition.display}
+          goalFeat={goal.copy.feat}
           rulesModel={rulesModel}
           onTicketChange={setTitleTicket}
           onMenu={multiplayer.showMenu}
@@ -357,7 +368,7 @@ export function GameApp({ data, network, edition, picker, turnMomentBoundary, in
           answered={room.answered}
           answerBy={room.answerBy}
           turnShown={screen.turnShown && !room.stepDue}
-          requiredCount={goal.requiredCount}
+          goal={goal}
           goalStationName={goalStationName}
           stationName={stationLabel}
           onLocate={locate}

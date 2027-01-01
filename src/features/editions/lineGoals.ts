@@ -1,5 +1,6 @@
 import type { GameConfig } from "../../types/network";
 import { ITEM_GAME_CONFIG } from "../game/gameConfig";
+import { LOOP_GOAL_ID } from "./goalIds";
 import { coverageGoalConfig } from "./operatorGoals";
 import type { GoalDefinition } from "./types";
 
@@ -9,6 +10,19 @@ const LINE_COVERAGE_RULESET_VERSION = "line-coverage-1";
 
 /** Ids are part of the save and record keys: never rename or reuse one. */
 export const OSAKA_LOOP_GOAL_ID = "osaka-loop";
+export const SPECIAL_RAPID_GOAL_ID = "special-rapid";
+
+/** The edition's own goal. */
+export const LOOP_GOAL: GoalDefinition = {
+  id: LOOP_GOAL_ID,
+  label: "山手線一周",
+  typicalTurns: 100,
+  config: ITEM_GAME_CONFIG,
+  ticket: {
+    start: "新橋", goal: "新橋", line: "山手線", direction: "外回り", distance: "全30区間",
+    invitation: ["乗る路線はサイコロと抽選まかせ。", "より道だらけの一周きっぷ。"],
+  },
+};
 
 const OSAKA_LOOP_CONFIG: GameConfig = {
   ...ITEM_GAME_CONFIG,
@@ -43,7 +57,7 @@ export const LINE_GOALS: readonly GoalDefinition[] = [
     },
   },
   {
-    id: "special-rapid",
+    id: SPECIAL_RAPID_GOAL_ID,
     label: "新快速",
     typicalTurns: 30,
     config: coverageGoalConfig({

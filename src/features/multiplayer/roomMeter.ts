@@ -91,7 +91,7 @@ export class RoomMeter {
   left(): void {
     const { race } = this;
     if (race && race.view.step !== "over") {
-      this.track("race_leave", { players: String(race.view.players.length), turns_range: countRange(race.view.turn, TURN_RANGE_SIZE) });
+      this.track("race_leave", { players: String(race.view.players.length), goal: race.view.goal, turns_range: countRange(race.view.turn, TURN_RANGE_SIZE) });
     } else this.reportUnusedRoom();
     this.reset();
   }
@@ -136,7 +136,7 @@ export class RoomMeter {
     this.waited = false;
     this.race = { startedAt: view.startedAt, since: seen ? this.now() : null, view, answer: null, timeouts: 0, reconnects: 0 };
     if (seen && this.isHost()) {
-      this.track("race_start", { players: String(view.players.length), rematch: this.played ? "yes" : "no" });
+      this.track("race_start", { players: String(view.players.length), goal: view.goal, rematch: this.played ? "yes" : "no" });
     }
     this.played = true;
   }
@@ -154,7 +154,7 @@ export class RoomMeter {
     race.view = view;
     if (!over || before.step === "over" || !this.isHost()) return;
     this.track("race_end", {
-      players: String(view.players.length),
+      players: String(view.players.length), goal: view.goal,
       end: !cleared ? "stopped" : view.gone.length === view.players.length - 1 ? "cleared_alone" : "cleared",
       turns_range: countRange(view.turn, TURN_RANGE_SIZE),
       ...(race.since !== null && {

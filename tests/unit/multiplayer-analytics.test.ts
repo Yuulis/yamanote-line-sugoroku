@@ -18,6 +18,7 @@ vi.mock("../../src/features/analytics/analytics", async (original) => ({ ...awai
 
 const MINUTE = 60_000;
 const OWN = 1;
+const GOAL = "osaka-loop";
 let now = 0;
 let meter: RoomMeter;
 
@@ -29,12 +30,12 @@ beforeEach(() => {
 
 const person = (id: number, changes: Partial<PlayerView> = {}): PlayerView => ({ id, name: `名前${id}`, connected: true, atResult: false, ...changes });
 const roomOf = (phase: RoomPhase, players: PlayerView[], hostId: number | null = players[0]?.id ?? null): RoomView =>
-  ({ code: ROOM_CODE, phase, hostId, players });
+  ({ code: ROOM_CODE, phase, hostId, goal: GOAL, players });
 const placed = (playerId: number, cleared: boolean): RankedPlayer => ({ playerId, rank: playerId, cleared, gone: false, coveredSections: 0, transfers: 0 });
 
 function view(turn: number, step: GameStepName, changes: Partial<GameView> = {}): GameView {
   const players = [1, 2].map((id) => ({ id, name: `名前${id}` })) as GameView["players"];
-  return { startedAt: 7, turn, step, waiting: step === "over" ? [] : [1, 2], idle: [], gone: [], remainingMs: null, players, ranking: null, ...changes };
+  return { startedAt: 7, goal: GOAL, turn, step, waiting: step === "over" ? [] : [1, 2], idle: [], gone: [], remainingMs: null, players, ranking: null, ...changes };
 }
 
 const joined = (room: RoomView, playerId = OWN) => meter.received({ type: "joined", playerId, key: "secret", room });
@@ -148,7 +149,7 @@ describe("a race", () => {
     game(view(1, "choose", { startedAt: 8 }));
     answers(1);
     step(view(1, "over", { startedAt: 8, ranking: [placed(1, true)] }));
-    expect(events("race_start")).toEqual([{ players: "2", rematch: "yes" }]);
+    expect(events("race_start")).toEqual([{ players: "2", goal: GOAL, rematch: "yes" }]);
     expect(events("race_end").map(({ timeouts }) => timeouts)).toEqual(["1-2", "0"]);
   });
 
@@ -165,7 +166,7 @@ describe("a race", () => {
     now += 11 * MINUTE + 1;
     step(view(24, "over", { ranking: [placed(1, false), placed(2, true)] }));
     expect(events()).toEqual([["race_end", {
-      players: "2", end: "cleared", turns_range: "0020-0029", minutes_range: "0010-0014", timeouts: "3-5", reconnects: "1-2",
+      players: "2", goal: GOAL, end: "cleared", turns_range: "0020-0029", minutes_range: "0010-0014", timeouts: "3-5", reconnects: "1-2",
     }]]);
   });
 
@@ -199,7 +200,7 @@ describe("a race", () => {
     joined(roomOf("playing", [person(1), person(2)]));
     game(view(5, "choose"));
     step(view(5, "over", { ranking: [placed(1, true)] }));
-    expect(events()).toEqual([["race_end", { players: "2", end: "cleared", turns_range: "0000-0009" }]]);
+    expect(events()).toEqual([["race_end", { players: "2", goal: GOAL, end: "cleared", turns_range: "0000-0009" }]]);
   });
 
   it("does not report an end that was reached without this page", () => {
@@ -214,7 +215,7 @@ describe("a race", () => {
     startRace(2);
     step(view(31, "choose"));
     meter.left();
-    expect(events()).toEqual([["race_leave", { players: "2", turns_range: "0030-0039" }]]);
+    expect(events()).toEqual([["race_leave", { players: "2", goal: GOAL, turns_range: "0030-0039" }]]);
     startRace(2);
     meter.ended("room-closed");
     startRace(2);
@@ -272,8 +273,9 @@ describe("the room hook", () => {
     const { network } = built;
     vi.stubGlobal("WebSocket", new FakeRoomServer(network).WebSocket);
     let room!: RoomControls;
+    const networkFor = () => network;
     mounted = mountReact(createElement(function Harness() {
-      room = useRoom("https://rooms.example", network, localStorage);
+      room = useRoom("https://rooms.example", network.dataVersion, networkFor, localStorage);
       return null;
     }));
     await act(async () => room.join(ROOM_CODE, "あおい", "link"));
@@ -282,8 +284,8 @@ describe("the room hook", () => {
     await act(async () => room.leave());
     expect(events()).toEqual([
       ["room_join", { way: "link", join_result: "success" }],
-      ["race_start", { players: "2", rematch: "no" }],
-      ["race_leave", { players: "2", turns_range: "0000-0009" }],
+      ["race_start", { players: "2", goal: "yamanote-loop", rematch: "no" }],
+      ["race_leave", { players: "2", goal: "yamanote-loop", turns_range: "0000-0009" }],
     ]);
     expect(JSON.stringify(track.mock.calls)).not.toMatch(new RegExp(`あおい|${ROOM_CODE}`));
   });

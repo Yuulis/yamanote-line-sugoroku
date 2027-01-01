@@ -8,7 +8,7 @@ interface RaceStandingsProps {
 }
 
 /** The final ranking, on the same board as during the race. */
-export function RaceStandings({ result: { rows, own, byTransfers }, requiredCount }: RaceStandingsProps): React.JSX.Element {
+export function RaceStandings({ result: { rows, own, byTransfers, clearedMark }, requiredCount }: RaceStandingsProps): React.JSX.Element {
   return (
     <div className="race-standings">
       <ol className="race-standings__list" aria-label="順位">
@@ -22,7 +22,7 @@ export function RaceStandings({ result: { rows, own, byTransfers }, requiredCoun
                 <span className="race-standings__name">{name}</span>
                 {row === own && <span className="race-standings__own">あなた</span>}
               </span>
-              {cleared && <span className="race-standings__lap">一周</span>}
+              {cleared && <span className="race-standings__lap">{clearedMark}</span>}
               {gone && <span className="race-standings__gone">途中で抜けた</span>}
               <span className="race-standings__count">
                 <span className="visually-hidden">踏破した区間</span><b>{coveredSections}</b>/{requiredCount}

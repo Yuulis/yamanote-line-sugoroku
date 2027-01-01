@@ -59,6 +59,7 @@ describe("parseClientMessage", () => {
     expect(parse({ type: "leave" })).toEqual({ type: "leave" });
     expect(parse({ type: "start" })).toEqual({ type: "start" });
     expect(parse({ type: "again" })).toEqual({ type: "again" });
+    expect(parse({ type: "goal", goal: "osaka-loop", extra: 1 })).toEqual({ type: "goal", goal: "osaka-loop" });
   });
 
   it.each(["protocol", "ruleset", "dataVersion"] as const)("reports another %s", (field) => {
@@ -70,7 +71,7 @@ describe("parseClientMessage", () => {
   });
 
   it.each([
-    null, [], "join", {}, { type: "dance" }, { type: "join", name: "A" },
+    null, [], "join", {}, { type: "dance" }, { type: "goal" }, { type: "goal", goal: "both-loops" }, { type: "goal", goal: "tokyo-metro" }, { type: "join", name: "A" },
     { type: "join", versions: VERSIONS, tab: "t" }, { type: "join", versions: VERSIONS, name: "A" }, { type: "farewell", versions: VERSIONS, tab: "t" }, { type: "join", versions: VERSIONS, tab: "t", name: 1 },
     { type: "resume", versions: VERSIONS, tab: "t", key: "" }, { type: "resume", versions: VERSIONS, tab: "t", key: "k".repeat(65) },
   ])("refuses %j", (value) => {
@@ -111,7 +112,7 @@ describe("parseClientMessage", () => {
 });
 
 describe("parseServerMessage", () => {
-  const room = { code: "B2C3D4", phase: "lobby", hostId: 1, players: [{ id: 1, name: "A", connected: true, atResult: false }] };
+  const room = { code: "B2C3D4", phase: "lobby", hostId: 1, goal: "yamanote-loop", players: [{ id: 1, name: "A", connected: true, atResult: false }] };
 
   it("accepts each message", () => {
     for (const message of [
@@ -120,19 +121,20 @@ describe("parseServerMessage", () => {
   });
 
   it("accepts the messages of a game", () => {
-    const game = { startedAt: 1, turn: 1, step: "choose", remainingMs: 20_000, waiting: [1], idle: [], gone: [2], players: [], ranking: null };
+    const game = { startedAt: 1, goal: "special-rapid", turn: 1, step: "choose", remainingMs: 20_000, waiting: [1], idle: [], gone: [2], players: [], ranking: null };
     for (const message of [
       { type: "game", game, completedSegmentIds: [], history: [] }, { type: "step", game, records: [], discarded: [] },
       { type: "waiting", turn: 1, step: "adjust", waiting: [], idle: [1], gone: [], remainingMs: null },
     ]) expect(parseServerMessage(JSON.stringify(message))).toEqual(message);
     expect(parseServerMessage(JSON.stringify({ type: "game", game: { ...game, step: "nap" }, completedSegmentIds: [], history: [] }))).toBeNull();
+    expect(parseServerMessage(JSON.stringify({ type: "step", game: { ...game, goal: undefined }, records: [], discarded: [] }))).toBeNull();
     expect(parseServerMessage(JSON.stringify({ type: "step", game }))).toBeNull();
     expect(parseServerMessage(JSON.stringify({ type: "waiting", turn: 1, step: "adjust", waiting: [] }))).toBeNull();
   });
 
   it.each([
     { type: "error", error: "unknown" }, { type: "room" }, { type: "joined", room },
-    { type: "room", room: { ...room, phase: "nap" } }, { type: "room", room: { ...room, players: [{ id: 1 }] } },
+    { type: "room", room: { ...room, phase: "nap" } }, { type: "room", room: { ...room, goal: "moon" } }, { type: "room", room: { ...room, players: [{ id: 1 }] } },
   ])("refuses %j", (value) => {
     expect(parseServerMessage(JSON.stringify(value))).toBeNull();
   });

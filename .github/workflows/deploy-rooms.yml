@@ -10,6 +10,7 @@ on:
     # What the server bundles, and nothing else: each deployment restarts it.
     paths:
       - "server/**"
+      - "src/features/editions/*.ts"
       - "src/features/game/*.ts"
       - "src/features/game/engine/**"
       - "src/features/multiplayer/*.ts"

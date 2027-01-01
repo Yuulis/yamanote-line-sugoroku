@@ -48,6 +48,25 @@ describe("playing", () => {
     }
   });
 
+  it("plays for the goal the host chose, also after hibernating, and ignores the guests", async () => {
+    const { code, clients, keys } = await roomWith(lastingUrl, ["A", "B"]);
+    const [host, guest] = clients as [Client, Client];
+    guest.send({ type: "goal", goal: "special-rapid" });
+    host.send({ type: "goal", goal: "osaka-loop" });
+    for (const client of clients) expect((await client.nextRoom()).goal).toBe("osaka-loop");
+    await hibernate(lasting, code);
+    host.send({ type: "start" });
+    for (const client of clients) {
+      expect((await client.take("game")).game).toMatchObject({ goal: "osaka-loop", players: [{ stationId: "osaka" }, { stationId: "osaka" }] });
+    }
+    await hibernate(lasting, code);
+    for (const client of clients) client.send(choose(1));
+    for (const client of clients) expect((await client.take("step")).game.goal).toBe("osaka-loop");
+    const back = new Client(lastingUrl, code);
+    expect((await back.enter({ type: "resume", key: keys[1]! })).room.goal).toBe("osaka-loop");
+    expect((await back.take("game")).game.goal).toBe("osaka-loop");
+  });
+
   it("moves everybody together, also when the room hibernates between the answers", async () => {
     const { code, clients } = await startedGame();
     clients[0]!.send(choose(1));
@@ -298,11 +317,20 @@ describe("playing", () => {
     do ({ room } = await guestBack.take("room")); while (room.hostId !== 1);
     expect(guestBack.transcript.join()).not.toContain('"type":"game"');
 
+    // A new goal does not change the result others still look at.
+    host.send({ type: "goal", goal: "special-rapid" });
+    do ({ room } = await guestBack.take("room")); while (room.goal !== "special-rapid");
+    readerBack.close();
+    await readerBack.closed;
+    const readerAgain = new Client(quickUrl, code);
+    expect((await readerAgain.enter({ type: "resume", key: keys[2]! })).room.goal).toBe("special-rapid");
+    expect((await readerAgain.take("game")).game).toMatchObject({ goal: "yamanote-loop", step: "over" });
+
     host.send({ type: "start" });
     const { game, history } = await guestBack.take("game");
     expect(game.players.map(({ id, name }) => [id, name])).toEqual([[1, "A"], [2, "B"]]);
-    expect([game.turn, history]).toEqual([1, []]);
-    expect((await readerBack.closed).reason).toBe("already-started");
+    expect([game.goal, game.turn, history]).toEqual(["special-rapid", 1, []]);
+    expect((await readerAgain.closed).reason).toBe("already-started");
     // Nothing of the last game is left in the records of this one.
     while ((await guestBack.take("step")).game.turn < 3);
     guestBack.close();

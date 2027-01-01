@@ -1,4 +1,5 @@
 import { DurableObject } from "cloudflare:workers";
+import type { GoalId } from "../../src/features/editions/types";
 import type { Decision, PlayerRecord } from "../../src/features/multiplayer/gameProtocol";
 import {
   CLOSE_LEFT, parseClientMessage, PING, PONG, type ClientMessage, type RoomError, type ServerMessage,
@@ -11,7 +12,7 @@ import {
 import { gameLineGroups, gameNetwork } from "./network";
 import { dismiss, refuseSocket, sendMessage } from "./refuse";
 import {
-  createRoom, endGame, joinRoom, leaveRoom, readRoom, resumeSeat, returnToLobby, startGame, viewRoom,
+  chooseGoal, createRoom, endGame, joinRoom, leaveRoom, readRoom, resumeSeat, returnToLobby, startGame, viewRoom,
   type Player, type Result, type RoomRecord,
 } from "./roomState";
 import { SERVER_VERSIONS } from "./versions";
@@ -105,8 +106,7 @@ export class Room extends DurableObject<Env> {
       if (!match || match.deadline === null) return this.destroy();
       return this.pauseWhenEmpty();
     }
-    const context = this.context();
-    if (match && isOverdue(match, context.now)) await this.apply(record, expire(match, context));
+    if (match && isOverdue(match, Date.now())) await this.apply(record, expire(match, this.context(match.goal)));
     else await this.schedule(record);
   }
 
@@ -161,8 +161,9 @@ export class Room extends DurableObject<Env> {
     if (message.type === "start") {
       const started = startGame(record, playerId, this.connected());
       if (!this.report(socket, started)) return;
-      const context = this.context();
-      const match = createMatch(started.record.players, crypto.randomUUID(), context);
+      const { goal } = started.record;
+      const context = this.context(goal);
+      const match = createMatch(started.record.players, goal, crypto.randomUUID(), context);
       const playing = { ...started.record, match };
       for (const [key] of this.ctx.storage.kv.list({ prefix: TURN_KEY_PREFIX })) this.ctx.storage.kv.delete(key);
       this.save(playing);
@@ -174,6 +175,9 @@ export class Room extends DurableObject<Env> {
       this.broadcast(playing);
       this.sendToPlayers((id) => ({ type: "game", game: viewMatch(match, context), ...ownProgress(match, id, []) }));
       await this.schedule(playing);
+    } else if (message.type === "goal") {
+      const chosen = chooseGoal(record, playerId, message.goal, this.connected());
+      if (chosen !== record) this.commit(chosen);
     } else if (message.type === "again") {
       const returned = returnToLobby(record, playerId, Date.now());
       if (!this.report(socket, returned) || returned.record === record) return;
@@ -182,10 +186,10 @@ export class Room extends DurableObject<Env> {
       if (record.phase === "over") await this.schedule(returned.record);
     } else if (message.type === "leave") await this.removePlayer(record, socket, playerId);
     else if (message.type === "back") {
-      if (record.match) await this.applyChange(record, comeBack(record.match, playerId, this.context()));
+      if (record.match) await this.applyChange(record, comeBack(record.match, playerId, this.context(record.match.goal)));
     } else if (message.type === "finish") {
       if (!record.match) return sendMessage(socket, { type: "error", error: "stale-decision" });
-      const finished = finish(record.match, playerId, this.context());
+      const finished = finish(record.match, playerId, this.context(record.match.goal));
       if (this.report(socket, finished)) await this.apply(record, finished);
     } else if (message.type === "join" || message.type === "resume" || message.type === "farewell") await this.drop(socket, "bad-message");
     else await this.decide(record, socket, playerId, message);
@@ -196,7 +200,7 @@ export class Room extends DurableObject<Env> {
     const left = leaveRoom(record, playerId);
     // Say goodbye only after the seat is gone from storage, which can fail.
     if (left.players.length === 0) return this.destroy(socket);
-    if (record.phase === "playing" && record.match) await this.apply(left, giveUp(record.match, playerId, this.context()));
+    if (record.phase === "playing" && record.match) await this.apply(left, giveUp(record.match, playerId, this.context(record.match.goal)));
     else this.save(left);
     socket.close(CLOSE_LEFT, "left");
     for (const open of this.openSockets()) {
@@ -208,7 +212,7 @@ export class Room extends DurableObject<Env> {
 
   private async decide(record: RoomRecord, socket: WebSocket, playerId: number, decision: Decision): Promise<void> {
     if (!record.match) return sendMessage(socket, { type: "error", error: "stale-decision" });
-    const context = this.context();
+    const context = this.context(record.match.goal);
     const submitted = submit(record.match, playerId, decision, context);
     if (this.report(socket, submitted)) await this.apply(record, submitted);
     else if (isOverdue(record.match, context.now)) await this.apply(record, expire(record.match, context));
@@ -216,7 +220,7 @@ export class Room extends DurableObject<Env> {
 
   /** Bring a returning player up to date; a game that stood still goes on. */
   private async returnTo(record: RoomRecord, match: Match, socket: WebSocket, playerId: number): Promise<void> {
-    const context = this.context();
+    const context = this.context(match.goal);
     const progress = comeBack(match, playerId, context);
     // If everybody still missing is absent, with this player's answer already in, the next step follows on its own.
     const shown = progress.stepped ? match : progress.match;
@@ -234,7 +238,7 @@ export class Room extends DurableObject<Env> {
     if (finishedTurn) this.ctx.storage.kv.put(turnKey(finishedTurn.turn), finishedTurn.records);
     const next: RoomRecord = match.step === "over" ? endGame(record, match) : { ...record, match };
     this.save(next);
-    const context = this.context();
+    const context = this.context(match.goal);
     if (!progress.stepped) {
       const { turn, step } = match;
       this.sendToPlayers(() => ({ type: "waiting", turn, step, ...attendanceOf(match, context) }));
@@ -253,10 +257,11 @@ export class Room extends DurableObject<Env> {
       .flatMap(([, records]) => records.filter((entry) => entry.playerId === playerId).map((entry) => entry.record));
   }
 
-  private context(): Context {
+  private context(goal: GoalId): Context {
     const { CHOOSE_MS, ADJUST_MS, DISCARD_MS, DISPLAY_MS, IDLE_TURNS } = this.env;
+    const network = gameNetwork(goal);
     return {
-      now: Date.now(), network: gameNetwork(), lineGroups: gameLineGroups(), connected: this.connected(),
+      now: Date.now(), network, lineGroups: gameLineGroups(network), connected: this.connected(),
       limits: { choose: CHOOSE_MS, adjust: ADJUST_MS, discard: DISCARD_MS, display: DISPLAY_MS, idleTurns: IDLE_TURNS },
     };
   }
@@ -312,7 +317,7 @@ export class Room extends DurableObject<Env> {
     if (this.connected().size === 0) return this.pauseWhenEmpty();
     // Everybody else may have answered already.
     const { match } = this.record;
-    if (match && match.step !== "over") await this.applyChange(this.record, settleAbsent(match, this.context()));
+    if (match && match.step !== "over") await this.applyChange(this.record, settleAbsent(match, this.context(match.goal)));
   }
 
   /**

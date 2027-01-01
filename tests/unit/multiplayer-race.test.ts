@@ -25,7 +25,7 @@ const placesOf = (spots: Record<number, Spot>): Board["players"] =>
 const boardOf = (before: Record<number, Spot>, after = before, moves: Record<number, ItemTurnRecord> = {}): Board => ({
   before: placesOf(before), players: placesOf(after), moves: Object.entries(moves).map(([id, move]) => ({ playerId: Number(id), record: move })),
 });
-const newsOf = (board: Board, ownId = 1) => rivalNews(board, { players: PLAYERS, ownId, requiredCount: REQUIRED, goalStationName: "新橋" });
+const newsOf = (board: Board, ownId = 1) => rivalNews(board, { players: PLAYERS, ownId, goal: { requiredCount: REQUIRED, returnStationId: "a" }, goalStationName: "新橋" });
 
 describe("the standings", () => {
   it("shares a rank between equal numbers and skips the next one", () => {
@@ -91,6 +91,8 @@ describe("news of others", () => {
       ["けんたさんが全30区間を踏破！", "新橋に着くとゴールです"],
     ]);
     expect(newsOf(boardOf(after, after, { 2: record("item-ride", "b") }))).toEqual([]);
+    // Without a way back to go, the last section ends the game.
+    expect(rivalNews(board, { players: PLAYERS, ownId: 1, goal: { requiredCount: REQUIRED, returnStationId: null }, goalStationName: "新橋" })).toEqual([]);
   });
 
   it("becomes toasts that come after the own ones and have keys of their own", () => {
@@ -155,7 +157,7 @@ describe("on screen", () => {
   const game = (changes: Partial<GameView> = {}) => ({ turn: 7, step: "choose", waiting: [1, 2, 3], idle: [], gone: [], remainingMs: 20_000, ranking: null, ...changes }) as unknown as GameView;
   function show(changes: Partial<Props> = {}): void {
     const element = createElement(RaceBoard, {
-      game: game(), board: REST, players: PLAYERS, ownId: 1, answered: false, answerBy: null, turnShown: true, requiredCount: REQUIRED,
+      game: game(), board: REST, players: PLAYERS, ownId: 1, answered: false, answerBy: null, turnShown: true, goal: { requiredCount: REQUIRED, returnStationId: "a" },
       goalStationName: "新橋", stationName, onLocate, storage: localStorage, presenceNews: [], onBack, ...changes,
     });
     if (mounted) act(() => mounted!.root.render(element));

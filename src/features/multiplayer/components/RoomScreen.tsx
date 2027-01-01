@@ -1,12 +1,14 @@
 import { type FormEvent, type ReactNode, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import type { EditionDisplay } from "../../editions/types";
 import { TicketGate, TicketJourney } from "../../game/components/TitleTicket";
+import { GoalPicker } from "../../game/components/GoalPicker";
 import { ConfirmDialog } from "../../game/components/ConfirmDialog";
 import { PhraseText } from "../../game/components/PhraseText";
 import { PRIVACY_POLICY_URL, RULES_TITLE_ID, TitleRules } from "../../game/components/TitleScreen";
 import type { RulesGuideModel } from "../../game/rulesGuide";
 import type { StorageLike } from "../../game/store/persistence";
 import { MAX_NAME_LENGTH, MAX_PLAYERS, MIN_PLAYERS, normalizePlayerName, normalizeRoomCode, ROOM_CODE_LENGTH, type RoomView } from "../protocol";
+import { RACE_GOALS, raceGoal } from "../raceGoals";
 import { readPlayerName, writePlayerName } from "../playerName";
 import type { RoomEntry } from "../roomEntry";
 import { lobbyNews, problemText, type RoomProblem, spacedCode } from "../roomText";
@@ -25,6 +27,8 @@ export interface RoomScreenProps {
   readonly entry: RoomEntry;
   readonly storage: StorageLike | null;
   readonly display: EditionDisplay;
+  /** `GoalCopy.feat` of the room's goal. */
+  readonly goalFeat: string;
   readonly rulesModel: RulesGuideModel;
   /** The mounted ticket, as `TitleScreen` reports it. */
   readonly onTicketChange: (ticket: HTMLElement | null) => void;
@@ -85,7 +89,7 @@ export function RoomScreen(props: RoomScreenProps): React.JSX.Element {
     <main className="title-screen title-screen--ticket" aria-labelledby={HEADING_ID}>
       <p className="visually-hidden" role="status">{news}</p>
       <div ref={props.onTicketChange} className={`title-ticket room-ticket room-ticket--${view}`}>
-        {view === "lobby" && room.room ? <Lobby {...shared} view={room.room} />
+        {view === "lobby" && room.room ? <Lobby {...shared} view={room.room} goalFeat={props.goalFeat} />
           : view === "problem" && problem ? (
             <Problem {...shared} problem={problem} code={invited} onMenu={showMenu}
               onRetry={(room.interrupted ? null : lastAttempt.current) ?? (seat ? () => room.resume(seat) : null)}
@@ -217,9 +221,9 @@ function Menu({ room, display, headingRef, onClose, onOpenRules, onCreate, onJoi
           <button type="button" className="room-soft" onClick={onClose}>戻る</button>
         </div>
         {name.field}
-        <TicketJourney ticket={display.ticket} />
         <p className="room-ticket__note">
-          <PhraseText text={`${MIN_PLAYERS}〜${MAX_PLAYERS}人で`} /><wbr /><PhraseText text="山手線一周を競います。" />
+          <PhraseText text={`${MIN_PLAYERS}〜${MAX_PLAYERS}人で競い、`} /><wbr /><PhraseText text="最初にクリアした人が勝ち。" />{" "}
+          <PhraseText text="目標はルームで選べます。" />
         </p>
       </Route>
       <TicketGate>
@@ -259,9 +263,9 @@ function Invited({ room: _room, display, headingRef, onClose, code, onJoin, onRe
     <>
       <Route display={display}>
         <h1 ref={headingRef} id={HEADING_ID} className="room-code" tabIndex={-1}><RoomCode code={code} /></h1>
-        <TicketJourney ticket={display.ticket} />
         <p className="room-ticket__note">
-          <PhraseText text="最初に一周した人が" /><wbr /><PhraseText text="勝ち。" />
+          <PhraseText text="最初にクリアした人が" /><wbr /><PhraseText text="勝ち。" />{" "}
+          目標は参加後に<wbr />表示されます。
         </p>
       </Route>
       <TicketGate>
@@ -283,7 +287,7 @@ function Invited({ room: _room, display, headingRef, onClose, code, onJoin, onRe
 function Returning({ display, headingRef, onClose }: ViewProps): React.JSX.Element {
   return (
     <>
-      <Route display={display}><TicketJourney ticket={display.ticket} /></Route>
+      <Route display={display}>{null}</Route>
       <TicketGate>
         <h1 ref={headingRef} id={HEADING_ID} className="room-wait" tabIndex={-1}>ルームに戻っています…</h1>
         <button type="button" className="room-link" onClick={onClose}>やめる</button>
@@ -324,7 +328,7 @@ function Problem({ room, display, headingRef, onClose, problem, code, onRetry, o
   );
 }
 
-function Lobby({ room, view, display, headingRef, onClose, onOpenRules }: ViewProps & { readonly view: RoomView }): React.JSX.Element {
+function Lobby({ room, view, display, headingRef, onClose, onOpenRules, goalFeat }: ViewProps & { readonly view: RoomView; readonly goalFeat: string }): React.JSX.Element {
   const { players, hostId } = view;
   // The server starts with whoever is connected, and only then do the others lose their seats.
   const present = players.filter(({ connected, atResult }) => connected && !atResult).length;
@@ -350,9 +354,11 @@ function Lobby({ room, view, display, headingRef, onClose, onOpenRules }: ViewPr
           <h1 ref={headingRef} id={HEADING_ID} className="room-code" tabIndex={-1}><RoomCode code={view.code} /></h1>
           <InviteButton code={view.code} primary={players.length < MIN_PLAYERS} />
         </div>
+        {isHost ? <GoalPicker goals={RACE_GOALS} value={view.goal} onChange={room.chooseGoal} disabled={!online} />
+          : <p className="room-goal"><span>目標</span> <strong>{raceGoal(view.goal).label}</strong> <span>約{raceGoal(view.goal).typicalTurns}ターン</span></p>}
         <TicketJourney ticket={display.ticket} />
         <p className="room-ticket__note">
-          <PhraseText text={`${display.ticket.start}から山手線を一周。`} /> <PhraseText text="最初に着いた人が勝ち。" />
+          <PhraseText text={`${display.ticket.start}から出発。`} /> <PhraseText text={`最初に${goalFeat}した`} /><wbr />人が勝ち。
         </p>
       </Route>
       <TicketGate>
@@ -378,7 +384,7 @@ function Lobby({ room, view, display, headingRef, onClose, onOpenRules }: ViewPr
               onClick={notBack.length > 0 ? () => setAsking(true) : room.start}>
               {present < MIN_PLAYERS ? `あと${MIN_PLAYERS - present}人で出発できます` : `${present}人で出発`}
             </button>
-          ) : <p className="room-wait">{host?.name ?? "ホスト"}さんの出発を待っています</p>}
+          ) : <p className="room-wait">{host?.name ?? "ホスト"}さんの<wbr />出発を待っています</p>}
         {online && room.refusal && <p className="room-refusal" role="alert">出発できませんでした。参加者を確かめて、もう一度押してください。</p>}
         <div className="room-links">
           <button type="button" className="room-link" onClick={onOpenRules}>遊び方</button>

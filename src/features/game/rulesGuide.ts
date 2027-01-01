@@ -270,7 +270,8 @@ const SAVE_SECTION: SectionBody = {
 /** The figures are those of server/wrangler.jsonc and protocol.ts; a test compares them. */
 const TOGETHER_SECTION: SectionBody = {
   paragraphs: [
-    "2〜4人で山手線一周を競います。タイトル画面の「みんなで遊ぶ」でルームを作成し、招待リンクかルームコードを友達に送ります。",
+    "2〜4人で、だれが最初にクリアするかを競います。タイトル画面の「みんなで遊ぶ」でルームを作成し、招待リンクかルームコードを友達に送ります。",
+    "目標は、ルームのホストが山手線一周・大阪環状線一周・新快速から選びます。",
     "全員が同時にサイコロを振ります。振り終わると、駒が一斉に進みます。",
     "だれかがクリアしたターンで終わりです。ほかの人の順位は、踏破した区間が多い順です。",
   ],

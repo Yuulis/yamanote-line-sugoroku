@@ -1,9 +1,9 @@
 import { useId } from "react";
-import type { EditionGoal, GoalId } from "../../editions/types";
+import type { GoalDefinition, GoalId } from "../../editions/types";
 import { ChevronIcon } from "./ChevronIcon";
 
 interface GoalPickerProps {
-  goals: readonly EditionGoal[];
+  goals: readonly GoalDefinition[];
   value: GoalId;
   onChange: (id: GoalId) => void;
   disabled?: boolean;

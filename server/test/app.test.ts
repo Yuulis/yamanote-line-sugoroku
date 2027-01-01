@@ -1,5 +1,6 @@
 /** The app's own connection and game code against a running server. */
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { FIRST_RACE_GOAL_ID } from "../../src/features/multiplayer/raceGoals";
 import type { ServerMessage } from "../../src/features/multiplayer/protocol";
 import { RoomConnection } from "../../src/features/multiplayer/roomConnection";
 import { createRoom } from "../../src/features/multiplayer/roomServer";
@@ -11,7 +12,7 @@ import { createServer, faultsOf, hibernate, newRoom } from "./harness";
 
 /** Short limits: after a few answered turns, they play the game to its end. */
 const server = createServer({ CHOOSE_MS: 50, ADJUST_MS: 20, DISCARD_MS: 20, DISPLAY_MS: 0, IDLE_TURNS: 1000 });
-const network = gameNetwork();
+const network = gameNetwork(FIRST_RACE_GOAL_ID);
 const RealWebSocket = globalThis.WebSocket;
 /** Answering without a pause for longer would exceed the messages a player may send. */
 const ANSWERED_TURNS = 5;

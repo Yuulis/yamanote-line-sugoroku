@@ -1,16 +1,18 @@
 import { readFileSync } from "node:fs";
 import type { Page, WebSocketRoute } from "@playwright/test";
+import type { GoalId } from "../../../src/features/editions/types";
 import type { RailwayNetwork } from "../../../src/features/game/engine";
 import { createPresentationResolver } from "../../../src/features/game/presentationResolver";
 import {
   CLOSE_LEFT, CLOSE_REFUSED, PING, PONG, type ClientMessage, type EntryMessage, type RoomError, type ServerMessage, type Versions,
 } from "../../../src/features/multiplayer/protocol";
+import { FIRST_RACE_GOAL_ID } from "../../../src/features/multiplayer/raceGoals";
 import type { UiPresentation } from "../../../src/types/data";
 import type { ItemKind, ItemTurnRecord } from "../../../src/types/network";
 import {
   attendanceOf, comeBack, createMatch, expire, finish, giveUp, ownProgress, settleAbsent, submit, viewMatch, type Context, type Match, type Progress,
 } from "../../../server/src/match";
-import { createRoom, endGame, joinRoom, leaveRoom, resumeSeat, returnToLobby, startGame, viewRoom, type RoomRecord } from "../../../server/src/roomState";
+import { chooseGoal, createRoom, endGame, joinRoom, leaveRoom, resumeSeat, returnToLobby, startGame, viewRoom, type RoomRecord } from "../../../server/src/roomState";
 import { E2E_ROOM_SERVER_URL } from "./roomServerUrl";
 
 export const ROOM_CODE = "K7M4QX";
@@ -21,6 +23,8 @@ const MATCH_SEED = "e2e-room";
 const MAX_STEPS = 5000;
 
 interface TestRoomOptions {
+  /** For every goal but the first, which `network` is for. */
+  networkFor?: (goal: GoalId) => RailwayNetwork;
   startAtLastTurn?: boolean;
   seed?: string;
   /** After how many turns without an answer the game stops waiting for a player; never by default. */
@@ -108,9 +112,19 @@ export class TestRoom {
     this.broadcast();
   }
 
+  /** Another player, who has to be the host, chooses the goal. */
+  chooseGoalAs(playerId: number, goal: GoalId): void {
+    this.act(playerId, { type: "goal", goal }, this.lines.get(playerId)!);
+  }
+
   /** Another player presses the start button. */
   startAs(playerId: number): void {
     this.act(playerId, { type: "start" }, this.lines.get(playerId)!);
+  }
+
+  /** What the next game is played for. */
+  get goal(): GoalId {
+    return this.record.goal;
   }
 
   /** The final result; null until the game is over. */
@@ -156,7 +170,9 @@ export class TestRoom {
   }
 
   private get context(): Context {
-    return { now: 0, limits: { choose: 20_000, adjust: 10_000, discard: 10_000, display: 0, idleTurns: this.options.idleTurns ?? Number.POSITIVE_INFINITY }, network: this.network, lineGroups: this.lineGroups, connected: this.connected };
+    const goal = this.record.match?.goal ?? this.record.goal;
+    const network = goal === FIRST_RACE_GOAL_ID ? this.network : this.options.networkFor!(goal);
+    return { now: 0, limits: { choose: 20_000, adjust: 10_000, discard: 10_000, display: 0, idleTurns: this.options.idleTurns ?? Number.POSITIVE_INFINITY }, network, lineGroups: this.lineGroups, connected: this.connected };
   }
 
   private connect(socket: WebSocketRoute): void {
@@ -195,10 +211,13 @@ export class TestRoom {
   }
 
   private act(playerId: number, message: Exclude<ClientMessage, { type: EntryMessage["type"] }>, line: { send: Reply; close: (code: number, reason: string) => void }): void {
-    if (message.type === "start") {
+    if (message.type === "goal") {
+      this.record = chooseGoal(this.record, playerId, message.goal, this.connected);
+      this.broadcast();
+    } else if (message.type === "start") {
       const started = startGame(this.record, playerId, this.connected);
       if (!started.ok) return line.send({ type: "error", error: started.error });
-      const match = createMatch(started.record.players, this.options.seed ?? MATCH_SEED, this.context);
+      const match = createMatch(started.record.players, started.record.goal, this.options.seed ?? MATCH_SEED, this.context);
       this.log.length = 0;
       this.record = { ...started.record, match: this.options.startAtLastTurn ? this.playToLastTurn(match) : match };
       for (const [id, { close }] of [...this.lines]) {

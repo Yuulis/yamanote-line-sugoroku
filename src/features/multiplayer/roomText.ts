@@ -1,5 +1,6 @@
 /** What the room screens say. */
 import { MAX_PLAYERS, type RoomView } from "./protocol";
+import { raceGoal } from "./raceGoals";
 import type { RoomFailure } from "./roomServer";
 
 /** `invalid-code`: an invitation whose code cannot be one. */
@@ -80,7 +81,7 @@ export function spacedCode(code: string): string {
   return `${code.slice(0, 3)} ${code.slice(3)}`;
 }
 
-/** What changed among the people in the room, for a screen reader; empty when nothing did. */
+/** What changed in the room, for a screen reader; empty when nothing did. */
 export function lobbyNews(before: RoomView, now: RoomView, ownId: number | null): string {
   const news: string[] = [];
   for (const player of now.players) {
@@ -94,6 +95,7 @@ export function lobbyNews(before: RoomView, now: RoomView, ownId: number | null)
     if (!now.players.some(({ id }) => id === player.id)) news.push(`${player.name}さんが抜けました`);
   }
   if (news.length > 0) news.push(`参加者は${now.players.length}人です`);
+  if (now.goal !== before.goal) news.push(`目標は${raceGoal(now.goal).label}になりました`);
   if (now.hostId === ownId && before.hostId !== ownId) news.push("あなたがホストになりました");
   return news.map((text) => `${text}。`).join("");
 }

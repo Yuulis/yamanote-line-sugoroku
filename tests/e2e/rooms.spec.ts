@@ -1,9 +1,13 @@
 import type { Page } from "@playwright/test";
 import { goalChoiceKey } from "../../src/features/editions/goalChoice";
 import { OPERATOR_GOALS } from "../../src/features/editions/operatorGoals";
+import type { RailwayNetwork } from "../../src/features/game/engine";
+import { networkFromData } from "../../src/features/game/networkFromData";
+import { FIRST_RACE_GOAL_ID, RACE_GOALS, raceGoal } from "../../src/features/multiplayer/raceGoals";
 import { SEAT_STORAGE_KEY } from "../../src/features/multiplayer/loadMultiplayer";
 import { expect, test } from "./fixtures";
 import { diceReady, EDITION_ID, gamePanel, openGameMenu, openTitle, panelStat, titleScreen } from "./support/app";
+import type { RailwayBundle } from "./fixtures/bundle";
 import { installMapStub } from "./support/mapStub";
 import { ROOM_CODE, TestRoom } from "./support/rooms";
 
@@ -48,8 +52,9 @@ async function expectTicketFits(page: Page): Promise<void> {
       const box = half.getBoundingClientRect();
       for (const element of half.querySelectorAll("*")) {
         const inner = element.getBoundingClientRect();
-        if (inner.width <= 1 || element.closest("svg")) continue;
-        if (element.matches("button, input") && Math.round(inner.height) < 44) found.push(`only ${inner.height}px high: ${element.textContent}`);
+        // The closed picker shows the length only where there is room for it.
+        if (inner.width <= 1 || element.closest("svg, .goal-picker__value")) continue;
+        if (element.matches("button, input, select") && Math.round(inner.height) < 44) found.push(`only ${inner.height}px high: ${element.textContent}`);
         if (inner.left < box.left || inner.right > box.right + 1 || inner.bottom > box.bottom + 1) found.push(`${element.className}: ${element.textContent}`);
       }
     }
@@ -333,24 +338,75 @@ test("leaving a running game asks first; leaving its result does not", async ({ 
   expect(await page.evaluate(() => Object.keys(localStorage).filter((key) => /save|records/.test(key)))).toEqual([]);
 });
 
-test.describe("with another goal chosen", () => {
+test.describe("goals of a room", () => {
   test.use({ dataset: "real" });
+  const ownGoal = OPERATOR_GOALS[0]!.id;
+  const networksOf = ({ data }: RailwayBundle) => (goal: string): RailwayNetwork => {
+    const built = networkFromData(data, raceGoal(goal).config);
+    if (!built.ok) throw new Error(built.reason);
+    return built.network;
+  };
+  const goals = (page: Page) => page.getByRole("combobox", { name: "目標", exact: true });
 
-  test("a race is the lap all the same", async ({ page, railwayBundle }) => {
-    const server = new TestRoom(railwayBundle.network);
+  test("the host chooses one; the own choice for playing alone is not touched", async ({ page, railwayBundle }) => {
+    const server = new TestRoom(railwayBundle.network, { startAtLastTurn: true, firstPlayer: "wins", networkFor: networksOf(railwayBundle) });
     await server.serve(page);
     await page.addInitScript(([key, value]) => { if (localStorage.getItem(key!) === null) localStorage.setItem(key!, value!); },
-      [goalChoiceKey(EDITION_ID), OPERATOR_GOALS[0]!.id]);
+      [goalChoiceKey(EDITION_ID), ownGoal]);
     await openTitle(page);
-    await expect(page.getByRole("combobox", { name: "目標", exact: true })).toHaveValue(OPERATOR_GOALS[0]!.id);
+    await expect(goals(page)).toHaveValue(ownGoal);
     await button(page, /みんなで遊ぶ/).click();
     await nameField(page).fill("あおい");
     await button(page, "ルームを作成").click();
-    await expect(room(page)).toBeVisible();
+    // A new room starts with the lap, whatever was played alone.
+    await expect(goals(page)).toHaveValue(FIRST_RACE_GOAL_ID);
+    await expect(goals(page).getByRole("option")).toHaveText(RACE_GOALS.map(({ label, typicalTurns }) => `${label}（約${typicalTurns}ターン）`));
+    await expect(room(page)).toContainText("新橋から出発。 最初に山手線を一周した人が勝ち。");
+    await goals(page).selectOption("special-rapid");
+    await expect(goals(page)).toHaveValue("special-rapid");
+    await expect(room(page)).toContainText("米原から出発。 最初に新快速の全区間を踏破した人が勝ち。");
+    await expect(news(page)).toHaveText("目標は新快速になりました。");
+    expect(server.goal).toBe("special-rapid");
+
     server.addPlayer("ミナ");
     await button(page, "2人で出発").click();
-    await expect(panelStat(page, "現在駅")).toHaveText("新橋");
-    await expect(panelStat(page, "踏破区間")).toHaveText("0/30");
+    await expect(panelStat(page, "踏破区間")).toHaveText(/^\d+\/22$/);
+    server.playUntil(() => server.step === "over");
+    const over = page.getByRole("region", { name: "1位", exact: true });
+    await expect(over).toContainText("新快速の全区間を踏破しました。", { timeout: 15_000 });
+    await expect(over.getByRole("listitem").first()).toContainText("全線踏破");
+    await expect(over.getByRole("listitem").first()).toContainText("22/22");
+    const shared = decodeURIComponent((await over.getByRole("link", { name: /文面だけXに投稿/ }).getAttribute("href"))!);
+    expect(shared).toContain("目標 新快速・踏破した区間 22/22");
+
+    await over.getByRole("button", { name: "同じメンバーでもう一度" }).click();
+    await expect(goals(page)).toHaveValue("special-rapid");
+    await button(page, "ルームを抜ける").click();
+    await expect(goals(page)).toHaveValue(ownGoal);
+  });
+
+  test("a guest sees the goal without choosing it, plays for it, and comes back to it after a reload", async ({ page, railwayBundle }) => {
+    const server = new TestRoom(railwayBundle.network, { networkFor: networksOf(railwayBundle) });
+    const host = server.addPlayer("ミナ");
+    await server.serve(page);
+    await page.goto(`/#room=${ROOM_CODE}`);
+    await nameField(page).fill("あおい");
+    await button(page, "このルームに参加").click();
+    await expect(room(page).getByText("目標 山手線一周 約60ターン")).toBeVisible();
+    await expect(goals(page)).toHaveCount(0);
+    server.chooseGoalAs(host, "osaka-loop");
+    await expect(room(page).getByText("目標 大阪環状線一周 約15ターン")).toBeVisible();
+    await expect(room(page)).toContainText("大阪から出発。 最初に大阪環状線を一周した人が勝ち。");
+    server.startAs(host);
+    await expect(panelStat(page, "現在駅")).toHaveText(/^大阪/);
+    await expect(panelStat(page, "踏破区間")).toHaveText("0/19");
+    await diceReady(page).click();
+    server.timeLimitPasses();
+    await expect(panelStat(page, "ターン数")).toHaveText("1");
+    await page.reload();
+    await button(page, "ルームに戻る").click();
+    await expect(panelStat(page, "ターン数")).toHaveText("1");
+    await expect(panelStat(page, "踏破区間")).toHaveText(/\/19$/);
   });
 });
 
@@ -371,6 +427,17 @@ for (const others of [0, 3]) {
     await fitsEverywhere(page);
   });
 }
+
+test("the room of a guest fits every window", { tag: "@layout" }, async ({ page, railwayBundle }) => {
+  const server = new TestRoom(railwayBundle.network);
+  for (let index = 0; index < 3; index += 1) server.addPlayer(LONG_NAME);
+  await server.serve(page);
+  await page.goto(`/#room=${ROOM_CODE}`);
+  await nameField(page).fill(LONG_NAME);
+  await button(page, "このルームに参加").click();
+  await expect(page.getByRole("heading", { name: "参加者 4 / 4人" })).toBeVisible();
+  await fitsEverywhere(page);
+});
 
 test("an invitation fits every window", { tag: "@layout" }, async ({ page, railwayBundle }) => {
   await new TestRoom(railwayBundle.network).serve(page);

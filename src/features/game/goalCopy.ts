@@ -29,6 +29,10 @@ export interface GoalCopy {
   readonly reached: string;
   /** 「全30区間」 on the commemorative head mark. */
   readonly clearMark: string;
+  /** What clearing takes, before 「した」 or 「しました」: 「山手線を一周」. */
+  readonly feat: string;
+  /** The same as a mark beside a name. */
+  readonly featMark: string;
   readonly clearSummary: (startName: string) => string;
   readonly shareHeadline: (editionTitle: string) => string;
 }
@@ -73,6 +77,8 @@ export function loopGoalCopy({ name, directionLabel, segmentCount }: LoopGoal): 
     fixedDirection: `${name}は向きが固定`,
     reached: "ゴールに到着しました",
     clearMark: `全${segmentCount}区間`,
+    feat: `${name}を一周`,
+    featMark: "一周",
     clearSummary: (startName) => `${name}の${directionLabel}全${segmentCount}区間を踏破し、${startName}に戻りました。`,
     shareHeadline: (editionTitle) => name === MAIN_LOOP.name ? `${editionTitle}をクリア！` : `${editionTitle}を${name}一周でクリア！`,
   };
@@ -112,6 +118,8 @@ export function coverageGoalCopy(name: string, sectionCount: number, linesName =
     fixedDirection: "この路線は向きが固定",
     reached: "すべての区間を踏破しました",
     clearMark: `全${sectionCount}区間`,
+    feat: `${name}の全区間を踏破`,
+    featMark: "全線踏破",
     clearSummary: () => `${name}の全${sectionCount}区間を踏破しました。`,
     shareHeadline: (editionTitle) => `${editionTitle}を${name}全線踏破でクリア！`,
   };

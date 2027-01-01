@@ -8,11 +8,11 @@ import {
   advanceWithMode, createItemGame, isItemSave, resolveItemDiscard,
   type ItemTurnEvent, type ItemTurnResult, type RailwayNetwork,
 } from "../game/engine";
-import { ITEM_GAME_CONFIG } from "../game/gameConfig";
 import type { GameSession, MoveAnimation, SessionPhase } from "../game/gameSession";
 import { hasRollDecision } from "../game/itemRollAdjust";
 import { createItemSession, itemLastMove, reduceItemSession, stageResolution } from "../game/itemSession";
 import { type Board, movedBoard, restingBoard } from "./pieces";
+import { raceGoal } from "./raceGoals";
 import type { Decision, GameMessage, GameStepName, GameView, PublicPlayer } from "./gameProtocol";
 
 type StepMessage = Extract<GameMessage, { type: "step" }>;
@@ -108,7 +108,7 @@ export function replayTurn(before: ItemGameState, record: ItemTurnRecord, player
 function restoreGame(
   { game: view, completedSegmentIds, history }: Extract<GameMessage, { type: "game" }>, player: PublicPlayer, network: RailwayNetwork,
 ): ItemGameState {
-  const { movementHistory: _history, pending: _pending, ...fresh } = createItemGame(ITEM_GAME_CONFIG, NO_SEED, network);
+  const { movementHistory: _history, pending: _pending, ...fresh } = createItemGame(raceGoal(view.goal).config, NO_SEED, network);
   const latest = history.at(-1);
   const position = {
     ...fresh, turn: latest?.turn ?? 0, currentStationId: player.stationId, currentServiceId: player.serviceId, direction: player.direction,
@@ -157,14 +157,14 @@ function bump(session: GameSession): GameSession {
   return { ...session, item: { ...session.item!, decisionRevision: session.item!.decisionRevision + 1 } };
 }
 
-/** `sessionId` differs for every entry, so the screen shows the state without replaying anything. */
+/** `network` is the one of the goal in the message. `sessionId` differs for every entry, so the screen shows the state without replaying anything. */
 export function enterServerGame(
   message: Extract<GameMessage, { type: "game" }>, playerId: number, sessionId: number, network: RailwayNetwork,
 ): ServerGame {
   const { game: view } = message;
   const game = restoreGame(message, ownPlayer(view, playerId), network);
   const undecided = game.pending?.kind === "roll" && !hasRollDecision(game) ? { ...game, pending: null } : game;
-  const session = createItemSession(ITEM_GAME_CONFIG, NO_SEED, network, sessionId, undecided);
+  const session = createItemSession(raceGoal(view.goal).config, NO_SEED, network, sessionId, undecided);
   // A die that is already on the table has been shown; the rest of the turn has not.
   const startedTurn = undecided.pending?.kind === "roll" ? view.turn : view.turn - 1;
   return rest({ playerId, view, session, sent: null, next: null, startedTurn, enteredTurn: startedTurn, board: restingBoard(view) });
