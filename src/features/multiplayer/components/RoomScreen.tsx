@@ -384,7 +384,7 @@ function Lobby({ room, view, display, headingRef, onClose, onOpenRules, goalFeat
               onClick={notBack.length > 0 ? () => setAsking(true) : room.start}>
               {present < MIN_PLAYERS ? `あと${MIN_PLAYERS - present}人で出発できます` : `${present}人で出発`}
             </button>
-          ) : <p className="room-wait">{host?.name ?? "ホスト"}さんの<wbr />出発を待っています</p>}
+          ) : <p className="room-wait"><span>{host?.name ?? "ホスト"}さんの<wbr />出発を待っています</span></p>}
         {online && room.refusal && <p className="room-refusal" role="alert">出発できませんでした。参加者を確かめて、もう一度押してください。</p>}
         <div className="room-links">
           <button type="button" className="room-link" onClick={onOpenRules}>遊び方</button>
