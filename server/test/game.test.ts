@@ -332,7 +332,9 @@ describe("playing", () => {
     expect([game.goal, game.turn, history]).toEqual(["special-rapid", 1, []]);
     expect((await readerAgain.closed).reason).toBe("already-started");
     // Nothing of the last game is left in the records of this one.
-    while ((await guestBack.take("step")).game.turn < 3);
+    // Whoever oversleeps on the special rapid is carried to its end, so that this game can be over in turn 2.
+    let now;
+    do now = (await guestBack.take("step")).game; while (now.turn < 3 && now.step !== "over");
     guestBack.close();
     const again = new Client(quickUrl, code);
     await again.enter({ type: "resume", key: keys[1]! });
