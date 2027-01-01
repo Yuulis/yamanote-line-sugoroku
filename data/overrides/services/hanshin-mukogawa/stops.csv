@@ -1,0 +1,5 @@
+order,station_id,station_number,platform_selector,original_name,n02_name,n02_operator,source_reason
+0,mukogawa,HS12,line=武庫川線;group=006980;code=006985,武庫川,武庫川,阪神電気鉄道,"Added for v3.0.0 (Issue #238); order from N02, number and operating distance from https://ja.wikipedia.org/wiki/阪神武庫川線, municipality from the GSI reverse geocoder."
+1,higashi-naruo,HS53,line=武庫川線;group=007010;code=007010,東鳴尾,東鳴尾,阪神電気鉄道,"Added for v3.0.0 (Issue #238); order from N02, number and operating distance from https://ja.wikipedia.org/wiki/阪神武庫川線, municipality from the GSI reverse geocoder."
+2,suzaki,HS52,line=武庫川線;group=007031;code=007031,洲先,洲先,阪神電気鉄道,"Added for v3.0.0 (Issue #238); order from N02, number and operating distance from https://ja.wikipedia.org/wiki/阪神武庫川線, municipality from the GSI reverse geocoder."
+3,mukogawadanchimae,HS51,line=武庫川線;group=007052;code=007052,武庫川団地前,武庫川団地前,阪神電気鉄道,"Added for v3.0.0 (Issue #238); order from N02, number and operating distance from https://ja.wikipedia.org/wiki/阪神武庫川線, municipality from the GSI reverse geocoder."

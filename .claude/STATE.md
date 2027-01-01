@@ -67,7 +67,7 @@ Rolling progress summary (latest 5 checkpoints): [PROGRESS.md](../PROGRESS.md)
 
 ### Next
 
-- Nothing of the stack goes into `develop` before v2.1.0 is released (2027-01-01).
+- The stack was merged into `develop` on 2027-01-01, after the release of v2.1.0.
 - The release day of v3.0.0 and its announcement are open: `docs/manual/public-launch/release-notes-3.0.0.md`. Set the date in `releaseNotes.ts` on release day.
 
 ---
@@ -88,9 +88,9 @@ Rolling progress summary (latest 5 checkpoints): [PROGRESS.md](../PROGRESS.md)
 
 ### Next
 
-- After v2.1.0: merge #300, then the stack of #261 with the full CI matrix (#302-#306 have only run the short one).
 - Plan approved 2027-01-01 (Shinkansen: Kodama only, all 17 stations). Five PRs, with a stop and a report after each:
-  1. trunk lines (Tokaido Shinkansen, JR West, Osaka Metro) on `feature/238-kansai-trunk`: data and tests done; then the user checks loading and the map on a phone.
-  2. the other lines, `line_coverage` for Kansai, `n02_left_out.csv`. The GeoJSON gzip cap (460,800; 425,118 used) must rise.
+  1. trunk lines (Tokaido Shinkansen, JR West, Osaka Metro): merged into `develop` as #307 on 2027-01-01.
+  2. the other lines on `feature/238-kansai-lines`: 71 services, `line_coverage` for Kansai, GeoJSON gzip cap 563,200 (511,454 used), total 811,099 of 921,600.
   3. goals and screens. 4. goals in rooms. 5. lengths, logo, guide, docs, release notes (counts in `README.md`, `rules.md`, `releaseNotes.ts` still describe Kanto only).
+- Yamanote lap, 1,000 games, median turns: greedy play 48 before Kansai, 50 now; random play 105, then 103.
 - Before release, ask the user if the median of the Yamanote lap moves by more than 10%.

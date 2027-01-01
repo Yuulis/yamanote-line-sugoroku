@@ -1,0 +1,6 @@
+from_id,to_id,n02_line,via,route,compose
+minoh-kayano,minoh-semba-handai-mae,南北線,,,
+minoh-semba-handai-mae,senri-chuo,南北線,,,
+senri-chuo,momoyamadai,南北線,,,
+momoyamadai,ryokuchi-koen,南北線,,,
+ryokuchi-koen,esaka,南北線,,,

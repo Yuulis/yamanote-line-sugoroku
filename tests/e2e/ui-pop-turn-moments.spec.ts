@@ -1207,8 +1207,8 @@ for (const stage of ["movement", "lottery-flip", "pickup"] as const) {
 
 for (const viewport of [{ width: 1280, height: 800 }, { width: 412, height: 839 }, { width: 320, height: 720 }, { width: 667, height: 375 }, { width: 640, height: 400 }]) {
   test(`S16 usable map placement through all moments at ${viewport.width}x${viewport.height}`, { tag: "@layout" }, async ({ page, railwayBundle }, testInfo) => {
-    // Six stages plus repeated hit testing can exceed 30 s with touch DPR and software WebGL.
-    test.setTimeout(60_000);
+    // Six stages plus repeated hit testing take over 30 s with touch DPR and software WebGL, and twice that in CI.
+    test.setTimeout(120_000);
     await page.setViewportSize(viewport);
     await combinedTo(page, railwayBundle, "tumble");
     const verify = async (stage: string): Promise<void> => {

@@ -1,0 +1,3 @@
+order,station_id,station_number,platform_selector,original_name,n02_name,n02_operator,source_reason
+0,shigisanguchi,Z14,line=西信貴鋼索線;group=007549;code=007550,信貴山口,信貴山口,近畿日本鉄道,"Added for v3.0.0 (Issue #238); order from N02, number and operating distance from https://ja.wikipedia.org/wiki/近鉄西信貴鋼索線, municipality from the GSI reverse geocoder."
+1,takayasuyama,Z15,line=西信貴鋼索線;group=007569;code=007569,高安山,高安山,近畿日本鉄道,"Added for v3.0.0 (Issue #238); order from N02, number and operating distance from https://ja.wikipedia.org/wiki/近鉄西信貴鋼索線, municipality from the GSI reverse geocoder."

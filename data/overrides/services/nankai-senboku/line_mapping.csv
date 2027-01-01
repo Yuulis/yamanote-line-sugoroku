@@ -1,0 +1,6 @@
+from_id,to_id,n02_line,via,route,compose
+nakamozu,fukai,泉北線,,,
+fukai,izumigaoka,泉北線,,,
+izumigaoka,toga-mikita,泉北線,,,
+toga-mikita,komyoike,泉北線,,,
+komyoike,izumi-chuo,泉北線,,,

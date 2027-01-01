@@ -1,0 +1,7 @@
+order,station_id,station_number,platform_selector,original_name,n02_name,n02_operator,source_reason
+0,nakamozu,NK59,line=泉北線;group=007711;code=007712,中百舌鳥,中百舌鳥,南海電気鉄道,"Added for v3.0.0 (Issue #238); order from N02, number and operating distance from https://ja.wikipedia.org/wiki/南海泉北線, municipality from the GSI reverse geocoder."
+1,fukai,NK88,line=泉北線;group=007776;code=007776,深井,深井,南海電気鉄道,"Added for v3.0.0 (Issue #238); order from N02, number and operating distance from https://ja.wikipedia.org/wiki/南海泉北線, municipality from the GSI reverse geocoder."
+2,izumigaoka,NK89,line=泉北線;group=007846;code=007846,泉ケ丘,泉ケ丘,南海電気鉄道,"Added for v3.0.0 (Issue #238); order from N02, number and operating distance from https://ja.wikipedia.org/wiki/南海泉北線, municipality from the GSI reverse geocoder."
+3,toga-mikita,NK90,line=泉北線;group=007877;code=007877,栂・美木多,栂・美木多,南海電気鉄道,"Added for v3.0.0 (Issue #238); order from N02, number and operating distance from https://ja.wikipedia.org/wiki/南海泉北線, municipality from the GSI reverse geocoder."
+4,komyoike,NK91,line=泉北線;group=007898;code=007898,光明池,光明池,南海電気鉄道,"Added for v3.0.0 (Issue #238); order from N02, number and operating distance from https://ja.wikipedia.org/wiki/南海泉北線, municipality from the GSI reverse geocoder."
+5,izumi-chuo,NK92,line=泉北線;group=007922;code=007922,和泉中央,和泉中央,南海電気鉄道,"Added for v3.0.0 (Issue #238); order from N02, number and operating distance from https://ja.wikipedia.org/wiki/南海泉北線, municipality from the GSI reverse geocoder."

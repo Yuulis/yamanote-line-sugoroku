@@ -1,0 +1,5 @@
+from_id,to_id,n02_line,via,route,compose
+temmabashi,kitahama,中之島線,,,
+kitahama,yodoyabashi,中之島線,,,
+yodoyabashi,higobashi,中之島線,,,
+higobashi,nakanoshima-osaka,中之島線,,,

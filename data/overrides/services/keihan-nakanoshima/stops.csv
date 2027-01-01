@@ -1,0 +1,6 @@
+order,station_id,station_number,platform_selector,original_name,n02_name,n02_operator,source_reason
+0,temmabashi,KH03,line=中之島線;group=007148;code=007149,天満橋,天満橋,京阪電気鉄道,"Added for v3.0.0 (Issue #238); order from N02, number and operating distance from https://ja.wikipedia.org/wiki/京阪中之島線, municipality from the GSI reverse geocoder."
+1,kitahama,KH51,line=中之島線;group=007132;code=007132,なにわ橋,なにわ橋,京阪電気鉄道,"Added for v3.0.0 (Issue #238); order from N02, number and operating distance from https://ja.wikipedia.org/wiki/京阪中之島線, municipality from the GSI reverse geocoder."
+2,yodoyabashi,KH52,line=中之島線;group=007110;code=007110,大江橋,大江橋,京阪電気鉄道,"Added for v3.0.0 (Issue #238); order from N02, number and operating distance from https://ja.wikipedia.org/wiki/京阪中之島線, municipality from the GSI reverse geocoder."
+3,higobashi,KH53,line=中之島線;group=007114;code=007114,渡辺橋,渡辺橋,京阪電気鉄道,"Added for v3.0.0 (Issue #238); order from N02, number and operating distance from https://ja.wikipedia.org/wiki/京阪中之島線, municipality from the GSI reverse geocoder."
+4,nakanoshima-osaka,KH54,line=中之島線;group=007140;code=007140,中之島,中之島,京阪電気鉄道,"Added for v3.0.0 (Issue #238); order from N02, number and operating distance from https://ja.wikipedia.org/wiki/京阪中之島線, municipality from the GSI reverse geocoder."

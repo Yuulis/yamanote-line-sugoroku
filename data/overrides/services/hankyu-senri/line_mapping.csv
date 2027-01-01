@@ -1,0 +1,11 @@
+from_id,to_id,n02_line,via,route,compose
+tenjimbashisuji-rokuchome,kunijima,千里線,,,
+kunijima,awaji,千里線,,,
+awaji,shimo-shinjo,千里線,,,
+shimo-shinjo,suita-osaka,千里線,,,
+suita-osaka,toyotsu,千里線,,,
+toyotsu,kandai-mae,千里線,,,
+kandai-mae,senriyama,千里線,,,
+senriyama,minami-senri,千里線,,,
+minami-senri,yamada,千里線,,,
+yamada,kita-senri,千里線,,,

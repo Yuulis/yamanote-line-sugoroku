@@ -1,0 +1,15 @@
+station_id,prefecture,municipality,in_area
+osaka-airport,兵庫県,伊丹市,true
+hotarugaike,大阪府,豊中市,true
+shibahara-handai-mae,大阪府,豊中市,true
+shoji-osaka,大阪府,豊中市,true
+senri-chuo,大阪府,豊中市,true
+yamada,大阪府,吹田市,true
+bampaku-kinen-koen,大阪府,吹田市,true
+unobe,大阪府,茨木市,true
+minami-ibaraki,大阪府,茨木市,true
+sawaragi,大阪府,茨木市,true
+settsu,大阪府,摂津市,true
+minami-settsu,大阪府,摂津市,true
+dainichi,大阪府,守口市,true
+kadoma-shi,大阪府,門真市,true

@@ -1,0 +1,7 @@
+order,station_id,station_number,platform_selector,original_name,n02_name,n02_operator,source_reason
+0,minoh-kayano,M06,line=南北線;group=010183;code=010183,箕面萱野,箕面萱野,北大阪急行電鉄,"Added for v3.0.0 (Issue #238); order from N02, number and operating distance from https://ja.wikipedia.org/wiki/北大阪急行電鉄南北線, municipality from the GSI reverse geocoder."
+1,minoh-semba-handai-mae,M07,line=南北線;group=010184;code=010184,箕面船場阪大前,箕面船場阪大前,北大阪急行電鉄,"Added for v3.0.0 (Issue #238); order from N02, number and operating distance from https://ja.wikipedia.org/wiki/北大阪急行電鉄南北線, municipality from the GSI reverse geocoder."
+2,senri-chuo,M08,line=南北線;group=006587;code=006587,千里中央,千里中央,北大阪急行電鉄,"Added for v3.0.0 (Issue #238); order from N02, number and operating distance from https://ja.wikipedia.org/wiki/北大阪急行電鉄南北線, municipality from the GSI reverse geocoder."
+3,momoyamadai,M09,line=南北線;group=006664;code=006664,桃山台,桃山台,北大阪急行電鉄,"Added for v3.0.0 (Issue #238); order from N02, number and operating distance from https://ja.wikipedia.org/wiki/北大阪急行電鉄南北線, municipality from the GSI reverse geocoder."
+4,ryokuchi-koen,M10,line=南北線;group=006728;code=006728,緑地公園,緑地公園,北大阪急行電鉄,"Added for v3.0.0 (Issue #238); order from N02, number and operating distance from https://ja.wikipedia.org/wiki/北大阪急行電鉄南北線, municipality from the GSI reverse geocoder."
+5,esaka,M11,line=南北線;group=006800;code=006800,江坂,江坂,北大阪急行電鉄,"Added for v3.0.0 (Issue #238); order from N02, number and operating distance from https://ja.wikipedia.org/wiki/北大阪急行電鉄南北線, municipality from the GSI reverse geocoder."

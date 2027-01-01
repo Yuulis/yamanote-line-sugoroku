@@ -1,0 +1,4 @@
+from_id,to_id,n02_line,via,route,compose
+mukogawa,higashi-naruo,武庫川線,,,
+higashi-naruo,suzaki,武庫川線,,,
+suzaki,mukogawadanchimae,武庫川線,,,

@@ -207,19 +207,31 @@ def check_branched_services(overrides: Overrides) -> None:
             for course in branched.courses
         ]
         ridden = {pair for _, run in runs for pair in zip(run, run[1:], strict=False)}
-        # Trains may run a loop one way only: that still leads to every stop.
+        # Trains may ride round a loop one way only: that still leads to every stop.
         missing = [
             pair
             for part in parts
             for a, b in station_pairs(part.station_ids, part.circular)
             for pair in ((a, b), (b, a))
-            if pair not in ridden and not (part.circular and pair[::-1] in ridden)
+            if pair not in ridden
+            and not (pair[::-1] in ridden and _leads_to(ridden, *pair))
         ]
         if missing:
             raise OverrideError(
                 f"{where} has no course over {missing[0][0]} -> {missing[0][1]}"
             )
         _check_rides(branched, runs, merged_stops(branched, overrides))
+
+
+def _leads_to(ridden: set[tuple[str, str]], start: str, goal: str) -> bool:
+    """Whether trains take a player from one stop to another, changes included."""
+    seen = {start}
+    todo = [start]
+    while todo:
+        here = todo.pop()
+        todo += (found := {b for a, b in ridden if a == here} - seen)
+        seen |= found
+    return goal in seen
 
 
 def _metres(a: Sequence[float], b: Sequence[float]) -> float:

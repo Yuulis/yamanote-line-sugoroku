@@ -1,0 +1,3 @@
+order,station_id,station_number,platform_selector,original_name,n02_name,n02_operator,source_reason
+0,yase-hieizanguchi,,line=鋼索線;group=005778;code=005778,ケーブル八瀬,ケーブル八瀬,京福電気鉄道,"Added for v3.0.0 (Issue #238); order from N02, number and operating distance from https://ja.wikipedia.org/wiki/京福電気鉄道鋼索線, municipality from the GSI reverse geocoder."
+1,cable-hiei,,line=鋼索線;group=005788;code=005788,ケーブル比叡,ケーブル比叡,京福電気鉄道,"Added for v3.0.0 (Issue #238); order from N02, number and operating distance from https://ja.wikipedia.org/wiki/京福電気鉄道鋼索線, municipality from the GSI reverse geocoder."

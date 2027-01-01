@@ -275,6 +275,28 @@
           {"serviceId": "chiba-monorail", "direction": -1, "from": "chiba", "to": "chibaminato"}
         ]}
       ]
+    },
+    {
+      "id": "kobe-portliner",
+      "name": "ポートライナー",
+      "members": ["kobe-portliner", "kobe-portliner-loop"],
+      "courses": [
+        {"direction": 1, "label": "神戸空港方面", "end": "terminus", "legs": [
+          {"serviceId": "kobe-portliner", "direction": 1, "from": "sannomiya", "to": "kobe-airport"}
+        ]},
+        {"direction": -1, "label": "三宮方面", "end": "terminus", "legs": [
+          {"serviceId": "kobe-portliner", "direction": -1, "from": "kobe-airport", "to": "sannomiya"}
+        ]},
+        {"direction": 2, "label": "北埠頭方面", "end": "terminus", "legs": [
+          {"serviceId": "kobe-portliner", "direction": 1, "from": "sannomiya", "to": "shimin-hiroba"},
+          {"serviceId": "kobe-portliner-loop", "direction": 1, "from": "shimin-hiroba", "to": "naka-koen"},
+          {"serviceId": "kobe-portliner", "direction": -1, "from": "naka-koen", "to": "sannomiya"}
+        ]},
+        {"direction": -2, "label": "三宮方面", "end": "terminus", "legs": [
+          {"serviceId": "kobe-portliner-loop", "direction": 1, "from": "minami-koen", "to": "naka-koen"},
+          {"serviceId": "kobe-portliner", "direction": -1, "from": "naka-koen", "to": "sannomiya"}
+        ]}
+      ]
     }
   ]
 }

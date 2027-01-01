@@ -1,0 +1,8 @@
+from_id,to_id,n02_line,via,route,compose
+furuichi-osaka,kishi,長野線,,,
+kishi,tondabayashi,長野線,,,
+tondabayashi,tondabayashi-nishiguchi,長野線,,,
+tondabayashi-nishiguchi,kawanishi,長野線,,,
+kawanishi,takidanifudo,長野線,,,
+takidanifudo,shionomiya,長野線,,,
+shionomiya,kawachinagano,長野線,,,

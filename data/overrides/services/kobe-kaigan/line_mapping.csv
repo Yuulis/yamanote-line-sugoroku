@@ -1,0 +1,10 @@
+from_id,to_id,n02_line,via,route,compose
+sannomiya,motomachi,海岸線,,,
+motomachi,minatomotomachi,海岸線,,,
+minatomotomachi,kobe,海岸線,,,
+kobe,chuo-ichibamae,海岸線,,,
+chuo-ichibamae,wadamisaki,海岸線,,,
+wadamisaki,misaki-koen-hyogo,海岸線,,,
+misaki-koen-hyogo,karumo,海岸線,,,
+karumo,komagabayashi,海岸線,,,
+komagabayashi,shin-nagata,海岸線,,,

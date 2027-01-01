@@ -1,0 +1,6 @@
+from_id,to_id,n02_line,via,route,compose
+sumiyoshi,uozaki,六甲アイランド線,,,
+uozaki,minami-uozaki,六甲アイランド線,,,
+minami-uozaki,island-kitaguchi,六甲アイランド線,,,
+island-kitaguchi,island-center,六甲アイランド線,,,
+island-center,marine-park,六甲アイランド線,,,

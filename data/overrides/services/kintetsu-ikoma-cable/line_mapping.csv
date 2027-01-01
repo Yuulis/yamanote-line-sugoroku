@@ -1,0 +1,5 @@
+from_id,to_id,n02_line,via,route,compose
+ikoma,hozanji,生駒鋼索線,,,
+hozanji,umeyashiki,生駒鋼索線,,,
+umeyashiki,kasumigaoka,生駒鋼索線,,,
+kasumigaoka,ikoma-sanjo,生駒鋼索線,,,

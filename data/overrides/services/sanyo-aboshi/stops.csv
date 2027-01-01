@@ -1,0 +1,8 @@
+order,station_id,station_number,platform_selector,original_name,n02_name,n02_operator,source_reason
+0,shikama,SY40,line=網干線;group=006631;code=006632,飾磨,飾磨,山陽電気鉄道,"Added for v3.0.0 (Issue #238); order from N02, number and operating distance from https://ja.wikipedia.org/wiki/山陽電気鉄道網干線, municipality from the GSI reverse geocoder."
+1,nishi-shikama,SY51,line=網干線;group=006613;code=006613,西飾磨,西飾磨,山陽電気鉄道,"Added for v3.0.0 (Issue #238); order from N02, number and operating distance from https://ja.wikipedia.org/wiki/山陽電気鉄道網干線, municipality from the GSI reverse geocoder."
+2,yumesakigawa,SY52,line=網干線;group=006637;code=006637,夢前川,夢前川,山陽電気鉄道,"Added for v3.0.0 (Issue #238); order from N02, number and operating distance from https://ja.wikipedia.org/wiki/山陽電気鉄道網干線, municipality from the GSI reverse geocoder."
+3,hirohata,SY53,line=網干線;group=006641;code=006641,広畑,広畑,山陽電気鉄道,"Added for v3.0.0 (Issue #238); order from N02, number and operating distance from https://ja.wikipedia.org/wiki/山陽電気鉄道網干線, municipality from the GSI reverse geocoder."
+4,sanyo-temma,SY54,line=網干線;group=006652;code=006652,山陽天満,山陽天満,山陽電気鉄道,"Added for v3.0.0 (Issue #238); order from N02, number and operating distance from https://ja.wikipedia.org/wiki/山陽電気鉄道網干線, municipality from the GSI reverse geocoder."
+5,hiramatsu,SY55,line=網干線;group=006676;code=006676,平松,平松,山陽電気鉄道,"Added for v3.0.0 (Issue #238); order from N02, number and operating distance from https://ja.wikipedia.org/wiki/山陽電気鉄道網干線, municipality from the GSI reverse geocoder."
+6,sanyo-aboshi,SY56,line=網干線;group=006691;code=006691,山陽網干,山陽網干,山陽電気鉄道,"Added for v3.0.0 (Issue #238); order from N02, number and operating distance from https://ja.wikipedia.org/wiki/山陽電気鉄道網干線, municipality from the GSI reverse geocoder."

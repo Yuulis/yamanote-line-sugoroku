@@ -1,0 +1,10 @@
+from_id,to_id,n02_line,via,route,compose
+arimaguchi,gosha,三田線,,,
+gosha,okaba,三田線,,,
+okaba,taoji,三田線,,,
+taoji,niro,三田線,,,
+niro,dojo-minamiguchi,三田線,,,
+dojo-minamiguchi,shintetsu-dojo,三田線,,,
+shintetsu-dojo,yokoyama,三田線,,,
+yokoyama,sanda-honmachi,三田線,,,
+sanda-honmachi,sanda,三田線,,,

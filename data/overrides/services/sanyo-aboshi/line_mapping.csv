@@ -1,0 +1,7 @@
+from_id,to_id,n02_line,via,route,compose
+shikama,nishi-shikama,網干線,,,
+nishi-shikama,yumesakigawa,網干線,,,
+yumesakigawa,hirohata,網干線,,,
+hirohata,sanyo-temma,網干線,,,
+sanyo-temma,hiramatsu,網干線,,,
+hiramatsu,sanyo-aboshi,網干線,,,

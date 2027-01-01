@@ -1,6 +1,6 @@
 {
   "schemaVersion": 3,
-  "dataVersion": "n02-2025-8cb8291a6dfe",
+  "dataVersion": "n02-2025-379eac23f9b8",
   "updatedAt": "2026-12-31",
   "source": {
     "name": "国土数値情報（鉄道データ）",
@@ -205,6 +205,74 @@
       {
         "id": "大阪市高速電気軌道",
         "name": "大阪市高速電気軌道"
+      },
+      {
+        "id": "阪急電鉄",
+        "name": "阪急電鉄"
+      },
+      {
+        "id": "阪神電気鉄道",
+        "name": "阪神電気鉄道"
+      },
+      {
+        "id": "京阪電気鉄道",
+        "name": "京阪電気鉄道"
+      },
+      {
+        "id": "近畿日本鉄道",
+        "name": "近畿日本鉄道"
+      },
+      {
+        "id": "南海電気鉄道",
+        "name": "南海電気鉄道"
+      },
+      {
+        "id": "山陽電気鉄道",
+        "name": "山陽電気鉄道"
+      },
+      {
+        "id": "神戸電鉄",
+        "name": "神戸電鉄"
+      },
+      {
+        "id": "神戸市交通局",
+        "name": "神戸市交通局"
+      },
+      {
+        "id": "神戸新交通",
+        "name": "神戸新交通"
+      },
+      {
+        "id": "能勢電鉄",
+        "name": "能勢電鉄"
+      },
+      {
+        "id": "北大阪急行電鉄",
+        "name": "北大阪急行電鉄"
+      },
+      {
+        "id": "大阪モノレール",
+        "name": "大阪モノレール"
+      },
+      {
+        "id": "阪堺電気軌道",
+        "name": "阪堺電気軌道"
+      },
+      {
+        "id": "水間鉄道",
+        "name": "水間鉄道"
+      },
+      {
+        "id": "京都市交通局",
+        "name": "京都市交通局"
+      },
+      {
+        "id": "京福電気鉄道",
+        "name": "京福電気鉄道"
+      },
+      {
+        "id": "叡山電鉄",
+        "name": "叡山電鉄"
       }
     ],
     "lineGroups": [
@@ -1872,6 +1940,636 @@
         "serviceIds": [
           "tokaido-shinkansen"
         ]
+      },
+      {
+        "id": "hankyu-kobe",
+        "name": "阪急神戸線",
+        "operatorId": "阪急電鉄",
+        "color": "#007AC4",
+        "serviceIds": [
+          "hankyu-kobe"
+        ]
+      },
+      {
+        "id": "hankyu-takarazuka",
+        "name": "阪急宝塚線",
+        "operatorId": "阪急電鉄",
+        "color": "#F26627",
+        "serviceIds": [
+          "hankyu-takarazuka"
+        ]
+      },
+      {
+        "id": "hankyu-kyoto",
+        "name": "阪急京都線",
+        "operatorId": "阪急電鉄",
+        "color": "#2A9B50",
+        "serviceIds": [
+          "hankyu-kyoto"
+        ]
+      },
+      {
+        "id": "hankyu-senri",
+        "name": "阪急千里線",
+        "operatorId": "阪急電鉄",
+        "color": "#2A9B50",
+        "serviceIds": [
+          "hankyu-senri"
+        ]
+      },
+      {
+        "id": "hankyu-imazu-north",
+        "name": "阪急今津線 (宝塚–西宮北口)",
+        "operatorId": "阪急電鉄",
+        "color": "#007AC4",
+        "serviceIds": [
+          "hankyu-imazu-north"
+        ]
+      },
+      {
+        "id": "hankyu-imazu-south",
+        "name": "阪急今津線 (西宮北口–今津)",
+        "operatorId": "阪急電鉄",
+        "color": "#007AC4",
+        "serviceIds": [
+          "hankyu-imazu-south"
+        ]
+      },
+      {
+        "id": "hankyu-itami",
+        "name": "阪急伊丹線",
+        "operatorId": "阪急電鉄",
+        "color": "#007AC4",
+        "serviceIds": [
+          "hankyu-itami"
+        ]
+      },
+      {
+        "id": "hankyu-koyo",
+        "name": "阪急甲陽線",
+        "operatorId": "阪急電鉄",
+        "color": "#007AC4",
+        "serviceIds": [
+          "hankyu-koyo"
+        ]
+      },
+      {
+        "id": "hankyu-minoo",
+        "name": "阪急箕面線",
+        "operatorId": "阪急電鉄",
+        "color": "#F26627",
+        "serviceIds": [
+          "hankyu-minoo"
+        ]
+      },
+      {
+        "id": "hankyu-arashiyama",
+        "name": "阪急嵐山線",
+        "operatorId": "阪急電鉄",
+        "color": "#2A9B50",
+        "serviceIds": [
+          "hankyu-arashiyama"
+        ]
+      },
+      {
+        "id": "hanshin-main",
+        "name": "阪神本線",
+        "operatorId": "阪神電気鉄道",
+        "color": "#1F64B1",
+        "serviceIds": [
+          "hanshin-main"
+        ]
+      },
+      {
+        "id": "hanshin-namba",
+        "name": "阪神なんば線",
+        "operatorId": "阪神電気鉄道",
+        "color": "#1F64B1",
+        "serviceIds": [
+          "hanshin-namba"
+        ]
+      },
+      {
+        "id": "hanshin-mukogawa",
+        "name": "阪神武庫川線",
+        "operatorId": "阪神電気鉄道",
+        "color": "#1F64B1",
+        "serviceIds": [
+          "hanshin-mukogawa"
+        ]
+      },
+      {
+        "id": "keihan-main",
+        "name": "京阪本線・鴨東線",
+        "operatorId": "京阪電気鉄道",
+        "color": "#1D2088",
+        "serviceIds": [
+          "keihan-main"
+        ]
+      },
+      {
+        "id": "keihan-nakanoshima",
+        "name": "京阪中之島線",
+        "operatorId": "京阪電気鉄道",
+        "color": "#1D2088",
+        "serviceIds": [
+          "keihan-nakanoshima"
+        ]
+      },
+      {
+        "id": "keihan-katano",
+        "name": "京阪交野線",
+        "operatorId": "京阪電気鉄道",
+        "color": "#1D2088",
+        "serviceIds": [
+          "keihan-katano"
+        ]
+      },
+      {
+        "id": "keihan-uji",
+        "name": "京阪宇治線",
+        "operatorId": "京阪電気鉄道",
+        "color": "#1D2088",
+        "serviceIds": [
+          "keihan-uji"
+        ]
+      },
+      {
+        "id": "keihan-keishin",
+        "name": "京阪京津線",
+        "operatorId": "京阪電気鉄道",
+        "color": "#AACE24",
+        "serviceIds": [
+          "keihan-keishin"
+        ]
+      },
+      {
+        "id": "keihan-ishiyama",
+        "name": "京阪石山坂本線",
+        "operatorId": "京阪電気鉄道",
+        "color": "#70C8E0",
+        "serviceIds": [
+          "keihan-ishiyama"
+        ]
+      },
+      {
+        "id": "keihan-cable",
+        "name": "石清水八幡宮参道ケーブル",
+        "operatorId": "京阪電気鉄道",
+        "color": "#1D2088",
+        "serviceIds": [
+          "keihan-cable"
+        ]
+      },
+      {
+        "id": "kintetsu-osaka",
+        "name": "近鉄大阪線",
+        "operatorId": "近畿日本鉄道",
+        "color": "#4694D1",
+        "serviceIds": [
+          "kintetsu-osaka"
+        ]
+      },
+      {
+        "id": "kintetsu-nara",
+        "name": "近鉄奈良線・難波線",
+        "operatorId": "近畿日本鉄道",
+        "color": "#D21644",
+        "serviceIds": [
+          "kintetsu-nara"
+        ]
+      },
+      {
+        "id": "kintetsu-kyoto",
+        "name": "近鉄京都線・橿原線",
+        "operatorId": "近畿日本鉄道",
+        "color": "#FAB202",
+        "serviceIds": [
+          "kintetsu-kyoto"
+        ]
+      },
+      {
+        "id": "kintetsu-minami-osaka",
+        "name": "近鉄南大阪線・吉野線",
+        "operatorId": "近畿日本鉄道",
+        "color": "#028E46",
+        "serviceIds": [
+          "kintetsu-minami-osaka"
+        ]
+      },
+      {
+        "id": "kintetsu-keihanna",
+        "name": "近鉄けいはんな線",
+        "operatorId": "近畿日本鉄道",
+        "color": "#65C03A",
+        "serviceIds": [
+          "kintetsu-keihanna"
+        ]
+      },
+      {
+        "id": "kintetsu-ikoma",
+        "name": "近鉄生駒線",
+        "operatorId": "近畿日本鉄道",
+        "color": "#D21644",
+        "serviceIds": [
+          "kintetsu-ikoma"
+        ]
+      },
+      {
+        "id": "kintetsu-tenri",
+        "name": "近鉄天理線",
+        "operatorId": "近畿日本鉄道",
+        "color": "#FAB202",
+        "serviceIds": [
+          "kintetsu-tenri"
+        ]
+      },
+      {
+        "id": "kintetsu-tawaramoto",
+        "name": "近鉄田原本線",
+        "operatorId": "近畿日本鉄道",
+        "color": "#FAB202",
+        "serviceIds": [
+          "kintetsu-tawaramoto"
+        ]
+      },
+      {
+        "id": "kintetsu-shigi",
+        "name": "近鉄信貴線",
+        "operatorId": "近畿日本鉄道",
+        "color": "#4694D1",
+        "serviceIds": [
+          "kintetsu-shigi"
+        ]
+      },
+      {
+        "id": "kintetsu-domyoji",
+        "name": "近鉄道明寺線",
+        "operatorId": "近畿日本鉄道",
+        "color": "#028E46",
+        "serviceIds": [
+          "kintetsu-domyoji"
+        ]
+      },
+      {
+        "id": "kintetsu-nagano",
+        "name": "近鉄長野線",
+        "operatorId": "近畿日本鉄道",
+        "color": "#028E46",
+        "serviceIds": [
+          "kintetsu-nagano"
+        ]
+      },
+      {
+        "id": "kintetsu-gose",
+        "name": "近鉄御所線",
+        "operatorId": "近畿日本鉄道",
+        "color": "#028E46",
+        "serviceIds": [
+          "kintetsu-gose"
+        ]
+      },
+      {
+        "id": "kintetsu-ikoma-cable",
+        "name": "生駒ケーブル",
+        "operatorId": "近畿日本鉄道",
+        "color": "#DD9966",
+        "serviceIds": [
+          "kintetsu-ikoma-cable"
+        ]
+      },
+      {
+        "id": "kintetsu-nishishigi-cable",
+        "name": "西信貴ケーブル",
+        "operatorId": "近畿日本鉄道",
+        "color": "#DD9966",
+        "serviceIds": [
+          "kintetsu-nishishigi-cable"
+        ]
+      },
+      {
+        "id": "nankai-main",
+        "name": "南海本線",
+        "operatorId": "南海電気鉄道",
+        "color": "#0077CE",
+        "serviceIds": [
+          "nankai-main"
+        ]
+      },
+      {
+        "id": "nankai-koya",
+        "name": "南海高野線",
+        "operatorId": "南海電気鉄道",
+        "color": "#11823C",
+        "serviceIds": [
+          "nankai-koya"
+        ]
+      },
+      {
+        "id": "nankai-shiomibashi",
+        "name": "南海汐見橋線",
+        "operatorId": "南海電気鉄道",
+        "color": "#11823C",
+        "serviceIds": [
+          "nankai-shiomibashi"
+        ]
+      },
+      {
+        "id": "nankai-senboku",
+        "name": "南海泉北線",
+        "operatorId": "南海電気鉄道",
+        "color": "#B1BC3A",
+        "serviceIds": [
+          "nankai-senboku"
+        ]
+      },
+      {
+        "id": "nankai-airport",
+        "name": "南海空港線",
+        "operatorId": "南海電気鉄道",
+        "color": "#594BAC",
+        "serviceIds": [
+          "nankai-airport"
+        ]
+      },
+      {
+        "id": "nankai-takashinohama",
+        "name": "南海高師浜線",
+        "operatorId": "南海電気鉄道",
+        "color": "#727878",
+        "serviceIds": [
+          "nankai-takashinohama"
+        ]
+      },
+      {
+        "id": "nankai-tanagawa",
+        "name": "南海多奈川線",
+        "operatorId": "南海電気鉄道",
+        "color": "#727878",
+        "serviceIds": [
+          "nankai-tanagawa"
+        ]
+      },
+      {
+        "id": "nankai-kada",
+        "name": "南海加太線",
+        "operatorId": "南海電気鉄道",
+        "color": "#727878",
+        "serviceIds": [
+          "nankai-kada"
+        ]
+      },
+      {
+        "id": "nankai-wakayamako",
+        "name": "南海和歌山港線",
+        "operatorId": "南海電気鉄道",
+        "color": "#727878",
+        "serviceIds": [
+          "nankai-wakayamako"
+        ]
+      },
+      {
+        "id": "nankai-cable",
+        "name": "高野山ケーブル",
+        "operatorId": "南海電気鉄道",
+        "color": "#11823C",
+        "serviceIds": [
+          "nankai-cable"
+        ]
+      },
+      {
+        "id": "sanyo-main",
+        "name": "山陽電鉄本線",
+        "operatorId": "山陽電気鉄道",
+        "color": "#E60012",
+        "serviceIds": [
+          "sanyo-main"
+        ]
+      },
+      {
+        "id": "sanyo-aboshi",
+        "name": "山陽電鉄網干線",
+        "operatorId": "山陽電気鉄道",
+        "color": "#E60012",
+        "serviceIds": [
+          "sanyo-aboshi"
+        ]
+      },
+      {
+        "id": "shintetsu-arima",
+        "name": "神鉄有馬線",
+        "operatorId": "神戸電鉄",
+        "color": "#DD0033",
+        "serviceIds": [
+          "shintetsu-arima"
+        ]
+      },
+      {
+        "id": "shintetsu-sanda",
+        "name": "神鉄三田線",
+        "operatorId": "神戸電鉄",
+        "color": "#DD0033",
+        "serviceIds": [
+          "shintetsu-sanda"
+        ]
+      },
+      {
+        "id": "shintetsu-koentoshi",
+        "name": "神鉄公園都市線",
+        "operatorId": "神戸電鉄",
+        "color": "#DD0033",
+        "serviceIds": [
+          "shintetsu-koentoshi"
+        ]
+      },
+      {
+        "id": "shintetsu-ao",
+        "name": "神鉄粟生線",
+        "operatorId": "神戸電鉄",
+        "color": "#DD0033",
+        "serviceIds": [
+          "shintetsu-ao"
+        ]
+      },
+      {
+        "id": "kobe-seishin",
+        "name": "神戸市営地下鉄西神・山手線",
+        "operatorId": "神戸市交通局",
+        "color": "#00AE8E",
+        "serviceIds": [
+          "kobe-seishin"
+        ]
+      },
+      {
+        "id": "kobe-kaigan",
+        "name": "神戸市営地下鉄海岸線",
+        "operatorId": "神戸市交通局",
+        "color": "#267DCE",
+        "serviceIds": [
+          "kobe-kaigan"
+        ]
+      },
+      {
+        "id": "kobe-portliner",
+        "name": "ポートライナー",
+        "operatorId": "神戸新交通",
+        "color": "#056637",
+        "serviceIds": [
+          "kobe-portliner"
+        ]
+      },
+      {
+        "id": "kobe-rokkoliner",
+        "name": "六甲ライナー",
+        "operatorId": "神戸新交通",
+        "color": "#9686BD",
+        "serviceIds": [
+          "kobe-rokkoliner"
+        ]
+      },
+      {
+        "id": "nose-myoken",
+        "name": "能勢電鉄妙見線",
+        "operatorId": "能勢電鉄",
+        "color": "#008000",
+        "serviceIds": [
+          "nose-myoken"
+        ]
+      },
+      {
+        "id": "nose-nissei",
+        "name": "能勢電鉄日生線",
+        "operatorId": "能勢電鉄",
+        "color": "#008000",
+        "serviceIds": [
+          "nose-nissei"
+        ]
+      },
+      {
+        "id": "kita-osaka",
+        "name": "北大阪急行線",
+        "operatorId": "北大阪急行電鉄",
+        "color": "#ED1A3D",
+        "serviceIds": [
+          "kita-osaka"
+        ]
+      },
+      {
+        "id": "osaka-monorail",
+        "name": "大阪モノレール線",
+        "operatorId": "大阪モノレール",
+        "color": "#111986",
+        "serviceIds": [
+          "osaka-monorail"
+        ]
+      },
+      {
+        "id": "osaka-monorail-saito",
+        "name": "大阪モノレール彩都線",
+        "operatorId": "大阪モノレール",
+        "color": "#111986",
+        "serviceIds": [
+          "osaka-monorail-saito"
+        ]
+      },
+      {
+        "id": "osaka-newtram",
+        "name": "ニュートラム (南港ポートタウン線)",
+        "operatorId": "大阪市高速電気軌道",
+        "color": "#00A0DE",
+        "serviceIds": [
+          "osaka-newtram"
+        ]
+      },
+      {
+        "id": "hankai-hankai",
+        "name": "阪堺線",
+        "operatorId": "阪堺電気軌道",
+        "color": "#008000",
+        "serviceIds": [
+          "hankai-hankai"
+        ]
+      },
+      {
+        "id": "hankai-uemachi",
+        "name": "上町線",
+        "operatorId": "阪堺電気軌道",
+        "color": "#FFA500",
+        "serviceIds": [
+          "hankai-uemachi"
+        ]
+      },
+      {
+        "id": "mizuma",
+        "name": "水間鉄道水間線",
+        "operatorId": "水間鉄道",
+        "color": "#87CEEB",
+        "serviceIds": [
+          "mizuma"
+        ]
+      },
+      {
+        "id": "kyoto-karasuma",
+        "name": "京都市営地下鉄烏丸線",
+        "operatorId": "京都市交通局",
+        "color": "#3CB371",
+        "serviceIds": [
+          "kyoto-karasuma"
+        ]
+      },
+      {
+        "id": "kyoto-tozai",
+        "name": "京都市営地下鉄東西線",
+        "operatorId": "京都市交通局",
+        "color": "#FF4500",
+        "serviceIds": [
+          "kyoto-tozai"
+        ]
+      },
+      {
+        "id": "randen-arashiyama",
+        "name": "嵐電嵐山本線",
+        "operatorId": "京福電気鉄道",
+        "color": "#D7003A",
+        "serviceIds": [
+          "randen-arashiyama"
+        ]
+      },
+      {
+        "id": "randen-kitano",
+        "name": "嵐電北野線",
+        "operatorId": "京福電気鉄道",
+        "color": "#5654A2",
+        "serviceIds": [
+          "randen-kitano"
+        ]
+      },
+      {
+        "id": "eiden-main",
+        "name": "叡山電鉄叡山本線",
+        "operatorId": "叡山電鉄",
+        "color": "#007F00",
+        "serviceIds": [
+          "eiden-main"
+        ]
+      },
+      {
+        "id": "eiden-kurama",
+        "name": "叡山電鉄鞍馬線",
+        "operatorId": "叡山電鉄",
+        "color": "#FF0000",
+        "serviceIds": [
+          "eiden-kurama"
+        ]
+      },
+      {
+        "id": "eizan-cable",
+        "name": "叡山ケーブル",
+        "operatorId": "京福電気鉄道",
+        "color": "#FF0000",
+        "serviceIds": [
+          "eizan-cable"
+        ]
       }
     ],
     "stations": [
@@ -2247,7 +2945,8 @@
           "北新地",
           "梅田",
           "東梅田",
-          "西梅田"
+          "西梅田",
+          "大阪梅田"
         ]
       },
       {
@@ -2257,15 +2956,134 @@
         ]
       },
       {
+        "id": "tennoji",
+        "aliases": [
+          "大阪阿部野橋",
+          "天王寺駅前"
+        ]
+      },
+      {
         "id": "shin-imamiya",
         "aliases": [
-          "動物園前"
+          "動物園前",
+          "新今宮駅前"
+        ]
+      },
+      {
+        "id": "ashiharabashi",
+        "aliases": [
+          "芦原町"
         ]
       },
       {
         "id": "noda-osaka",
         "aliases": [
           "玉川"
+        ]
+      },
+      {
+        "id": "fukushima",
+        "aliases": [
+          "新福島"
+        ]
+      },
+      {
+        "id": "ishiyama",
+        "aliases": [
+          "京阪石山"
+        ]
+      },
+      {
+        "id": "zeze",
+        "aliases": [
+          "京阪膳所"
+        ]
+      },
+      {
+        "id": "yamashina",
+        "aliases": [
+          "京阪山科"
+        ]
+      },
+      {
+        "id": "sannomiya",
+        "aliases": [
+          "神戸三宮",
+          "三宮",
+          "三宮・花時計前"
+        ]
+      },
+      {
+        "id": "motomachi",
+        "aliases": [
+          "旧居留地・大丸前"
+        ]
+      },
+      {
+        "id": "kobe",
+        "aliases": [
+          "高速神戸",
+          "ハーバーランド"
+        ]
+      },
+      {
+        "id": "suma",
+        "aliases": [
+          "山陽須磨"
+        ]
+      },
+      {
+        "id": "shioya",
+        "aliases": [
+          "山陽塩屋"
+        ]
+      },
+      {
+        "id": "tarumi",
+        "aliases": [
+          "山陽垂水"
+        ]
+      },
+      {
+        "id": "maiko",
+        "aliases": [
+          "舞子公園"
+        ]
+      },
+      {
+        "id": "akashi",
+        "aliases": [
+          "山陽明石"
+        ]
+      },
+      {
+        "id": "himeji",
+        "aliases": [
+          "山陽姫路"
+        ]
+      },
+      {
+        "id": "otsukyo",
+        "aliases": [
+          "京阪大津京"
+        ]
+      },
+      {
+        "id": "hosono-kyoto",
+        "aliases": [
+          "新祝園"
+        ]
+      },
+      {
+        "id": "kyotanabe",
+        "aliases": [
+          "新田辺"
+        ]
+      },
+      {
+        "id": "kawachi-iwafune",
+        "aliases": [
+          "河内森"
         ]
       },
       {
@@ -2277,19 +3095,64 @@
       {
         "id": "noda-hanshin",
         "aliases": [
-          "海老江"
+          "海老江",
+          "野田"
+        ]
+      },
+      {
+        "id": "kawanishi-ikeda",
+        "aliases": [
+          "川西能勢口"
+        ]
+      },
+      {
+        "id": "uzumasa",
+        "aliases": [
+          "撮影所前"
+        ]
+      },
+      {
+        "id": "saga-arashiyama",
+        "aliases": [
+          "嵐電嵯峨"
         ]
       },
       {
         "id": "osaka-namba",
         "aliases": [
-          "JR難波"
+          "JR難波",
+          "大阪難波"
         ]
       },
       {
-        "id": "noe-uchindai",
+        "id": "kashiwara",
         "aliases": [
-          "JR野江"
+          "堅下"
+        ]
+      },
+      {
+        "id": "oji-nara",
+        "aliases": [
+          "新王寺"
+        ]
+      },
+      {
+        "id": "hagoromo",
+        "aliases": [
+          "東羽衣"
+        ]
+      },
+      {
+        "id": "awaji",
+        "aliases": [
+          "JR淡路"
+        ]
+      },
+      {
+        "id": "noe",
+        "aliases": [
+          "JR野江",
+          "野江内代"
         ]
       },
       {
@@ -2299,9 +3162,171 @@
         ]
       },
       {
+        "id": "kawachi-eiwa",
+        "aliases": [
+          "JR河内永和"
+        ]
+      },
+      {
+        "id": "shuntokumichi",
+        "aliases": [
+          "JR俊徳道"
+        ]
+      },
+      {
+        "id": "nishinakajima-minamigata",
+        "aliases": [
+          "南方"
+        ]
+      },
+      {
+        "id": "yodoyabashi",
+        "aliases": [
+          "大江橋"
+        ]
+      },
+      {
         "id": "shinsaibashi",
         "aliases": [
           "四ツ橋"
+        ]
+      },
+      {
+        "id": "tanimachi-kyuchome",
+        "aliases": [
+          "大阪上本町"
+        ]
+      },
+      {
+        "id": "higobashi",
+        "aliases": [
+          "渡辺橋"
+        ]
+      },
+      {
+        "id": "sakuragawa",
+        "aliases": [
+          "汐見橋"
+        ]
+      },
+      {
+        "id": "nippombashi",
+        "aliases": [
+          "近鉄日本橋"
+        ]
+      },
+      {
+        "id": "kitahama",
+        "aliases": [
+          "なにわ橋"
+        ]
+      },
+      {
+        "id": "dome-mae-chiyozaki",
+        "aliases": [
+          "ドーム前"
+        ]
+      },
+      {
+        "id": "sekime-seiiku",
+        "aliases": [
+          "関目"
+        ]
+      },
+      {
+        "id": "omiya-kyoto",
+        "aliases": [
+          "四条大宮"
+        ]
+      },
+      {
+        "id": "karasuma",
+        "aliases": [
+          "四条"
+        ]
+      },
+      {
+        "id": "kyoto-kawaramachi",
+        "aliases": [
+          "祇園四条"
+        ]
+      },
+      {
+        "id": "nagata-kobe",
+        "aliases": [
+          "高速長田"
+        ]
+      },
+      {
+        "id": "iwashimizu-hachimangu",
+        "aliases": [
+          "ケーブル八幡宮口"
+        ]
+      },
+      {
+        "id": "tambabashi",
+        "aliases": [
+          "近鉄丹波橋"
+        ]
+      },
+      {
+        "id": "sanjo",
+        "aliases": [
+          "三条京阪"
+        ]
+      },
+      {
+        "id": "ando",
+        "aliases": [
+          "柏原南口"
+        ]
+      },
+      {
+        "id": "ikoma",
+        "aliases": [
+          "鳥居前"
+        ]
+      },
+      {
+        "id": "tawaramoto",
+        "aliases": [
+          "西田原本"
+        ]
+      },
+      {
+        "id": "sumiyoshitaisha",
+        "aliases": [
+          "住吉鳥居前"
+        ]
+      },
+      {
+        "id": "hamaderakoen",
+        "aliases": [
+          "浜寺駅前"
+        ]
+      },
+      {
+        "id": "sumiyoshi-higashi",
+        "aliases": [
+          "神ノ木"
+        ]
+      },
+      {
+        "id": "minatogawa",
+        "aliases": [
+          "湊川公園"
+        ]
+      },
+      {
+        "id": "uzumasa-tenjingawa",
+        "aliases": [
+          "嵐電天神川"
+        ]
+      },
+      {
+        "id": "yase-hieizanguchi",
+        "aliases": [
+          "ケーブル八瀬"
         ]
       }
     ],
@@ -2943,6 +3968,11 @@
       },
       {
         "serviceId": "jrw-gakkentoshi",
+        "stationId": "fukushima",
+        "name": "新福島"
+      },
+      {
+        "serviceId": "jrw-gakkentoshi",
         "stationId": "noda-hanshin",
         "name": "海老江"
       },
@@ -2952,9 +3982,29 @@
         "name": "JR難波"
       },
       {
+        "serviceId": "jrw-hagoromo",
+        "stationId": "hagoromo",
+        "name": "東羽衣"
+      },
+      {
         "serviceId": "jrw-osaka-higashi",
-        "stationId": "noe-uchindai",
+        "stationId": "awaji",
+        "name": "JR淡路"
+      },
+      {
+        "serviceId": "jrw-osaka-higashi",
+        "stationId": "noe",
         "name": "JR野江"
+      },
+      {
+        "serviceId": "jrw-osaka-higashi",
+        "stationId": "kawachi-eiwa",
+        "name": "JR河内永和"
+      },
+      {
+        "serviceId": "jrw-osaka-higashi",
+        "stationId": "shuntokumichi",
+        "name": "JR俊徳道"
       },
       {
         "serviceId": "osaka-midosuji",
@@ -2970,6 +4020,11 @@
         "serviceId": "osaka-midosuji",
         "stationId": "nakamozu",
         "name": "なかもず"
+      },
+      {
+        "serviceId": "osaka-tanimachi",
+        "stationId": "noe",
+        "name": "野江内代"
       },
       {
         "serviceId": "osaka-tanimachi",
@@ -3010,6 +4065,401 @@
         "serviceId": "osaka-sakaisuji",
         "stationId": "shin-imamiya",
         "name": "動物園前"
+      },
+      {
+        "serviceId": "hankyu-kobe",
+        "stationId": "osaka",
+        "name": "大阪梅田"
+      },
+      {
+        "serviceId": "hankyu-kobe",
+        "stationId": "sannomiya",
+        "name": "神戸三宮"
+      },
+      {
+        "serviceId": "hankyu-kobe",
+        "stationId": "kobe",
+        "name": "高速神戸"
+      },
+      {
+        "serviceId": "hankyu-takarazuka",
+        "stationId": "osaka",
+        "name": "大阪梅田"
+      },
+      {
+        "serviceId": "hankyu-takarazuka",
+        "stationId": "kawanishi-ikeda",
+        "name": "川西能勢口"
+      },
+      {
+        "serviceId": "hankyu-kyoto",
+        "stationId": "osaka",
+        "name": "大阪梅田"
+      },
+      {
+        "serviceId": "hankyu-kyoto",
+        "stationId": "nishinakajima-minamigata",
+        "name": "南方"
+      },
+      {
+        "serviceId": "hanshin-main",
+        "stationId": "osaka",
+        "name": "大阪梅田"
+      },
+      {
+        "serviceId": "hanshin-main",
+        "stationId": "noda-hanshin",
+        "name": "野田"
+      },
+      {
+        "serviceId": "hanshin-main",
+        "stationId": "sannomiya",
+        "name": "神戸三宮"
+      },
+      {
+        "serviceId": "hanshin-main",
+        "stationId": "kobe",
+        "name": "高速神戸"
+      },
+      {
+        "serviceId": "hanshin-main",
+        "stationId": "nagata-kobe",
+        "name": "高速長田"
+      },
+      {
+        "serviceId": "hanshin-namba",
+        "stationId": "dome-mae-chiyozaki",
+        "name": "ドーム前"
+      },
+      {
+        "serviceId": "hanshin-namba",
+        "stationId": "osaka-namba",
+        "name": "大阪難波"
+      },
+      {
+        "serviceId": "keihan-main",
+        "stationId": "sekime-seiiku",
+        "name": "関目"
+      },
+      {
+        "serviceId": "keihan-main",
+        "stationId": "kyoto-kawaramachi",
+        "name": "祇園四条"
+      },
+      {
+        "serviceId": "keihan-nakanoshima",
+        "stationId": "kitahama",
+        "name": "なにわ橋"
+      },
+      {
+        "serviceId": "keihan-nakanoshima",
+        "stationId": "yodoyabashi",
+        "name": "大江橋"
+      },
+      {
+        "serviceId": "keihan-nakanoshima",
+        "stationId": "higobashi",
+        "name": "渡辺橋"
+      },
+      {
+        "serviceId": "keihan-katano",
+        "stationId": "hoshigaoka",
+        "name": "星ヶ丘"
+      },
+      {
+        "serviceId": "keihan-katano",
+        "stationId": "kawachi-iwafune",
+        "name": "河内森"
+      },
+      {
+        "serviceId": "keihan-keishin",
+        "stationId": "yamashina",
+        "name": "京阪山科"
+      },
+      {
+        "serviceId": "keihan-ishiyama",
+        "stationId": "ishiyama",
+        "name": "京阪石山"
+      },
+      {
+        "serviceId": "keihan-ishiyama",
+        "stationId": "kawaragahama",
+        "name": "瓦ヶ浜"
+      },
+      {
+        "serviceId": "keihan-ishiyama",
+        "stationId": "zeze",
+        "name": "京阪膳所"
+      },
+      {
+        "serviceId": "keihan-ishiyama",
+        "stationId": "otsukyo",
+        "name": "京阪大津京"
+      },
+      {
+        "serviceId": "keihan-cable",
+        "stationId": "iwashimizu-hachimangu",
+        "name": "ケーブル八幡宮口"
+      },
+      {
+        "serviceId": "kintetsu-osaka",
+        "stationId": "tanimachi-kyuchome",
+        "name": "大阪上本町"
+      },
+      {
+        "serviceId": "kintetsu-osaka",
+        "stationId": "kashiwara",
+        "name": "堅下"
+      },
+      {
+        "serviceId": "kintetsu-nara",
+        "stationId": "osaka-namba",
+        "name": "大阪難波"
+      },
+      {
+        "serviceId": "kintetsu-nara",
+        "stationId": "nippombashi",
+        "name": "近鉄日本橋"
+      },
+      {
+        "serviceId": "kintetsu-nara",
+        "stationId": "tanimachi-kyuchome",
+        "name": "大阪上本町"
+      },
+      {
+        "serviceId": "kintetsu-kyoto",
+        "stationId": "tambabashi",
+        "name": "近鉄丹波橋"
+      },
+      {
+        "serviceId": "kintetsu-kyoto",
+        "stationId": "kyotanabe",
+        "name": "新田辺"
+      },
+      {
+        "serviceId": "kintetsu-kyoto",
+        "stationId": "hosono-kyoto",
+        "name": "新祝園"
+      },
+      {
+        "serviceId": "kintetsu-kyoto",
+        "stationId": "amagatsuji",
+        "name": "尼ヶ辻"
+      },
+      {
+        "serviceId": "kintetsu-minami-osaka",
+        "stationId": "tennoji",
+        "name": "大阪阿部野橋"
+      },
+      {
+        "serviceId": "kintetsu-minami-osaka",
+        "stationId": "komagatani",
+        "name": "駒ヶ谷"
+      },
+      {
+        "serviceId": "kintetsu-keihanna",
+        "stationId": "gakken-nara-tomigaoka",
+        "name": "学研奈良登美ヶ丘"
+      },
+      {
+        "serviceId": "kintetsu-tawaramoto",
+        "stationId": "tawaramoto",
+        "name": "西田原本"
+      },
+      {
+        "serviceId": "kintetsu-tawaramoto",
+        "stationId": "oji-nara",
+        "name": "新王寺"
+      },
+      {
+        "serviceId": "kintetsu-domyoji",
+        "stationId": "ando",
+        "name": "柏原南口"
+      },
+      {
+        "serviceId": "kintetsu-ikoma-cable",
+        "stationId": "ikoma",
+        "name": "鳥居前"
+      },
+      {
+        "serviceId": "kintetsu-ikoma-cable",
+        "stationId": "kasumigaoka",
+        "name": "霞ヶ丘"
+      },
+      {
+        "serviceId": "nankai-koya",
+        "stationId": "mikunigaoka",
+        "name": "三国ヶ丘"
+      },
+      {
+        "serviceId": "nankai-shiomibashi",
+        "stationId": "ashiharabashi",
+        "name": "芦原町"
+      },
+      {
+        "serviceId": "nankai-shiomibashi",
+        "stationId": "sakuragawa",
+        "name": "汐見橋"
+      },
+      {
+        "serviceId": "nankai-kada",
+        "stationId": "nirigahama",
+        "name": "二里ヶ浜"
+      },
+      {
+        "serviceId": "sanyo-main",
+        "stationId": "suma",
+        "name": "山陽須磨"
+      },
+      {
+        "serviceId": "sanyo-main",
+        "stationId": "shioya",
+        "name": "山陽塩屋"
+      },
+      {
+        "serviceId": "sanyo-main",
+        "stationId": "tarumi",
+        "name": "山陽垂水"
+      },
+      {
+        "serviceId": "sanyo-main",
+        "stationId": "kasumigaoka-hyogo",
+        "name": "霞ヶ丘"
+      },
+      {
+        "serviceId": "sanyo-main",
+        "stationId": "maiko",
+        "name": "舞子公園"
+      },
+      {
+        "serviceId": "sanyo-main",
+        "stationId": "akashi",
+        "name": "山陽明石"
+      },
+      {
+        "serviceId": "sanyo-main",
+        "stationId": "eigashima",
+        "name": "江井ヶ島"
+      },
+      {
+        "serviceId": "sanyo-main",
+        "stationId": "nishi-eigashima",
+        "name": "西江井ヶ島"
+      },
+      {
+        "serviceId": "sanyo-main",
+        "stationId": "himeji",
+        "name": "山陽姫路"
+      },
+      {
+        "serviceId": "kobe-seishin",
+        "stationId": "sannomiya",
+        "name": "三宮"
+      },
+      {
+        "serviceId": "kobe-seishin",
+        "stationId": "minatogawa",
+        "name": "湊川公園"
+      },
+      {
+        "serviceId": "kobe-kaigan",
+        "stationId": "sannomiya",
+        "name": "三宮・花時計前"
+      },
+      {
+        "serviceId": "kobe-kaigan",
+        "stationId": "motomachi",
+        "name": "旧居留地・大丸前"
+      },
+      {
+        "serviceId": "kobe-kaigan",
+        "stationId": "kobe",
+        "name": "ハーバーランド"
+      },
+      {
+        "serviceId": "kobe-kaigan",
+        "stationId": "komagabayashi",
+        "name": "駒ヶ林"
+      },
+      {
+        "serviceId": "kobe-portliner",
+        "stationId": "sannomiya",
+        "name": "三宮"
+      },
+      {
+        "serviceId": "nose-myoken",
+        "stationId": "kawanishi-ikeda",
+        "name": "川西能勢口"
+      },
+      {
+        "serviceId": "hankai-hankai",
+        "stationId": "shin-imamiya",
+        "name": "新今宮駅前"
+      },
+      {
+        "serviceId": "hankai-hankai",
+        "stationId": "sumiyoshitaisha",
+        "name": "住吉鳥居前"
+      },
+      {
+        "serviceId": "hankai-hankai",
+        "stationId": "hamaderakoen",
+        "name": "浜寺駅前"
+      },
+      {
+        "serviceId": "hankai-uemachi",
+        "stationId": "tennoji",
+        "name": "天王寺駅前"
+      },
+      {
+        "serviceId": "hankai-uemachi",
+        "stationId": "sumiyoshi-higashi",
+        "name": "神ノ木"
+      },
+      {
+        "serviceId": "mizuma",
+        "stationId": "mikayamaguchi",
+        "name": "三ヶ山口"
+      },
+      {
+        "serviceId": "kyoto-karasuma",
+        "stationId": "matsugasaki",
+        "name": "松ヶ崎"
+      },
+      {
+        "serviceId": "kyoto-karasuma",
+        "stationId": "karasuma",
+        "name": "四条"
+      },
+      {
+        "serviceId": "kyoto-tozai",
+        "stationId": "sanjo",
+        "name": "三条京阪"
+      },
+      {
+        "serviceId": "randen-arashiyama",
+        "stationId": "omiya-kyoto",
+        "name": "四条大宮"
+      },
+      {
+        "serviceId": "randen-arashiyama",
+        "stationId": "uzumasa-tenjingawa",
+        "name": "嵐電天神川"
+      },
+      {
+        "serviceId": "randen-arashiyama",
+        "stationId": "saga-arashiyama",
+        "name": "嵐電嵯峨"
+      },
+      {
+        "serviceId": "randen-kitano",
+        "stationId": "uzumasa",
+        "name": "撮影所前"
+      },
+      {
+        "serviceId": "eizan-cable",
+        "stationId": "yase-hieizanguchi",
+        "name": "ケーブル八瀬"
       }
     ]
   }

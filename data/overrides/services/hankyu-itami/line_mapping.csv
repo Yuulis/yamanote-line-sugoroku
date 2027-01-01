@@ -1,0 +1,4 @@
+from_id,to_id,n02_line,via,route,compose
+tsukaguchi-hyogo,inano,伊丹線,,,
+inano,shin-itami,伊丹線,,,
+shin-itami,itami-hyogo,伊丹線,,,

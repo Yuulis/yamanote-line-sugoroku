@@ -1,0 +1,6 @@
+order,station_id,station_number,platform_selector,original_name,n02_name,n02_operator,source_reason
+0,shimin-hiroba,P06,line=ポートアイランド線;group=007340;code=007340,市民広場,市民広場,神戸新交通,"Added for v3.0.0 (Issue #238); order from N02, number and operating distance from https://ja.wikipedia.org/wiki/神戸新交通ポートアイランド線, municipality from the GSI reverse geocoder."
+1,minami-koen,PL07,line=ポートアイランド線;group=007343;code=007343,南公園,南公園,神戸新交通,"Added for v3.0.0 (Issue #238); order from N02, number and operating distance from https://ja.wikipedia.org/wiki/神戸新交通ポートアイランド線, municipality from the GSI reverse geocoder."
+2,naka-futo,PL08,line=ポートアイランド線;group=007288;code=007288,中埠頭,中埠頭,神戸新交通,"Added for v3.0.0 (Issue #238); order from N02, number and operating distance from https://ja.wikipedia.org/wiki/神戸新交通ポートアイランド線, municipality from the GSI reverse geocoder."
+3,kita-futo,PL09,line=ポートアイランド線;group=007271;code=007271,北埠頭,北埠頭,神戸新交通,"Added for v3.0.0 (Issue #238); order from N02, number and operating distance from https://ja.wikipedia.org/wiki/神戸新交通ポートアイランド線, municipality from the GSI reverse geocoder."
+4,naka-koen,P04,line=ポートアイランド線;group=007276;code=007276,中公園,中公園,神戸新交通,"Added for v3.0.0 (Issue #238); order from N02, number and operating distance from https://ja.wikipedia.org/wiki/神戸新交通ポートアイランド線, municipality from the GSI reverse geocoder."

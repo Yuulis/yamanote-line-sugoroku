@@ -1,0 +1,9 @@
+order,station_id,station_number,platform_selector,original_name,n02_name,n02_operator,source_reason
+0,furuichi-osaka,O16,line=長野線;group=007718;code=007718,古市,古市,近畿日本鉄道,"Added for v3.0.0 (Issue #238); order from N02, number and operating distance from https://ja.wikipedia.org/wiki/近鉄長野線, municipality from the GSI reverse geocoder."
+1,kishi,O17,line=長野線;group=007790;code=007790,喜志,喜志,近畿日本鉄道,"Added for v3.0.0 (Issue #238); order from N02, number and operating distance from https://ja.wikipedia.org/wiki/近鉄長野線, municipality from the GSI reverse geocoder."
+2,tondabayashi,O18,line=長野線;group=007832;code=007832,富田林,富田林,近畿日本鉄道,"Added for v3.0.0 (Issue #238); order from N02, number and operating distance from https://ja.wikipedia.org/wiki/近鉄長野線, municipality from the GSI reverse geocoder."
+3,tondabayashi-nishiguchi,O19,line=長野線;group=007840;code=007840,富田林西口,富田林西口,近畿日本鉄道,"Added for v3.0.0 (Issue #238); order from N02, number and operating distance from https://ja.wikipedia.org/wiki/近鉄長野線, municipality from the GSI reverse geocoder."
+4,kawanishi,O20,line=長野線;group=007856;code=007856,川西,川西,近畿日本鉄道,"Added for v3.0.0 (Issue #238); order from N02, number and operating distance from https://ja.wikipedia.org/wiki/近鉄長野線, municipality from the GSI reverse geocoder."
+5,takidanifudo,O21,line=長野線;group=007882;code=007882,滝谷不動,滝谷不動,近畿日本鉄道,"Added for v3.0.0 (Issue #238); order from N02, number and operating distance from https://ja.wikipedia.org/wiki/近鉄長野線, municipality from the GSI reverse geocoder."
+6,shionomiya,O22,line=長野線;group=007912;code=007912,汐ノ宮,汐ノ宮,近畿日本鉄道,"Added for v3.0.0 (Issue #238); order from N02, number and operating distance from https://ja.wikipedia.org/wiki/近鉄長野線, municipality from the GSI reverse geocoder."
+7,kawachinagano,O23,line=長野線;group=007934;code=007935,河内長野,河内長野,近畿日本鉄道,"Added for v3.0.0 (Issue #238); order from N02, number and operating distance from https://ja.wikipedia.org/wiki/近鉄長野線, municipality from the GSI reverse geocoder."

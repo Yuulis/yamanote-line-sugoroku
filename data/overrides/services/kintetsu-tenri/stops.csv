@@ -1,0 +1,5 @@
+order,station_id,station_number,platform_selector,original_name,n02_name,n02_operator,source_reason
+0,hirahata,H32,line=天理線;group=007585;code=007586,平端,平端,近畿日本鉄道,"Added for v3.0.0 (Issue #238); order from N02, number and operating distance from https://ja.wikipedia.org/wiki/近鉄天理線, municipality from the GSI reverse geocoder."
+1,nikaido,H33,line=天理線;group=007597;code=007597,二階堂,二階堂,近畿日本鉄道,"Added for v3.0.0 (Issue #238); order from N02, number and operating distance from https://ja.wikipedia.org/wiki/近鉄天理線, municipality from the GSI reverse geocoder."
+2,senzai,H34,line=天理線;group=007602;code=007602,前栽,前栽,近畿日本鉄道,"Added for v3.0.0 (Issue #238); order from N02, number and operating distance from https://ja.wikipedia.org/wiki/近鉄天理線, municipality from the GSI reverse geocoder."
+3,tenri,H35,line=天理線;group=007601;code=007601,天理,天理,近畿日本鉄道,"Added for v3.0.0 (Issue #238); order from N02, number and operating distance from https://ja.wikipedia.org/wiki/近鉄天理線, municipality from the GSI reverse geocoder."

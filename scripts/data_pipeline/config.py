@@ -83,6 +83,7 @@ ALLOWED_RAILWAY_PREFECTURES = (
     "滋賀県",
     "奈良県",
     "和歌山県",
+    "三重県",
     "愛知県",
     "岐阜県",
 )

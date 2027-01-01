@@ -1,0 +1,4 @@
+order,station_id,station_number,platform_selector,original_name,n02_name,n02_operator,source_reason
+0,shukugawa,HK09,line=甲陽線;group=006862;code=006862,夙川,夙川,阪急電鉄,"Added for v3.0.0 (Issue #238); order from N02, number and operating distance from https://ja.wikipedia.org/wiki/阪急甲陽線, municipality from the GSI reverse geocoder."
+1,kurakuenguchi,HK29,line=甲陽線;group=006834;code=006834,苦楽園口,苦楽園口,阪急電鉄,"Added for v3.0.0 (Issue #238); order from N02, number and operating distance from https://ja.wikipedia.org/wiki/阪急甲陽線, municipality from the GSI reverse geocoder."
+2,koyoen,HK30,line=甲陽線;group=006794;code=006794,甲陽園,甲陽園,阪急電鉄,"Added for v3.0.0 (Issue #238); order from N02, number and operating distance from https://ja.wikipedia.org/wiki/阪急甲陽線, municipality from the GSI reverse geocoder."

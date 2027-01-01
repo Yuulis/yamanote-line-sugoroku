@@ -32,8 +32,8 @@ LonLat = tuple[float, float]
 BBox = tuple[float, float, float, float]
 STATION_NUMBER_PATTERN = re.compile(r"^([A-Z]{2})(\d{2})$")
 # Explicit station-number evidence also covers non-JR operator formats
-# (G01, TS-01, Mb branch m05); the legacy ±1 rule above stays JR-only.
-STATION_NUMBER_EVIDENCE_PATTERN = re.compile(r"^[A-Za-z]{1,2}-?\d{2}$")
+# (G01, TS-01, Mb branch m05, A1 of 嵐電, 11 of 大阪モノレール and NK06-1 of 南海); the legacy ±1 rule above stays JR-only.
+STATION_NUMBER_EVIDENCE_PATTERN = re.compile(r"^(?:[A-Za-z]{1,2}-?)?\d{1,2}(?:-\d)?$")
 
 
 class ConstraintError(ValueError):

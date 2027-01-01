@@ -1,0 +1,8 @@
+from_id,to_id,n02_line,via,route,compose
+demachiyanagi,mototanaka,叡山本線,,,
+mototanaka,chayamakyoto-geijutsudaigaku,叡山本線,,,
+chayamakyoto-geijutsudaigaku,ichijoji,叡山本線,,,
+ichijoji,shugakuin,叡山本線,,,
+shugakuin,takaragaike,叡山本線,,,
+takaragaike,miyake-hachiman,叡山本線,,,
+miyake-hachiman,yase-hieizanguchi,叡山本線,,,

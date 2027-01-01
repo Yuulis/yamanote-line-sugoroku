@@ -1,0 +1,4 @@
+order,station_id,station_number,platform_selector,original_name,n02_name,n02_operator,source_reason
+0,hagoromo,NK16,line=高師浜線;group=007764;code=007764,羽衣,羽衣,南海電気鉄道,"Added for v3.0.0 (Issue #238); order from N02, number and operating distance from https://ja.wikipedia.org/wiki/南海高師浜線, municipality from the GSI reverse geocoder."
+1,kyarabashi,NK16-1,line=高師浜線;group=007779;code=007779,伽羅橋,伽羅橋,南海電気鉄道,"Added for v3.0.0 (Issue #238); order from N02, number and operating distance from https://ja.wikipedia.org/wiki/南海高師浜線, municipality from the GSI reverse geocoder."
+2,takashinohama,NK16-2,line=高師浜線;group=007781;code=007781,高師浜,高師浜,南海電気鉄道,"Added for v3.0.0 (Issue #238); order from N02, number and operating distance from https://ja.wikipedia.org/wiki/南海高師浜線, municipality from the GSI reverse geocoder."

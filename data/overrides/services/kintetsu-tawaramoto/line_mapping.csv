@@ -1,0 +1,8 @@
+from_id,to_id,n02_line,via,route,compose
+tawaramoto,kuroda,田原本線,,,
+kuroda,tajima,田原本線,,,
+tajima,hashio,田原本線,,,
+hashio,ikebe,田原本線,,,
+ikebe,samitagawa,田原本線,,,
+samitagawa,owada-nara,田原本線,,,
+owada-nara,oji-nara,田原本線,,,

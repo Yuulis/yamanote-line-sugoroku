@@ -1,0 +1,4 @@
+order,station_id,station_number,platform_selector,original_name,n02_name,n02_operator,source_reason
+0,kawachi-yamamoto,J12,line=信貴線;group=007520;code=007520,河内山本,河内山本,近畿日本鉄道,"Added for v3.0.0 (Issue #238); order from N02, number and operating distance from https://ja.wikipedia.org/wiki/近鉄信貴線, municipality from the GSI reverse geocoder."
+1,hattorigawa,J13,line=信貴線;group=007528;code=007528,服部川,服部川,近畿日本鉄道,"Added for v3.0.0 (Issue #238); order from N02, number and operating distance from https://ja.wikipedia.org/wiki/近鉄信貴線, municipality from the GSI reverse geocoder."
+2,shigisanguchi,J14,line=信貴線;group=007549;code=007549,信貴山口,信貴山口,近畿日本鉄道,"Added for v3.0.0 (Issue #238); order from N02, number and operating distance from https://ja.wikipedia.org/wiki/近鉄信貴線, municipality from the GSI reverse geocoder."

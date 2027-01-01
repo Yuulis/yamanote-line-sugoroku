@@ -1,0 +1,6 @@
+from_id,to_id,n02_line,via,route,compose
+kishinosato-tamade,nishi-tengachaya,高野線,,,
+nishi-tengachaya,tsumori,高野線,,,
+tsumori,kizugawa,高野線,,,
+kizugawa,ashiharabashi,高野線,,,
+ashiharabashi,sakuragawa,高野線,,,

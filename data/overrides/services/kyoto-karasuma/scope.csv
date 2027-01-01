@@ -1,0 +1,16 @@
+station_id,prefecture,municipality,in_area
+kokusaikaikan,京都府,京都市左京区,true
+matsugasaki,京都府,京都市左京区,true
+kitayama,京都府,京都市左京区,true
+kitaoji,京都府,京都市北区,true
+kuramaguchi,京都府,京都市上京区,true
+imadegawa,京都府,京都市上京区,true
+marutamachi,京都府,京都市上京区,true
+karasuma-oike,京都府,京都市中京区,true
+karasuma,京都府,京都市下京区,true
+gojo-kyoto,京都府,京都市下京区,true
+kyoto,京都府,京都市下京区,true
+kujo-kyoto,京都府,京都市南区,true
+jujo-kyoto-subway,京都府,京都市南区,true
+kuinabashi,京都府,京都市伏見区,true
+takeda,京都府,京都市伏見区,true

@@ -1,0 +1,3 @@
+order,station_id,station_number,platform_selector,original_name,n02_name,n02_operator,source_reason
+0,yamashita,NS10,line=日生線;group=006325;code=006325,山下,山下,能勢電鉄,"Added for v3.0.0 (Issue #238); order from N02, number and operating distance from https://ja.wikipedia.org/wiki/能勢電鉄日生線, municipality from the GSI reverse geocoder."
+1,nissei-chuo,NS21,line=日生線;group=006294;code=006294,日生中央,日生中央,能勢電鉄,"Added for v3.0.0 (Issue #238); order from N02, number and operating distance from https://ja.wikipedia.org/wiki/能勢電鉄日生線, municipality from the GSI reverse geocoder."

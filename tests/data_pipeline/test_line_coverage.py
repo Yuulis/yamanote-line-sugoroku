@@ -1,4 +1,4 @@
-"""No railway line of the seven prefectures is missing without a written reason."""
+"""No railway line of Kanto or 京阪神 is missing without a written reason."""
 
 from pathlib import Path
 
@@ -63,9 +63,9 @@ def test_a_row_without_a_reason_is_refused(tmp_path: Path):
 
 
 @requires_raw_n02()
-def test_every_line_of_the_seven_prefectures_is_served_or_listed():
+def test_every_line_of_kanto_and_keihanshin_is_served_or_listed():
     report = line_coverage.run()
 
     assert report.unexplained == ()
     assert report.unused_rows == ()
-    assert report.checked > 2_000
+    assert report.checked > 4_000

@@ -1,0 +1,5 @@
+order,station_id,station_number,platform_selector,original_name,n02_name,n02_operator,source_reason
+0,misaki-koen,NK41,line=多奈川線;group=008219;code=008219,みさき公園,みさき公園,南海電気鉄道,"Added for v3.0.0 (Issue #238); order from N02, number and operating distance from https://ja.wikipedia.org/wiki/南海多奈川線, municipality from the GSI reverse geocoder."
+1,fukecho,NK41-1,line=多奈川線;group=008233;code=008233,深日町,深日町,南海電気鉄道,"Added for v3.0.0 (Issue #238); order from N02, number and operating distance from https://ja.wikipedia.org/wiki/南海多奈川線, municipality from the GSI reverse geocoder."
+2,fukeko,NK41-2,line=多奈川線;group=008236;code=008236,深日港,深日港,南海電気鉄道,"Added for v3.0.0 (Issue #238); order from N02, number and operating distance from https://ja.wikipedia.org/wiki/南海多奈川線, municipality from the GSI reverse geocoder."
+3,tanagawa,NK41-3,line=多奈川線;group=008237;code=008237,多奈川,多奈川,南海電気鉄道,"Added for v3.0.0 (Issue #238); order from N02, number and operating distance from https://ja.wikipedia.org/wiki/南海多奈川線, municipality from the GSI reverse geocoder."

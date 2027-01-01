@@ -1,0 +1,5 @@
+order,station_id,station_number,platform_selector,original_name,n02_name,n02_operator,source_reason
+0,shakudo,P23,line=御所線;group=007825;code=007825,尺土,尺土,近畿日本鉄道,"Added for v3.0.0 (Issue #238); order from N02, number and operating distance from https://ja.wikipedia.org/wiki/近鉄御所線, municipality from the GSI reverse geocoder."
+1,kintetsu-shinjo,P24,line=御所線;group=007861;code=007861,近鉄新庄,近鉄新庄,近畿日本鉄道,"Added for v3.0.0 (Issue #238); order from N02, number and operating distance from https://ja.wikipedia.org/wiki/近鉄御所線, municipality from the GSI reverse geocoder."
+2,oshimi,P25,line=御所線;group=007893;code=007893,忍海,忍海,近畿日本鉄道,"Added for v3.0.0 (Issue #238); order from N02, number and operating distance from https://ja.wikipedia.org/wiki/近鉄御所線, municipality from the GSI reverse geocoder."
+3,kintetsu-gose,P26,line=御所線;group=007916;code=007916,近鉄御所,近鉄御所,近畿日本鉄道,"Added for v3.0.0 (Issue #238); order from N02, number and operating distance from https://ja.wikipedia.org/wiki/近鉄御所線, municipality from the GSI reverse geocoder."

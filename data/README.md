@@ -347,23 +347,34 @@ the stop order, municipalities, numbers and operating distance were compared wit
 ### Kansai and the Tokaido Shinkansen
 
 Kansai is on the same network, not an edition of its own (Issue #238). A line runs to its
-real terminus, as in Kanto. So far the tables hold the trunk lines: 東海道新幹線, 18 services of
-JR West and the 8 lines of Osaka Metro.
+real terminus, as in Kanto. The tables hold every line that runs through 京阪神: 東海道新幹線,
+18 services of JR West, the 9 lines of Osaka Metro and 70 services of the private and
+municipal railways (trams, monorails and people movers included).
 
 - **東海道新幹線** stops at all of its 17 stations, like the Kodama. It joins the lines at 東京,
   品川, 新横浜, 小田原 and 熱海 to 米原, 京都 and 新大阪.
 - **新快速** (`jrw-special-rapid`, 米原–姫路, 23 stops) is the only skip-stop service, because it is
-  planned as a goal. The other rapid trains (大和路快速, 関空・紀州路快速, 丹波路快速) are not modelled.
+  planned as a goal. The other rapid and express trains, those of the private railways included, are not modelled.
 - **大阪環状線** is the second loop of the network. It has both directions, starts at 大阪 and lists
   the outer track; 天王寺–今宮 is track of the 関西線.
-- **琵琶湖線, JR京都線 and JR神戸線** are one line, as are 学研都市線 and JR東西線, with their through trains.
-- **Transfers with different names** are one station: 大阪 / 梅田 / 東梅田 / 西梅田 / 北新地,
-  新今宮 / 動物園前, 野田 / 玉川, 野田阪神 / 海老江, 南森町 / 大阪天満宮, 天満 / 扇町,
-  心斎橋 / 四ツ橋, 難波 / JR難波, 高井田中央 / 高井田 and 野江内代 / JR野江. The platforms are up to 440 m
-  apart; `offset_exceptions.csv` has each distance. 高井田 on 大和路線 is another station.
+- **Lines with through trains are one line**: 琵琶湖線, JR京都線 and JR神戸線; 学研都市線 and JR東西線;
+  阪急神戸線 to 新開地; 阪神本線 to 西代; 京阪本線 and 鴨東線; 近鉄 難波線 and 奈良線, 京都線 and 橿原線,
+  南大阪線 and 吉野線; 神鉄有馬線 from 新開地; 北神線 and 西神・山手線.
+- **Lines start where their trains start**: 阪急京都線 at 大阪梅田 (it passes 中津, which has no platform on
+  its tracks), 南海高野線 at 難波, 南海加太線 at 和歌山市, 神鉄公園都市線 at 三田 and 叡山電鉄鞍馬線 at 出町柳.
+  南海本線 passes 今宮戎 and 萩ノ茶屋, which only the trains of 高野線 serve.
+- **阪急今津線** is two lines, because its tracks are cut at 西宮北口. **汐見橋線** is a line of its own.
+- **ポートライナー** is a line with a branch: its loop behind 市民広場 is ridden one way, by way of 北埠頭.
+- **Cable cars** are in when they start at a railway station: 高野山, 生駒, 西信貴, 石清水八幡宮 and 叡山.
+- **Transfers with different names** are one station when the station tables of the lines name the connection,
+  such as 大阪 / 梅田 / 東梅田 / 西梅田 / 北新地 / 大阪梅田, 三ノ宮 / 神戸三宮 / 三宮 / 三宮・花時計前,
+  難波 / JR難波 / 大阪難波 and 天王寺 / 大阪阿部野橋 / 天王寺駅前. `aliases` in `stations.csv` lists them.
+  The platforms are up to 533 m apart; `offset_exceptions.csv` has each distance. Stations that are near but not
+  named there stay apart: 伏見桃山 and 桃山御陵前, 御所 and 近鉄御所. 高井田 on 大和路線 is another station than 高井田中央.
 - **Lengths** are measured in the CRS of Tokyo, which adds about 0.2% at Osaka. Every line is
   within the tolerance of its reference.
-- `line_coverage` does not look at Kansai yet; it will once the other lines are in.
+- **Not in the game**: 山陽新幹線, and the lines of the six prefectures that do not run through 京阪神. `line_coverage`
+  checks the area from 姫路 to 草津 and from 和歌山 to 鞍馬; `data/n02_left_out.csv` has the reason of each missing line.
 
 ### Lines with branches
 
@@ -378,7 +389,7 @@ bundle apart again before the validator runs its rules on the parts.
 - `courses`: `{direction, label, end, legs}`. `direction` is a number other than 0 that
   is unique within the line; `label` is what the player sees; `legs` name stretches of
   the parts in riding order. Together the courses must ride every section both ways; a loop part may be ridden
-  one way only (ユーカリが丘線), and the bundle still lists its sections in both directions.
+  one way only (ユーカリが丘線, ポートライナー), and the bundle still lists its sections in both directions.
 - At each stop, courses that ride on over the same stops count as one ride, and the
   first in the list gives it its label. Different rides from one stop need different
   labels. 大江戸線 uses this to name its trains by where they are boarded.
@@ -597,7 +608,7 @@ and can override individual positive integer caps in `budgets`:
 | Cap | 23ku | capital-region (provisional) |
 |---|---:|---:|
 | `geojsonRaw` | 300,000 B | 1,835,008 B (1.75 MiB) |
-| `geojsonGzip` | 100,000 B | 460,800 B (450 KiB) |
+| `geojsonGzip` | 100,000 B | 563,200 B (550 KiB) |
 | `totalRaw` | 1,048,576 B | 3,670,016 B (3.5 MiB) |
 | `totalGzip` | 307,200 B | 921,600 B (900 KiB) |
 | `references` | 1,000 | 20,000 |

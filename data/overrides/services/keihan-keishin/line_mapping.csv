@@ -1,0 +1,7 @@
+from_id,to_id,n02_line,via,route,compose
+misasagi,yamashina,京津線,,,
+yamashina,shinomiya,京津線,,,
+shinomiya,oiwake,京津線,,,
+oiwake,otani-shiga,京津線,,,
+otani-shiga,kamisakaemachi,京津線,,,
+kamisakaemachi,biwako-hamaotsu,京津線,,,

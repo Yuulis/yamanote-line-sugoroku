@@ -1,0 +1,9 @@
+from_id,to_id,n02_line,via,route,compose
+wakayamashi,kinokawa,南海本線,,,
+kinokawa,higashi-matsue,加太線,,,
+higashi-matsue,nakamatsue,加太線,,,
+nakamatsue,hachimanmae,加太線,,,
+hachimanmae,nishinosho,加太線,,,
+nishinosho,nirigahama,加太線,,,
+nirigahama,isonoura,加太線,,,
+isonoura,kada,加太線,,,
