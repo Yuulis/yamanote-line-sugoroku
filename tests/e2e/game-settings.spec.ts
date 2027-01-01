@@ -154,6 +154,8 @@ test("very-fast menu speed survives reload with the existing settings payload", 
 
 for (const width of [1280, 390]) {
   test(`presentation survives reload and new game with one-line menu labels at ${width}px`, { tag: "@layout" }, async ({ page }, testInfo) => {
+    // Takes up to 30 s on a slow CI runner.
+    test.setTimeout(60_000);
     await page.setViewportSize({ width, height: 800 });
     await openTitle(page);
     await startNewGame(page);
