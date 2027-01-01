@@ -47,7 +47,7 @@ function menuRulesButton(page: Page) {
 }
 
 test("rules retain essential content on phone", { tag: "@layout" }, async ({ page, isMobile }) => {
-  const model = buildRulesGuide(DEFAULT_GAME_CONFIG);
+  const model = buildRulesGuide(DEFAULT_GAME_CONFIG, { targetServiceName: "山手線" });
   await page.setViewportSize(NARROW_VIEWPORT);
   await openTitle(page);
 
