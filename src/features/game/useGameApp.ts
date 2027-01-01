@@ -38,6 +38,7 @@ export interface GameAppControls extends Omit<GamePlay, "session"> {
 
 const FIRST_SAVE_ATTEMPT_ID = 1;
 const NO_SAVE_KEYS: readonly string[] = [];
+const NO_CONFIGS: readonly GameConfig[] = [];
 
 interface SaveTarget {
   readonly game: SavedGameState;
@@ -90,6 +91,8 @@ export function useGameApp(
     goalId?: string;
   },
   otherSaveKeys: readonly string[] = NO_SAVE_KEYS,
+  /** Rules of the goal's other starts: their games share the save. */
+  otherConfigs: readonly GameConfig[] = NO_CONFIGS,
 ): GameAppControls {
   const reducer = useCallback(
     (state: AppState, action: AppAction) =>
@@ -134,11 +137,11 @@ export function useGameApp(
   // saveRevision is a dependency only: it forces a re-read after deleting.
   const heldGame = state.screen === "title" ? state.pendingGame : undefined;
   // The game left with a decision open belongs to its own goal; another goal shows its own save.
-  const pendingGame = heldGame && sameConfig(heldGame.config, config) ? heldGame : undefined;
+  const pendingGame = heldGame && [config, ...otherConfigs].some((own) => sameConfig(heldGame.config, own)) ? heldGame : undefined;
   const saveLookup = useMemo<SaveLookup<SavedGameState> | null>(
     () => onTitle ? pendingGame ? { kind: "valid", game: pendingGame }
-      : readSave(storage, network, config, saveKey) : null,
-    [onTitle, pendingGame, storage, network, config, saveKey, saveRevision],
+      : readSave(storage, network, config, saveKey, otherConfigs) : null,
+    [onTitle, pendingGame, storage, network, config, otherConfigs, saveKey, saveRevision],
   );
 
   const rngSeed = session?.game.rngSeed;

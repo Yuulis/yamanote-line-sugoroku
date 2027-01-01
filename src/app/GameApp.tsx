@@ -11,7 +11,7 @@ import type { NetworkSource } from "../features/game/networkFromData";
 import { createGoalModel, goalMapBadge } from "../features/game/goalModel";
 import { recordsIdForGoal } from "../features/editions/goalIds";
 import { goalTrackOf, loopServiceId } from "../features/editions/registry";
-import type { Edition, EditionGoal, EditionId, EditionRegistry, GoalId } from "../features/editions/types";
+import type { Edition, EditionGoal, EditionId, EditionRegistry, GoalId, GoalStart } from "../features/editions/types";
 import { deriveCoverage } from "../features/records/coverage";
 import { personalBest, personalBestKey } from "../features/records/playerRecords";
 import { usePlayerRecords } from "../features/records/usePlayerRecords";
@@ -29,7 +29,7 @@ import { buildRulesGuide, type RulesGuidePlay } from "../features/game/rulesGuid
 import { type RailwayMapMode, RailwayMap } from "../features/map/RailwayMap";
 import { recentre } from "../features/map/railwayMapCamera";
 import { CC_BY_LICENSE_NAME, CC_BY_URL } from "../features/map/attribution";
-import type { GameState, LineMetadata } from "../types/network";
+import type { GameConfig, GameState, LineMetadata, StationId } from "../types/network";
 import type { SaveLookup } from "../features/game/store/persistence";
 import { hasGameProgress } from "../features/game/gameSession";
 import { overwriteProgressText } from "../features/game/resumePresentation";
@@ -54,6 +54,9 @@ interface GameAppProps {
     goals?: readonly EditionGoal[];
     goalId?: GoalId;
     onGoalChange?: (id: GoalId) => void;
+    starts?: readonly GoalStart[];
+    startId?: StationId;
+    onStartChange?: (id: StationId) => void;
   };
   /** One-shot title focus carried from the title shown during edition loading. */
   initialTitleFocus?: TitleTrigger;
@@ -64,6 +67,7 @@ interface GameAppProps {
 type PendingConfirm = { kind: "new-game"; message: string } | { kind: "delete-save" } | { kind: "leave-room" } | { kind: "alone" } | null;
 
 const NO_SAVE_KEYS: readonly string[] = [];
+const NO_CONFIGS: readonly GameConfig[] = [];
 const NO_LINES: readonly LineMetadata[] = [];
 const NO_STATIONS: readonly string[] = [];
 function noop(): void {}
@@ -91,9 +95,13 @@ export function GameApp({ data, network, networks, edition, onRoomGoal, picker, 
     () => edition.goals?.map(({ saveKey }) => saveKey).filter((key) => key !== edition.saveKey) ?? NO_SAVE_KEYS,
     [edition.goals, edition.saveKey],
   );
+  const otherConfigs = useMemo(
+    () => edition.goalStarts?.map((start) => start.config).filter((other) => other !== config) ?? NO_CONFIGS,
+    [edition.goalStarts, config],
+  );
   const app = useGameApp(network, storage, config, edition.saveKey, {
     settings: settings.settings, completedCount: loopCompletedCount, goalId: edition.goalId,
-  }, otherSaveKeys);
+  }, otherSaveKeys, otherConfigs);
   const recordsKey = personalBestKey(recordsIdForGoal(edition.id, edition.goalId), config.rulesetVersion);
   const committedGame = app.state.screen === "game" ? app.state.session.game
     : app.saveLookup?.kind === "valid" ? app.saveLookup.game : null;
@@ -119,10 +127,13 @@ export function GameApp({ data, network, networks, edition, onRoomGoal, picker, 
   const leaveTitle = useCallback(() => {
     if (titleTicket && !reducedMotion) setTicketTearing(tearTicket(titleTicket, () => setTicketTearing(false)));
   }, [titleTicket, reducedMotion]);
+  const { onGoalChange, onStartChange } = picker;
   const resumeSaved = useCallback((saved: GameState) => {
     leaveTitle();
+    // The rules and the next new game speak of the start of the game on screen.
+    if (saved.config.startStationId !== config.startStationId) onStartChange?.(saved.config.startStationId);
     app.resume(app.saveLookup?.kind === "valid" ? app.saveLookup.game : saved);
-  }, [app.resume, app.saveLookup, leaveTitle]);
+  }, [app.resume, app.saveLookup, leaveTitle, config.startStationId, onStartChange]);
   const { newGame, saveLookup, showTitle: showTitleScreen } = app;
   const startNewGame = useCallback(() => {
     leaveTitle();
@@ -149,7 +160,6 @@ export function GameApp({ data, network, networks, edition, onRoomGoal, picker, 
     setNotice(app.removeSave() ? "セーブデータを削除しました。" : "セーブデータを削除できませんでした。");
   };
 
-  const { onGoalChange } = picker;
   const { showTitle: showSoloTitle } = app;
   const soloPlaying = app.state.screen === "game";
   const { goals } = edition;

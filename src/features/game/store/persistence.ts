@@ -79,11 +79,13 @@ export function saveStatusMessage(result: SaveWriteResult | null): string {
 /**
  * Validate a stored payload with the production rules: same railway data,
  * same game rules, and every roll reproduced from the saved seed.
+ * `otherConfigs` are rules that are as good: those of the goal's other starts.
  */
 export function parseSave(
   json: string,
   network: RailwayNetwork,
   config: GameConfig,
+  otherConfigs: readonly GameConfig[] = [],
 ): Extract<SaveLookup<SavedGameState>, { kind: "valid" | "invalid" }> {
   try {
     const options: RestoreOptions = {
@@ -95,6 +97,8 @@ export function parseSave(
   } catch (error) {
     // Anything unexpected is still a bad save, never a crash of the title screen.
     const problem = isGameEngineError(error) ? PROBLEM_BY_CODE[error.code] : undefined;
+    const [next, ...rest] = otherConfigs;
+    if (problem === "rules" && next) return parseSave(json, network, next, rest);
     return { kind: "invalid", problem: problem ?? "corrupt" };
   }
 }
@@ -104,6 +108,7 @@ export function readSave(
   network: RailwayNetwork,
   config: GameConfig,
   saveKey = SAVE_STORAGE_KEY,
+  otherConfigs: readonly GameConfig[] = [],
 ): SaveLookup<SavedGameState> {
   if (!storage) return { kind: "unavailable" };
   let json: string | null;
@@ -113,7 +118,7 @@ export function readSave(
     return { kind: "unavailable" };
   }
   if (json === null) return { kind: "none" };
-  return parseSave(json, network, config);
+  return parseSave(json, network, config, otherConfigs);
 }
 
 /** A finished game only repeats its result; its record is kept apart. Unreadable saves stay. */

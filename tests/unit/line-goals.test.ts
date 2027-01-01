@@ -30,8 +30,8 @@ beforeAll(async () => {
 });
 
 /** One game without items, with the station of every turn. */
-function play(config: GameConfig, network: RailwayNetwork) {
-  let game = createItemGame({ ...config, itemPolicy: { ...config.itemPolicy!, dropChancePerMille: 0 } }, "line-goals", network);
+function play(config: GameConfig, network: RailwayNetwork, seed = "line-goals") {
+  let game = createItemGame({ ...config, itemPolicy: { ...config.itemPolicy!, dropChancePerMille: 0 } }, seed, network);
   while (game.status === "playing" && game.turn < TURN_CAP) game = playItemTurn(game, {}, network).state;
   return game;
 }
@@ -45,6 +45,23 @@ describe("line goals", () => {
     expect(game.status).toBe("completed");
     expect(goal.completedCount(game.completedSegmentIds)).toBe(goal.requiredCount);
     if (goal.returnStationId !== null) expect(game.currentStationId).toBe(goal.returnStationId);
+  });
+
+  it("starts the game of both loops on either of them, for the same sections and rules", () => {
+    const { network, goal, presentation } = played.get("both-loops")!;
+    const { starts, config: own, ticket: ownTicket } = goalOf("both-loops");
+    expect(starts!.map(({ ticket }) => ticket.start)).toEqual(["大阪", "新橋"]);
+    expect(starts![0]).toEqual({ config: own, ticket: ownTicket });
+    for (const { config, ticket } of starts!) {
+      expect(mainStationName(network, config.startStationId, presentation)).toBe(ticket.start);
+      expect({ ...config, startStationId: "", targetServiceId: "" }).toEqual({ ...own, startStationId: "", targetServiceId: "" });
+      // The map draws the same array again only when it is the same.
+      expect(config.coverServiceIds).toBe(own.coverServiceIds);
+      const game = play(config, network, "a");
+      expect(game).toMatchObject({ status: "completed", config: { startStationId: config.startStationId } });
+      expect(goal.completedCount(game.completedSegmentIds)).toBe(goal.requiredCount);
+    }
+    expect(LINE_GOALS.filter((candidate) => candidate.starts).map(({ id }) => id)).toEqual(["both-loops"]);
   });
 
   it("names lines, not the railway company, and fits the map's button", () => {

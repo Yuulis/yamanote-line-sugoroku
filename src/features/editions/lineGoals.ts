@@ -2,7 +2,7 @@ import type { GameConfig } from "../../types/network";
 import { ITEM_GAME_CONFIG } from "../game/gameConfig";
 import { LOOP_GOAL_ID } from "./goalIds";
 import { coverageGoalConfig } from "./operatorGoals";
-import type { GoalDefinition } from "./types";
+import type { GoalDefinition, GoalStart } from "./types";
 
 /** Seeded semantics of the goals below. Bump one with any rule it plays by, the shared item policy included. */
 const OSAKA_LOOP_RULESET_VERSION = "osaka-loop-1";
@@ -33,20 +33,30 @@ const OSAKA_LOOP_CONFIG: GameConfig = {
   serviceLottery: { ...ITEM_GAME_CONFIG.serviceLottery, target: { kind: "share", numerator: 1, denominator: 3 } },
 };
 
+const BOTH_LOOPS = ["jr-yamanote", "jrw-osaka-loop"];
+
+/** Both loops, from a station of either. */
+function bothLoopsFrom(start: string, startService: string, name: string, invitation: string): GoalStart {
+  return {
+    config: coverageGoalConfig({ rulesetVersion: LINE_COVERAGE_RULESET_VERSION, start, startService, services: BOTH_LOOPS }),
+    ticket: {
+      start: name, goal: "全線", direction: "どちら向きも", distance: "全49区間",
+      invitation: ["山手線と大阪環状線の全区間に乗ればクリア。", invitation],
+    },
+  };
+}
+
+const FROM_OSAKA = bothLoopsFrom("osaka", "jrw-osaka-loop", "大阪", "新幹線で東京をめざす、大旅行。");
+const FROM_SHIMBASHI = bothLoopsFrom("shimbashi", "jr-yamanote", "新橋", "新幹線で大阪をめざす、大旅行。");
+
 /** Goals about a line or two rather than an operator. `typicalTurns` as in operatorGoals.ts. */
 export const LINE_GOALS: readonly GoalDefinition[] = [
   {
     id: "both-loops",
     label: "東西の環状線",
     typicalTurns: 110,
-    config: coverageGoalConfig({
-      rulesetVersion: LINE_COVERAGE_RULESET_VERSION,
-      start: "osaka", startService: "jrw-osaka-loop", services: ["jr-yamanote", "jrw-osaka-loop"],
-    }),
-    ticket: {
-      start: "大阪", goal: "全線", direction: "どちら向きも", distance: "全49区間",
-      invitation: ["山手線と大阪環状線の全区間に乗ればクリア。", "東海道新幹線で東京へ向かう、大旅行きっぷ。"],
-    },
+    ...FROM_OSAKA,
+    starts: [FROM_OSAKA, FROM_SHIMBASHI],
   },
   {
     id: OSAKA_LOOP_GOAL_ID,
