@@ -1,0 +1,7 @@
+order,station_id,station_number,platform_selector,original_name,n02_name,n02_operator,source_reason
+0,chibaminato,CM01,,千葉みなと,千葉みなと,千葉都市モノレール,"Added for v3.0.0 (Issue #261); order, municipality and mileage checked against https://ja.wikipedia.org/wiki/千葉都市モノレール1号線, platform name against N02."
+1,chiba-monorail-shiyakushomae,CM02,,市役所前,市役所前,千葉都市モノレール,"Added for v3.0.0 (Issue #261); order, municipality and mileage checked against https://ja.wikipedia.org/wiki/千葉都市モノレール1号線, platform name against N02."
+2,chiba,CM03,,千葉,千葉,千葉都市モノレール,"Added for v3.0.0 (Issue #261); order, municipality and mileage checked against https://ja.wikipedia.org/wiki/千葉都市モノレール1号線, platform name against N02."
+3,chiba-monorail-sakaecho,CM16,,栄町,栄町,千葉都市モノレール,"Added for v3.0.0 (Issue #261); order, municipality and mileage checked against https://ja.wikipedia.org/wiki/千葉都市モノレール1号線, platform name against N02."
+4,chiba-monorail-yoshikawakoen,CM17,,葭川公園,葭川公園,千葉都市モノレール,"Added for v3.0.0 (Issue #261); order, municipality and mileage checked against https://ja.wikipedia.org/wiki/千葉都市モノレール1号線, platform name against N02."
+5,chiba-monorail-kenchomae,CM18,,県庁前,県庁前,千葉都市モノレール,"Added for v3.0.0 (Issue #261); order, municipality and mileage checked against https://ja.wikipedia.org/wiki/千葉都市モノレール1号線, platform name against N02."

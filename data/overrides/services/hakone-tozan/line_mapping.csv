@@ -1,0 +1,11 @@
+from_id,to_id,n02_line,via,route,compose
+odawara,hakone-tozan-hakone-itabashi,鉄道線,,,
+hakone-tozan-hakone-itabashi,hakone-tozan-kazamatsuri,鉄道線,,,
+hakone-tozan-kazamatsuri,hakone-tozan-iriuda,鉄道線,,,
+hakone-tozan-iriuda,hakone-tozan-hakone-yumoto,鉄道線,,,
+hakone-tozan-hakone-yumoto,hakone-tozan-tonosawa,鉄道線,,,
+hakone-tozan-tonosawa,hakone-tozan-ohiradai,鉄道線,,,
+hakone-tozan-ohiradai,hakone-tozan-miyanoshita,鉄道線,,,
+hakone-tozan-miyanoshita,hakone-tozan-kowakidani,鉄道線,,,
+hakone-tozan-kowakidani,hakone-tozan-chokoku-no-mori,鉄道線,,,
+hakone-tozan-chokoku-no-mori,hakone-tozan-gora,鉄道線,,,

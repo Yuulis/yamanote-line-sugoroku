@@ -1,0 +1,11 @@
+order,station_id,station_number,platform_selector,original_name,n02_name,n02_operator,source_reason
+0,choshi,CD01,,銚子,銚子,銚子電気鉄道,"Added for v3.0.0 (Issue #261); order, municipality and mileage checked against https://ja.wikipedia.org/wiki/銚子電気鉄道線, platform name against N02."
+1,choden-nakanocho,CD02,,仲ノ町,仲ノ町,銚子電気鉄道,"Added for v3.0.0 (Issue #261); order, municipality and mileage checked against https://ja.wikipedia.org/wiki/銚子電気鉄道線, platform name against N02."
+2,choden-kannon,CD03,,観音,観音,銚子電気鉄道,"Added for v3.0.0 (Issue #261); order, municipality and mileage checked against https://ja.wikipedia.org/wiki/銚子電気鉄道線, platform name against N02."
+3,choden-moto-choshi,CD04,,本銚子,本銚子,銚子電気鉄道,"Added for v3.0.0 (Issue #261); order, municipality and mileage checked against https://ja.wikipedia.org/wiki/銚子電気鉄道線, platform name against N02."
+4,choden-kasagami-kurohae,CD05,,笠上黒生,笠上黒生,銚子電気鉄道,"Added for v3.0.0 (Issue #261); order, municipality and mileage checked against https://ja.wikipedia.org/wiki/銚子電気鉄道線, platform name against N02."
+5,choden-nishi-ashikajima,CD06,,西海鹿島,西海鹿島,銚子電気鉄道,"Added for v3.0.0 (Issue #261); order, municipality and mileage checked against https://ja.wikipedia.org/wiki/銚子電気鉄道線, platform name against N02."
+6,choden-ashikajima,CD07,,海鹿島,海鹿島,銚子電気鉄道,"Added for v3.0.0 (Issue #261); order, municipality and mileage checked against https://ja.wikipedia.org/wiki/銚子電気鉄道線, platform name against N02."
+7,choden-kimigahama,CD08,,君ケ浜,君ヶ浜,銚子電気鉄道,"Added for v3.0.0 (Issue #261); order, municipality and mileage checked against https://ja.wikipedia.org/wiki/銚子電気鉄道線, platform name against N02."
+8,choden-inubo,CD09,,犬吠,犬吠,銚子電気鉄道,"Added for v3.0.0 (Issue #261); order, municipality and mileage checked against https://ja.wikipedia.org/wiki/銚子電気鉄道線, platform name against N02."
+9,choden-tokawa,CD10,,外川,外川,銚子電気鉄道,"Added for v3.0.0 (Issue #261); order, municipality and mileage checked against https://ja.wikipedia.org/wiki/銚子電気鉄道線, platform name against N02."

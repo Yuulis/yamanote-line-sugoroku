@@ -1,0 +1,5 @@
+from_id,to_id,n02_line,via,route,compose
+yukarigaoka-koen,yukarigaoka-joshidai,ユーカリが丘線,,,
+yukarigaoka-joshidai,yukarigaoka-chugakko,ユーカリが丘線,,,
+yukarigaoka-chugakko,yukarigaoka-ino,ユーカリが丘線,,,
+yukarigaoka-ino,yukarigaoka-koen,ユーカリが丘線,,,

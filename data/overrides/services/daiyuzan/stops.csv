@@ -1,0 +1,13 @@
+order,station_id,station_number,platform_selector,original_name,n02_name,n02_operator,source_reason
+0,odawara,ID01,,小田原,小田原,伊豆箱根鉄道,"Added for v3.0.0 (Issue #261); order, municipality and mileage checked against https://ja.wikipedia.org/wiki/伊豆箱根鉄道大雄山線, platform name against N02."
+1,daiyuzan-midoricho,ID02,,緑町,緑町,伊豆箱根鉄道,"Added for v3.0.0 (Issue #261); order, municipality and mileage checked against https://ja.wikipedia.org/wiki/伊豆箱根鉄道大雄山線, platform name against N02."
+2,daiyuzan-isaida,ID03,,井細田,井細田,伊豆箱根鉄道,"Added for v3.0.0 (Issue #261); order, municipality and mileage checked against https://ja.wikipedia.org/wiki/伊豆箱根鉄道大雄山線, platform name against N02."
+3,daiyuzan-gohyakurakan,ID04,,五百羅漢,五百羅漢,伊豆箱根鉄道,"Added for v3.0.0 (Issue #261); order, municipality and mileage checked against https://ja.wikipedia.org/wiki/伊豆箱根鉄道大雄山線, platform name against N02."
+4,daiyuzan-anabe,ID05,,穴部,穴部,伊豆箱根鉄道,"Added for v3.0.0 (Issue #261); order, municipality and mileage checked against https://ja.wikipedia.org/wiki/伊豆箱根鉄道大雄山線, platform name against N02."
+5,daiyuzan-iidaoka,ID06,,飯田岡,飯田岡,伊豆箱根鉄道,"Added for v3.0.0 (Issue #261); order, municipality and mileage checked against https://ja.wikipedia.org/wiki/伊豆箱根鉄道大雄山線, platform name against N02."
+6,daiyuzan-sagami-numata,ID07,,相模沼田,相模沼田,伊豆箱根鉄道,"Added for v3.0.0 (Issue #261); order, municipality and mileage checked against https://ja.wikipedia.org/wiki/伊豆箱根鉄道大雄山線, platform name against N02."
+7,daiyuzan-iwahara,ID08,,岩原,岩原,伊豆箱根鉄道,"Added for v3.0.0 (Issue #261); order, municipality and mileage checked against https://ja.wikipedia.org/wiki/伊豆箱根鉄道大雄山線, platform name against N02."
+8,daiyuzan-tsukahara,ID09,,塚原,塚原,伊豆箱根鉄道,"Added for v3.0.0 (Issue #261); order, municipality and mileage checked against https://ja.wikipedia.org/wiki/伊豆箱根鉄道大雄山線, platform name against N02."
+9,daiyuzan-wadagahara,ID10,,和田河原,和田河原,伊豆箱根鉄道,"Added for v3.0.0 (Issue #261); order, municipality and mileage checked against https://ja.wikipedia.org/wiki/伊豆箱根鉄道大雄山線, platform name against N02."
+10,daiyuzan-fujifilm-mae,ID11,,富士フイルム前,富士フイルム前,伊豆箱根鉄道,"Added for v3.0.0 (Issue #261); order, municipality and mileage checked against https://ja.wikipedia.org/wiki/伊豆箱根鉄道大雄山線, platform name against N02."
+11,daiyuzan-daiyuzan,ID12,,大雄山,大雄山,伊豆箱根鉄道,"Added for v3.0.0 (Issue #261); order, municipality and mileage checked against https://ja.wikipedia.org/wiki/伊豆箱根鉄道大雄山線, platform name against N02."

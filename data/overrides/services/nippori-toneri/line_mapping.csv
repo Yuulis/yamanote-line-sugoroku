@@ -1,0 +1,13 @@
+from_id,to_id,n02_line,via,route,compose
+nippori,nishi-nippori,日暮里・舎人ライナー,,,
+nishi-nippori,toneri-akado-shogakkomae,日暮里・舎人ライナー,,,
+toneri-akado-shogakkomae,toneri-kumanomae,日暮里・舎人ライナー,,,
+toneri-kumanomae,toneri-adachi-odai,日暮里・舎人ライナー,,,
+toneri-adachi-odai,toneri-ogi-ohashi,日暮里・舎人ライナー,,,
+toneri-ogi-ohashi,toneri-koya,日暮里・舎人ライナー,,,
+toneri-koya,toneri-kohoku,日暮里・舎人ライナー,,,
+toneri-kohoku,toneri-nishiaraidaishi-nishi,日暮里・舎人ライナー,,,
+toneri-nishiaraidaishi-nishi,toneri-yazaike,日暮里・舎人ライナー,,,
+toneri-yazaike,toneri-toneri-koen,日暮里・舎人ライナー,,,
+toneri-toneri-koen,toneri-toneri,日暮里・舎人ライナー,,,
+toneri-toneri,toneri-minumadai-shinsuikoen,日暮里・舎人ライナー,,,

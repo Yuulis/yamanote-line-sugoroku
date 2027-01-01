@@ -1,0 +1,12 @@
+station_id,prefecture,municipality,in_area
+hamamatsucho,東京都,港区,true
+tokyo-monorail-tennozu-isle,東京都,品川区,true
+tokyo-monorail-oi-keibajomae,東京都,品川区,true
+tokyo-monorail-ryutsu-center,東京都,大田区,true
+tokyo-monorail-showajima,東京都,大田区,true
+tokyo-monorail-seibijo,東京都,大田区,true
+keikyu-tenkubashi,東京都,大田区,true
+keikyu-haneda-airport-terminal-3,東京都,大田区,true
+tokyo-monorail-shin-seibijo,東京都,大田区,true
+keikyu-haneda-airport-terminal-1-2,東京都,大田区,true
+tokyo-monorail-haneda-airport-terminal-2,東京都,大田区,true

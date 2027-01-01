@@ -1,0 +1,10 @@
+order,station_id,station_number,platform_selector,original_name,n02_name,n02_operator,source_reason
+0,tobu-shin-fujiwara,,,新藤原,新藤原,野岩鉄道,"Added for v3.0.0 (Issue #261); order, municipality and mileage checked against https://ja.wikipedia.org/wiki/野岩鉄道会津鬼怒川線, platform name against N02."
+1,yagan-ryuokyo,,,龍王峡,龍王峡,野岩鉄道,"Added for v3.0.0 (Issue #261); order, municipality and mileage checked against https://ja.wikipedia.org/wiki/野岩鉄道会津鬼怒川線, platform name against N02."
+2,yagan-kawaji-onsen,,,川治温泉,川治温泉,野岩鉄道,"Added for v3.0.0 (Issue #261); order, municipality and mileage checked against https://ja.wikipedia.org/wiki/野岩鉄道会津鬼怒川線, platform name against N02."
+3,yagan-kawaji-yumoto,,,川治湯元,川治湯元,野岩鉄道,"Added for v3.0.0 (Issue #261); order, municipality and mileage checked against https://ja.wikipedia.org/wiki/野岩鉄道会津鬼怒川線, platform name against N02."
+4,yagan-yunishigawa-onsen,,,湯西川温泉,湯西川温泉,野岩鉄道,"Added for v3.0.0 (Issue #261); order, municipality and mileage checked against https://ja.wikipedia.org/wiki/野岩鉄道会津鬼怒川線, platform name against N02."
+5,yagan-naka-miyori-onsen,,,中三依温泉,中三依温泉,野岩鉄道,"Added for v3.0.0 (Issue #261); order, municipality and mileage checked against https://ja.wikipedia.org/wiki/野岩鉄道会津鬼怒川線, platform name against N02."
+6,yagan-kami-miyori-shiobara-onsenguchi,,,上三依塩原温泉口,上三依塩原温泉口,野岩鉄道,"Added for v3.0.0 (Issue #261); order, municipality and mileage checked against https://ja.wikipedia.org/wiki/野岩鉄道会津鬼怒川線, platform name against N02."
+7,yagan-ojika-kogen,,,男鹿高原,男鹿高原,野岩鉄道,"Added for v3.0.0 (Issue #261); order, municipality and mileage checked against https://ja.wikipedia.org/wiki/野岩鉄道会津鬼怒川線, platform name against N02."
+8,yagan-aizukogen-ozeguchi,,,会津高原尾瀬口,会津高原尾瀬口,野岩鉄道,"Added for v3.0.0 (Issue #261); order, municipality and mileage checked against https://ja.wikipedia.org/wiki/野岩鉄道会津鬼怒川線, platform name against N02."

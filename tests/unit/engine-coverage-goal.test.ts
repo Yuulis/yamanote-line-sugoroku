@@ -291,5 +291,5 @@ describe("coverage goals on the shipped network", () => {
       expect(result.network.segmentsById.has("jr-yamanote:shinagawa:takanawa-gateway")).toBe(true);
       expect(result.network.segmentsById.has("jr-yamanote:takanawa-gateway:shinagawa")).toBe(true);
     }
-  });
+  }, 20_000); // One network per operator: 46 of them.
 });

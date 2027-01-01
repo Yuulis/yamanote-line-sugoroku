@@ -1,0 +1,11 @@
+from_id,to_id,n02_line,via,route,compose
+hamamatsucho,tokyo-monorail-tennozu-isle,東京モノレール羽田空港線,,,
+tokyo-monorail-tennozu-isle,tokyo-monorail-oi-keibajomae,東京モノレール羽田空港線,,,
+tokyo-monorail-oi-keibajomae,tokyo-monorail-ryutsu-center,東京モノレール羽田空港線,,,
+tokyo-monorail-ryutsu-center,tokyo-monorail-showajima,東京モノレール羽田空港線,,,
+tokyo-monorail-showajima,tokyo-monorail-seibijo,東京モノレール羽田空港線,,,
+tokyo-monorail-seibijo,keikyu-tenkubashi,東京モノレール羽田空港線,,,
+keikyu-tenkubashi,keikyu-haneda-airport-terminal-3,東京モノレール羽田空港線,,,
+keikyu-haneda-airport-terminal-3,tokyo-monorail-shin-seibijo,東京モノレール羽田空港線,,,
+tokyo-monorail-shin-seibijo,keikyu-haneda-airport-terminal-1-2,東京モノレール羽田空港線,,,
+keikyu-haneda-airport-terminal-1-2,tokyo-monorail-haneda-airport-terminal-2,東京モノレール羽田空港線,,,

@@ -1,0 +1,8 @@
+from_id,to_id,n02_line,via,route,compose
+shin-kiba,rinkai-shinonome,臨海副都心線,,,
+rinkai-shinonome,yurikamome-ariake,臨海副都心線,,,
+yurikamome-ariake,rinkai-tokyo-teleport,臨海副都心線,,,
+rinkai-tokyo-teleport,tokyo-monorail-tennozu-isle,臨海副都心線,,,
+tokyo-monorail-tennozu-isle,rinkai-shinagawa-seaside,臨海副都心線,,,
+rinkai-shinagawa-seaside,oimachi,臨海副都心線,,,
+oimachi,osaki,臨海副都心線,,,

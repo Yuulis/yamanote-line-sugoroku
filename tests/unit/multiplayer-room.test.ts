@@ -248,11 +248,13 @@ describe("playing in a room", () => {
   }, TEST_TIMEOUT_MS);
 
   it.each(["slow", "normal"] as const)("shows every turn within the time the server adds for it, at the speed %s", async (speedId) => {
-    await startGame();
+    // Nobody wins within these turns with this seed.
+    await startGame("game-1");
     act(() => settings.selectSpeed(speedId));
     let hurried = 0;
     for (let turn = 0; turn < 12; turn += 1) {
-      act(() => { const { turn: before } = server.match!; while (server.match!.turn === before) server.timeLimitPasses(); });
+      act(() => { const { turn: before } = server.match!; while (server.match!.turn === before && server.match!.step !== "over") server.timeLimitPasses(); });
+      expect(server.match!.step).not.toBe("over");
       await wait(200);
       expect(screen.turnShown).toBe(false);
       if (screen.movement.maxMs! < 5400) hurried += 1;

@@ -1,0 +1,12 @@
+order,station_id,station_number,platform_selector,original_name,n02_name,n02_operator,source_reason
+0,hamamatsucho,MO01,,モノレール浜松町,モノレール浜松町,東京モノレール,"Added for v3.0.0 (Issue #261); order, municipality and mileage checked against https://ja.wikipedia.org/wiki/東京モノレール羽田空港線, platform name against N02."
+1,tokyo-monorail-tennozu-isle,MO02,,天王洲アイル,天王洲アイル,東京モノレール,"Added for v3.0.0 (Issue #261); order, municipality and mileage checked against https://ja.wikipedia.org/wiki/東京モノレール羽田空港線, platform name against N02."
+2,tokyo-monorail-oi-keibajomae,MO03,,大井競馬場前,大井競馬場前,東京モノレール,"Added for v3.0.0 (Issue #261); order, municipality and mileage checked against https://ja.wikipedia.org/wiki/東京モノレール羽田空港線, platform name against N02."
+3,tokyo-monorail-ryutsu-center,MO04,,流通センター,流通センター,東京モノレール,"Added for v3.0.0 (Issue #261); order, municipality and mileage checked against https://ja.wikipedia.org/wiki/東京モノレール羽田空港線, platform name against N02."
+4,tokyo-monorail-showajima,MO05,,昭和島,昭和島,東京モノレール,"Added for v3.0.0 (Issue #261); order, municipality and mileage checked against https://ja.wikipedia.org/wiki/東京モノレール羽田空港線, platform name against N02."
+5,tokyo-monorail-seibijo,MO06,,整備場,整備場,東京モノレール,"Added for v3.0.0 (Issue #261); order, municipality and mileage checked against https://ja.wikipedia.org/wiki/東京モノレール羽田空港線, platform name against N02."
+6,keikyu-tenkubashi,MO07,,天空橋,天空橋,東京モノレール,"Added for v3.0.0 (Issue #261); order, municipality and mileage checked against https://ja.wikipedia.org/wiki/東京モノレール羽田空港線, platform name against N02."
+7,keikyu-haneda-airport-terminal-3,MO08,,羽田空港第3ターミナル,羽田空港第3ターミナル,東京モノレール,"Added for v3.0.0 (Issue #261); order, municipality and mileage checked against https://ja.wikipedia.org/wiki/東京モノレール羽田空港線, platform name against N02."
+8,tokyo-monorail-shin-seibijo,MO09,,新整備場,新整備場,東京モノレール,"Added for v3.0.0 (Issue #261); order, municipality and mileage checked against https://ja.wikipedia.org/wiki/東京モノレール羽田空港線, platform name against N02."
+9,keikyu-haneda-airport-terminal-1-2,MO10,,羽田空港第1ターミナル,羽田空港第1ターミナル,東京モノレール,"Added for v3.0.0 (Issue #261); order, municipality and mileage checked against https://ja.wikipedia.org/wiki/東京モノレール羽田空港線, platform name against N02."
+10,tokyo-monorail-haneda-airport-terminal-2,MO11,,羽田空港第2ターミナル,羽田空港第2ターミナル,東京モノレール,"Added for v3.0.0 (Issue #261); order, municipality and mileage checked against https://ja.wikipedia.org/wiki/東京モノレール羽田空港線, platform name against N02."

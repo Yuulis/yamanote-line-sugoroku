@@ -7378,6 +7378,1734 @@
         "first": "service-boundary",
         "last": "terminus"
       }
+    },
+    {
+      "id": "yurikamome",
+      "name": "ゆりかもめ",
+      "kind": "local",
+      "lineIds": [
+        "yurikamome"
+      ],
+      "color": "#0067C0",
+      "circular": false,
+      "directionLabels": {
+        "forward": "豊洲方面",
+        "backward": "新橋方面"
+      },
+      "endpoints": {
+        "first": "terminus",
+        "last": "terminus"
+      },
+      "expectedStopCount": 16,
+      "lengthRef": {
+        "km": 14.7,
+        "toleranceKm": 1.5,
+        "source": "Operating distance 新橋–豊洲 14.7 km (https://ja.wikipedia.org/wiki/ゆりかもめ東京臨海新交通臨海線)."
+      },
+      "stationNumberRules": {
+        "sequence": [
+          "U01",
+          "U02",
+          "U03",
+          "U04",
+          "U05",
+          "U06",
+          "U07",
+          "U08",
+          "U09",
+          "U10",
+          "U11",
+          "U12",
+          "U13",
+          "U14",
+          "U15",
+          "U16"
+        ],
+        "reason": "Official station numbers in stop order."
+      },
+      "scopeSource": "Real termini of the line (Issue #261); scope.csv lists every stop.",
+      "operator": "ゆりかもめ",
+      "n02Operator": "ゆりかもめ",
+      "areaPrefectures": [
+        "東京都"
+      ]
+    },
+    {
+      "id": "nippori-toneri",
+      "name": "日暮里・舎人ライナー",
+      "kind": "local",
+      "lineIds": [
+        "nippori-toneri"
+      ],
+      "color": "#D53A77",
+      "circular": false,
+      "directionLabels": {
+        "forward": "見沼代親水公園方面",
+        "backward": "日暮里方面"
+      },
+      "endpoints": {
+        "first": "terminus",
+        "last": "terminus"
+      },
+      "expectedStopCount": 13,
+      "lengthRef": {
+        "km": 9.7,
+        "toleranceKm": 1.5,
+        "source": "Operating distance 日暮里–見沼代親水公園 9.7 km (https://ja.wikipedia.org/wiki/日暮里・舎人ライナー)."
+      },
+      "stationNumberRules": {
+        "sequence": [
+          "NT01",
+          "NT02",
+          "NT03",
+          "NT04",
+          "NT05",
+          "NT06",
+          "NT07",
+          "NT08",
+          "NT09",
+          "NT10",
+          "NT11",
+          "NT12",
+          "NT13"
+        ],
+        "reason": "Official station numbers in stop order."
+      },
+      "scopeSource": "Real termini of the line (Issue #261); scope.csv lists every stop.",
+      "operator": "東京都交通局",
+      "n02Operator": "東京都",
+      "areaPrefectures": [
+        "東京都"
+      ]
+    },
+    {
+      "id": "toden-arakawa",
+      "name": "都電荒川線",
+      "kind": "local",
+      "lineIds": [
+        "toden-arakawa"
+      ],
+      "color": "#EE86A7",
+      "circular": false,
+      "directionLabels": {
+        "forward": "早稲田方面",
+        "backward": "三ノ輪橋方面"
+      },
+      "endpoints": {
+        "first": "terminus",
+        "last": "terminus"
+      },
+      "expectedStopCount": 30,
+      "lengthRef": {
+        "km": 12.2,
+        "toleranceKm": 1.5,
+        "source": "Operating distance 三ノ輪橋–早稲田 12.2 km (https://ja.wikipedia.org/wiki/都電荒川線)."
+      },
+      "stationNumberRules": {
+        "sequence": [
+          "SA01",
+          "SA02",
+          "SA03",
+          "SA04",
+          "SA05",
+          "SA06",
+          "SA07",
+          "SA08",
+          "SA09",
+          "SA10",
+          "SA11",
+          "SA12",
+          "SA13",
+          "SA14",
+          "SA15",
+          "SA16",
+          "SA17",
+          "SA18",
+          "SA19",
+          "SA20",
+          "SA21",
+          "SA22",
+          "SA23",
+          "SA24",
+          "SA25",
+          "SA26",
+          "SA27",
+          "SA28",
+          "SA29",
+          "SA30"
+        ],
+        "reason": "Official station numbers in stop order."
+      },
+      "scopeSource": "Real termini of the line (Issue #261); scope.csv lists every stop.",
+      "operator": "東京都交通局",
+      "n02Operator": "東京都",
+      "areaPrefectures": [
+        "東京都"
+      ]
+    },
+    {
+      "id": "yokohama-seaside",
+      "name": "金沢シーサイドライン",
+      "kind": "local",
+      "lineIds": [
+        "yokohama-seaside"
+      ],
+      "color": "#F68B1E",
+      "circular": false,
+      "directionLabels": {
+        "forward": "金沢八景方面",
+        "backward": "新杉田方面"
+      },
+      "endpoints": {
+        "first": "terminus",
+        "last": "terminus"
+      },
+      "expectedStopCount": 14,
+      "lengthRef": {
+        "km": 10.8,
+        "toleranceKm": 1.5,
+        "source": "Operating distance 新杉田–金沢八景 10.8 km (https://ja.wikipedia.org/wiki/横浜シーサイドライン金沢シーサイドライン)."
+      },
+      "stationNumberRules": {
+        "sequence": [
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        "reason": "The official numbers 1–14 are not of the letter-and-two-digits form and stay blank."
+      },
+      "scopeSource": "Real termini of the line (Issue #261); scope.csv lists every stop.",
+      "operator": "横浜シーサイドライン",
+      "n02Operator": "横浜シーサイドライン",
+      "areaPrefectures": [
+        "神奈川県"
+      ]
+    },
+    {
+      "id": "new-shuttle",
+      "name": "ニューシャトル",
+      "kind": "local",
+      "lineIds": [
+        "new-shuttle"
+      ],
+      "color": "#339999",
+      "circular": false,
+      "directionLabels": {
+        "forward": "内宿方面",
+        "backward": "大宮方面"
+      },
+      "endpoints": {
+        "first": "terminus",
+        "last": "terminus"
+      },
+      "expectedStopCount": 13,
+      "lengthRef": {
+        "km": 12.7,
+        "toleranceKm": 1.5,
+        "source": "Operating distance 大宮–内宿 12.7 km (https://ja.wikipedia.org/wiki/埼玉新都市交通伊奈線)."
+      },
+      "stationNumberRules": {
+        "sequence": [
+          "NS01",
+          "NS02",
+          "NS03",
+          "NS04",
+          "NS05",
+          "NS06",
+          "NS07",
+          "NS08",
+          "NS09",
+          "NS10",
+          "NS11",
+          "NS12",
+          "NS13"
+        ],
+        "reason": "Official station numbers in stop order."
+      },
+      "scopeSource": "Real termini of the line (Issue #261); scope.csv lists every stop.",
+      "operator": "埼玉新都市交通",
+      "n02Operator": "埼玉新都市交通",
+      "areaPrefectures": [
+        "埼玉県"
+      ]
+    },
+    {
+      "id": "yukarigaoka",
+      "name": "ユーカリが丘線",
+      "kind": "local",
+      "lineIds": [
+        "yukarigaoka"
+      ],
+      "color": "#2F9D66",
+      "circular": false,
+      "directionLabels": {
+        "forward": "公園方面",
+        "backward": "ユーカリが丘方面"
+      },
+      "endpoints": {
+        "first": "terminus",
+        "last": "terminus"
+      },
+      "expectedStopCount": 3,
+      "lengthRef": {
+        "km": 1.1,
+        "toleranceKm": 0.3,
+        "source": "Operating distance Yūkarigaoka–Kōen 1.1 km of the 4.1 km line (https://ja.wikipedia.org/wiki/山万ユーカリが丘線)."
+      },
+      "stationNumberRules": {
+        "sequence": [
+          "",
+          "",
+          ""
+        ],
+        "reason": "The operator publishes no station numbers for these stops."
+      },
+      "scopeSource": "Real termini of the line (Issue #261); scope.csv lists every stop.",
+      "operator": "山万",
+      "n02Operator": "山万",
+      "areaPrefectures": [
+        "千葉県"
+      ]
+    },
+    {
+      "id": "yukarigaoka-loop",
+      "name": "ユーカリが丘線 環状部",
+      "kind": "local",
+      "lineIds": [
+        "yukarigaoka-loop"
+      ],
+      "color": "#2F9D66",
+      "circular": true,
+      "directionLabels": {
+        "forward": "女子大・井野方面",
+        "backward": "井野・女子大方面"
+      },
+      "expectedStopCount": 4,
+      "lengthRef": {
+        "km": 3.0,
+        "toleranceKm": 0.3,
+        "source": "Operating distance of the loop Kōen–Joshidai–Ino–Kōen, 3.0 km of the 4.1 km line (https://ja.wikipedia.org/wiki/山万ユーカリが丘線)."
+      },
+      "stationNumberRules": {
+        "sequence": [
+          "",
+          "",
+          "",
+          ""
+        ],
+        "reason": "The operator publishes no station numbers for these stops."
+      },
+      "scopeSource": "Real termini of the line (Issue #261); scope.csv lists every stop.",
+      "operator": "山万",
+      "n02Operator": "山万",
+      "areaPrefectures": [
+        "千葉県"
+      ]
+    },
+    {
+      "id": "tokyo-monorail",
+      "name": "東京モノレール",
+      "kind": "local",
+      "lineIds": [
+        "tokyo-monorail"
+      ],
+      "color": "#003686",
+      "circular": false,
+      "directionLabels": {
+        "forward": "羽田空港第2ターミナル方面",
+        "backward": "モノレール浜松町方面"
+      },
+      "endpoints": {
+        "first": "terminus",
+        "last": "terminus"
+      },
+      "expectedStopCount": 11,
+      "lengthRef": {
+        "km": 17.8,
+        "toleranceKm": 1.5,
+        "source": "Operating distance モノレール浜松町–羽田空港第2ターミナル 17.8 km (https://ja.wikipedia.org/wiki/東京モノレール羽田空港線)."
+      },
+      "stationNumberRules": {
+        "sequence": [
+          "MO01",
+          "MO02",
+          "MO03",
+          "MO04",
+          "MO05",
+          "MO06",
+          "MO07",
+          "MO08",
+          "MO09",
+          "MO10",
+          "MO11"
+        ],
+        "reason": "Official station numbers in stop order."
+      },
+      "scopeSource": "Real termini of the line (Issue #261); scope.csv lists every stop.",
+      "operator": "東京モノレール",
+      "n02Operator": "東京モノレール",
+      "areaPrefectures": [
+        "東京都"
+      ]
+    },
+    {
+      "id": "tama-monorail",
+      "name": "多摩モノレール",
+      "kind": "local",
+      "lineIds": [
+        "tama-monorail"
+      ],
+      "color": "#FF6633",
+      "circular": false,
+      "directionLabels": {
+        "forward": "多摩センター方面",
+        "backward": "上北台方面"
+      },
+      "endpoints": {
+        "first": "terminus",
+        "last": "terminus"
+      },
+      "expectedStopCount": 19,
+      "lengthRef": {
+        "km": 16.0,
+        "toleranceKm": 1.5,
+        "source": "Operating distance 上北台–多摩センター 16.0 km (https://ja.wikipedia.org/wiki/多摩都市モノレール線)."
+      },
+      "stationNumberRules": {
+        "sequence": [
+          "TT19",
+          "TT18",
+          "TT17",
+          "TT16",
+          "TT15",
+          "TT14",
+          "TT13",
+          "TT12",
+          "TT11",
+          "TT10",
+          "TT09",
+          "TT08",
+          "TT07",
+          "TT06",
+          "TT05",
+          "TT04",
+          "TT03",
+          "TT02",
+          "TT01"
+        ],
+        "reason": "Official station numbers in stop order."
+      },
+      "scopeSource": "Real termini of the line (Issue #261); scope.csv lists every stop.",
+      "operator": "多摩都市モノレール",
+      "n02Operator": "多摩都市モノレール",
+      "areaPrefectures": [
+        "東京都"
+      ]
+    },
+    {
+      "id": "chiba-monorail",
+      "name": "千葉モノレール 1号線",
+      "kind": "local",
+      "lineIds": [
+        "chiba-monorail"
+      ],
+      "color": "#2843BA",
+      "circular": false,
+      "directionLabels": {
+        "forward": "県庁前方面",
+        "backward": "千葉みなと方面"
+      },
+      "endpoints": {
+        "first": "terminus",
+        "last": "terminus"
+      },
+      "expectedStopCount": 6,
+      "lengthRef": {
+        "km": 3.2,
+        "toleranceKm": 0.5,
+        "source": "Operating distance 千葉みなと–県庁前 3.2 km (https://ja.wikipedia.org/wiki/千葉都市モノレール1号線)."
+      },
+      "stationNumberRules": {
+        "sequence": [
+          "CM01",
+          "CM02",
+          "CM03",
+          "CM16",
+          "CM17",
+          "CM18"
+        ],
+        "reason": "Official station numbers in stop order."
+      },
+      "scopeSource": "Real termini of the line (Issue #261); scope.csv lists every stop.",
+      "operator": "千葉都市モノレール",
+      "n02Operator": "千葉都市モノレール",
+      "areaPrefectures": [
+        "千葉県"
+      ]
+    },
+    {
+      "id": "chiba-monorail-2",
+      "name": "千葉モノレール 2号線",
+      "kind": "local",
+      "lineIds": [
+        "chiba-monorail-2"
+      ],
+      "color": "#2843BA",
+      "circular": false,
+      "directionLabels": {
+        "forward": "千城台方面",
+        "backward": "千葉方面"
+      },
+      "endpoints": {
+        "first": "terminus",
+        "last": "terminus"
+      },
+      "expectedStopCount": 13,
+      "lengthRef": {
+        "km": 12.0,
+        "toleranceKm": 1.5,
+        "source": "Operating distance 千葉–千城台 12.0 km (https://ja.wikipedia.org/wiki/千葉都市モノレール2号線)."
+      },
+      "stationNumberRules": {
+        "sequence": [
+          "CM03",
+          "CM04",
+          "CM05",
+          "CM06",
+          "CM07",
+          "CM08",
+          "CM09",
+          "CM10",
+          "CM11",
+          "CM12",
+          "CM13",
+          "CM14",
+          "CM15"
+        ],
+        "reason": "Official station numbers in stop order."
+      },
+      "scopeSource": "Real termini of the line (Issue #261); scope.csv lists every stop.",
+      "operator": "千葉都市モノレール",
+      "n02Operator": "千葉都市モノレール",
+      "areaPrefectures": [
+        "千葉県"
+      ]
+    },
+    {
+      "id": "shonan-monorail",
+      "name": "湘南モノレール",
+      "kind": "local",
+      "lineIds": [
+        "shonan-monorail"
+      ],
+      "color": "#D7282F",
+      "circular": false,
+      "directionLabels": {
+        "forward": "湘南江の島方面",
+        "backward": "大船方面"
+      },
+      "endpoints": {
+        "first": "terminus",
+        "last": "terminus"
+      },
+      "expectedStopCount": 8,
+      "lengthRef": {
+        "km": 6.6,
+        "toleranceKm": 1.5,
+        "source": "Operating distance 大船–湘南江の島 6.6 km (https://ja.wikipedia.org/wiki/湘南モノレール江の島線)."
+      },
+      "stationNumberRules": {
+        "sequence": [
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        "reason": "The official numbers SMR1–SMR8 are not of the letter-and-two-digits form and stay blank."
+      },
+      "scopeSource": "Real termini of the line (Issue #261); scope.csv lists every stop.",
+      "operator": "湘南モノレール",
+      "n02Operator": "湘南モノレール",
+      "areaPrefectures": [
+        "神奈川県"
+      ]
+    },
+    {
+      "id": "utsunomiya-lrt",
+      "name": "宇都宮ライトレール",
+      "kind": "local",
+      "lineIds": [
+        "utsunomiya-lrt"
+      ],
+      "color": "#FFD700",
+      "circular": false,
+      "directionLabels": {
+        "forward": "芳賀・高根沢工業団地方面",
+        "backward": "宇都宮駅東口方面"
+      },
+      "endpoints": {
+        "first": "terminus",
+        "last": "terminus"
+      },
+      "expectedStopCount": 19,
+      "lengthRef": {
+        "km": 14.5,
+        "toleranceKm": 1.5,
+        "source": "Operating distance 宇都宮駅東口–芳賀・高根沢工業団地 14.5 km (https://ja.wikipedia.org/wiki/宇都宮ライトレール宇都宮芳賀ライトレール線)."
+      },
+      "stationNumberRules": {
+        "sequence": [
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        "reason": "The official numbers 01–19 are not of the letter-and-two-digits form and stay blank."
+      },
+      "scopeSource": "Real termini of the line (Issue #261); scope.csv lists every stop.",
+      "operator": "宇都宮ライトレール",
+      "n02Operator": "宇都宮ライトレール",
+      "areaPrefectures": [
+        "栃木県"
+      ]
+    },
+    {
+      "id": "rinkai",
+      "name": "りんかい線",
+      "kind": "local",
+      "lineIds": [
+        "rinkai"
+      ],
+      "color": "#00B19D",
+      "circular": false,
+      "directionLabels": {
+        "forward": "大崎方面",
+        "backward": "新木場方面"
+      },
+      "endpoints": {
+        "first": "terminus",
+        "last": "terminus"
+      },
+      "expectedStopCount": 8,
+      "lengthRef": {
+        "km": 12.2,
+        "toleranceKm": 1.5,
+        "source": "Operating distance 新木場–大崎 12.2 km (https://ja.wikipedia.org/wiki/東京臨海高速鉄道りんかい線)."
+      },
+      "stationNumberRules": {
+        "sequence": [
+          "R01",
+          "R02",
+          "R03",
+          "R04",
+          "R05",
+          "R06",
+          "R07",
+          "R08"
+        ],
+        "reason": "Official station numbers in stop order."
+      },
+      "scopeSource": "Real termini of the line (Issue #261); scope.csv lists every stop.",
+      "operator": "東京臨海高速鉄道",
+      "n02Operator": "東京臨海高速鉄道",
+      "areaPrefectures": [
+        "東京都"
+      ]
+    },
+    {
+      "id": "toyo-rapid",
+      "name": "東葉高速線",
+      "kind": "local",
+      "lineIds": [
+        "toyo-rapid"
+      ],
+      "color": "#00B16B",
+      "circular": false,
+      "directionLabels": {
+        "forward": "東葉勝田台方面",
+        "backward": "西船橋方面"
+      },
+      "endpoints": {
+        "first": "terminus",
+        "last": "terminus"
+      },
+      "expectedStopCount": 9,
+      "lengthRef": {
+        "km": 16.2,
+        "toleranceKm": 1.5,
+        "source": "Operating distance 西船橋–東葉勝田台 16.2 km (https://ja.wikipedia.org/wiki/東葉高速鉄道東葉高速線)."
+      },
+      "stationNumberRules": {
+        "sequence": [
+          "TR01",
+          "TR02",
+          "TR03",
+          "TR04",
+          "TR05",
+          "TR06",
+          "TR07",
+          "TR08",
+          "TR09"
+        ],
+        "reason": "Official station numbers in stop order."
+      },
+      "scopeSource": "Real termini of the line (Issue #261); scope.csv lists every stop.",
+      "operator": "東葉高速鉄道",
+      "n02Operator": "東葉高速鉄道",
+      "areaPrefectures": [
+        "千葉県"
+      ]
+    },
+    {
+      "id": "saitama-rapid",
+      "name": "埼玉高速鉄道線",
+      "kind": "local",
+      "lineIds": [
+        "saitama-rapid"
+      ],
+      "color": "#345CAA",
+      "circular": false,
+      "directionLabels": {
+        "forward": "浦和美園方面",
+        "backward": "赤羽岩淵方面"
+      },
+      "endpoints": {
+        "first": "terminus",
+        "last": "terminus"
+      },
+      "expectedStopCount": 8,
+      "lengthRef": {
+        "km": 14.6,
+        "toleranceKm": 1.5,
+        "source": "Operating distance 赤羽岩淵–浦和美園 14.6 km (https://ja.wikipedia.org/wiki/埼玉高速鉄道埼玉高速鉄道線)."
+      },
+      "stationNumberRules": {
+        "sequence": [
+          "SR19",
+          "SR20",
+          "SR21",
+          "SR22",
+          "SR23",
+          "SR24",
+          "SR25",
+          "SR26"
+        ],
+        "reason": "Official station numbers in stop order."
+      },
+      "scopeSource": "Real termini of the line (Issue #261); scope.csv lists every stop.",
+      "operator": "埼玉高速鉄道",
+      "n02Operator": "埼玉高速鉄道",
+      "areaPrefectures": [
+        "東京都",
+        "埼玉県"
+      ]
+    },
+    {
+      "id": "enoden",
+      "name": "江ノ電",
+      "kind": "local",
+      "lineIds": [
+        "enoden"
+      ],
+      "color": "#F6BE18",
+      "circular": false,
+      "directionLabels": {
+        "forward": "鎌倉方面",
+        "backward": "藤沢方面"
+      },
+      "endpoints": {
+        "first": "terminus",
+        "last": "terminus"
+      },
+      "expectedStopCount": 15,
+      "lengthRef": {
+        "km": 10.0,
+        "toleranceKm": 1.5,
+        "source": "Operating distance 藤沢–鎌倉 10.0 km (https://ja.wikipedia.org/wiki/江ノ島電鉄線)."
+      },
+      "stationNumberRules": {
+        "sequence": [
+          "EN01",
+          "EN02",
+          "EN03",
+          "EN04",
+          "EN05",
+          "EN06",
+          "EN07",
+          "EN08",
+          "EN09",
+          "EN10",
+          "EN11",
+          "EN12",
+          "EN13",
+          "EN14",
+          "EN15"
+        ],
+        "reason": "Official station numbers in stop order."
+      },
+      "scopeSource": "Real termini of the line (Issue #261); scope.csv lists every stop.",
+      "operator": "江ノ島電鉄",
+      "n02Operator": "江ノ島電鉄",
+      "areaPrefectures": [
+        "神奈川県"
+      ]
+    },
+    {
+      "id": "shibayama",
+      "name": "芝山鉄道線",
+      "kind": "local",
+      "lineIds": [
+        "shibayama"
+      ],
+      "color": "#00A650",
+      "circular": false,
+      "directionLabels": {
+        "forward": "芝山千代田方面",
+        "backward": "東成田方面"
+      },
+      "endpoints": {
+        "first": "terminus",
+        "last": "terminus"
+      },
+      "expectedStopCount": 2,
+      "lengthRef": {
+        "km": 2.2,
+        "toleranceKm": 0.5,
+        "source": "Operating distance 東成田–芝山千代田 2.2 km (https://ja.wikipedia.org/wiki/芝山鉄道線)."
+      },
+      "stationNumberRules": {
+        "sequence": [
+          "KS44",
+          "SR01"
+        ],
+        "reason": "Official station numbers in stop order."
+      },
+      "scopeSource": "Real termini of the line (Issue #261); scope.csv lists every stop.",
+      "operator": "芝山鉄道",
+      "n02Operator": "芝山鉄道",
+      "areaPrefectures": [
+        "千葉県"
+      ]
+    },
+    {
+      "id": "ryutetsu",
+      "name": "流鉄流山線",
+      "kind": "local",
+      "lineIds": [
+        "ryutetsu"
+      ],
+      "color": "#E8A200",
+      "circular": false,
+      "directionLabels": {
+        "forward": "流山方面",
+        "backward": "馬橋方面"
+      },
+      "endpoints": {
+        "first": "terminus",
+        "last": "terminus"
+      },
+      "expectedStopCount": 6,
+      "lengthRef": {
+        "km": 5.7,
+        "toleranceKm": 1.5,
+        "source": "Operating distance 馬橋–流山 5.7 km (https://ja.wikipedia.org/wiki/流鉄流山線)."
+      },
+      "stationNumberRules": {
+        "sequence": [
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        "reason": "The official numbers RN1–RN6 are not of the letter-and-two-digits form and stay blank."
+      },
+      "scopeSource": "Real termini of the line (Issue #261); scope.csv lists every stop.",
+      "operator": "流鉄",
+      "n02Operator": "流鉄",
+      "areaPrefectures": [
+        "千葉県"
+      ]
+    },
+    {
+      "id": "kominato",
+      "name": "小湊鐵道線",
+      "kind": "local",
+      "lineIds": [
+        "kominato"
+      ],
+      "color": "#DB4028",
+      "circular": false,
+      "directionLabels": {
+        "forward": "上総中野方面",
+        "backward": "五井方面"
+      },
+      "endpoints": {
+        "first": "terminus",
+        "last": "terminus"
+      },
+      "expectedStopCount": 18,
+      "lengthRef": {
+        "km": 39.1,
+        "toleranceKm": 1.5,
+        "source": "Operating distance 五井–上総中野 39.1 km (https://ja.wikipedia.org/wiki/小湊鉄道線)."
+      },
+      "stationNumberRules": {
+        "sequence": [
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        "reason": "The operator publishes no station numbers for these stops."
+      },
+      "scopeSource": "Real termini of the line (Issue #261); scope.csv lists every stop.",
+      "operator": "小湊鐵道",
+      "n02Operator": "小湊鐵道",
+      "areaPrefectures": [
+        "千葉県"
+      ]
+    },
+    {
+      "id": "isumi",
+      "name": "いすみ線",
+      "kind": "local",
+      "lineIds": [
+        "isumi"
+      ],
+      "color": "#FFD400",
+      "circular": false,
+      "directionLabels": {
+        "forward": "上総中野方面",
+        "backward": "大原方面"
+      },
+      "endpoints": {
+        "first": "terminus",
+        "last": "terminus"
+      },
+      "expectedStopCount": 14,
+      "lengthRef": {
+        "km": 26.8,
+        "toleranceKm": 1.5,
+        "source": "Operating distance 大原–上総中野 26.8 km (https://ja.wikipedia.org/wiki/いすみ鉄道いすみ線)."
+      },
+      "stationNumberRules": {
+        "sequence": [
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        "reason": "The operator publishes no station numbers for these stops."
+      },
+      "scopeSource": "Real termini of the line (Issue #261); scope.csv lists every stop.",
+      "operator": "いすみ鉄道",
+      "n02Operator": "いすみ鉄道",
+      "areaPrefectures": [
+        "千葉県"
+      ]
+    },
+    {
+      "id": "choshi-dentetsu",
+      "name": "銚子電鉄線",
+      "kind": "local",
+      "lineIds": [
+        "choshi-dentetsu"
+      ],
+      "color": "#4C8C4A",
+      "circular": false,
+      "directionLabels": {
+        "forward": "外川方面",
+        "backward": "銚子方面"
+      },
+      "endpoints": {
+        "first": "terminus",
+        "last": "terminus"
+      },
+      "expectedStopCount": 10,
+      "lengthRef": {
+        "km": 6.4,
+        "toleranceKm": 1.5,
+        "source": "Operating distance 銚子–外川 6.4 km (https://ja.wikipedia.org/wiki/銚子電気鉄道線)."
+      },
+      "stationNumberRules": {
+        "sequence": [
+          "CD01",
+          "CD02",
+          "CD03",
+          "CD04",
+          "CD05",
+          "CD06",
+          "CD07",
+          "CD08",
+          "CD09",
+          "CD10"
+        ],
+        "reason": "Official station numbers in stop order."
+      },
+      "scopeSource": "Real termini of the line (Issue #261); scope.csv lists every stop.",
+      "operator": "銚子電気鉄道",
+      "n02Operator": "銚子電気鉄道",
+      "areaPrefectures": [
+        "千葉県"
+      ]
+    },
+    {
+      "id": "joso",
+      "name": "関東鉄道常総線",
+      "kind": "local",
+      "lineIds": [
+        "joso"
+      ],
+      "color": "#0000FF",
+      "circular": false,
+      "directionLabels": {
+        "forward": "下館方面",
+        "backward": "取手方面"
+      },
+      "endpoints": {
+        "first": "terminus",
+        "last": "terminus"
+      },
+      "expectedStopCount": 25,
+      "lengthRef": {
+        "km": 51.1,
+        "toleranceKm": 1.5,
+        "source": "Operating distance 取手–下館 51.1 km (https://ja.wikipedia.org/wiki/関東鉄道常総線)."
+      },
+      "stationNumberRules": {
+        "sequence": [
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        "reason": "The operator publishes no station numbers for these stops."
+      },
+      "scopeSource": "Real termini of the line (Issue #261); scope.csv lists every stop.",
+      "operator": "関東鉄道",
+      "n02Operator": "関東鉄道",
+      "areaPrefectures": [
+        "茨城県"
+      ]
+    },
+    {
+      "id": "ryugasaki",
+      "name": "関東鉄道竜ヶ崎線",
+      "kind": "local",
+      "lineIds": [
+        "ryugasaki"
+      ],
+      "color": "#0000FF",
+      "circular": false,
+      "directionLabels": {
+        "forward": "竜ヶ崎方面",
+        "backward": "佐貫方面"
+      },
+      "endpoints": {
+        "first": "terminus",
+        "last": "terminus"
+      },
+      "expectedStopCount": 3,
+      "lengthRef": {
+        "km": 4.5,
+        "toleranceKm": 1.5,
+        "source": "Operating distance 佐貫–竜ヶ崎 4.5 km (https://ja.wikipedia.org/wiki/関東鉄道竜ヶ崎線)."
+      },
+      "stationNumberRules": {
+        "sequence": [
+          "",
+          "",
+          ""
+        ],
+        "reason": "The operator publishes no station numbers for these stops."
+      },
+      "scopeSource": "Real termini of the line (Issue #261); scope.csv lists every stop.",
+      "operator": "関東鉄道",
+      "n02Operator": "関東鉄道",
+      "areaPrefectures": [
+        "茨城県"
+      ]
+    },
+    {
+      "id": "oarai-kashima",
+      "name": "大洗鹿島線",
+      "kind": "local",
+      "lineIds": [
+        "oarai-kashima"
+      ],
+      "color": "#FF0000",
+      "circular": false,
+      "directionLabels": {
+        "forward": "鹿島サッカースタジアム方面",
+        "backward": "水戸方面"
+      },
+      "endpoints": {
+        "first": "terminus",
+        "last": "terminus"
+      },
+      "expectedStopCount": 15,
+      "lengthRef": {
+        "km": 53.0,
+        "toleranceKm": 1.5,
+        "source": "Operating distance 水戸–鹿島サッカースタジアム 53.0 km (https://ja.wikipedia.org/wiki/鹿島臨海鉄道大洗鹿島線)."
+      },
+      "stationNumberRules": {
+        "sequence": [
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        "reason": "The operator publishes no station numbers for these stops."
+      },
+      "scopeSource": "Real termini of the line (Issue #261); scope.csv lists every stop.",
+      "operator": "鹿島臨海鉄道",
+      "n02Operator": "鹿島臨海鉄道",
+      "areaPrefectures": [
+        "茨城県"
+      ]
+    },
+    {
+      "id": "hitachinaka",
+      "name": "ひたちなか海浜鉄道湊線",
+      "kind": "local",
+      "lineIds": [
+        "hitachinaka"
+      ],
+      "color": "#E60039",
+      "circular": false,
+      "directionLabels": {
+        "forward": "阿字ヶ浦方面",
+        "backward": "勝田方面"
+      },
+      "endpoints": {
+        "first": "terminus",
+        "last": "terminus"
+      },
+      "expectedStopCount": 11,
+      "lengthRef": {
+        "km": 14.3,
+        "toleranceKm": 1.5,
+        "source": "Operating distance 勝田–阿字ヶ浦 14.3 km (https://ja.wikipedia.org/wiki/ひたちなか海浜鉄道湊線)."
+      },
+      "stationNumberRules": {
+        "sequence": [
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        "reason": "The operator publishes no station numbers for these stops."
+      },
+      "scopeSource": "Real termini of the line (Issue #261); scope.csv lists every stop.",
+      "operator": "ひたちなか海浜鉄道",
+      "n02Operator": "ひたちなか海浜鉄道",
+      "areaPrefectures": [
+        "茨城県"
+      ]
+    },
+    {
+      "id": "moka",
+      "name": "真岡鐵道真岡線",
+      "kind": "local",
+      "lineIds": [
+        "moka"
+      ],
+      "color": "#008000",
+      "circular": false,
+      "directionLabels": {
+        "forward": "茂木方面",
+        "backward": "下館方面"
+      },
+      "endpoints": {
+        "first": "terminus",
+        "last": "terminus"
+      },
+      "expectedStopCount": 17,
+      "lengthRef": {
+        "km": 41.9,
+        "toleranceKm": 1.5,
+        "source": "Operating distance 下館–茂木 41.9 km (https://ja.wikipedia.org/wiki/真岡鐵道真岡線)."
+      },
+      "stationNumberRules": {
+        "sequence": [
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        "reason": "The operator publishes no station numbers for these stops."
+      },
+      "scopeSource": "Real termini of the line (Issue #261); scope.csv lists every stop.",
+      "operator": "真岡鐵道",
+      "n02Operator": "真岡鐵道",
+      "areaPrefectures": [
+        "茨城県",
+        "栃木県"
+      ]
+    },
+    {
+      "id": "watarase",
+      "name": "わたらせ渓谷線",
+      "kind": "local",
+      "lineIds": [
+        "watarase"
+      ],
+      "color": "#A0402F",
+      "circular": false,
+      "directionLabels": {
+        "forward": "間藤方面",
+        "backward": "桐生方面"
+      },
+      "endpoints": {
+        "first": "terminus",
+        "last": "terminus"
+      },
+      "expectedStopCount": 17,
+      "lengthRef": {
+        "km": 44.1,
+        "toleranceKm": 1.5,
+        "source": "Operating distance 桐生–間藤 44.1 km (https://ja.wikipedia.org/wiki/わたらせ渓谷鐵道わたらせ渓谷線)."
+      },
+      "stationNumberRules": {
+        "sequence": [
+          "WK01",
+          "WK02",
+          "WK03",
+          "WK04",
+          "WK05",
+          "WK06",
+          "WK07",
+          "WK08",
+          "WK09",
+          "WK10",
+          "WK11",
+          "WK12",
+          "WK13",
+          "WK14",
+          "WK15",
+          "WK16",
+          "WK17"
+        ],
+        "reason": "Official station numbers in stop order."
+      },
+      "scopeSource": "Real termini of the line (Issue #261); scope.csv lists every stop.",
+      "operator": "わたらせ渓谷鐵道",
+      "n02Operator": "わたらせ渓谷鐵道",
+      "areaPrefectures": [
+        "群馬県",
+        "栃木県"
+      ]
+    },
+    {
+      "id": "joshin",
+      "name": "上信電鉄線",
+      "kind": "local",
+      "lineIds": [
+        "joshin"
+      ],
+      "color": "#ED1A3D",
+      "circular": false,
+      "directionLabels": {
+        "forward": "下仁田方面",
+        "backward": "高崎方面"
+      },
+      "endpoints": {
+        "first": "terminus",
+        "last": "terminus"
+      },
+      "expectedStopCount": 21,
+      "lengthRef": {
+        "km": 33.7,
+        "toleranceKm": 1.5,
+        "source": "Operating distance 高崎–下仁田 33.7 km (https://ja.wikipedia.org/wiki/上信電鉄上信線)."
+      },
+      "stationNumberRules": {
+        "sequence": [
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        "reason": "The operator publishes no station numbers for these stops."
+      },
+      "scopeSource": "Real termini of the line (Issue #261); scope.csv lists every stop.",
+      "operator": "上信電鉄",
+      "n02Operator": "上信電鉄",
+      "areaPrefectures": [
+        "群馬県"
+      ]
+    },
+    {
+      "id": "jomo",
+      "name": "上毛電鉄線",
+      "kind": "local",
+      "lineIds": [
+        "jomo"
+      ],
+      "color": "#40E0D0",
+      "circular": false,
+      "directionLabels": {
+        "forward": "西桐生方面",
+        "backward": "中央前橋方面"
+      },
+      "endpoints": {
+        "first": "terminus",
+        "last": "terminus"
+      },
+      "expectedStopCount": 23,
+      "lengthRef": {
+        "km": 25.4,
+        "toleranceKm": 1.5,
+        "source": "Operating distance 中央前橋–西桐生 25.4 km (https://ja.wikipedia.org/wiki/上毛電気鉄道上毛線)."
+      },
+      "stationNumberRules": {
+        "sequence": [
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        "reason": "The operator publishes no station numbers for these stops."
+      },
+      "scopeSource": "Real termini of the line (Issue #261); scope.csv lists every stop.",
+      "operator": "上毛電気鉄道",
+      "n02Operator": "上毛電気鉄道",
+      "areaPrefectures": [
+        "群馬県"
+      ]
+    },
+    {
+      "id": "chichibu-railway",
+      "name": "秩父鉄道秩父本線",
+      "kind": "local",
+      "lineIds": [
+        "chichibu-railway"
+      ],
+      "color": "#1E50A2",
+      "circular": false,
+      "directionLabels": {
+        "forward": "三峰口方面",
+        "backward": "羽生方面"
+      },
+      "endpoints": {
+        "first": "terminus",
+        "last": "terminus"
+      },
+      "expectedStopCount": 37,
+      "lengthRef": {
+        "km": 71.7,
+        "toleranceKm": 1.5,
+        "source": "Operating distance 羽生–三峰口 71.7 km (https://ja.wikipedia.org/wiki/秩父鉄道秩父本線)."
+      },
+      "stationNumberRules": {
+        "sequence": [
+          "CR01",
+          "CR02",
+          "CR03",
+          "CR04",
+          "CR05",
+          "CR06",
+          "CR07",
+          "CR08",
+          "CR09",
+          "CR10",
+          "CR11",
+          "CR12",
+          "CR13",
+          "CR14",
+          "CR15",
+          "CR16",
+          "CR17",
+          "CR18",
+          "CR19",
+          "CR20",
+          "CR21",
+          "CR22",
+          "CR23",
+          "CR24",
+          "CR25",
+          "CR26",
+          "CR27",
+          "CR28",
+          "CR29",
+          "CR30",
+          "CR31",
+          "CR32",
+          "CR33",
+          "CR34",
+          "CR35",
+          "CR36",
+          "CR37"
+        ],
+        "reason": "Official station numbers in stop order."
+      },
+      "scopeSource": "Real termini of the line (Issue #261); scope.csv lists every stop.",
+      "operator": "秩父鉄道",
+      "n02Operator": "秩父鉄道",
+      "areaPrefectures": [
+        "埼玉県"
+      ]
+    },
+    {
+      "id": "hakone-tozan",
+      "name": "箱根登山電車",
+      "kind": "local",
+      "lineIds": [
+        "hakone-tozan"
+      ],
+      "color": "#F04A00",
+      "circular": false,
+      "directionLabels": {
+        "forward": "強羅方面",
+        "backward": "小田原方面"
+      },
+      "endpoints": {
+        "first": "terminus",
+        "last": "terminus"
+      },
+      "expectedStopCount": 11,
+      "lengthRef": {
+        "km": 15.0,
+        "toleranceKm": 1.5,
+        "source": "Operating distance 小田原–強羅 15.0 km (https://ja.wikipedia.org/wiki/小田急箱根鉄道線)."
+      },
+      "stationNumberRules": {
+        "sequence": [
+          "OH47",
+          "OH48",
+          "OH49",
+          "OH50",
+          "OH51",
+          "OH52",
+          "OH53",
+          "OH54",
+          "OH55",
+          "OH56",
+          "OH57"
+        ],
+        "reason": "Official station numbers in stop order."
+      },
+      "scopeSource": "Real termini of the line (Issue #261); scope.csv lists every stop.",
+      "operator": "小田急箱根",
+      "n02Operator": "小田急箱根",
+      "areaPrefectures": [
+        "神奈川県"
+      ]
+    },
+    {
+      "id": "hakone-tozan-cable",
+      "name": "箱根登山ケーブルカー",
+      "kind": "local",
+      "lineIds": [
+        "hakone-tozan-cable"
+      ],
+      "color": "#F15A22",
+      "circular": false,
+      "directionLabels": {
+        "forward": "早雲山方面",
+        "backward": "強羅方面"
+      },
+      "endpoints": {
+        "first": "terminus",
+        "last": "terminus"
+      },
+      "expectedStopCount": 6,
+      "lengthRef": {
+        "km": 1.24,
+        "toleranceKm": 0.2,
+        "source": "Operating distance 強羅–早雲山 1.24 km (https://ja.wikipedia.org/wiki/小田急箱根鋼索線)."
+      },
+      "stationNumberRules": {
+        "sequence": [
+          "OH57",
+          "OH58",
+          "OH59",
+          "OH60",
+          "OH61",
+          "OH62"
+        ],
+        "reason": "Official station numbers in stop order."
+      },
+      "scopeSource": "Real termini of the line (Issue #261); scope.csv lists every stop.",
+      "operator": "小田急箱根",
+      "n02Operator": "小田急箱根",
+      "areaPrefectures": [
+        "神奈川県"
+      ]
+    },
+    {
+      "id": "daiyuzan",
+      "name": "大雄山線",
+      "kind": "local",
+      "lineIds": [
+        "daiyuzan"
+      ],
+      "color": "#0072BC",
+      "circular": false,
+      "directionLabels": {
+        "forward": "大雄山方面",
+        "backward": "小田原方面"
+      },
+      "endpoints": {
+        "first": "terminus",
+        "last": "terminus"
+      },
+      "expectedStopCount": 12,
+      "lengthRef": {
+        "km": 9.6,
+        "toleranceKm": 1.5,
+        "source": "Operating distance 小田原–大雄山 9.6 km (https://ja.wikipedia.org/wiki/伊豆箱根鉄道大雄山線)."
+      },
+      "stationNumberRules": {
+        "sequence": [
+          "ID01",
+          "ID02",
+          "ID03",
+          "ID04",
+          "ID05",
+          "ID06",
+          "ID07",
+          "ID08",
+          "ID09",
+          "ID10",
+          "ID11",
+          "ID12"
+        ],
+        "reason": "Official station numbers in stop order."
+      },
+      "scopeSource": "Real termini of the line (Issue #261); scope.csv lists every stop.",
+      "operator": "伊豆箱根鉄道",
+      "n02Operator": "伊豆箱根鉄道",
+      "areaPrefectures": [
+        "神奈川県"
+      ]
+    },
+    {
+      "id": "yagan",
+      "name": "野岩鉄道会津鬼怒川線",
+      "kind": "local",
+      "lineIds": [
+        "yagan"
+      ],
+      "color": "#009933",
+      "circular": false,
+      "directionLabels": {
+        "forward": "会津高原尾瀬口方面",
+        "backward": "新藤原方面"
+      },
+      "endpoints": {
+        "first": "terminus",
+        "last": "terminus"
+      },
+      "expectedStopCount": 9,
+      "lengthRef": {
+        "km": 30.7,
+        "toleranceKm": 1.5,
+        "source": "Operating distance 新藤原–会津高原尾瀬口 30.7 km (https://ja.wikipedia.org/wiki/野岩鉄道会津鬼怒川線)."
+      },
+      "stationNumberRules": {
+        "sequence": [
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        "reason": "The operator publishes no station numbers for these stops."
+      },
+      "scopeSource": "Real termini of the line (Issue #261); scope.csv lists every stop.",
+      "operator": "野岩鉄道",
+      "n02Operator": "野岩鉄道",
+      "areaPrefectures": [
+        "栃木県",
+        "福島県"
+      ]
+    },
+    {
+      "id": "takao-cable",
+      "name": "高尾山ケーブルカー",
+      "kind": "local",
+      "lineIds": [
+        "takao-cable"
+      ],
+      "color": "#C9302C",
+      "circular": false,
+      "directionLabels": {
+        "forward": "高尾山方面",
+        "backward": "清滝方面"
+      },
+      "endpoints": {
+        "first": "terminus",
+        "last": "terminus"
+      },
+      "expectedStopCount": 2,
+      "lengthRef": {
+        "km": 1.02,
+        "toleranceKm": 0.2,
+        "source": "Operating distance 清滝–高尾山 1.02 km (https://ja.wikipedia.org/wiki/高尾登山電鉄)."
+      },
+      "stationNumberRules": {
+        "sequence": [
+          "",
+          ""
+        ],
+        "reason": "The operator publishes no station numbers for these stops."
+      },
+      "scopeSource": "Real termini of the line (Issue #261); scope.csv lists every stop.",
+      "operator": "高尾登山電鉄",
+      "n02Operator": "高尾登山電鉄",
+      "areaPrefectures": [
+        "東京都"
+      ]
     }
   ],
   "lines": [
@@ -8060,6 +9788,186 @@
       "id": "keisei-narita-airport-access",
       "name": "京成成田空港線 アクセス特急・実質各停",
       "color": "#808080"
+    },
+    {
+      "id": "yurikamome",
+      "name": "ゆりかもめ",
+      "color": "#0067C0"
+    },
+    {
+      "id": "nippori-toneri",
+      "name": "日暮里・舎人ライナー",
+      "color": "#D53A77"
+    },
+    {
+      "id": "toden-arakawa",
+      "name": "都電荒川線",
+      "color": "#EE86A7"
+    },
+    {
+      "id": "yokohama-seaside",
+      "name": "金沢シーサイドライン",
+      "color": "#F68B1E"
+    },
+    {
+      "id": "new-shuttle",
+      "name": "ニューシャトル",
+      "color": "#339999"
+    },
+    {
+      "id": "yukarigaoka",
+      "name": "ユーカリが丘線",
+      "color": "#2F9D66"
+    },
+    {
+      "id": "yukarigaoka-loop",
+      "name": "ユーカリが丘線 環状部",
+      "color": "#2F9D66"
+    },
+    {
+      "id": "tokyo-monorail",
+      "name": "東京モノレール",
+      "color": "#003686"
+    },
+    {
+      "id": "tama-monorail",
+      "name": "多摩モノレール",
+      "color": "#FF6633"
+    },
+    {
+      "id": "chiba-monorail",
+      "name": "千葉モノレール 1号線",
+      "color": "#2843BA"
+    },
+    {
+      "id": "chiba-monorail-2",
+      "name": "千葉モノレール 2号線",
+      "color": "#2843BA"
+    },
+    {
+      "id": "shonan-monorail",
+      "name": "湘南モノレール",
+      "color": "#D7282F"
+    },
+    {
+      "id": "utsunomiya-lrt",
+      "name": "宇都宮ライトレール",
+      "color": "#FFD700"
+    },
+    {
+      "id": "rinkai",
+      "name": "りんかい線",
+      "color": "#00B19D"
+    },
+    {
+      "id": "toyo-rapid",
+      "name": "東葉高速線",
+      "color": "#00B16B"
+    },
+    {
+      "id": "saitama-rapid",
+      "name": "埼玉高速鉄道線",
+      "color": "#345CAA"
+    },
+    {
+      "id": "enoden",
+      "name": "江ノ電",
+      "color": "#F6BE18"
+    },
+    {
+      "id": "shibayama",
+      "name": "芝山鉄道線",
+      "color": "#00A650"
+    },
+    {
+      "id": "ryutetsu",
+      "name": "流鉄流山線",
+      "color": "#E8A200"
+    },
+    {
+      "id": "kominato",
+      "name": "小湊鐵道線",
+      "color": "#DB4028"
+    },
+    {
+      "id": "isumi",
+      "name": "いすみ線",
+      "color": "#FFD400"
+    },
+    {
+      "id": "choshi-dentetsu",
+      "name": "銚子電鉄線",
+      "color": "#4C8C4A"
+    },
+    {
+      "id": "joso",
+      "name": "関東鉄道常総線",
+      "color": "#0000FF"
+    },
+    {
+      "id": "ryugasaki",
+      "name": "関東鉄道竜ヶ崎線",
+      "color": "#0000FF"
+    },
+    {
+      "id": "oarai-kashima",
+      "name": "大洗鹿島線",
+      "color": "#FF0000"
+    },
+    {
+      "id": "hitachinaka",
+      "name": "ひたちなか海浜鉄道湊線",
+      "color": "#E60039"
+    },
+    {
+      "id": "moka",
+      "name": "真岡鐵道真岡線",
+      "color": "#008000"
+    },
+    {
+      "id": "watarase",
+      "name": "わたらせ渓谷線",
+      "color": "#A0402F"
+    },
+    {
+      "id": "joshin",
+      "name": "上信電鉄線",
+      "color": "#ED1A3D"
+    },
+    {
+      "id": "jomo",
+      "name": "上毛電鉄線",
+      "color": "#40E0D0"
+    },
+    {
+      "id": "chichibu-railway",
+      "name": "秩父鉄道秩父本線",
+      "color": "#1E50A2"
+    },
+    {
+      "id": "hakone-tozan",
+      "name": "箱根登山電車",
+      "color": "#F04A00"
+    },
+    {
+      "id": "hakone-tozan-cable",
+      "name": "箱根登山ケーブルカー",
+      "color": "#F15A22"
+    },
+    {
+      "id": "daiyuzan",
+      "name": "大雄山線",
+      "color": "#0072BC"
+    },
+    {
+      "id": "yagan",
+      "name": "野岩鉄道会津鬼怒川線",
+      "color": "#009933"
+    },
+    {
+      "id": "takao-cable",
+      "name": "高尾山ケーブルカー",
+      "color": "#C9302C"
     }
   ]
 }

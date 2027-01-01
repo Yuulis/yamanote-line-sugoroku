@@ -1,0 +1,9 @@
+order,station_id,station_number,platform_selector,original_name,n02_name,n02_operator,source_reason
+0,shin-kiba,R01,,新木場,新木場,東京臨海高速鉄道,"Added for v3.0.0 (Issue #261); order, municipality and mileage checked against https://ja.wikipedia.org/wiki/東京臨海高速鉄道りんかい線, platform name against N02."
+1,rinkai-shinonome,R02,,東雲,東雲,東京臨海高速鉄道,"Added for v3.0.0 (Issue #261); order, municipality and mileage checked against https://ja.wikipedia.org/wiki/東京臨海高速鉄道りんかい線, platform name against N02."
+2,yurikamome-ariake,R03,,国際展示場,国際展示場,東京臨海高速鉄道,"Added for v3.0.0 (Issue #261); order, municipality and mileage checked against https://ja.wikipedia.org/wiki/東京臨海高速鉄道りんかい線, platform name against N02."
+3,rinkai-tokyo-teleport,R04,,東京テレポート,東京テレポート,東京臨海高速鉄道,"Added for v3.0.0 (Issue #261); order, municipality and mileage checked against https://ja.wikipedia.org/wiki/東京臨海高速鉄道りんかい線, platform name against N02."
+4,tokyo-monorail-tennozu-isle,R05,,天王洲アイル,天王洲アイル,東京臨海高速鉄道,"Added for v3.0.0 (Issue #261); order, municipality and mileage checked against https://ja.wikipedia.org/wiki/東京臨海高速鉄道りんかい線, platform name against N02."
+5,rinkai-shinagawa-seaside,R06,,品川シーサイド,品川シーサイド,東京臨海高速鉄道,"Added for v3.0.0 (Issue #261); order, municipality and mileage checked against https://ja.wikipedia.org/wiki/東京臨海高速鉄道りんかい線, platform name against N02."
+6,oimachi,R07,,大井町,大井町,東京臨海高速鉄道,"Added for v3.0.0 (Issue #261); order, municipality and mileage checked against https://ja.wikipedia.org/wiki/東京臨海高速鉄道りんかい線, platform name against N02."
+7,osaki,R08,,大崎,大崎,東京臨海高速鉄道,"Added for v3.0.0 (Issue #261); order, municipality and mileage checked against https://ja.wikipedia.org/wiki/東京臨海高速鉄道りんかい線, platform name against N02."

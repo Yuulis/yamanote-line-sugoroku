@@ -1,0 +1,14 @@
+station_id,prefecture,municipality,in_area
+omiya,埼玉県,さいたま市大宮区,true
+new-shuttle-tetsudo-hakubutsukan,埼玉県,さいたま市大宮区,true
+new-shuttle-kamonomiya,埼玉県,さいたま市北区,true
+new-shuttle-higashi-miyahara,埼玉県,さいたま市北区,true
+new-shuttle-konba,埼玉県,さいたま市北区,true
+new-shuttle-yoshinohara,埼玉県,さいたま市北区,true
+new-shuttle-haraichi,埼玉県,上尾市,true
+new-shuttle-shonan,埼玉県,上尾市,true
+new-shuttle-maruyama,埼玉県,伊奈町,true
+new-shuttle-shiku,埼玉県,伊奈町,true
+new-shuttle-ina-chuo,埼玉県,伊奈町,true
+new-shuttle-hanuki,埼玉県,伊奈町,true
+new-shuttle-uchijuku,埼玉県,伊奈町,true

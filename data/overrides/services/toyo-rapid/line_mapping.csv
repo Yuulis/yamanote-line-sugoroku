@@ -1,0 +1,9 @@
+from_id,to_id,n02_line,via,route,compose
+nishi-funabashi,toyo-rapid-higashi-kaijin,東葉高速線,,,
+toyo-rapid-higashi-kaijin,toyo-rapid-hasama,東葉高速線,,,
+toyo-rapid-hasama,keisei-kita-narashino,東葉高速線,,,
+keisei-kita-narashino,toyo-rapid-funabashi-nichidaimae,東葉高速線,,,
+toyo-rapid-funabashi-nichidaimae,toyo-rapid-yachiyo-midorigaoka,東葉高速線,,,
+toyo-rapid-yachiyo-midorigaoka,toyo-rapid-yachiyo-chuo,東葉高速線,,,
+toyo-rapid-yachiyo-chuo,toyo-rapid-murakami,東葉高速線,,,
+toyo-rapid-murakami,keisei-katsutadai,東葉高速線,,,

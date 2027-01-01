@@ -1,6 +1,6 @@
 {
   "schemaVersion": 3,
-  "dataVersion": "n02-2025-943fe37b83e7",
+  "dataVersion": "n02-2025-4c1379341d35",
   "updatedAt": "2026-12-31",
   "source": {
     "name": "国土数値情報（鉄道データ）",
@@ -77,6 +77,126 @@
       {
         "id": "東海旅客鉄道",
         "name": "東海旅客鉄道"
+      },
+      {
+        "id": "ゆりかもめ",
+        "name": "ゆりかもめ"
+      },
+      {
+        "id": "横浜シーサイドライン",
+        "name": "横浜シーサイドライン"
+      },
+      {
+        "id": "埼玉新都市交通",
+        "name": "埼玉新都市交通"
+      },
+      {
+        "id": "山万",
+        "name": "山万"
+      },
+      {
+        "id": "東京モノレール",
+        "name": "東京モノレール"
+      },
+      {
+        "id": "多摩都市モノレール",
+        "name": "多摩都市モノレール"
+      },
+      {
+        "id": "千葉都市モノレール",
+        "name": "千葉都市モノレール"
+      },
+      {
+        "id": "湘南モノレール",
+        "name": "湘南モノレール"
+      },
+      {
+        "id": "宇都宮ライトレール",
+        "name": "宇都宮ライトレール"
+      },
+      {
+        "id": "東京臨海高速鉄道",
+        "name": "東京臨海高速鉄道"
+      },
+      {
+        "id": "東葉高速鉄道",
+        "name": "東葉高速鉄道"
+      },
+      {
+        "id": "埼玉高速鉄道",
+        "name": "埼玉高速鉄道"
+      },
+      {
+        "id": "江ノ島電鉄",
+        "name": "江ノ島電鉄"
+      },
+      {
+        "id": "芝山鉄道",
+        "name": "芝山鉄道"
+      },
+      {
+        "id": "流鉄",
+        "name": "流鉄"
+      },
+      {
+        "id": "小湊鐵道",
+        "name": "小湊鐵道"
+      },
+      {
+        "id": "いすみ鉄道",
+        "name": "いすみ鉄道"
+      },
+      {
+        "id": "銚子電気鉄道",
+        "name": "銚子電気鉄道"
+      },
+      {
+        "id": "関東鉄道",
+        "name": "関東鉄道"
+      },
+      {
+        "id": "鹿島臨海鉄道",
+        "name": "鹿島臨海鉄道"
+      },
+      {
+        "id": "ひたちなか海浜鉄道",
+        "name": "ひたちなか海浜鉄道"
+      },
+      {
+        "id": "真岡鐵道",
+        "name": "真岡鐵道"
+      },
+      {
+        "id": "わたらせ渓谷鐵道",
+        "name": "わたらせ渓谷鐵道"
+      },
+      {
+        "id": "上信電鉄",
+        "name": "上信電鉄"
+      },
+      {
+        "id": "上毛電気鉄道",
+        "name": "上毛電気鉄道"
+      },
+      {
+        "id": "秩父鉄道",
+        "name": "秩父鉄道"
+      },
+      {
+        "id": "小田急箱根",
+        "name": "小田急箱根"
+      },
+      {
+        "id": "伊豆箱根鉄道",
+        "name": "伊豆箱根鉄道"
+      },
+      {
+        "id": "野岩鉄道",
+        "name": "野岩鉄道"
+      },
+      {
+        "id": "高尾登山電鉄",
+        "name": "高尾登山電鉄"
       }
     ],
     "lineGroups": [
@@ -1186,6 +1306,312 @@
         "serviceIds": [
           "keisei-narita-airport-access"
         ]
+      },
+      {
+        "id": "yurikamome",
+        "name": "ゆりかもめ",
+        "operatorId": "ゆりかもめ",
+        "color": "#0067C0",
+        "serviceIds": [
+          "yurikamome"
+        ]
+      },
+      {
+        "id": "nippori-toneri",
+        "name": "日暮里・舎人ライナー",
+        "operatorId": "東京都交通局",
+        "color": "#D53A77",
+        "serviceIds": [
+          "nippori-toneri"
+        ]
+      },
+      {
+        "id": "toden-arakawa",
+        "name": "都電荒川線",
+        "operatorId": "東京都交通局",
+        "color": "#EE86A7",
+        "serviceIds": [
+          "toden-arakawa"
+        ]
+      },
+      {
+        "id": "yokohama-seaside",
+        "name": "金沢シーサイドライン",
+        "operatorId": "横浜シーサイドライン",
+        "color": "#F68B1E",
+        "serviceIds": [
+          "yokohama-seaside"
+        ]
+      },
+      {
+        "id": "new-shuttle",
+        "name": "ニューシャトル",
+        "operatorId": "埼玉新都市交通",
+        "color": "#339999",
+        "serviceIds": [
+          "new-shuttle"
+        ]
+      },
+      {
+        "id": "yukarigaoka",
+        "name": "ユーカリが丘線",
+        "operatorId": "山万",
+        "color": "#2F9D66",
+        "serviceIds": [
+          "yukarigaoka"
+        ]
+      },
+      {
+        "id": "tokyo-monorail",
+        "name": "東京モノレール",
+        "operatorId": "東京モノレール",
+        "color": "#003686",
+        "serviceIds": [
+          "tokyo-monorail"
+        ]
+      },
+      {
+        "id": "tama-monorail",
+        "name": "多摩モノレール",
+        "operatorId": "多摩都市モノレール",
+        "color": "#FF6633",
+        "serviceIds": [
+          "tama-monorail"
+        ]
+      },
+      {
+        "id": "chiba-monorail",
+        "name": "千葉モノレール",
+        "operatorId": "千葉都市モノレール",
+        "color": "#2843BA",
+        "serviceIds": [
+          "chiba-monorail"
+        ]
+      },
+      {
+        "id": "shonan-monorail",
+        "name": "湘南モノレール",
+        "operatorId": "湘南モノレール",
+        "color": "#D7282F",
+        "serviceIds": [
+          "shonan-monorail"
+        ]
+      },
+      {
+        "id": "utsunomiya-lrt",
+        "name": "宇都宮ライトレール",
+        "operatorId": "宇都宮ライトレール",
+        "color": "#FFD700",
+        "serviceIds": [
+          "utsunomiya-lrt"
+        ]
+      },
+      {
+        "id": "rinkai",
+        "name": "りんかい線",
+        "operatorId": "東京臨海高速鉄道",
+        "color": "#00B19D",
+        "serviceIds": [
+          "rinkai"
+        ]
+      },
+      {
+        "id": "toyo-rapid",
+        "name": "東葉高速線",
+        "operatorId": "東葉高速鉄道",
+        "color": "#00B16B",
+        "serviceIds": [
+          "toyo-rapid"
+        ]
+      },
+      {
+        "id": "saitama-rapid",
+        "name": "埼玉高速鉄道線",
+        "operatorId": "埼玉高速鉄道",
+        "color": "#345CAA",
+        "serviceIds": [
+          "saitama-rapid"
+        ]
+      },
+      {
+        "id": "enoden",
+        "name": "江ノ電",
+        "operatorId": "江ノ島電鉄",
+        "color": "#F6BE18",
+        "serviceIds": [
+          "enoden"
+        ]
+      },
+      {
+        "id": "shibayama",
+        "name": "芝山鉄道線",
+        "operatorId": "芝山鉄道",
+        "color": "#00A650",
+        "serviceIds": [
+          "shibayama"
+        ]
+      },
+      {
+        "id": "ryutetsu",
+        "name": "流鉄流山線",
+        "operatorId": "流鉄",
+        "color": "#E8A200",
+        "serviceIds": [
+          "ryutetsu"
+        ]
+      },
+      {
+        "id": "kominato",
+        "name": "小湊鐵道線",
+        "operatorId": "小湊鐵道",
+        "color": "#DB4028",
+        "serviceIds": [
+          "kominato"
+        ]
+      },
+      {
+        "id": "isumi",
+        "name": "いすみ線",
+        "operatorId": "いすみ鉄道",
+        "color": "#FFD400",
+        "serviceIds": [
+          "isumi"
+        ]
+      },
+      {
+        "id": "choshi-dentetsu",
+        "name": "銚子電鉄線",
+        "operatorId": "銚子電気鉄道",
+        "color": "#4C8C4A",
+        "serviceIds": [
+          "choshi-dentetsu"
+        ]
+      },
+      {
+        "id": "joso",
+        "name": "関東鉄道常総線",
+        "operatorId": "関東鉄道",
+        "color": "#0000FF",
+        "serviceIds": [
+          "joso"
+        ]
+      },
+      {
+        "id": "ryugasaki",
+        "name": "関東鉄道竜ヶ崎線",
+        "operatorId": "関東鉄道",
+        "color": "#0000FF",
+        "serviceIds": [
+          "ryugasaki"
+        ]
+      },
+      {
+        "id": "oarai-kashima",
+        "name": "大洗鹿島線",
+        "operatorId": "鹿島臨海鉄道",
+        "color": "#FF0000",
+        "serviceIds": [
+          "oarai-kashima"
+        ]
+      },
+      {
+        "id": "hitachinaka",
+        "name": "ひたちなか海浜鉄道湊線",
+        "operatorId": "ひたちなか海浜鉄道",
+        "color": "#E60039",
+        "serviceIds": [
+          "hitachinaka"
+        ]
+      },
+      {
+        "id": "moka",
+        "name": "真岡鐵道真岡線",
+        "operatorId": "真岡鐵道",
+        "color": "#008000",
+        "serviceIds": [
+          "moka"
+        ]
+      },
+      {
+        "id": "watarase",
+        "name": "わたらせ渓谷線",
+        "operatorId": "わたらせ渓谷鐵道",
+        "color": "#A0402F",
+        "serviceIds": [
+          "watarase"
+        ]
+      },
+      {
+        "id": "joshin",
+        "name": "上信電鉄線",
+        "operatorId": "上信電鉄",
+        "color": "#ED1A3D",
+        "serviceIds": [
+          "joshin"
+        ]
+      },
+      {
+        "id": "jomo",
+        "name": "上毛電鉄線",
+        "operatorId": "上毛電気鉄道",
+        "color": "#40E0D0",
+        "serviceIds": [
+          "jomo"
+        ]
+      },
+      {
+        "id": "chichibu-railway",
+        "name": "秩父鉄道秩父本線",
+        "operatorId": "秩父鉄道",
+        "color": "#1E50A2",
+        "serviceIds": [
+          "chichibu-railway"
+        ]
+      },
+      {
+        "id": "hakone-tozan",
+        "name": "箱根登山電車",
+        "operatorId": "小田急箱根",
+        "color": "#F04A00",
+        "serviceIds": [
+          "hakone-tozan"
+        ]
+      },
+      {
+        "id": "hakone-tozan-cable",
+        "name": "箱根登山ケーブルカー",
+        "operatorId": "小田急箱根",
+        "color": "#F15A22",
+        "serviceIds": [
+          "hakone-tozan-cable"
+        ]
+      },
+      {
+        "id": "daiyuzan",
+        "name": "大雄山線",
+        "operatorId": "伊豆箱根鉄道",
+        "color": "#0072BC",
+        "serviceIds": [
+          "daiyuzan"
+        ]
+      },
+      {
+        "id": "yagan",
+        "name": "野岩鉄道会津鬼怒川線",
+        "operatorId": "野岩鉄道",
+        "color": "#009933",
+        "serviceIds": [
+          "yagan"
+        ]
+      },
+      {
+        "id": "takao-cable",
+        "name": "高尾山ケーブルカー",
+        "operatorId": "高尾登山電鉄",
+        "color": "#C9302C",
+        "serviceIds": [
+          "takao-cable"
+        ]
       }
     ],
     "stations": [
@@ -1294,6 +1720,12 @@
         ]
       },
       {
+        "id": "tachikawa",
+        "aliases": [
+          "立川北"
+        ]
+      },
+      {
         "id": "hachioji",
         "aliases": [
           "京王八王子"
@@ -1321,6 +1753,12 @@
         "id": "minami-koshigaya",
         "aliases": [
           "新越谷"
+        ]
+      },
+      {
+        "id": "shim-matsudo",
+        "aliases": [
+          "幸谷"
         ]
       },
       {
@@ -1367,6 +1805,12 @@
         ]
       },
       {
+        "id": "ryugasakishi",
+        "aliases": [
+          "佐貫"
+        ]
+      },
+      {
         "id": "kanamachi",
         "aliases": [
           "京成金町"
@@ -1376,6 +1820,12 @@
         "id": "narita",
         "aliases": [
           "京成成田"
+        ]
+      },
+      {
+        "id": "kiryu",
+        "aliases": [
+          "西桐生"
         ]
       },
       {
@@ -1440,9 +1890,33 @@
         ]
       },
       {
+        "id": "metro-minowa",
+        "aliases": [
+          "三ノ輪橋"
+        ]
+      },
+      {
+        "id": "metro-higashi-ikebukuro",
+        "aliases": [
+          "東池袋四丁目"
+        ]
+      },
+      {
+        "id": "metro-zoshigaya",
+        "aliases": [
+          "鬼子母神前"
+        ]
+      },
+      {
         "id": "toei-togoshi",
         "aliases": [
           "戸越銀座"
+        ]
+      },
+      {
+        "id": "toei-nishi-sugamo",
+        "aliases": [
+          "新庚申塚"
         ]
       },
       {
@@ -1458,6 +1932,18 @@
         ]
       },
       {
+        "id": "seibu-seibu-chichibu",
+        "aliases": [
+          "御花畑"
+        ]
+      },
+      {
+        "id": "keisei-katsutadai",
+        "aliases": [
+          "東葉勝田台"
+        ]
+      },
+      {
         "id": "keio-nagayama",
         "aliases": [
           "小田急永山"
@@ -1466,13 +1952,33 @@
       {
         "id": "keio-tama-center",
         "aliases": [
-          "小田急多摩センター"
+          "小田急多摩センター",
+          "多摩センター"
+        ]
+      },
+      {
+        "id": "keio-takaosanguchi",
+        "aliases": [
+          "清滝"
         ]
       },
       {
         "id": "odakyu-gotokuji",
         "aliases": [
           "山下"
+        ]
+      },
+      {
+        "id": "odakyu-katase-enoshima",
+        "aliases": [
+          "湘南江の島",
+          "江ノ島"
+        ]
+      },
+      {
+        "id": "yurikamome-ariake",
+        "aliases": [
+          "国際展示場"
         ]
       }
     ],
@@ -1931,6 +2437,176 @@
         "serviceId": "keikyu-kurihama",
         "stationId": "kurihama",
         "name": "京急久里浜"
+      },
+      {
+        "serviceId": "toden-arakawa",
+        "stationId": "metro-minowa",
+        "name": "三ノ輪橋"
+      },
+      {
+        "serviceId": "toden-arakawa",
+        "stationId": "keisei-machiya",
+        "name": "町屋駅前"
+      },
+      {
+        "serviceId": "toden-arakawa",
+        "stationId": "oji",
+        "name": "王子駅前"
+      },
+      {
+        "serviceId": "toden-arakawa",
+        "stationId": "toden-nishigahara-yonchome",
+        "name": "西ヶ原四丁目"
+      },
+      {
+        "serviceId": "toden-arakawa",
+        "stationId": "toei-nishi-sugamo",
+        "name": "新庚申塚"
+      },
+      {
+        "serviceId": "toden-arakawa",
+        "stationId": "otsuka",
+        "name": "大塚駅前"
+      },
+      {
+        "serviceId": "toden-arakawa",
+        "stationId": "metro-higashi-ikebukuro",
+        "name": "東池袋四丁目"
+      },
+      {
+        "serviceId": "toden-arakawa",
+        "stationId": "toden-zoshigaya",
+        "name": "都電雑司ヶ谷"
+      },
+      {
+        "serviceId": "toden-arakawa",
+        "stationId": "metro-zoshigaya",
+        "name": "鬼子母神前"
+      },
+      {
+        "serviceId": "tokyo-monorail",
+        "stationId": "hamamatsucho",
+        "name": "モノレール浜松町"
+      },
+      {
+        "serviceId": "tokyo-monorail",
+        "stationId": "keikyu-haneda-airport-terminal-1-2",
+        "name": "羽田空港第1ターミナル"
+      },
+      {
+        "serviceId": "tama-monorail",
+        "stationId": "tachikawa",
+        "name": "立川北"
+      },
+      {
+        "serviceId": "tama-monorail",
+        "stationId": "keio-tama-center",
+        "name": "多摩センター"
+      },
+      {
+        "serviceId": "shonan-monorail",
+        "stationId": "odakyu-katase-enoshima",
+        "name": "湘南江の島"
+      },
+      {
+        "serviceId": "utsunomiya-lrt",
+        "stationId": "utsunomiya",
+        "name": "宇都宮駅東口"
+      },
+      {
+        "serviceId": "rinkai",
+        "stationId": "yurikamome-ariake",
+        "name": "国際展示場"
+      },
+      {
+        "serviceId": "toyo-rapid",
+        "stationId": "keisei-katsutadai",
+        "name": "東葉勝田台"
+      },
+      {
+        "serviceId": "saitama-rapid",
+        "stationId": "saitama-rapid-minami-hatogaya",
+        "name": "南鳩ヶ谷"
+      },
+      {
+        "serviceId": "saitama-rapid",
+        "stationId": "saitama-rapid-hatogaya",
+        "name": "鳩ヶ谷"
+      },
+      {
+        "serviceId": "enoden",
+        "stationId": "odakyu-katase-enoshima",
+        "name": "江ノ島"
+      },
+      {
+        "serviceId": "enoden",
+        "stationId": "enoden-shichirigahama",
+        "name": "七里ヶ浜"
+      },
+      {
+        "serviceId": "enoden",
+        "stationId": "enoden-inamuragasaki",
+        "name": "稲村ヶ崎"
+      },
+      {
+        "serviceId": "enoden",
+        "stationId": "enoden-yuigahama",
+        "name": "由比ヶ浜"
+      },
+      {
+        "serviceId": "ryutetsu",
+        "stationId": "shim-matsudo",
+        "name": "幸谷"
+      },
+      {
+        "serviceId": "ryutetsu",
+        "stationId": "ryutetsu-hiregasaki",
+        "name": "鰭ヶ崎"
+      },
+      {
+        "serviceId": "isumi",
+        "stationId": "isumi-shiromigaoka",
+        "name": "城見ヶ丘"
+      },
+      {
+        "serviceId": "choshi-dentetsu",
+        "stationId": "choden-kimigahama",
+        "name": "君ヶ浜"
+      },
+      {
+        "serviceId": "ryugasaki",
+        "stationId": "ryugasakishi",
+        "name": "佐貫"
+      },
+      {
+        "serviceId": "ryugasaki",
+        "stationId": "ryugasaki-ryugasaki",
+        "name": "竜ヶ崎"
+      },
+      {
+        "serviceId": "oarai-kashima",
+        "stationId": "oarai-kashima-chojagahama-shiosai-hamanasu-koemmae",
+        "name": "長者ヶ浜潮騒はまなす公園前"
+      },
+      {
+        "serviceId": "hitachinaka",
+        "stationId": "hitachinaka-ajigaura",
+        "name": "阿字ヶ浦"
+      },
+      {
+        "serviceId": "jomo",
+        "stationId": "kiryu",
+        "name": "西桐生"
+      },
+      {
+        "serviceId": "chichibu-railway",
+        "stationId": "seibu-seibu-chichibu",
+        "name": "御花畑"
+      },
+      {
+        "serviceId": "takao-cable",
+        "stationId": "keio-takaosanguchi",
+        "name": "清滝"
       }
     ]
   }

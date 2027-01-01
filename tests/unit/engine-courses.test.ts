@@ -14,6 +14,7 @@ import { deriveRouteRail } from "../../src/features/game/routeRail";
 import { deriveTargetProximity } from "../../src/features/game/targetProximity";
 import type { GameConfig, ItemGameState, ServiceCourse, ServicePattern } from "../../src/types/network";
 import { branchedInput, FORK, M_FORK, M_SIX, SIX } from "./fixtures/branched";
+import { loadBundle } from "../e2e/fixtures/bundle";
 import { bothWays, LOOP_SEGMENT_IDS, M_LOOP, M_START, multiConfig, multiServiceInput } from "./fixtures/multiService";
 
 const network = buildRailwayNetwork(branchedInput(), { bothDirections: true });
@@ -282,5 +283,29 @@ describe("what the screen shows of a course", () => {
     const input = { stationId: "h", ride, targetServiceId: M_LOOP, targetComplete: false };
     expect(deriveTargetProximity(input, network)).toMatchObject({ hops: 1, trend: "closer" });
     expect(deriveTargetProximity({ ...input, previousStationId: "k" }, network)).toMatchObject({ hops: 1, trend: "farther" });
+  });
+});
+
+describe("the loop of ユーカリが丘線 on the shipped network", async () => {
+  const { network: shipped } = await loadBundle("real");
+  const LINE = "yukarigaoka";
+  const TERMINUS = "keisei-yukarigaoka";
+  const ride = (from: string, direction: number): string[] => [...stopsAhead(shipped, LINE, from, direction)];
+
+  it("is ridden one way only, and leads back to the terminus", () => {
+    expect(ride(TERMINUS, 1)).toEqual([
+      "yukarigaoka-chiku-center", "yukarigaoka-koen", "yukarigaoka-joshidai", "yukarigaoka-chugakko", "yukarigaoka-ino",
+      "yukarigaoka-koen", "yukarigaoka-chiku-center", TERMINUS,
+    ]);
+    for (const station of ["yukarigaoka-joshidai", "yukarigaoka-chugakko", "yukarigaoka-ino"]) {
+      expect(movableDirections(shipped, LINE, station)).toEqual([-1]);
+      expect(ride(station, -1).at(-1)).toBe(TERMINUS);
+    }
+    expect(directionLabel(shipped, LINE, -1)).toBe("ユーカリが丘方面");
+  });
+
+  it("offers both ways where two trains part, and one at the terminus", () => {
+    expect(movableDirections(shipped, LINE, "yukarigaoka-koen")).toEqual([-1, 1]);
+    expect(movableDirections(shipped, LINE, TERMINUS)).toEqual([1]);
   });
 });

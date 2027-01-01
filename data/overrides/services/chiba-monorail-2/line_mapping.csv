@@ -1,0 +1,13 @@
+from_id,to_id,n02_line,via,route,compose
+chiba,chiba-monorail-chibakoen,2号線,,,
+chiba-monorail-chibakoen,chiba-monorail-sakusabe,2号線,,,
+chiba-monorail-sakusabe,chiba-monorail-tendai,2号線,,,
+chiba-monorail-tendai,chiba-monorail-anagawa,2号線,,,
+chiba-monorail-anagawa,chiba-monorail-sports-center,2号線,,,
+chiba-monorail-sports-center,chiba-monorail-dobutsukoen,2号線,,,
+chiba-monorail-dobutsukoen,chiba-monorail-mitsuwadai,2号線,,,
+chiba-monorail-mitsuwadai,tsuga,2号線,,,
+tsuga,chiba-monorail-sakuragi,2号線,,,
+chiba-monorail-sakuragi,chiba-monorail-oguradai,2号線,,,
+chiba-monorail-oguradai,chiba-monorail-chishirodai-kita,2号線,,,
+chiba-monorail-chishirodai-kita,chiba-monorail-chishirodai,2号線,,,

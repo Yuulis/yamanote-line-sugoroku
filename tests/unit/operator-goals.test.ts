@@ -12,6 +12,7 @@ import type { StorageLike } from "../../src/features/game/store/persistence";
 import type { RailwayData } from "../../src/data/loaders";
 import type { GameConfig } from "../../src/types/network";
 import { loadBundle } from "../e2e/fixtures/bundle";
+import { LINES_OUTSIDE_OPERATOR_GOALS } from "./fixtures/coverageGoal";
 
 const edition = EDITIONS[0];
 const goals = edition.goals!;
@@ -40,7 +41,8 @@ describe("operator goals", () => {
     const services = config.coverServiceIds!.map((id) => network.servicesById.get(id));
     const operators = new Set(services.map((service) => service?.operator));
     expect(operators.size).toBe(1);
-    const all = [...network.servicesById.values()].filter(({ operator }) => operators.has(operator)).map(({ id }) => id);
+    const all = [...network.servicesById.values()].filter(({ id, operator }) =>
+      operators.has(operator) && !LINES_OUTSIDE_OPERATOR_GOALS.has(id)).map(({ id }) => id);
     expect([...config.coverServiceIds!].sort()).toEqual(all.sort());
 
     const sections = coverageSections(config, network);

@@ -1,0 +1,9 @@
+order,station_id,station_number,platform_selector,original_name,n02_name,n02_operator,source_reason
+0,metro-akabane-iwabuchi,SR19,,赤羽岩淵,赤羽岩淵,埼玉高速鉄道,"Added for v3.0.0 (Issue #261); order, municipality and mileage checked against https://ja.wikipedia.org/wiki/埼玉高速鉄道埼玉高速鉄道線, platform name against N02."
+1,saitama-rapid-kawaguchi-motogo,SR20,,川口元郷,川口元郷,埼玉高速鉄道,"Added for v3.0.0 (Issue #261); order, municipality and mileage checked against https://ja.wikipedia.org/wiki/埼玉高速鉄道埼玉高速鉄道線, platform name against N02."
+2,saitama-rapid-minami-hatogaya,SR21,,南鳩ケ谷,南鳩ヶ谷,埼玉高速鉄道,"Added for v3.0.0 (Issue #261); order, municipality and mileage checked against https://ja.wikipedia.org/wiki/埼玉高速鉄道埼玉高速鉄道線, platform name against N02."
+3,saitama-rapid-hatogaya,SR22,,鳩ケ谷,鳩ヶ谷,埼玉高速鉄道,"Added for v3.0.0 (Issue #261); order, municipality and mileage checked against https://ja.wikipedia.org/wiki/埼玉高速鉄道埼玉高速鉄道線, platform name against N02."
+4,saitama-rapid-araijuku,SR23,,新井宿,新井宿,埼玉高速鉄道,"Added for v3.0.0 (Issue #261); order, municipality and mileage checked against https://ja.wikipedia.org/wiki/埼玉高速鉄道埼玉高速鉄道線, platform name against N02."
+5,saitama-rapid-tozuka-angyo,SR24,,戸塚安行,戸塚安行,埼玉高速鉄道,"Added for v3.0.0 (Issue #261); order, municipality and mileage checked against https://ja.wikipedia.org/wiki/埼玉高速鉄道埼玉高速鉄道線, platform name against N02."
+6,higashi-kawaguchi,SR25,,東川口,東川口,埼玉高速鉄道,"Added for v3.0.0 (Issue #261); order, municipality and mileage checked against https://ja.wikipedia.org/wiki/埼玉高速鉄道埼玉高速鉄道線, platform name against N02."
+7,saitama-rapid-urawa-misono,SR26,,浦和美園,浦和美園,埼玉高速鉄道,"Added for v3.0.0 (Issue #261); order, municipality and mileage checked against https://ja.wikipedia.org/wiki/埼玉高速鉄道埼玉高速鉄道線, platform name against N02."

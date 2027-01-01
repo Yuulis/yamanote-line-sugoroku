@@ -16,6 +16,18 @@ test.use({ dataset: "real" });
 const PHONE_PLAYER_MAX_HEIGHT_PX = 240;
 const SCREENSHOTS_S25_ENABLED = Boolean(process.env.ISSUE72_S25_SCREENSHOTS) && !process.env.CI;
 
+const ONE_FRAME_MS = 20;
+
+/**
+ * Moves the paused clock past the turn being shown, whatever its length. It runs one frame (the replay anchors its
+ * clock on it) and then jumps, so a due frame fires once instead of rendering every frame in software WebGL.
+ */
+async function advancePastOneTurn(page: import("@playwright/test").Page): Promise<void> {
+  await page.clock.runFor(ONE_FRAME_MS);
+  await page.clock.fastForward(REPLAY_MAX_TURN_MS);
+  await page.clock.runFor(ONE_FRAME_MS);
+}
+
 /** The folded credit and the open one both stay clear of the strip; the open one shows its text. */
 async function expectAttributionOutsideStrip(page: import("@playwright/test").Page): Promise<void> {
   const attribution = page.locator(".maplibregl-ctrl-attrib");
@@ -109,8 +121,7 @@ test.describe("turn-synced replay", () => {
     await expect(caption).toHaveAttribute("data-record-index", "0");
     await page.clock.runFor(20);
     await expectCaptionTurnFramed(page);
-    await page.clock.runFor(1_100);
-    await page.clock.runFor(20);
+    await advancePastOneTurn(page);
     await expect.poll(async () => Number(await caption.getAttribute("data-record-index"))).toBeGreaterThan(0);
     const advancedIndex = Number(await caption.getAttribute("data-record-index"));
     await expectCaptionTurnFramed(page);
@@ -127,7 +138,7 @@ test.describe("turn-synced replay", () => {
       Math.abs(cameraAfterPan.zoom - cameraBeforePan.zoom) > 0.01
     ), "a user camera pan moves the replay camera").toBe(true);
     const indexAfterPan = Number(await caption.getAttribute("data-record-index"));
-    await page.clock.runFor(1_100);
+    await advancePastOneTurn(page);
     await expect.poll(async () => Number(await caption.getAttribute("data-record-index"))).toBeGreaterThan(indexAfterPan);
     const cameraAfterTurn = (await readClearRoute(page))?.camera;
     expect(cameraAfterTurn && cameraAfterPan &&
@@ -192,7 +203,7 @@ test.describe("turn-synced replay", () => {
       { message: "the paused seek centres the marker of its selected turn" }).toBe(pausedSeekIndex);
     await expect.poll(async () => readClearFitCount(page),
       { message: "one paused seek re-anchors the camera exactly once" }).toBe(fitsBeforePausedSeek + 1);
-    await page.clock.runFor(1_100);
+    await advancePastOneTurn(page);
     await expect(caption).toHaveAttribute("data-record-index", String(pausedSeekIndex));
     await expect(clear.getByRole("button", { name: "再開" })).toBeVisible();
 
@@ -324,22 +335,13 @@ test.describe("turn-synced replay", () => {
     const caption = page.locator(".clear-replay-caption");
     // The route image is drawn with real frames; let it finish before the fake clock freezes them.
     await waitForSettledShareRow(clear);
-    // Replay time only moves when the test says so: each step below ends one of the first turns (0.6 and 1.2 s). It
-    // runs one frame (the replay anchors its clock on it) and then jumps, so a due frame fires once instead of
-    // rendering every frame of the jump in software WebGL.
+    // Replay time only moves when the test says so: each step below ends at least one turn.
     const installTime = new Date("2026-11-23T00:00:00.000Z");
     const CLOCK_PAUSE_MARGIN_MS = 10_000;
-    const NEXT_TURN_MS = 1_100;
-    const ONE_FRAME_MS = 20;
-    const advanceToNextTurn = async (): Promise<void> => {
-      await page.clock.runFor(ONE_FRAME_MS);
-      await page.clock.fastForward(NEXT_TURN_MS);
-      await page.clock.runFor(ONE_FRAME_MS);
-    };
     await page.clock.install({ time: installTime });
     await page.clock.pauseAt(new Date(installTime.getTime() + CLOCK_PAUSE_MARGIN_MS));
     await startReplay(clear);
-    await advanceToNextTurn();
+    await advancePastOneTurn(page);
     await expect.poll(async () => Number(await caption.getAttribute("data-record-index"))).toBeGreaterThan(0);
 
     const dialog = await openClearHistory(clear);
@@ -348,7 +350,7 @@ test.describe("turn-synced replay", () => {
     const index = await caption.getAttribute("data-record-index");
     const features = (await readClearRoute(page))?.featureCount;
     expect(features, "the partial route is drawn when the dialog opens").toBeGreaterThan(0);
-    await advanceToNextTurn();
+    await advancePastOneTurn(page);
     await expect(caption).toHaveAttribute("data-record-index", index!);
     expect((await readClearRoute(page))?.featureCount, "the paused route does not grow while the dialog is open").toBe(features);
     await dialog.getByRole("button", { name: "閉じる" }).click();
@@ -357,7 +359,7 @@ test.describe("turn-synced replay", () => {
 
     // The same clock does advance the replay once the user resumes, so the paused check above is not vacuous.
     await resume.click();
-    await advanceToNextTurn();
+    await advancePastOneTurn(page);
     await expect.poll(async () => Number(await caption.getAttribute("data-record-index"))).toBeGreaterThan(Number(index));
   });
 

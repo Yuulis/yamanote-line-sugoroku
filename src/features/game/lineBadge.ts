@@ -144,6 +144,29 @@ export const LINE_BADGE_CODES: Readonly<Record<string, string>> = {
   "mm-minatomirai": "MM",
   // 北総鉄道: https://www.hokuso-railway.co.jp/railway/station/
   "hokuso-main": "HS",
+  // The lines added in v3.0.0 (Issue #261), read from the station numbers in the station table of each line's article
+  // on https://ja.wikipedia.org/wiki/ (the article is named in data/overrides/services/<id>/stops.csv).
+  yurikamome: "U",
+  "nippori-toneri": "NT",
+  "toden-arakawa": "SA",
+  "new-shuttle": "NS",
+  "tokyo-monorail": "MO",
+  "tama-monorail": "TT",
+  "chiba-monorail": "CM",
+  "shonan-monorail": "SMR",
+  rinkai: "R",
+  "toyo-rapid": "TR",
+  "saitama-rapid": "SR",
+  enoden: "EN",
+  // shibayama: Multi-code. Shibayama-Chiyoda is SR01; Higashi-Narita carries the Keisei number KS44.
+  shibayama: "SR",
+  ryutetsu: "RN",
+  "choshi-dentetsu": "CD",
+  watarase: "WK",
+  "chichibu-railway": "CR",
+  "hakone-tozan": "OH",
+  "hakone-tozan-cable": "OH",
+  daiyuzan: "ID",
 };
 
 export const NO_CODE_LINE_GROUP_IDS: ReadonlySet<string> = new Set([
@@ -165,6 +188,22 @@ export const NO_CODE_LINE_GROUP_IDS: ReadonlySet<string> = new Set([
   "jr-nikko",
   "jr-karasuyama",
   "jr-suigun",
+  // Numbered stations without letters.
+  "yokohama-seaside",
+  "utsunomiya-lrt",
+  // No station numbers.
+  "yukarigaoka",
+  "kominato",
+  "isumi",
+  "joso",
+  "ryugasaki",
+  "oarai-kashima",
+  "hitachinaka",
+  "moka",
+  "joshin",
+  "jomo",
+  "yagan",
+  "takao-cable",
 ]);
 
 /**

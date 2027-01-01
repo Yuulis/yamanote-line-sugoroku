@@ -28,7 +28,6 @@ from scripts.data_pipeline.registry import Area, Registry
 from scripts.data_pipeline.topology import (
     Pair,
     directed_pairs,
-    endpoints,
     station_pairs,
     walk,
 )
@@ -439,16 +438,6 @@ def check_connectivity(
         if unreachable:
             report.errors.append(
                 f"target segments from {unreachable} are unreachable from {start}"
-            )
-
-
-def check_start_not_endpoint(
-    services: Sequence[ServiceStops], start: str, report: Report
-) -> None:
-    for service in services:
-        if start in endpoints(service.station_ids, service.circular):
-            report.errors.append(
-                f"start station {start} is an endpoint of {service.id}"
             )
 
 

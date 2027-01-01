@@ -21,7 +21,7 @@ interface OperatorRow {
   readonly startName: string;
   /** The line the game starts on; it runs forward from `start`. */
   readonly startService: ServiceId;
-  /** Every service of the operator. A new one in the data has to be added here (tests/unit/operator-goals.test.ts). */
+  /** Every service of the operator; 都営 stands for its subway, without the tram and the guideway line. A new one in the data has to be added here (tests/unit/operator-goals.test.ts). */
   readonly services: readonly ServiceId[];
 }
 

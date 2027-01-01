@@ -1,0 +1,6 @@
+from_id,to_id,n02_line,via,route,compose
+hakone-tozan-gora,hakone-tozan-cable-koenshimo,鋼索線,,,
+hakone-tozan-cable-koenshimo,hakone-tozan-cable-koenkami,鋼索線,,,
+hakone-tozan-cable-koenkami,hakone-tozan-cable-naka-gora,鋼索線,,,
+hakone-tozan-cable-naka-gora,hakone-tozan-cable-kami-gora,鋼索線,,,
+hakone-tozan-cable-kami-gora,hakone-tozan-cable-sounzan,鋼索線,,,

@@ -47,6 +47,8 @@ const EXPECTED_UNCODED_IDS: readonly string[] = [
   "jr-uchibo", "jr-kururi", "jr-togane", "jr-koumi", "jr-oito",
   "jr-shinetsu-yokokawa", "jr-joetsu", "jr-agatsuma", "jr-ryomo", "jr-mito", "jr-nikko",
   "jr-karasuyama", "jr-suigun",
+  "yokohama-seaside", "utsunomiya-lrt", "yukarigaoka", "kominato", "isumi", "joso", "ryugasaki", "oarai-kashima",
+  "hitachinaka", "moka", "joshin", "jomo", "yagan", "takao-cable",
 ];
 
 const OPERATOR_SYMBOLS: Readonly<Record<string, ReadonlySet<string>>> = {
@@ -65,6 +67,25 @@ const OPERATOR_SYMBOLS: Readonly<Record<string, ReadonlySet<string>>> = {
   "tx": new Set(["TX"]),
   "mm-": new Set(["MM"]),
   "hokuso-": new Set(["HS"]),
+  "yurikamome": new Set(["U"]),
+  "nippori-toneri": new Set(["NT"]),
+  "toden-": new Set(["SA"]),
+  "new-shuttle": new Set(["NS"]),
+  "tokyo-monorail": new Set(["MO"]),
+  "tama-monorail": new Set(["TT"]),
+  "chiba-monorail": new Set(["CM"]),
+  "shonan-monorail": new Set(["SMR"]),
+  "rinkai": new Set(["R"]),
+  "toyo-rapid": new Set(["TR"]),
+  "saitama-rapid": new Set(["SR"]),
+  "enoden": new Set(["EN"]),
+  "shibayama": new Set(["SR"]),
+  "ryutetsu": new Set(["RN"]),
+  "choshi-": new Set(["CD"]),
+  "watarase": new Set(["WK"]),
+  "chichibu-": new Set(["CR"]),
+  "hakone-": new Set(["OH"]),
+  "daiyuzan": new Set(["ID"]),
 };
 
 const EXPECTED_SPOT_CODES: Readonly<Record<string, string>> = {
@@ -94,6 +115,9 @@ const EXPECTED_SPOT_CODES: Readonly<Record<string, string>> = {
   "tobu-tojo": "TJ",
   "seibu-ikebukuro": "SI",
   "yokohama-blue": "B",
+  yurikamome: "U",
+  "toden-arakawa": "SA",
+  rinkai: "R",
 };
 
 describe("line badge catalogue", () => {
@@ -103,8 +127,8 @@ describe("line badge catalogue", () => {
     const uncodedIds: string[] = [...NO_CODE_LINE_GROUP_IDS];
 
     expect(new Set([...codedIds, ...uncodedIds])).toEqual(new Set(manifestIds));
-    expect(codedIds.length).toBe(105);
-    expect(uncodedIds.length).toBe(18);
+    expect(codedIds.length).toBe(125);
+    expect(uncodedIds.length).toBe(32);
     expect(codedIds.filter((id: string) => NO_CODE_LINE_GROUP_IDS.has(id))).toEqual([]);
     expect(new Set(uncodedIds)).toEqual(new Set(EXPECTED_UNCODED_IDS));
   });
@@ -243,7 +267,7 @@ describe("LineBadge renderer", () => {
       const codeText: string | undefined = document.querySelector(".line-badge__code")?.textContent ?? undefined;
 
       expect(codeText, group.id).toBe(Object.hasOwn(LINE_BADGE_CODES, group.id) ? LINE_BADGE_CODES[group.id] : undefined);
-      expect(document.querySelector(".line-badge__mark")?.textContent ?? "", group.id).toMatch(/^[A-Z]{0,2}$/);
+      expect(document.querySelector(".line-badge__mark")?.textContent ?? "", group.id).toMatch(/^[A-Z]{0,3}$/);
       expect(document.querySelector(".line-badge__name")?.textContent, group.id).toBe(group.name);
     }
   });

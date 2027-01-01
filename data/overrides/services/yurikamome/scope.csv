@@ -1,0 +1,17 @@
+station_id,prefecture,municipality,in_area
+shimbashi,東京都,港区,true
+toei-shiodome,東京都,港区,true
+yurikamome-takeshiba,東京都,港区,true
+yurikamome-hinode,東京都,港区,true
+yurikamome-shibaura-futo,東京都,港区,true
+yurikamome-odaiba-kaihinkoen,東京都,港区,true
+yurikamome-daiba,東京都,港区,true
+yurikamome-tokyo-kokusai-cruise-terminal,東京都,江東区,true
+yurikamome-telecom-center,東京都,江東区,true
+yurikamome-aomi,東京都,江東区,true
+yurikamome-tokyo-big-sight,東京都,江東区,true
+yurikamome-ariake,東京都,江東区,true
+yurikamome-ariake-tennis-no-mori,東京都,江東区,true
+yurikamome-shijomae,東京都,江東区,true
+yurikamome-shin-toyosu,東京都,江東区,true
+metro-toyosu,東京都,江東区,true

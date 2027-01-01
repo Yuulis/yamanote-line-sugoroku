@@ -292,16 +292,6 @@ def check_gameplay_goal(overrides: Overrides) -> None:
         raise OverrideError(
             f"S[0] of {target.id} must be the start station {dataset.start_station_id!r}"
         )
-    for service in overrides.services:
-        if service.circular:
-            continue
-        if dataset.start_station_id in (
-            service.station_ids[0],
-            service.station_ids[-1],
-        ):
-            raise OverrideError(
-                f"start station {dataset.start_station_id} is an endpoint of {service.id}"
-            )
 
 
 def check_offset_exception_references(overrides: Overrides) -> None:

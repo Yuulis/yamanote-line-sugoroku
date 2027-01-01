@@ -1,0 +1,12 @@
+order,station_id,station_number,platform_selector,original_name,n02_name,n02_operator,source_reason
+0,odawara,OH47,,小田原,小田原,小田急箱根,"Added for v3.0.0 (Issue #261); order, municipality and mileage checked against https://ja.wikipedia.org/wiki/小田急箱根鉄道線, platform name against N02."
+1,hakone-tozan-hakone-itabashi,OH48,,箱根板橋,箱根板橋,小田急箱根,"Added for v3.0.0 (Issue #261); order, municipality and mileage checked against https://ja.wikipedia.org/wiki/小田急箱根鉄道線, platform name against N02."
+2,hakone-tozan-kazamatsuri,OH49,,風祭,風祭,小田急箱根,"Added for v3.0.0 (Issue #261); order, municipality and mileage checked against https://ja.wikipedia.org/wiki/小田急箱根鉄道線, platform name against N02."
+3,hakone-tozan-iriuda,OH50,,入生田,入生田,小田急箱根,"Added for v3.0.0 (Issue #261); order, municipality and mileage checked against https://ja.wikipedia.org/wiki/小田急箱根鉄道線, platform name against N02."
+4,hakone-tozan-hakone-yumoto,OH51,,箱根湯本,箱根湯本,小田急箱根,"Added for v3.0.0 (Issue #261); order, municipality and mileage checked against https://ja.wikipedia.org/wiki/小田急箱根鉄道線, platform name against N02."
+5,hakone-tozan-tonosawa,OH52,,塔ノ沢,塔ノ沢,小田急箱根,"Added for v3.0.0 (Issue #261); order, municipality and mileage checked against https://ja.wikipedia.org/wiki/小田急箱根鉄道線, platform name against N02."
+6,hakone-tozan-ohiradai,OH53,,大平台,大平台,小田急箱根,"Added for v3.0.0 (Issue #261); order, municipality and mileage checked against https://ja.wikipedia.org/wiki/小田急箱根鉄道線, platform name against N02."
+7,hakone-tozan-miyanoshita,OH54,,宮ノ下,宮ノ下,小田急箱根,"Added for v3.0.0 (Issue #261); order, municipality and mileage checked against https://ja.wikipedia.org/wiki/小田急箱根鉄道線, platform name against N02."
+8,hakone-tozan-kowakidani,OH55,,小涌谷,小涌谷,小田急箱根,"Added for v3.0.0 (Issue #261); order, municipality and mileage checked against https://ja.wikipedia.org/wiki/小田急箱根鉄道線, platform name against N02."
+9,hakone-tozan-chokoku-no-mori,OH56,,彫刻の森,彫刻の森,小田急箱根,"Added for v3.0.0 (Issue #261); order, municipality and mileage checked against https://ja.wikipedia.org/wiki/小田急箱根鉄道線, platform name against N02."
+10,hakone-tozan-gora,OH57,,強羅,強羅,小田急箱根,"Added for v3.0.0 (Issue #261); order, municipality and mileage checked against https://ja.wikipedia.org/wiki/小田急箱根鉄道線, platform name against N02."

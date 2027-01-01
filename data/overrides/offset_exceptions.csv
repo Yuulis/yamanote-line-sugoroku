@@ -54,3 +54,11 @@ odakyu-odawara,machida,310,d1-merge: frozen D1 group=machida; member original id
 tokyu-toyoko,musashi-kosugi,370,d1-merge: frozen D1 group=musashi-kosugi; member original id=tokyu-musashi-kosugi; measured A offset=359.221347 m; pre-merge offset=0.000000 m within limit=250 m; frozen D1 bound=600 m; limit formula=measured offset rounded up to 10 m plus 10 m.
 tokyu-meguro,musashi-kosugi,370,d1-merge: frozen D1 group=musashi-kosugi; member original id=tokyu-musashi-kosugi; measured A offset=359.221347 m; pre-merge offset=0.000000 m within limit=250 m; frozen D1 bound=600 m; limit formula=measured offset rounded up to 10 m plus 10 m.
 sotetsu-main,ebina,300,d1-merge: frozen D1 group=ebina; member original id=sotetsu-ebina; measured A offset=280.467015 m; pre-merge offset=0.000000 m within limit=250 m; frozen D1 bound=600 m; limit formula=measured offset rounded up to 10 m plus 10 m.
+toden-arakawa,metro-minowa,340,"Transfer on foot between 三ノ輪橋 and 三ノ輪 named by the operator (https://www.kotsu.metro.tokyo.jp/toden/stations/minowabashi/); measured offset 327 m."
+toden-arakawa,toei-nishi-sugamo,310,"Transfer on foot between 新庚申塚 and 西巣鴨 (https://ja.wikipedia.org/wiki/都電荒川線); measured offset 295 m."
+shonan-monorail,odakyu-katase-enoshima,540,"Transfer on foot between 湘南江の島, 江ノ島 and 片瀬江ノ島 named by 江ノ島電鉄 (https://www.enoden.co.jp/train/station/enoshima/); measured offset 528 m."
+enoden,odakyu-katase-enoshima,480,"Transfer on foot between 江ノ島 and 片瀬江ノ島, about ten minutes, named by the operator (https://www.enoden.co.jp/train/station/enoshima/); measured offset 468 m."
+joshin,takasaki,280,"Same station 高崎: the 上信電鉄 platform lies at the south end of the JR station; measured offset 263 m."
+jomo,kiryu,350,"Transfer on foot between 西桐生 and 桐生, about five minutes (https://jomorailway.com/nishikiryu.html); measured offset 333 m."
+chichibu-railway,seibu-seibu-chichibu,280,"Transfer on foot between 御花畑 and 西武秩父 (https://ja.wikipedia.org/wiki/秩父鉄道秩父本線); measured offset 267 m."
+takao-cable,keio-takaosanguchi,330,"Transfer on foot between 清滝 and 高尾山口, the only railway station by the lower station (https://ja.wikipedia.org/wiki/高尾登山電鉄); measured offset 317 m."

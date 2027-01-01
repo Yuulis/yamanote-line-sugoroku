@@ -207,8 +207,13 @@ def check_branched_services(overrides: Overrides) -> None:
             for course in branched.courses
         ]
         ridden = {pair for _, run in runs for pair in zip(run, run[1:], strict=False)}
+        # Trains may run a loop one way only: that still leads to every stop.
         missing = [
-            pair for a, b in sections for pair in ((a, b), (b, a)) if pair not in ridden
+            pair
+            for part in parts
+            for a, b in station_pairs(part.station_ids, part.circular)
+            for pair in ((a, b), (b, a))
+            if pair not in ridden and not (part.circular and pair[::-1] in ridden)
         ]
         if missing:
             raise OverrideError(

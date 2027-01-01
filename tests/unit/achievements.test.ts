@@ -82,6 +82,9 @@ describe("achievements", () => {
     expect(met(null, { segmentIds: segmentsOf((id) => id === "toei-oedo").filter((id) => id.startsWith("toei-oedo-loop:")) })).toEqual([]);
     expect(met(null, { segmentIds: segmentsOf((id) => id.startsWith("toei-oedo")) })).toEqual(["line-oedo"]);
     expect(met(null, { segmentIds: segmentsOf((_, operator) => operator === "東京都交通局") })).toEqual(["line-oedo", "operator-toei"]);
+    // The subway alone is enough: the tram and the guideway line of the same operator are not part of it.
+    expect(met(null, { segmentIds: segmentsOf((id) => id.startsWith("toei-")) })).toEqual(["line-oedo", "operator-toei"]);
+    expect(met(null, { segmentIds: segmentsOf((id) => ["toden-arakawa", "nippori-toneri"].includes(id)) })).toEqual([]);
     expect(met(null, { segmentIds: segmentsOf((_, operator) => operator === "東京地下鉄") })).toEqual(["operator-metro"]);
   });
 
