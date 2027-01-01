@@ -1,3 +1,4 @@
+import { serviceCourse } from "../../src/features/game/engine/network";
 import { createGame, playTurn } from "../e2e/fixtures/productGame";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
@@ -64,6 +65,11 @@ const catalogue = JSON.parse(
 const serviceEvidence = JSON.parse(
   readFileSync(fileURLToPath(new URL("../../data/staging/tokyo-suburban-assembled/overrides/services.json", import.meta.url)), "utf8"),
 ) as ServiceEvidence;
+/** The catalogue counts a line that parts as several services; the bundle joins them under the id of the line (#261). */
+const lineOf = new Map((JSON.parse(
+  readFileSync(fileURLToPath(new URL("../../data/overrides/branched_services.json", import.meta.url)), "utf8"),
+) as { services: { id: string; members: string[] }[] }).services.flatMap(({ id, members }) => members.map((member) => [member, id] as const)));
+const lineIdOf = (serviceId: string): string => lineOf.get(serviceId) ?? serviceId;
 const oldSave = readFileSync(
   fileURLToPath(new URL("../e2e/fixtures/old-capital-region-save.json", import.meta.url)),
   "utf8",
@@ -111,12 +117,20 @@ describe("frozen Tokyo suburban runtime contract", () => {
     expect(data.services.ok).toBe(true);
     expect(data.manifest.ok).toBe(true);
     if (data.manifest.ok) expect(data.manifest.value.schemaVersion).toBe(3);
-    expect(network.servicesById.size).toBe(freeze.counts.services);
+    expect(catalogue.services).toHaveLength(freeze.counts.services);
     expect(network.stationsById.size).toBe(freeze.counts.stationGroups);
-    expect([...network.servicesById.keys()]).toEqual(catalogue.services.map((service) => service.id));
-    expect([...network.servicesById.values()].map((service) => service.stationIds)).toEqual(
-      catalogue.services.map((service) => service.stationIds),
-    );
+    const stationsByLine = new Map<string, Set<string>>();
+    for (const { id, stationIds } of catalogue.services) {
+      stationsByLine.set(lineIdOf(id), new Set([...stationsByLine.get(lineIdOf(id)) ?? [], ...stationIds]));
+    }
+    expect(stationsByLine.size).toBe(freeze.counts.services - 13);
+    expect([...network.servicesById.keys()]).toEqual([...stationsByLine.keys()]);
+    for (const { id, stationIds } of catalogue.services) {
+      if (!lineOf.has(id)) expect(network.servicesById.get(id)!.stationIds).toEqual(stationIds);
+    }
+    for (const [id, stationIds] of stationsByLine) {
+      expect([...network.servicesById.get(id)!.stationIds].sort(), id).toEqual([...stationIds].sort());
+    }
     expect([...network.stationsById.keys()].sort()).toEqual([...catalogue.stationIds].sort());
 
     const circularById = new Map(serviceEvidence.services.map((service) => [service.id, service.circular]));
@@ -136,15 +150,15 @@ describe("frozen Tokyo suburban runtime contract", () => {
       for (let index = 0; index < pairCount; index += 1) {
         const from = service.stationIds[index]!;
         const to = service.stationIds[(index + 1) % service.stationIds.length]!;
-        expect(network.segmentsByEndpoints.has(JSON.stringify([service.id, from, to]))).toBe(true);
-        expect(network.segmentsByEndpoints.has(JSON.stringify([service.id, to, from]))).toBe(
+        expect(network.segmentsByEndpoints.has(JSON.stringify([lineIdOf(service.id), from, to]))).toBe(true);
+        expect(network.segmentsByEndpoints.has(JSON.stringify([lineIdOf(service.id), to, from]))).toBe(
           service.id !== freeze.ruleset.targetServiceId,
         );
       }
     }
   });
 
-  it("keeps the Yamanote one-way target and both directions on the non-target Oedo loop", () => {
+  it("keeps the Yamanote one-way target and both directions all along the Oedo Line", () => {
     const target = network.servicesById.get(freeze.ruleset.targetServiceId)!;
     expect(target.circular).toBe(true);
     const targetIds = targetSegmentIds(DEFAULT_GAME_CONFIG, network);
@@ -156,13 +170,14 @@ describe("frozen Tokyo suburban runtime contract", () => {
       expect(network.segmentsByEndpoints.has(JSON.stringify([target.id, to, from]))).toBe(false);
     }
 
-    const oedo = network.servicesById.get("toei-oedo-loop")!;
-    expect(oedo.circular).toBe(true);
-    for (let index = 0; index < oedo.stationIds.length; index += 1) {
-      const from = oedo.stationIds[index]!;
-      const to = oedo.stationIds[(index + 1) % oedo.stationIds.length]!;
-      expect(network.segmentsByEndpoints.has(JSON.stringify([oedo.id, from, to]))).toBe(true);
-      expect(network.segmentsByEndpoints.has(JSON.stringify([oedo.id, to, from]))).toBe(true);
+    const oedo = serviceCourse(network.servicesById.get("toei-oedo")!, -4)!.stationIds; // from 光が丘 to the last stop
+    expect(oedo).toHaveLength(39); // 38 stations: the train calls at 都庁前 twice
+    expect(oedo.filter((id) => id === "toei-tochomae")).toHaveLength(2);
+    for (let index = 0; index < oedo.length - 1; index += 1) {
+      const from = oedo[index]!;
+      const to = oedo[index + 1]!;
+      expect(network.segmentsByEndpoints.has(JSON.stringify(["toei-oedo", from, to]))).toBe(true);
+      expect(network.segmentsByEndpoints.has(JSON.stringify(["toei-oedo", to, from]))).toBe(true);
     }
   });
 

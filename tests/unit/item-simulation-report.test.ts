@@ -36,8 +36,8 @@ describe("S7 predeclared acceptance", () => {
     expect(envInteger("ITEM_ENGINE_OFFSET", 0, 0)).toBe(0);
   });
   it("records the first event divergence rather than subsequent cascades", () => {
-    const trace: TurnTrace = { turn: 1, station: "a", service: "b", direction: 1, main: "m", items: "i", inventory: [], targets: [], rawRoll: 2, face: 2, action: null, ride: "toei-oedo-loop", mode: "oversleep", hops: 3000,
-      fromStation: "x", fromService: "toei-oedo-loop", routes: ["toei-oedo-loop"], rideDirection: 1,
+    const trace: TurnTrace = { turn: 1, station: "a", service: "b", direction: 1, main: "m", items: "i", inventory: [], targets: [], rawRoll: 2, face: 2, action: null, ride: "toei-oedo", mode: "oversleep", hops: 3000,
+      fromStation: "x", fromService: "toei-oedo", routes: ["toei-oedo"], rideDirection: 1,
       effects: { delay: [], suspension: [], detour: false, oversleep: false } };
     expect(firstDivergence([trace], [trace])).toBeNull();
     expect(firstDivergence([trace, trace], [{ ...trace, hops: 6 }, { ...trace, action: "rapid" }])).toMatchObject({ turn: 1, classification: "oedo-oversleep-hop-limit", fields: ["hops"] });

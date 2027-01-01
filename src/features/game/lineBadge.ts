@@ -15,8 +15,8 @@ export const LINE_BADGE_CODES: Readonly<Record<string, string>> = {
   "jr-keihin-tohoku": "JK",
   "jr-chuo-sobu-local": "JB",
   "jr-chuo-rapid": "JC",
-  // jr-chuo-takao-fujino: Multi-code. The service actually runs Takao–Shiojiri (38 stations) despite the display name: Takao–Ōtsuki is JC (JC24–32), Hatsukari–Shiojiri is CO (CO33–61). Tokyo-side JC chosen; CO noted.
-  "jr-chuo-takao-fujino": "JC",
+  // jr-chuo-main: Multi-code. The service runs Takao–Shiojiri (and by way of Tatsuno): Takao–Ōtsuki is JC (JC24–32), Hatsukari–Shiojiri is CO (CO33–61). Tokyo-side JC chosen; CO noted.
+  "jr-chuo-main": "JC",
   "jr-ome": "JC",
   "jr-itsukaichi": "JC",
   // jr-saikyo: Partial. Ōsaki–Ōmiya is JA (JA08–26); the service continues on the Kawagoe Line Nisshin–Kawagoe, which has no JA numbers.
@@ -25,16 +25,10 @@ export const LINE_BADGE_CODES: Readonly<Record<string, string>> = {
   "jr-sotetsu-direct": "JA",
   // jr-keiyo: Partial. Tokyo–Chiba-minato is JE (JE01–17); the service terminus Soga is not JE-numbered.
   "jr-keiyo": "JE",
+  // jr-musashino: Partial. The trains that go on to the Keiyō Line leave JM at Nishi-Funabashi (JM10); Ichikawa-shiohama is JE09 and Minami-Funabashi JE11.
   "jr-musashino": "JM",
-  // jr-musashino-takaya: Judgement (user-confirmed 2026-10-30: JM). Two-station Musashino through service on the Keiyō Takaya branch: Nishi-Funabashi is JM10, Ichikawa-shiohama is Keiyō JE09. No branch-specific code exists; JM chosen because the service is signed as the Musashino Line.
-  "jr-musashino-takaya": "JM",
-  // jr-musashino-futamata: Judgement (user-confirmed 2026-10-30: JM). Two-station Musashino through service on the Keiyō Futamata branch: Nishi-Funabashi is JM10, Minami-Funabashi is Keiyō JE11. JM chosen for the same reason as the Takaya branch.
-  "jr-musashino-futamata": "JM",
   "jr-nambu": "JN",
-  "jr-nambu-branch": "JN",
   "jr-tsurumi": "JI",
-  "jr-tsurumi-umishibaura": "JI",
-  "jr-tsurumi-okawa": "JI",
   "jr-yokohama": "JH",
   "jr-tokaido": "JT",
   "jr-yokosuka": "JO",
@@ -50,9 +44,8 @@ export const LINE_BADGE_CODES: Readonly<Record<string, string>> = {
   // jr-joban-rapid: Partial. Service Shinagawa–Namie: Ueno–Toride is JJ (JJ01–10); north of Toride is unnumbered; Shinagawa–Ueno stations carry JT/JU. JJ is the line's own code.
   "jr-joban-rapid": "JJ",
   "jr-joban-local": "JL",
-  // jr-narita: Partial. Sakura–Narita is JO (JO33–35); Narita–Matsugishi is unnumbered.
+  // jr-narita: Partial. Sakura–Narita–Narita Airport is JO (JO33–37); Narita–Matsugishi and Abiko–Narita are unnumbered.
   "jr-narita": "JO",
-  "jr-narita-airport-branch": "JO",
   // jr-sobu-main: Partial. Chiba–Sakura is JO (JO28–33); Minami-Shisui–Chōshi is unnumbered.
   "jr-sobu-main": "JO",
   "jr-ito": "JT",
@@ -61,7 +54,6 @@ export const LINE_BADGE_CODES: Readonly<Record<string, string>> = {
   // 東京地下鉄: https://www.tokyometro.jp/support/trademark/pdf/guideline.pdf
   "metro-ginza": "G",
   "metro-marunouchi": "M",
-  "metro-marunouchi-honancho": "M",
   "metro-hibiya": "H",
   "metro-tozai": "T",
   "metro-chiyoda": "C",
@@ -86,13 +78,11 @@ export const LINE_BADGE_CODES: Readonly<Record<string, string>> = {
   "tobu-sano": "TI",
   "tobu-kiryu": "TI",
   "tobu-koizumi": "TI",
-  "tobu-koizumi-ota": "TI",
   "tobu-kameido": "TS",
   "tobu-daishi": "TS",
   "tobu-urban-park": "TD",
   "tobu-tojo": "TJ",
   "tobu-ogose": "TJ",
-  "tobu-oshiage": "TS",
   // 西武鉄道: https://www.seiburailway.jp/railway/station/
   "seibu-ikebukuro": "SI",
   "seibu-chichibu": "SI",
@@ -158,13 +148,11 @@ export const NO_CODE_LINE_GROUP_IDS: ReadonlySet<string> = new Set([
   "jr-hachiko",
   "jr-kawagoe-west",
   "jr-sagami",
-  "jr-narita-abiko",
   "jr-kashima",
   "jr-sotobo",
   "jr-uchibo",
   "jr-kururi",
   "jr-togane",
-  "jr-chuo-tatsuno",
   "jr-koumi",
   "jr-oito",
   "jr-shinetsu-yokokawa",
@@ -175,16 +163,15 @@ export const NO_CODE_LINE_GROUP_IDS: ReadonlySet<string> = new Set([
   "jr-nikko",
   "jr-karasuyama",
   "jr-suigun",
-  "jr-suigun-ota",
 ]);
 
 /**
  * Line names of at least this many characters are "long": on a narrow lottery board they are drawn in a smaller font so
- * they still fit two lines. Measured at 320px over every service (#63 F4): the five names that overflow two lines are
- * 19 to 25 characters; two other names (19 and 20 characters) reach the threshold without needing it.
+ * they still fit two lines. Measured at 320px over every service (#63 F4): the names that overflow two lines are 19
+ * characters or more.
  */
 export const LONG_LINE_NAME_MIN_CHARS: number = 19;
-/** The three names of this length or more (24 and 25 characters) need a smaller step than the other long names. */
+/** Names of this length or more (24 characters: one of the lines) need a smaller step than the other long names. */
 export const LONGEST_LINE_NAME_MIN_CHARS: number = 24;
 
 /** Both predicates depend on the name alone, never on a draw, so the result, frames and sizers of a row always agree. */

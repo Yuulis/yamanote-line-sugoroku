@@ -78,11 +78,11 @@ describe("achievements", () => {
     expect(met(game([{ segments: [intoAtami.id], to: "atami" }]))).toEqual(["stop-atami"]);
   });
 
-  it("asks for a whole line, both services of the Oedo Line, and every line of an operator", () => {
-    expect(met(null, { segmentIds: segmentsOf((id) => id === "toei-oedo-loop") })).toEqual([]);
+  it("asks for a whole line, loop and Hikarigaoka for the Oedo Line, and every line of an operator", () => {
+    expect(met(null, { segmentIds: segmentsOf((id) => id === "toei-oedo").filter((id) => id.startsWith("toei-oedo-loop:")) })).toEqual([]);
     expect(met(null, { segmentIds: segmentsOf((id) => id.startsWith("toei-oedo")) })).toEqual(["line-oedo"]);
     expect(met(null, { segmentIds: segmentsOf((_, operator) => operator === "東京都交通局") })).toEqual(["line-oedo", "operator-toei"]);
-    expect(met(null, { segmentIds: segmentsOf((_, operator) => operator === "東京地下鉄") })).toEqual(["lines-10", "operator-metro"]);
+    expect(met(null, { segmentIds: segmentsOf((_, operator) => operator === "東京地下鉄") })).toEqual(["operator-metro"]);
   });
 
   it("asks for eight operators within one game", () => {

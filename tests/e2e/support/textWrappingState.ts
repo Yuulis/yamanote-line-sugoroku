@@ -1,13 +1,18 @@
-import { createItemGame, nextStationId, playItemTurn, resolveItemDiscard, type RailwayNetwork } from "../../../src/features/game/engine";
+import { createItemGame, nextStationId, playItemTurn, resolveItemDiscard, serviceCourses, type RailwayNetwork } from "../../../src/features/game/engine";
 import { ITEM_GAME_CONFIG } from "../../../src/features/game/gameConfig";
+import { splitLineName } from "../../../src/features/game/hudText";
 import { directionLabel } from "../../../src/features/game/presentation";
 import { createPresentationResolver, type PresentationResolver } from "../../../src/features/game/presentationResolver";
-import type { ItemGameState, Direction } from "../../../src/types/network";
+import type { Direction, ItemGameState, ServicePattern } from "../../../src/types/network";
 import type { RailwayBundle } from "../fixtures/bundle";
 
 const TRAJECTORY_SEED_LIMIT = 512;
 const TRAJECTORY_TURN_LIMIT = 120;
-const DIRECTIONS: readonly Direction[] = [-1, 1];
+
+/** Every course a passenger can board, also those of a line that parts. */
+function directionsOf(service: ServicePattern): Direction[] {
+  return serviceCourses(service).map(({ direction }) => direction);
+}
 
 function compareServiceIds(first: string, second: string): number {
   if (first < second) return -1;
@@ -46,22 +51,29 @@ function presentationFor(bundle: RailwayBundle): PresentationResolver {
   return createPresentationResolver(bundle.network, metadata);
 }
 
-function rideCandidate(bundle: RailwayBundle): RideCandidate {
-  const cached = rideCandidatesByVersion.get(bundle.network.dataVersion);
+/** The HUD draws a note in brackets on a line of its own, so its longest name need not be the longest full name. */
+type NameLength = (serviceName: string) => number;
+const fullNameLength: NameLength = (serviceName) => serviceName.length;
+const drawnNameLength: NameLength = (serviceName) => splitLineName(serviceName).name.length;
+
+function rideCandidate(bundle: RailwayBundle, nameLength: NameLength = fullNameLength): RideCandidate {
+  const cacheKey = `${bundle.network.dataVersion}:${nameLength === fullNameLength ? "full" : "drawn"}`;
+  const cached = rideCandidatesByVersion.get(cacheKey);
   if (cached) return cached;
 
   const presentation = presentationFor(bundle);
   const candidates: RideCandidate[] = [...bundle.network.servicesById.keys()]
     .map((serviceId) => ({ serviceId, serviceName: presentation.serviceName(serviceId) }))
-    .filter(({ serviceId }) => DIRECTIONS.some((direction) => {
-      const service = bundle.network.servicesById.get(serviceId);
-      return service?.stationIds.some((stationId) => nextStopExists(bundle.network, serviceId, stationId, direction)) ?? false;
-    }))
-    .sort((first, second) => second.serviceName.length - first.serviceName.length
+    .filter(({ serviceId }) => {
+      const service = bundle.network.servicesById.get(serviceId)!;
+      return directionsOf(service).some((direction) =>
+        service.stationIds.some((stationId) => nextStopExists(bundle.network, serviceId, stationId, direction)));
+    })
+    .sort((first, second) => nameLength(second.serviceName) - nameLength(first.serviceName)
       || compareServiceIds(first.serviceId, second.serviceId));
   const selected = candidates[0];
   if (!selected) throw new Error("No real-data service has a valid next stop for the longest ride state");
-  rideCandidatesByVersion.set(bundle.network.dataVersion, selected);
+  rideCandidatesByVersion.set(cacheKey, selected);
   return selected;
 }
 
@@ -70,7 +82,7 @@ function directionCandidate(bundle: RailwayBundle): DirectionCandidate {
   if (cached) return cached;
 
   const candidates: DirectionCandidate[] = [...bundle.network.servicesById.values()]
-    .flatMap((service) => DIRECTIONS.flatMap((direction): DirectionCandidate[] => {
+    .flatMap((service) => directionsOf(service).flatMap((direction): DirectionCandidate[] => {
       const hasNextStop = service.stationIds.some((stationId) => nextStopExists(bundle.network, service.id, stationId, direction));
       return hasNextStop
         ? [{ serviceId: service.id, direction, directionLabel: directionLabel(bundle.network, service.id, direction) }]
@@ -128,10 +140,20 @@ function stateFor(
 }
 
 export function longestRideState(bundle: RailwayBundle): TextWrappingState {
-  const cached = longestRideStatesByVersion.get(bundle.network.dataVersion);
+  return longestNameState(bundle, fullNameLength);
+}
+
+/** The service whose name takes the most room in the HUD, with places where it may break. */
+export function longestDrawnRideState(bundle: RailwayBundle): TextWrappingState {
+  return longestNameState(bundle, drawnNameLength);
+}
+
+function longestNameState(bundle: RailwayBundle, nameLength: NameLength): TextWrappingState {
+  const selected = rideCandidate(bundle, nameLength);
+  const cacheKey = `${bundle.network.dataVersion}:${selected.serviceId}`;
+  const cached = longestRideStatesByVersion.get(cacheKey);
   if (cached) return cached;
 
-  const selected = rideCandidate(bundle);
   const game = findReachedState(bundle, (candidate) => candidate.currentServiceId === selected.serviceId,
     `longest-ride ${selected.serviceId}`);
   if (nextStationId(bundle.network, game.currentServiceId, game.currentStationId, game.direction) === undefined) {
@@ -146,7 +168,7 @@ export function longestRideState(bundle: RailwayBundle): TextWrappingState {
     serviceName: selected.serviceName,
     directionLabel: displayDirection,
   };
-  longestRideStatesByVersion.set(bundle.network.dataVersion, state);
+  longestRideStatesByVersion.set(cacheKey, state);
   return state;
 }
 

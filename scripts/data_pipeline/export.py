@@ -13,8 +13,9 @@ from typing import Any
 from pyproj import Transformer
 from shapely.geometry import LineString, Point
 
-from scripts.data_pipeline import config
+from scripts.data_pipeline import branched, config
 from scripts.data_pipeline.composition import compose_chains, exact_chain_coordinates
+from scripts.data_pipeline.documents import service_document
 from scripts.data_pipeline.overrides import (
     DatasetOverride,
     Overrides,
@@ -76,41 +77,20 @@ def build_services(
     platforms: Mapping[tuple[str, str], Point],
 ) -> list[dict[str, Any]]:
     """v3 service metadata and the platform point of every stop."""
-    documents: list[dict[str, Any]] = []
-    for service in services:
-        definition = service.definition
-        document = {
-            "id": service.id,
-            "name": definition.name,
-            "operator": (
-                service.effective_operator(dataset)
-                if isinstance(dataset, DatasetOverride)
-                else dataset
-            ),
-            "kind": definition.kind,
-            "lineIds": list(definition.line_ids),
-            "stationIds": list(service.station_ids),
-            "circular": definition.circular,
-            "color": definition.color,
-            "directionLabels": {
-                "forward": definition.direction_labels.forward,
-                "backward": definition.direction_labels.backward,
-            },
-            "platformCoordinates": {
-                station_id: to_lon_lat(
-                    platforms[(service.id, station_id)].x,
-                    platforms[(service.id, station_id)].y,
-                )
+    return [
+        service_document(
+            service,
+            service.effective_operator(dataset)
+            if isinstance(dataset, DatasetOverride)
+            else dataset,
+            {
+                station_id: to_lon_lat(point.x, point.y)
                 for station_id in service.station_ids
+                for point in (platforms[(service.id, station_id)],)
             },
-        }
-        if definition.endpoints is not None:
-            document["endpoints"] = {
-                "first": definition.endpoints.first,
-                "last": definition.endpoints.last,
-            }
-        documents.append(document)
-    return documents
+        )
+        for service in services
+    ]
 
 
 def feature_id(service_id: str, from_id: str, to_id: str) -> str:
@@ -308,27 +288,23 @@ def build_files(
                 segment["geometryFeatureIds"], by_id, segment["from"]
             )
         segments_doc.extend(segments)
+    services_doc, segments_doc, geojson = branched.merge(
+        {"services": build_services(overrides.services, overrides.dataset, platforms)},
+        segments_doc,
+        {"type": "FeatureCollection", "features": features},
+        overrides,
+    )
     files = {
         config.STATIONS_FILE: dumps_pretty(build_stations(stations, station_points)),
-        config.SERVICES_FILE: dumps_pretty(
-            {
-                "lines": [
-                    {"id": line.id, "name": line.name, "color": line.color}
-                    for line in overrides.lines
-                ],
-                "services": build_services(
-                    overrides.services, overrides.dataset, platforms
-                ),
-            }
-        ),
+        config.SERVICES_FILE: dumps_pretty(services_doc),
         config.SEGMENTS_FILE: dumps_segments(segments_doc),
-        config.SEGMENTS_GEOJSON_FILE: dumps_feature_collection(
-            {"type": "FeatureCollection", "features": features}
-        ),
+        config.SEGMENTS_GEOJSON_FILE: dumps_feature_collection(geojson),
     }
     manifest = build_manifest(manifest_inputs(files), overrides.dataset.updated_at)
     if overrides.dataset.ui_presentation is not None:
-        manifest["uiPresentation"] = dict(overrides.dataset.ui_presentation)
+        manifest["uiPresentation"] = branched.merge_presentation(
+            overrides.dataset.ui_presentation, overrides
+        )
     if overrides.dataset.validation_profile == "stage":
         # The existing browser contract rejects this schema, even if copied by hand.
         manifest.update(

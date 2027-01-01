@@ -140,7 +140,7 @@ export function runProductionGame(network: engine.RailwayNetwork, seed: string, 
       if (record.resolvedRide?.serviceId === state.config.targetServiceId) count("targetTurns");
       if (record.movementMode === "oversleep") {
         count("oversleepTurns");
-        if (record.resolvedRide?.serviceId === "toei-oedo-loop") count("oedoOversleepTurns");
+        if (record.resolvedRide?.serviceId === "toei-oedo") count("oedoOversleepTurns");
       }
       for (const event of record.itemEvents) {
         count(`event:${event.type}`);

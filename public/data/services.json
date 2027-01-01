@@ -22,7 +22,7 @@
     },
     {
       "id": "jr-chuo-takao-fujino",
-      "name": "中央本線 高尾–藤野",
+      "name": "中央本線 高尾–塩尻",
       "color": "#00843D"
     },
     {
@@ -66,38 +66,13 @@
       "color": "#F15A22"
     },
     {
-      "id": "jr-musashino-takaya",
-      "name": "武蔵野線直通 西船橋–市川塩浜 (京葉線高谷支線)",
-      "color": "#F15A22"
-    },
-    {
-      "id": "jr-musashino-futamata",
-      "name": "武蔵野線直通 西船橋–南船橋 (京葉線二俣支線)",
-      "color": "#F15A22"
-    },
-    {
       "id": "jr-nambu",
       "name": "南武線",
       "color": "#FFD400"
     },
     {
-      "id": "jr-nambu-branch",
-      "name": "南武線 浜川崎支線",
-      "color": "#FFD400"
-    },
-    {
       "id": "jr-tsurumi",
       "name": "鶴見線",
-      "color": "#FFD400"
-    },
-    {
-      "id": "jr-tsurumi-umishibaura",
-      "name": "鶴見線 海芝浦支線",
-      "color": "#FFD400"
-    },
-    {
-      "id": "jr-tsurumi-okawa",
-      "name": "鶴見線 大川支線",
       "color": "#FFD400"
     },
     {
@@ -156,18 +131,8 @@
       "color": "#00B2E5"
     },
     {
-      "id": "jr-narita-abiko",
-      "name": "成田線 我孫子支線",
-      "color": "#00B261"
-    },
-    {
       "id": "jr-narita",
-      "name": "成田線 (佐倉–松岸)",
-      "color": "#00B261"
-    },
-    {
-      "id": "jr-narita-airport-branch",
-      "name": "成田線 空港支線",
+      "name": "成田線",
       "color": "#00B261"
     },
     {
@@ -203,11 +168,6 @@
     {
       "id": "jr-ito",
       "name": "伊東線",
-      "color": "#808080"
-    },
-    {
-      "id": "jr-chuo-tatsuno",
-      "name": "中央本線 辰野支線 (岡谷–辰野–塩尻)",
       "color": "#808080"
     },
     {
@@ -267,12 +227,7 @@
     },
     {
       "id": "jr-suigun",
-      "name": "水郡線 (水戸–常陸大子)",
-      "color": "#808080"
-    },
-    {
-      "id": "jr-suigun-ota",
-      "name": "水郡線 常陸太田支線",
+      "name": "水郡線",
       "color": "#808080"
     },
     {
@@ -283,11 +238,6 @@
     {
       "id": "metro-marunouchi",
       "name": "東京メトロ丸ノ内線 各停",
-      "color": "#808080"
-    },
-    {
-      "id": "metro-marunouchi-honancho",
-      "name": "東京メトロ丸ノ内線 方南町支線 各停",
       "color": "#808080"
     },
     {
@@ -342,12 +292,7 @@
     },
     {
       "id": "toei-oedo-loop",
-      "name": "都営大江戸線 環状部 各停",
-      "color": "#808080"
-    },
-    {
-      "id": "toei-oedo-radial",
-      "name": "都営大江戸線 放射部 各停",
+      "name": "大江戸線",
       "color": "#808080"
     },
     {
@@ -392,12 +337,7 @@
     },
     {
       "id": "tobu-koizumi",
-      "name": "東武小泉線 普通 (館林-西小泉)",
-      "color": "#808080"
-    },
-    {
-      "id": "tobu-koizumi-ota",
-      "name": "東武小泉線 普通 (太田-東小泉)",
+      "name": "東武小泉線 普通",
       "color": "#808080"
     },
     {
@@ -663,11 +603,6 @@
     {
       "id": "keikyu-kurihama",
       "name": "京急久里浜線 普通・実質各停",
-      "color": "#808080"
-    },
-    {
-      "id": "tobu-oshiage",
-      "name": "東武伊勢崎線 押上支線・実質各停",
       "color": "#808080"
     },
     {
@@ -1466,7 +1401,7 @@
       }
     },
     {
-      "id": "jr-chuo-takao-fujino",
+      "id": "jr-chuo-main",
       "name": "中央本線 高尾–塩尻",
       "operator": "東日本旅客鉄道",
       "kind": "local",
@@ -1511,14 +1446,14 @@
         "shimo-suwa",
         "okaya",
         "midoriko",
-        "shiojiri"
+        "shiojiri",
+        "kawagishi",
+        "tatsuno",
+        "shinano-kawashima",
+        "ono-nagano"
       ],
       "circular": false,
       "color": "#00843D",
-      "directionLabels": {
-        "forward": "塩尻方面",
-        "backward": "高尾方面"
-      },
       "platformCoordinates": {
         "takao": [
           139.282635,
@@ -1671,12 +1606,142 @@
         "shiojiri": [
           137.947875,
           36.114805
+        ],
+        "kawagishi": [
+          138.021989,
+          36.03304
+        ],
+        "tatsuno": [
+          137.997319,
+          35.98458
+        ],
+        "shinano-kawashima": [
+          137.971906,
+          36.013646
+        ],
+        "ono-nagano": [
+          137.970795,
+          36.046875
         ]
       },
-      "endpoints": {
-        "first": "service-boundary",
-        "last": "service-boundary"
-      }
+      "courses": [
+        {
+          "direction": 1,
+          "label": "塩尻方面",
+          "stationIds": [
+            "takao",
+            "sagamiko",
+            "fujino",
+            "uenohara",
+            "shiotsu",
+            "yanagawa",
+            "torisawa",
+            "saruhashi",
+            "otsuki",
+            "hatsukari",
+            "sasago",
+            "kai-yamato",
+            "katsunumabudokyo",
+            "enzan",
+            "higashi-yamanashi",
+            "yamanashishi",
+            "kasugaicho",
+            "isawa-onsen",
+            "sakaori",
+            "kofu",
+            "ryuo",
+            "shiozaki",
+            "nirasaki",
+            "shimpu",
+            "anayama",
+            "hinoharu",
+            "nagasaka",
+            "kobuchizawa",
+            "shinano-sakai",
+            "fujimi",
+            "suzurannosato",
+            "aoyagi",
+            "chino",
+            "kami-suwa",
+            "shimo-suwa",
+            "okaya",
+            "midoriko",
+            "shiojiri"
+          ],
+          "end": "service-boundary"
+        },
+        {
+          "direction": -1,
+          "label": "高尾方面",
+          "stationIds": [
+            "shiojiri",
+            "midoriko",
+            "okaya",
+            "shimo-suwa",
+            "kami-suwa",
+            "chino",
+            "aoyagi",
+            "suzurannosato",
+            "fujimi",
+            "shinano-sakai",
+            "kobuchizawa",
+            "nagasaka",
+            "hinoharu",
+            "anayama",
+            "shimpu",
+            "nirasaki",
+            "shiozaki",
+            "ryuo",
+            "kofu",
+            "sakaori",
+            "isawa-onsen",
+            "kasugaicho",
+            "yamanashishi",
+            "higashi-yamanashi",
+            "enzan",
+            "katsunumabudokyo",
+            "kai-yamato",
+            "sasago",
+            "hatsukari",
+            "otsuki",
+            "saruhashi",
+            "torisawa",
+            "yanagawa",
+            "shiotsu",
+            "uenohara",
+            "fujino",
+            "sagamiko",
+            "takao"
+          ],
+          "end": "service-boundary"
+        },
+        {
+          "direction": 2,
+          "label": "塩尻方面（辰野経由）",
+          "stationIds": [
+            "okaya",
+            "kawagishi",
+            "tatsuno",
+            "shinano-kawashima",
+            "ono-nagano",
+            "shiojiri"
+          ],
+          "end": "service-boundary"
+        },
+        {
+          "direction": -2,
+          "label": "岡谷方面（辰野経由）",
+          "stationIds": [
+            "shiojiri",
+            "ono-nagano",
+            "shinano-kawashima",
+            "tatsuno",
+            "kawagishi",
+            "okaya"
+          ],
+          "end": "service-boundary"
+        }
+      ]
     },
     {
       "id": "jr-ome",
@@ -2428,14 +2493,12 @@
         "higashi-matsudo",
         "ichikawaono",
         "funabashihoten",
-        "nishi-funabashi"
+        "nishi-funabashi",
+        "ichikawashiohama",
+        "minami-funabashi"
       ],
       "circular": false,
       "color": "#F15A22",
-      "directionLabels": {
-        "forward": "西船橋方面",
-        "backward": "府中本町方面"
-      },
       "platformCoordinates": {
         "fuchuhommachi": [
           139.477061,
@@ -2540,78 +2603,154 @@
         "nishi-funabashi": [
           139.959529,
           35.707217
-        ]
-      },
-      "endpoints": {
-        "first": "terminus",
-        "last": "service-boundary"
-      }
-    },
-    {
-      "id": "jr-musashino-takaya",
-      "name": "武蔵野線直通 西船橋–市川塩浜 (京葉線高谷支線)",
-      "operator": "東日本旅客鉄道",
-      "kind": "local",
-      "lineIds": [
-        "jr-musashino-takaya"
-      ],
-      "stationIds": [
-        "nishi-funabashi",
-        "ichikawashiohama"
-      ],
-      "circular": false,
-      "color": "#F15A22",
-      "directionLabels": {
-        "forward": "市川塩浜方面",
-        "backward": "西船橋方面"
-      },
-      "platformCoordinates": {
-        "nishi-funabashi": [
-          139.959529,
-          35.707217
         ],
         "ichikawashiohama": [
           139.923652,
           35.666479
-        ]
-      },
-      "endpoints": {
-        "first": "service-boundary",
-        "last": "service-boundary"
-      }
-    },
-    {
-      "id": "jr-musashino-futamata",
-      "name": "武蔵野線直通 西船橋–南船橋 (京葉線二俣支線)",
-      "operator": "東日本旅客鉄道",
-      "kind": "local",
-      "lineIds": [
-        "jr-musashino-futamata"
-      ],
-      "stationIds": [
-        "nishi-funabashi",
-        "minami-funabashi"
-      ],
-      "circular": false,
-      "color": "#F15A22",
-      "directionLabels": {
-        "forward": "南船橋方面",
-        "backward": "西船橋方面"
-      },
-      "platformCoordinates": {
-        "nishi-funabashi": [
-          139.959529,
-          35.707217
         ],
         "minami-funabashi": [
           139.9957,
           35.681665
         ]
       },
-      "endpoints": {
-        "first": "service-boundary",
-        "last": "service-boundary"
-      }
+      "courses": [
+        {
+          "direction": 1,
+          "label": "市川塩浜方面",
+          "stationIds": [
+            "fuchuhommachi",
+            "kita-fuchu",
+            "nishi-kokubunji",
+            "shin-kodaira",
+            "shin-akitsu",
+            "higashi-tokorozawa",
+            "niiza",
+            "kita-asaka",
+            "nishi-urawa",
+            "musashi-urawa",
+            "minami-urawa",
+            "higashi-urawa",
+            "higashi-kawaguchi",
+            "minami-koshigaya",
+            "koshigaya-laketown",
+            "yoshikawa",
+            "yoshikawaminami",
+            "shim-misato",
+            "misato",
+            "minami-nagareyama",
+            "shim-matsudo",
+            "shin-yahashira",
+            "higashi-matsudo",
+            "ichikawaono",
+            "funabashihoten",
+            "nishi-funabashi",
+            "ichikawashiohama"
+          ],
+          "end": "service-boundary"
+        },
+        {
+          "direction": -1,
+          "label": "府中本町方面",
+          "stationIds": [
+            "ichikawashiohama",
+            "nishi-funabashi",
+            "funabashihoten",
+            "ichikawaono",
+            "higashi-matsudo",
+            "shin-yahashira",
+            "shim-matsudo",
+            "minami-nagareyama",
+            "misato",
+            "shim-misato",
+            "yoshikawaminami",
+            "yoshikawa",
+            "koshigaya-laketown",
+            "minami-koshigaya",
+            "higashi-kawaguchi",
+            "higashi-urawa",
+            "minami-urawa",
+            "musashi-urawa",
+            "nishi-urawa",
+            "kita-asaka",
+            "niiza",
+            "higashi-tokorozawa",
+            "shin-akitsu",
+            "shin-kodaira",
+            "nishi-kokubunji",
+            "kita-fuchu",
+            "fuchuhommachi"
+          ],
+          "end": "terminus"
+        },
+        {
+          "direction": 2,
+          "label": "南船橋方面",
+          "stationIds": [
+            "fuchuhommachi",
+            "kita-fuchu",
+            "nishi-kokubunji",
+            "shin-kodaira",
+            "shin-akitsu",
+            "higashi-tokorozawa",
+            "niiza",
+            "kita-asaka",
+            "nishi-urawa",
+            "musashi-urawa",
+            "minami-urawa",
+            "higashi-urawa",
+            "higashi-kawaguchi",
+            "minami-koshigaya",
+            "koshigaya-laketown",
+            "yoshikawa",
+            "yoshikawaminami",
+            "shim-misato",
+            "misato",
+            "minami-nagareyama",
+            "shim-matsudo",
+            "shin-yahashira",
+            "higashi-matsudo",
+            "ichikawaono",
+            "funabashihoten",
+            "nishi-funabashi",
+            "minami-funabashi"
+          ],
+          "end": "service-boundary"
+        },
+        {
+          "direction": -2,
+          "label": "府中本町方面",
+          "stationIds": [
+            "minami-funabashi",
+            "nishi-funabashi",
+            "funabashihoten",
+            "ichikawaono",
+            "higashi-matsudo",
+            "shin-yahashira",
+            "shim-matsudo",
+            "minami-nagareyama",
+            "misato",
+            "shim-misato",
+            "yoshikawaminami",
+            "yoshikawa",
+            "koshigaya-laketown",
+            "minami-koshigaya",
+            "higashi-kawaguchi",
+            "higashi-urawa",
+            "minami-urawa",
+            "musashi-urawa",
+            "nishi-urawa",
+            "kita-asaka",
+            "niiza",
+            "higashi-tokorozawa",
+            "shin-akitsu",
+            "shin-kodaira",
+            "nishi-kokubunji",
+            "kita-fuchu",
+            "fuchuhommachi"
+          ],
+          "end": "terminus"
+        }
+      ]
     },
     {
       "id": "jr-nambu",
@@ -2647,14 +2786,14 @@
         "yaho",
         "yagawa",
         "nishi-kunitachi",
-        "tachikawa"
+        "tachikawa",
+        "hatchonawate",
+        "kawasakishimmachi",
+        "odasakae",
+        "hama-kawasaki"
       ],
       "circular": false,
       "color": "#FFD400",
-      "directionLabels": {
-        "forward": "立川方面",
-        "backward": "川崎方面"
-      },
       "platformCoordinates": {
         "kawasaki": [
           139.69681,
@@ -2759,38 +2898,6 @@
         "tachikawa": [
           139.414305,
           35.697535
-        ]
-      },
-      "endpoints": {
-        "first": "terminus",
-        "last": "terminus"
-      }
-    },
-    {
-      "id": "jr-nambu-branch",
-      "name": "南武線 浜川崎支線",
-      "operator": "東日本旅客鉄道",
-      "kind": "local",
-      "lineIds": [
-        "jr-nambu-branch"
-      ],
-      "stationIds": [
-        "shitte",
-        "hatchonawate",
-        "kawasakishimmachi",
-        "odasakae",
-        "hama-kawasaki"
-      ],
-      "circular": false,
-      "color": "#FFD400",
-      "directionLabels": {
-        "forward": "浜川崎方面",
-        "backward": "尻手方面"
-      },
-      "platformCoordinates": {
-        "shitte": [
-          139.6843,
-          35.530975
         ],
         "hatchonawate": [
           139.691375,
@@ -2809,10 +2916,98 @@
           35.510385
         ]
       },
-      "endpoints": {
-        "first": "terminus",
-        "last": "terminus"
-      }
+      "courses": [
+        {
+          "direction": 1,
+          "label": "立川方面",
+          "stationIds": [
+            "kawasaki",
+            "shitte",
+            "yako",
+            "kashimada",
+            "hirama",
+            "mukaigawara",
+            "musashi-kosugi",
+            "musashi-nakahara",
+            "musashi-shinjo",
+            "musashi-mizonokuchi",
+            "tsudayama",
+            "kuji",
+            "shukugawara",
+            "noborito",
+            "nakanoshima",
+            "inadazutsumi",
+            "yanokuchi",
+            "inaginaganuma",
+            "minami-tama",
+            "fuchuhommachi",
+            "bubaigawara",
+            "nishifu",
+            "yaho",
+            "yagawa",
+            "nishi-kunitachi",
+            "tachikawa"
+          ],
+          "end": "terminus"
+        },
+        {
+          "direction": -1,
+          "label": "川崎方面",
+          "stationIds": [
+            "tachikawa",
+            "nishi-kunitachi",
+            "yagawa",
+            "yaho",
+            "nishifu",
+            "bubaigawara",
+            "fuchuhommachi",
+            "minami-tama",
+            "inaginaganuma",
+            "yanokuchi",
+            "inadazutsumi",
+            "nakanoshima",
+            "noborito",
+            "shukugawara",
+            "kuji",
+            "tsudayama",
+            "musashi-mizonokuchi",
+            "musashi-shinjo",
+            "musashi-nakahara",
+            "musashi-kosugi",
+            "mukaigawara",
+            "hirama",
+            "kashimada",
+            "yako",
+            "shitte",
+            "kawasaki"
+          ],
+          "end": "terminus"
+        },
+        {
+          "direction": 2,
+          "label": "浜川崎方面",
+          "stationIds": [
+            "shitte",
+            "hatchonawate",
+            "kawasakishimmachi",
+            "odasakae",
+            "hama-kawasaki"
+          ],
+          "end": "terminus"
+        },
+        {
+          "direction": -2,
+          "label": "尻手方面",
+          "stationIds": [
+            "hama-kawasaki",
+            "odasakae",
+            "kawasakishimmachi",
+            "hatchonawate",
+            "shitte"
+          ],
+          "end": "terminus"
+        }
+      ]
     },
     {
       "id": "jr-tsurumi",
@@ -2832,14 +3027,13 @@
         "musashi-shiraishi",
         "hama-kawasaki",
         "showa",
-        "ogimachi"
+        "ogimachi",
+        "shin-shibaura",
+        "umi-shibaura",
+        "okawa"
       ],
       "circular": false,
       "color": "#FFD400",
-      "directionLabels": {
-        "forward": "扇町方面",
-        "backward": "鶴見方面"
-      },
       "platformCoordinates": {
         "tsurumi": [
           139.67579,
@@ -2880,36 +3074,6 @@
         "ogimachi": [
           139.72242,
           35.50174
-        ]
-      },
-      "endpoints": {
-        "first": "terminus",
-        "last": "terminus"
-      }
-    },
-    {
-      "id": "jr-tsurumi-umishibaura",
-      "name": "鶴見線 海芝浦支線",
-      "operator": "東日本旅客鉄道",
-      "kind": "local",
-      "lineIds": [
-        "jr-tsurumi-umishibaura"
-      ],
-      "stationIds": [
-        "asano",
-        "shin-shibaura",
-        "umi-shibaura"
-      ],
-      "circular": false,
-      "color": "#FFD400",
-      "directionLabels": {
-        "forward": "海芝浦方面",
-        "backward": "浅野方面"
-      },
-      "platformCoordinates": {
-        "asano": [
-          139.695745,
-          35.497285
         ],
         "shin-shibaura": [
           139.700125,
@@ -2918,45 +3082,104 @@
         "umi-shibaura": [
           139.700675,
           35.48613
-        ]
-      },
-      "endpoints": {
-        "first": "service-boundary",
-        "last": "terminus"
-      }
-    },
-    {
-      "id": "jr-tsurumi-okawa",
-      "name": "鶴見線 大川支線",
-      "operator": "東日本旅客鉄道",
-      "kind": "local",
-      "lineIds": [
-        "jr-tsurumi-okawa"
-      ],
-      "stationIds": [
-        "anzen",
-        "okawa"
-      ],
-      "circular": false,
-      "color": "#FFD400",
-      "directionLabels": {
-        "forward": "大川方面",
-        "backward": "安善方面"
-      },
-      "platformCoordinates": {
-        "anzen": [
-          139.701245,
-          35.49984
         ],
         "okawa": [
           139.71138,
           35.495405
         ]
       },
-      "endpoints": {
-        "first": "service-boundary",
-        "last": "terminus"
-      }
+      "courses": [
+        {
+          "direction": 1,
+          "label": "扇町方面",
+          "stationIds": [
+            "tsurumi",
+            "kokudo",
+            "tsurumiono",
+            "bentembashi",
+            "asano",
+            "anzen",
+            "musashi-shiraishi",
+            "hama-kawasaki",
+            "showa",
+            "ogimachi"
+          ],
+          "end": "terminus"
+        },
+        {
+          "direction": -1,
+          "label": "鶴見方面",
+          "stationIds": [
+            "ogimachi",
+            "showa",
+            "hama-kawasaki",
+            "musashi-shiraishi",
+            "anzen",
+            "asano",
+            "bentembashi",
+            "tsurumiono",
+            "kokudo",
+            "tsurumi"
+          ],
+          "end": "terminus"
+        },
+        {
+          "direction": 2,
+          "label": "海芝浦方面",
+          "stationIds": [
+            "tsurumi",
+            "kokudo",
+            "tsurumiono",
+            "bentembashi",
+            "asano",
+            "shin-shibaura",
+            "umi-shibaura"
+          ],
+          "end": "terminus"
+        },
+        {
+          "direction": -2,
+          "label": "鶴見方面",
+          "stationIds": [
+            "umi-shibaura",
+            "shin-shibaura",
+            "asano",
+            "bentembashi",
+            "tsurumiono",
+            "kokudo",
+            "tsurumi"
+          ],
+          "end": "terminus"
+        },
+        {
+          "direction": 3,
+          "label": "大川方面",
+          "stationIds": [
+            "tsurumi",
+            "kokudo",
+            "tsurumiono",
+            "bentembashi",
+            "asano",
+            "anzen",
+            "okawa"
+          ],
+          "end": "terminus"
+        },
+        {
+          "direction": -3,
+          "label": "鶴見方面",
+          "stationIds": [
+            "okawa",
+            "anzen",
+            "asano",
+            "bentembashi",
+            "tsurumiono",
+            "kokudo",
+            "tsurumi"
+          ],
+          "end": "terminus"
+        }
+      ]
     },
     {
       "id": "jr-yokohama",
@@ -4687,81 +4910,8 @@
       }
     },
     {
-      "id": "jr-narita-abiko",
-      "name": "成田線 我孫子支線",
-      "operator": "東日本旅客鉄道",
-      "kind": "local",
-      "lineIds": [
-        "jr-narita-abiko"
-      ],
-      "stationIds": [
-        "abiko",
-        "higashi-abiko",
-        "kohoku",
-        "araki",
-        "fusa",
-        "kioroshi",
-        "kobayashi",
-        "ajiki",
-        "shimosa-manzaki",
-        "narita"
-      ],
-      "circular": false,
-      "color": "#00B261",
-      "directionLabels": {
-        "forward": "成田方面",
-        "backward": "我孫子方面"
-      },
-      "platformCoordinates": {
-        "abiko": [
-          140.01042,
-          35.872869
-        ],
-        "higashi-abiko": [
-          140.047605,
-          35.86898
-        ],
-        "kohoku": [
-          140.077945,
-          35.867195
-        ],
-        "araki": [
-          140.10705,
-          35.8624
-        ],
-        "fusa": [
-          140.132975,
-          35.84935
-        ],
-        "kioroshi": [
-          140.14799,
-          35.83888
-        ],
-        "kobayashi": [
-          140.19311,
-          35.83075
-        ],
-        "ajiki": [
-          140.242275,
-          35.835715
-        ],
-        "shimosa-manzaki": [
-          140.27755,
-          35.807775
-        ],
-        "narita": [
-          140.313669,
-          35.777206
-        ]
-      },
-      "endpoints": {
-        "first": "service-boundary",
-        "last": "terminus"
-      }
-    },
-    {
       "id": "jr-narita",
-      "name": "成田線 (佐倉–松岸)",
+      "name": "成田線",
       "operator": "東日本旅客鉄道",
       "kind": "local",
       "lineIds": [
@@ -4783,14 +4933,21 @@
         "shimosa-tachibana",
         "shimosa-toyosato",
         "shiishiba",
-        "matsugishi"
+        "matsugishi",
+        "abiko",
+        "higashi-abiko",
+        "kohoku",
+        "araki",
+        "fusa",
+        "kioroshi",
+        "kobayashi",
+        "ajiki",
+        "shimosa-manzaki",
+        "narita-airport-terminal-2-3",
+        "narita-airport-terminal-1"
       ],
       "circular": false,
       "color": "#00B261",
-      "directionLabels": {
-        "forward": "松岸方面",
-        "backward": "佐倉方面"
-      },
       "platformCoordinates": {
         "sakura": [
           140.226785,
@@ -4855,36 +5012,42 @@
         "matsugishi": [
           140.795195,
           35.739375
-        ]
-      },
-      "endpoints": {
-        "first": "service-boundary",
-        "last": "service-boundary"
-      }
-    },
-    {
-      "id": "jr-narita-airport-branch",
-      "name": "成田線 空港支線",
-      "operator": "東日本旅客鉄道",
-      "kind": "local",
-      "lineIds": [
-        "jr-narita-airport-branch"
-      ],
-      "stationIds": [
-        "narita",
-        "narita-airport-terminal-2-3",
-        "narita-airport-terminal-1"
-      ],
-      "circular": false,
-      "color": "#00B261",
-      "directionLabels": {
-        "forward": "成田空港方面",
-        "backward": "成田方面"
-      },
-      "platformCoordinates": {
-        "narita": [
-          140.313669,
-          35.777206
+        ],
+        "abiko": [
+          140.01042,
+          35.872869
+        ],
+        "higashi-abiko": [
+          140.047605,
+          35.86898
+        ],
+        "kohoku": [
+          140.077945,
+          35.867195
+        ],
+        "araki": [
+          140.10705,
+          35.8624
+        ],
+        "fusa": [
+          140.132975,
+          35.84935
+        ],
+        "kioroshi": [
+          140.14799,
+          35.83888
+        ],
+        "kobayashi": [
+          140.19311,
+          35.83075
+        ],
+        "ajiki": [
+          140.242275,
+          35.835715
+        ],
+        "shimosa-manzaki": [
+          140.27755,
+          35.807775
         ],
         "narita-airport-terminal-2-3": [
           140.38761,
@@ -4895,10 +5058,112 @@
           35.765725
         ]
       },
-      "endpoints": {
-        "first": "service-boundary",
-        "last": "terminus"
-      }
+      "courses": [
+        {
+          "direction": 1,
+          "label": "松岸方面",
+          "stationIds": [
+            "sakura",
+            "shisui",
+            "narita",
+            "kuzumi",
+            "namegawa",
+            "shimosa-kozaki",
+            "oto",
+            "sawara",
+            "katori",
+            "suigo",
+            "omigawa",
+            "sasagawa",
+            "shimosa-tachibana",
+            "shimosa-toyosato",
+            "shiishiba",
+            "matsugishi"
+          ],
+          "end": "service-boundary"
+        },
+        {
+          "direction": -1,
+          "label": "佐倉方面",
+          "stationIds": [
+            "matsugishi",
+            "shiishiba",
+            "shimosa-toyosato",
+            "shimosa-tachibana",
+            "sasagawa",
+            "omigawa",
+            "suigo",
+            "katori",
+            "sawara",
+            "oto",
+            "shimosa-kozaki",
+            "namegawa",
+            "kuzumi",
+            "narita",
+            "shisui",
+            "sakura"
+          ],
+          "end": "service-boundary"
+        },
+        {
+          "direction": 2,
+          "label": "成田空港方面",
+          "stationIds": [
+            "sakura",
+            "shisui",
+            "narita",
+            "narita-airport-terminal-2-3",
+            "narita-airport-terminal-1"
+          ],
+          "end": "terminus"
+        },
+        {
+          "direction": -2,
+          "label": "佐倉方面",
+          "stationIds": [
+            "narita-airport-terminal-1",
+            "narita-airport-terminal-2-3",
+            "narita",
+            "shisui",
+            "sakura"
+          ],
+          "end": "service-boundary"
+        },
+        {
+          "direction": 3,
+          "label": "成田方面",
+          "stationIds": [
+            "abiko",
+            "higashi-abiko",
+            "kohoku",
+            "araki",
+            "fusa",
+            "kioroshi",
+            "kobayashi",
+            "ajiki",
+            "shimosa-manzaki",
+            "narita"
+          ],
+          "end": "terminus"
+        },
+        {
+          "direction": -3,
+          "label": "我孫子方面",
+          "stationIds": [
+            "narita",
+            "shimosa-manzaki",
+            "ajiki",
+            "kobayashi",
+            "kioroshi",
+            "fusa",
+            "araki",
+            "kohoku",
+            "higashi-abiko",
+            "abiko"
+          ],
+          "end": "service-boundary"
+        }
+      ]
     },
     {
       "id": "jr-kashima",
@@ -5599,59 +5864,6 @@
       "endpoints": {
         "first": "service-boundary",
         "last": "terminus"
-      }
-    },
-    {
-      "id": "jr-chuo-tatsuno",
-      "name": "中央本線 辰野支線 (岡谷–辰野–塩尻)",
-      "operator": "東日本旅客鉄道",
-      "kind": "local",
-      "lineIds": [
-        "jr-chuo-tatsuno"
-      ],
-      "stationIds": [
-        "okaya",
-        "kawagishi",
-        "tatsuno",
-        "shinano-kawashima",
-        "ono-nagano",
-        "shiojiri"
-      ],
-      "circular": false,
-      "color": "#808080",
-      "directionLabels": {
-        "forward": "塩尻方面",
-        "backward": "岡谷方面"
-      },
-      "platformCoordinates": {
-        "okaya": [
-          138.045115,
-          36.05676
-        ],
-        "kawagishi": [
-          138.021989,
-          36.03304
-        ],
-        "tatsuno": [
-          137.997319,
-          35.98458
-        ],
-        "shinano-kawashima": [
-          137.971906,
-          36.013646
-        ],
-        "ono-nagano": [
-          137.970795,
-          36.046875
-        ],
-        "shiojiri": [
-          137.947875,
-          36.114805
-        ]
-      },
-      "endpoints": {
-        "first": "service-boundary",
-        "last": "service-boundary"
       }
     },
     {
@@ -6644,7 +6856,7 @@
     },
     {
       "id": "jr-suigun",
-      "name": "水郡線 (水戸–常陸大子)",
+      "name": "水郡線",
       "operator": "東日本旅客鉄道",
       "kind": "local",
       "lineIds": [
@@ -6670,14 +6882,15 @@
         "saigane",
         "kami-ogawa",
         "fukuroda",
-        "hitachi-daigo"
+        "hitachi-daigo",
+        "minami-sakaide",
+        "nukada",
+        "kawai-ibaraki",
+        "yagawara",
+        "hitachi-ota"
       ],
       "circular": false,
       "color": "#808080",
-      "directionLabels": {
-        "forward": "常陸大子方面",
-        "backward": "水戸方面"
-      },
       "platformCoordinates": {
         "mito": [
           140.476475,
@@ -6758,39 +6971,6 @@
         "hitachi-daigo": [
           140.35084,
           36.770705
-        ]
-      },
-      "endpoints": {
-        "first": "terminus",
-        "last": "area-boundary"
-      }
-    },
-    {
-      "id": "jr-suigun-ota",
-      "name": "水郡線 常陸太田支線",
-      "operator": "東日本旅客鉄道",
-      "kind": "local",
-      "lineIds": [
-        "jr-suigun-ota"
-      ],
-      "stationIds": [
-        "kami-sugaya",
-        "minami-sakaide",
-        "nukada",
-        "kawai-ibaraki",
-        "yagawara",
-        "hitachi-ota"
-      ],
-      "circular": false,
-      "color": "#808080",
-      "directionLabels": {
-        "forward": "常陸太田方面",
-        "backward": "上菅谷方面"
-      },
-      "platformCoordinates": {
-        "kami-sugaya": [
-          140.49253,
-          36.455865
         ],
         "minami-sakaide": [
           140.498285,
@@ -6813,10 +6993,100 @@
           36.53129
         ]
       },
-      "endpoints": {
-        "first": "service-boundary",
-        "last": "terminus"
-      }
+      "courses": [
+        {
+          "direction": 1,
+          "label": "常陸大子方面",
+          "stationIds": [
+            "mito",
+            "hitachi-aoyagi",
+            "hitachi-tsuda",
+            "godai",
+            "shimo-sugaya",
+            "naka-sugaya",
+            "kami-sugaya",
+            "hitachi-konosu",
+            "urizura",
+            "shizu",
+            "hitachi-omiya",
+            "tamagawamura",
+            "nogamihara",
+            "yamagatajuku",
+            "naka-funyu",
+            "shimo-ogawa",
+            "saigane",
+            "kami-ogawa",
+            "fukuroda",
+            "hitachi-daigo"
+          ],
+          "end": "area-boundary"
+        },
+        {
+          "direction": -1,
+          "label": "水戸方面",
+          "stationIds": [
+            "hitachi-daigo",
+            "fukuroda",
+            "kami-ogawa",
+            "saigane",
+            "shimo-ogawa",
+            "naka-funyu",
+            "yamagatajuku",
+            "nogamihara",
+            "tamagawamura",
+            "hitachi-omiya",
+            "shizu",
+            "urizura",
+            "hitachi-konosu",
+            "kami-sugaya",
+            "naka-sugaya",
+            "shimo-sugaya",
+            "godai",
+            "hitachi-tsuda",
+            "hitachi-aoyagi",
+            "mito"
+          ],
+          "end": "terminus"
+        },
+        {
+          "direction": 2,
+          "label": "常陸太田方面",
+          "stationIds": [
+            "mito",
+            "hitachi-aoyagi",
+            "hitachi-tsuda",
+            "godai",
+            "shimo-sugaya",
+            "naka-sugaya",
+            "kami-sugaya",
+            "minami-sakaide",
+            "nukada",
+            "kawai-ibaraki",
+            "yagawara",
+            "hitachi-ota"
+          ],
+          "end": "terminus"
+        },
+        {
+          "direction": -2,
+          "label": "水戸方面",
+          "stationIds": [
+            "hitachi-ota",
+            "yagawara",
+            "kawai-ibaraki",
+            "nukada",
+            "minami-sakaide",
+            "kami-sugaya",
+            "naka-sugaya",
+            "shimo-sugaya",
+            "godai",
+            "hitachi-tsuda",
+            "hitachi-aoyagi",
+            "mito"
+          ],
+          "end": "terminus"
+        }
+      ]
     },
     {
       "id": "metro-ginza",
@@ -6969,14 +7239,13 @@
         "metro-korakuen",
         "metro-myogadani",
         "metro-shin-otsuka",
-        "ikebukuro"
+        "ikebukuro",
+        "metro-nakano-shimbashi",
+        "metro-nakano-fujimicho",
+        "metro-honancho"
       ],
       "circular": false,
       "color": "#808080",
-      "directionLabels": {
-        "forward": "池袋方面",
-        "backward": "荻窪方面"
-      },
       "platformCoordinates": {
         "ogikubo": [
           139.61976,
@@ -7077,37 +7346,6 @@
         "ikebukuro": [
           139.71115,
           35.730345
-        ]
-      },
-      "endpoints": {
-        "first": "terminus",
-        "last": "terminus"
-      }
-    },
-    {
-      "id": "metro-marunouchi-honancho",
-      "name": "東京メトロ丸ノ内線 方南町支線 各停",
-      "operator": "東京地下鉄",
-      "kind": "local",
-      "lineIds": [
-        "metro-marunouchi-honancho"
-      ],
-      "stationIds": [
-        "metro-nakano-sakaue",
-        "metro-nakano-shimbashi",
-        "metro-nakano-fujimicho",
-        "metro-honancho"
-      ],
-      "circular": false,
-      "color": "#808080",
-      "directionLabels": {
-        "forward": "方南町方面",
-        "backward": "中野坂上方面"
-      },
-      "platformCoordinates": {
-        "metro-nakano-sakaue": [
-          139.682205,
-          35.697085
         ],
         "metro-nakano-shimbashi": [
           139.674023,
@@ -7122,10 +7360,132 @@
           35.683515
         ]
       },
-      "endpoints": {
-        "first": "service-boundary",
-        "last": "terminus"
-      }
+      "courses": [
+        {
+          "direction": 1,
+          "label": "池袋方面",
+          "stationIds": [
+            "ogikubo",
+            "metro-minami-asagaya",
+            "metro-shin-koenji",
+            "metro-higashi-koenji",
+            "metro-shin-nakano",
+            "metro-nakano-sakaue",
+            "metro-nishi-shinjuku",
+            "shinjuku",
+            "metro-shinjuku-sanchome",
+            "metro-shinjuku-gyoemmae",
+            "metro-yotsuya-sanchome",
+            "yotsuya",
+            "metro-akasaka-mitsuke",
+            "metro-kokkai-gijidomae",
+            "metro-kasumigaseki",
+            "metro-ginza",
+            "tokyo",
+            "metro-otemachi",
+            "metro-awajicho",
+            "ochanomizu",
+            "metro-hongo-sanchome",
+            "metro-korakuen",
+            "metro-myogadani",
+            "metro-shin-otsuka",
+            "ikebukuro"
+          ],
+          "end": "terminus"
+        },
+        {
+          "direction": -1,
+          "label": "荻窪方面",
+          "stationIds": [
+            "ikebukuro",
+            "metro-shin-otsuka",
+            "metro-myogadani",
+            "metro-korakuen",
+            "metro-hongo-sanchome",
+            "ochanomizu",
+            "metro-awajicho",
+            "metro-otemachi",
+            "tokyo",
+            "metro-ginza",
+            "metro-kasumigaseki",
+            "metro-kokkai-gijidomae",
+            "metro-akasaka-mitsuke",
+            "yotsuya",
+            "metro-yotsuya-sanchome",
+            "metro-shinjuku-gyoemmae",
+            "metro-shinjuku-sanchome",
+            "shinjuku",
+            "metro-nishi-shinjuku",
+            "metro-nakano-sakaue",
+            "metro-shin-nakano",
+            "metro-higashi-koenji",
+            "metro-shin-koenji",
+            "metro-minami-asagaya",
+            "ogikubo"
+          ],
+          "end": "terminus"
+        },
+        {
+          "direction": 2,
+          "label": "池袋方面",
+          "stationIds": [
+            "metro-honancho",
+            "metro-nakano-fujimicho",
+            "metro-nakano-shimbashi",
+            "metro-nakano-sakaue",
+            "metro-nishi-shinjuku",
+            "shinjuku",
+            "metro-shinjuku-sanchome",
+            "metro-shinjuku-gyoemmae",
+            "metro-yotsuya-sanchome",
+            "yotsuya",
+            "metro-akasaka-mitsuke",
+            "metro-kokkai-gijidomae",
+            "metro-kasumigaseki",
+            "metro-ginza",
+            "tokyo",
+            "metro-otemachi",
+            "metro-awajicho",
+            "ochanomizu",
+            "metro-hongo-sanchome",
+            "metro-korakuen",
+            "metro-myogadani",
+            "metro-shin-otsuka",
+            "ikebukuro"
+          ],
+          "end": "terminus"
+        },
+        {
+          "direction": -2,
+          "label": "方南町方面",
+          "stationIds": [
+            "ikebukuro",
+            "metro-shin-otsuka",
+            "metro-myogadani",
+            "metro-korakuen",
+            "metro-hongo-sanchome",
+            "ochanomizu",
+            "metro-awajicho",
+            "metro-otemachi",
+            "tokyo",
+            "metro-ginza",
+            "metro-kasumigaseki",
+            "metro-kokkai-gijidomae",
+            "metro-akasaka-mitsuke",
+            "yotsuya",
+            "metro-yotsuya-sanchome",
+            "metro-shinjuku-gyoemmae",
+            "metro-shinjuku-sanchome",
+            "shinjuku",
+            "metro-nishi-shinjuku",
+            "metro-nakano-sakaue",
+            "metro-nakano-shimbashi",
+            "metro-nakano-fujimicho",
+            "metro-honancho"
+          ],
+          "end": "terminus"
+        }
+      ]
     },
     {
       "id": "metro-hibiya",
@@ -8388,8 +8748,8 @@
       }
     },
     {
-      "id": "toei-oedo-loop",
-      "name": "都営大江戸線 環状部 各停",
+      "id": "toei-oedo",
+      "name": "大江戸線",
       "operator": "東京都交通局",
       "kind": "local",
       "lineIds": [
@@ -8423,14 +8783,20 @@
         "metro-aoyama-itchome",
         "sendagaya",
         "yoyogi",
-        "shinjuku"
+        "shinjuku",
+        "toei-nishi-shinjuku-gochome",
+        "metro-nakano-sakaue",
+        "higashi-nakano",
+        "seibu-nakai",
+        "toei-ochiai-minami-nagasaki",
+        "toei-shin-egota",
+        "seibu-nerima",
+        "seibu-toshimaen",
+        "toei-nerima-kasugacho",
+        "toei-hikarigaoka"
       ],
-      "circular": true,
+      "circular": false,
       "color": "#808080",
-      "directionLabels": {
-        "forward": "新宿方面",
-        "backward": "都庁前方面"
-      },
       "platformCoordinates": {
         "toei-tochomae": [
           139.692625,
@@ -8543,40 +8909,6 @@
         "shinjuku": [
           139.69935,
           35.687625
-        ]
-      }
-    },
-    {
-      "id": "toei-oedo-radial",
-      "name": "都営大江戸線 放射部 各停",
-      "operator": "東京都交通局",
-      "kind": "local",
-      "lineIds": [
-        "toei-oedo-radial"
-      ],
-      "stationIds": [
-        "toei-tochomae",
-        "toei-nishi-shinjuku-gochome",
-        "metro-nakano-sakaue",
-        "higashi-nakano",
-        "seibu-nakai",
-        "toei-ochiai-minami-nagasaki",
-        "toei-shin-egota",
-        "seibu-nerima",
-        "seibu-toshimaen",
-        "toei-nerima-kasugacho",
-        "toei-hikarigaoka"
-      ],
-      "circular": false,
-      "color": "#808080",
-      "directionLabels": {
-        "forward": "光が丘方面",
-        "backward": "都庁前方面"
-      },
-      "platformCoordinates": {
-        "toei-tochomae": [
-          139.692625,
-          35.69059
         ],
         "toei-nishi-shinjuku-gochome": [
           139.684665,
@@ -8619,10 +8951,281 @@
           35.75847
         ]
       },
-      "endpoints": {
-        "first": "service-boundary",
-        "last": "terminus"
-      }
+      "courses": [
+        {
+          "direction": 1,
+          "label": "練馬・光が丘方面",
+          "stationIds": [
+            "shinjuku",
+            "toei-tochomae",
+            "toei-nishi-shinjuku-gochome",
+            "metro-nakano-sakaue",
+            "higashi-nakano",
+            "seibu-nakai",
+            "toei-ochiai-minami-nagasaki",
+            "toei-shin-egota",
+            "seibu-nerima",
+            "seibu-toshimaen",
+            "toei-nerima-kasugacho",
+            "toei-hikarigaoka"
+          ],
+          "end": "terminus"
+        },
+        {
+          "direction": 2,
+          "label": "新宿・光が丘方面",
+          "stationIds": [
+            "metro-roppongi",
+            "metro-aoyama-itchome",
+            "sendagaya",
+            "yoyogi",
+            "shinjuku",
+            "toei-tochomae",
+            "toei-nishi-shinjuku-gochome",
+            "metro-nakano-sakaue",
+            "higashi-nakano",
+            "seibu-nakai",
+            "toei-ochiai-minami-nagasaki",
+            "toei-shin-egota",
+            "seibu-nerima",
+            "seibu-toshimaen",
+            "toei-nerima-kasugacho",
+            "toei-hikarigaoka"
+          ],
+          "end": "terminus"
+        },
+        {
+          "direction": 3,
+          "label": "六本木・光が丘方面",
+          "stationIds": [
+            "hamamatsucho",
+            "toei-akabanebashi",
+            "metro-azabu-juban",
+            "metro-roppongi",
+            "metro-aoyama-itchome",
+            "sendagaya",
+            "yoyogi",
+            "shinjuku",
+            "toei-tochomae",
+            "toei-nishi-shinjuku-gochome",
+            "metro-nakano-sakaue",
+            "higashi-nakano",
+            "seibu-nakai",
+            "toei-ochiai-minami-nagasaki",
+            "toei-shin-egota",
+            "seibu-nerima",
+            "seibu-toshimaen",
+            "toei-nerima-kasugacho",
+            "toei-hikarigaoka"
+          ],
+          "end": "terminus"
+        },
+        {
+          "direction": 4,
+          "label": "両国・大門方面",
+          "stationIds": [
+            "iidabashi",
+            "metro-korakuen",
+            "metro-hongo-sanchome",
+            "okachimachi",
+            "toei-shin-okachimachi",
+            "toei-kuramae",
+            "ryogoku",
+            "toei-morishita",
+            "metro-kiyosumi-shirakawa",
+            "metro-monzen-nakacho",
+            "metro-tsukishima",
+            "toei-kachidoki",
+            "toei-tsukijishijo",
+            "toei-shiodome",
+            "hamamatsucho",
+            "toei-akabanebashi",
+            "metro-azabu-juban",
+            "metro-roppongi",
+            "metro-aoyama-itchome",
+            "sendagaya",
+            "yoyogi",
+            "shinjuku",
+            "toei-tochomae",
+            "toei-nishi-shinjuku-gochome",
+            "metro-nakano-sakaue",
+            "higashi-nakano",
+            "seibu-nakai",
+            "toei-ochiai-minami-nagasaki",
+            "toei-shin-egota",
+            "seibu-nerima",
+            "seibu-toshimaen",
+            "toei-nerima-kasugacho",
+            "toei-hikarigaoka"
+          ],
+          "end": "terminus"
+        },
+        {
+          "direction": 5,
+          "label": "飯田橋・両国方面",
+          "stationIds": [
+            "toei-tochomae",
+            "seibu-seibu-shinjuku",
+            "metro-higashi-shinjuku",
+            "toei-wakamatsu-kawada",
+            "toei-ushigome-yanagicho",
+            "toei-ushigome-kagurazaka",
+            "iidabashi",
+            "metro-korakuen",
+            "metro-hongo-sanchome",
+            "okachimachi",
+            "toei-shin-okachimachi",
+            "toei-kuramae",
+            "ryogoku",
+            "toei-morishita",
+            "metro-kiyosumi-shirakawa",
+            "metro-monzen-nakacho",
+            "metro-tsukishima",
+            "toei-kachidoki",
+            "toei-tsukijishijo",
+            "toei-shiodome",
+            "hamamatsucho",
+            "toei-akabanebashi",
+            "metro-azabu-juban",
+            "metro-roppongi",
+            "metro-aoyama-itchome",
+            "sendagaya",
+            "yoyogi",
+            "shinjuku",
+            "toei-tochomae",
+            "toei-nishi-shinjuku-gochome",
+            "metro-nakano-sakaue",
+            "higashi-nakano",
+            "seibu-nakai",
+            "toei-ochiai-minami-nagasaki",
+            "toei-shin-egota",
+            "seibu-nerima",
+            "seibu-toshimaen",
+            "toei-nerima-kasugacho",
+            "toei-hikarigaoka"
+          ],
+          "end": "terminus"
+        },
+        {
+          "direction": -1,
+          "label": "新宿西口・都庁前方面",
+          "stationIds": [
+            "iidabashi",
+            "toei-ushigome-kagurazaka",
+            "toei-ushigome-yanagicho",
+            "toei-wakamatsu-kawada",
+            "metro-higashi-shinjuku",
+            "seibu-seibu-shinjuku",
+            "toei-tochomae"
+          ],
+          "end": "terminus"
+        },
+        {
+          "direction": -2,
+          "label": "両国・飯田橋方面",
+          "stationIds": [
+            "hamamatsucho",
+            "toei-shiodome",
+            "toei-tsukijishijo",
+            "toei-kachidoki",
+            "metro-tsukishima",
+            "metro-monzen-nakacho",
+            "metro-kiyosumi-shirakawa",
+            "toei-morishita",
+            "ryogoku",
+            "toei-kuramae",
+            "toei-shin-okachimachi",
+            "okachimachi",
+            "metro-hongo-sanchome",
+            "metro-korakuen",
+            "iidabashi",
+            "toei-ushigome-kagurazaka",
+            "toei-ushigome-yanagicho",
+            "toei-wakamatsu-kawada",
+            "metro-higashi-shinjuku",
+            "seibu-seibu-shinjuku",
+            "toei-tochomae"
+          ],
+          "end": "terminus"
+        },
+        {
+          "direction": -3,
+          "label": "大門・両国方面",
+          "stationIds": [
+            "metro-roppongi",
+            "metro-azabu-juban",
+            "toei-akabanebashi",
+            "hamamatsucho",
+            "toei-shiodome",
+            "toei-tsukijishijo",
+            "toei-kachidoki",
+            "metro-tsukishima",
+            "metro-monzen-nakacho",
+            "metro-kiyosumi-shirakawa",
+            "toei-morishita",
+            "ryogoku",
+            "toei-kuramae",
+            "toei-shin-okachimachi",
+            "okachimachi",
+            "metro-hongo-sanchome",
+            "metro-korakuen",
+            "iidabashi",
+            "toei-ushigome-kagurazaka",
+            "toei-ushigome-yanagicho",
+            "toei-wakamatsu-kawada",
+            "metro-higashi-shinjuku",
+            "seibu-seibu-shinjuku",
+            "toei-tochomae"
+          ],
+          "end": "terminus"
+        },
+        {
+          "direction": -4,
+          "label": "六本木・大門方面",
+          "stationIds": [
+            "toei-hikarigaoka",
+            "toei-nerima-kasugacho",
+            "seibu-toshimaen",
+            "seibu-nerima",
+            "toei-shin-egota",
+            "toei-ochiai-minami-nagasaki",
+            "seibu-nakai",
+            "higashi-nakano",
+            "metro-nakano-sakaue",
+            "toei-nishi-shinjuku-gochome",
+            "toei-tochomae",
+            "shinjuku",
+            "yoyogi",
+            "sendagaya",
+            "metro-aoyama-itchome",
+            "metro-roppongi",
+            "metro-azabu-juban",
+            "toei-akabanebashi",
+            "hamamatsucho",
+            "toei-shiodome",
+            "toei-tsukijishijo",
+            "toei-kachidoki",
+            "metro-tsukishima",
+            "metro-monzen-nakacho",
+            "metro-kiyosumi-shirakawa",
+            "toei-morishita",
+            "ryogoku",
+            "toei-kuramae",
+            "toei-shin-okachimachi",
+            "okachimachi",
+            "metro-hongo-sanchome",
+            "metro-korakuen",
+            "iidabashi",
+            "toei-ushigome-kagurazaka",
+            "toei-ushigome-yanagicho",
+            "toei-wakamatsu-kawada",
+            "metro-higashi-shinjuku",
+            "seibu-seibu-shinjuku",
+            "toei-tochomae"
+          ],
+          "end": "terminus"
+        }
+      ]
     },
     {
       "id": "yokohama-blue",
@@ -8942,14 +9545,11 @@
         "tobu-sakaimachi",
         "tobu-goshi",
         "tobu-shin-isesaki",
-        "isesaki"
+        "isesaki",
+        "keisei-oshiage"
       ],
       "circular": false,
       "color": "#808080",
-      "directionLabels": {
-        "forward": "伊勢崎方面",
-        "backward": "浅草方面"
-      },
       "platformCoordinates": {
         "metro-asakusa": [
           139.798315,
@@ -9166,12 +9766,256 @@
         "isesaki": [
           139.194955,
           36.32642
+        ],
+        "keisei-oshiage": [
+          139.813731,
+          35.708468
         ]
       },
-      "endpoints": {
-        "first": "terminus",
-        "last": "terminus"
-      }
+      "courses": [
+        {
+          "direction": 1,
+          "label": "伊勢崎方面",
+          "stationIds": [
+            "metro-asakusa",
+            "tobu-tokyo-skytree",
+            "tobu-hikifune",
+            "tobu-higashi-mukojima",
+            "tobu-kanegafuchi",
+            "tobu-horikiri",
+            "keisei-keisei-sekiya",
+            "kita-senju",
+            "tobu-kosuge",
+            "tobu-gotanno",
+            "tobu-umejima",
+            "tobu-nishiarai",
+            "tobu-takenotsuka",
+            "tobu-yatsuka",
+            "tobu-soka",
+            "tobu-dokkyodaigakumae",
+            "tobu-shinden",
+            "tobu-gamo",
+            "minami-koshigaya",
+            "tobu-koshigaya",
+            "tobu-kita-koshigaya",
+            "tobu-obukuro",
+            "tobu-sengendai",
+            "tobu-takesato",
+            "tobu-ichinowari",
+            "tobu-kasukabe",
+            "tobu-kita-kasukabe",
+            "tobu-himemiya",
+            "tobu-tobu-dobutsu-koen",
+            "tobu-wado",
+            "kuki",
+            "tobu-washinomiya",
+            "tobu-hanasaki",
+            "tobu-kazo",
+            "tobu-minami-hanyu",
+            "tobu-hanyu",
+            "tobu-kawamata",
+            "tobu-morinjimae",
+            "tobu-tatebayashi",
+            "tobu-tatara",
+            "tobu-agata",
+            "tobu-fukui",
+            "tobu-tobu-izumi",
+            "tobu-ashikagashi",
+            "tobu-yashu-yamanobe",
+            "tobu-nirakawa",
+            "tobu-ota",
+            "tobu-hosoya",
+            "tobu-kizaki",
+            "tobu-serada",
+            "tobu-sakaimachi",
+            "tobu-goshi",
+            "tobu-shin-isesaki",
+            "isesaki"
+          ],
+          "end": "terminus"
+        },
+        {
+          "direction": -1,
+          "label": "浅草方面",
+          "stationIds": [
+            "isesaki",
+            "tobu-shin-isesaki",
+            "tobu-goshi",
+            "tobu-sakaimachi",
+            "tobu-serada",
+            "tobu-kizaki",
+            "tobu-hosoya",
+            "tobu-ota",
+            "tobu-nirakawa",
+            "tobu-yashu-yamanobe",
+            "tobu-ashikagashi",
+            "tobu-tobu-izumi",
+            "tobu-fukui",
+            "tobu-agata",
+            "tobu-tatara",
+            "tobu-tatebayashi",
+            "tobu-morinjimae",
+            "tobu-kawamata",
+            "tobu-hanyu",
+            "tobu-minami-hanyu",
+            "tobu-kazo",
+            "tobu-hanasaki",
+            "tobu-washinomiya",
+            "kuki",
+            "tobu-wado",
+            "tobu-tobu-dobutsu-koen",
+            "tobu-himemiya",
+            "tobu-kita-kasukabe",
+            "tobu-kasukabe",
+            "tobu-ichinowari",
+            "tobu-takesato",
+            "tobu-sengendai",
+            "tobu-obukuro",
+            "tobu-kita-koshigaya",
+            "tobu-koshigaya",
+            "minami-koshigaya",
+            "tobu-gamo",
+            "tobu-shinden",
+            "tobu-dokkyodaigakumae",
+            "tobu-soka",
+            "tobu-yatsuka",
+            "tobu-takenotsuka",
+            "tobu-nishiarai",
+            "tobu-umejima",
+            "tobu-gotanno",
+            "tobu-kosuge",
+            "kita-senju",
+            "keisei-keisei-sekiya",
+            "tobu-horikiri",
+            "tobu-kanegafuchi",
+            "tobu-higashi-mukojima",
+            "tobu-hikifune",
+            "tobu-tokyo-skytree",
+            "metro-asakusa"
+          ],
+          "end": "terminus"
+        },
+        {
+          "direction": 2,
+          "label": "伊勢崎方面",
+          "stationIds": [
+            "keisei-oshiage",
+            "tobu-hikifune",
+            "tobu-higashi-mukojima",
+            "tobu-kanegafuchi",
+            "tobu-horikiri",
+            "keisei-keisei-sekiya",
+            "kita-senju",
+            "tobu-kosuge",
+            "tobu-gotanno",
+            "tobu-umejima",
+            "tobu-nishiarai",
+            "tobu-takenotsuka",
+            "tobu-yatsuka",
+            "tobu-soka",
+            "tobu-dokkyodaigakumae",
+            "tobu-shinden",
+            "tobu-gamo",
+            "minami-koshigaya",
+            "tobu-koshigaya",
+            "tobu-kita-koshigaya",
+            "tobu-obukuro",
+            "tobu-sengendai",
+            "tobu-takesato",
+            "tobu-ichinowari",
+            "tobu-kasukabe",
+            "tobu-kita-kasukabe",
+            "tobu-himemiya",
+            "tobu-tobu-dobutsu-koen",
+            "tobu-wado",
+            "kuki",
+            "tobu-washinomiya",
+            "tobu-hanasaki",
+            "tobu-kazo",
+            "tobu-minami-hanyu",
+            "tobu-hanyu",
+            "tobu-kawamata",
+            "tobu-morinjimae",
+            "tobu-tatebayashi",
+            "tobu-tatara",
+            "tobu-agata",
+            "tobu-fukui",
+            "tobu-tobu-izumi",
+            "tobu-ashikagashi",
+            "tobu-yashu-yamanobe",
+            "tobu-nirakawa",
+            "tobu-ota",
+            "tobu-hosoya",
+            "tobu-kizaki",
+            "tobu-serada",
+            "tobu-sakaimachi",
+            "tobu-goshi",
+            "tobu-shin-isesaki",
+            "isesaki"
+          ],
+          "end": "terminus"
+        },
+        {
+          "direction": -2,
+          "label": "押上方面",
+          "stationIds": [
+            "isesaki",
+            "tobu-shin-isesaki",
+            "tobu-goshi",
+            "tobu-sakaimachi",
+            "tobu-serada",
+            "tobu-kizaki",
+            "tobu-hosoya",
+            "tobu-ota",
+            "tobu-nirakawa",
+            "tobu-yashu-yamanobe",
+            "tobu-ashikagashi",
+            "tobu-tobu-izumi",
+            "tobu-fukui",
+            "tobu-agata",
+            "tobu-tatara",
+            "tobu-tatebayashi",
+            "tobu-morinjimae",
+            "tobu-kawamata",
+            "tobu-hanyu",
+            "tobu-minami-hanyu",
+            "tobu-kazo",
+            "tobu-hanasaki",
+            "tobu-washinomiya",
+            "kuki",
+            "tobu-wado",
+            "tobu-tobu-dobutsu-koen",
+            "tobu-himemiya",
+            "tobu-kita-kasukabe",
+            "tobu-kasukabe",
+            "tobu-ichinowari",
+            "tobu-takesato",
+            "tobu-sengendai",
+            "tobu-obukuro",
+            "tobu-kita-koshigaya",
+            "tobu-koshigaya",
+            "minami-koshigaya",
+            "tobu-gamo",
+            "tobu-shinden",
+            "tobu-dokkyodaigakumae",
+            "tobu-soka",
+            "tobu-yatsuka",
+            "tobu-takenotsuka",
+            "tobu-nishiarai",
+            "tobu-umejima",
+            "tobu-gotanno",
+            "tobu-kosuge",
+            "kita-senju",
+            "keisei-keisei-sekiya",
+            "tobu-horikiri",
+            "tobu-kanegafuchi",
+            "tobu-higashi-mukojima",
+            "tobu-hikifune",
+            "keisei-oshiage"
+          ],
+          "end": "service-boundary"
+        }
+      ]
     },
     {
       "id": "tobu-nikko",
@@ -9610,7 +10454,7 @@
     },
     {
       "id": "tobu-koizumi",
-      "name": "東武小泉線 普通 (館林-西小泉)",
+      "name": "東武小泉線 普通",
       "operator": "東武鉄道",
       "kind": "local",
       "lineIds": [
@@ -9623,14 +10467,12 @@
         "tobu-shinozuka",
         "tobu-higashi-koizumi",
         "tobu-koizumimachi",
-        "tobu-nishi-koizumi"
+        "tobu-nishi-koizumi",
+        "tobu-ota",
+        "tobu-ryumai"
       ],
       "circular": false,
       "color": "#808080",
-      "directionLabels": {
-        "forward": "西小泉方面",
-        "backward": "館林方面"
-      },
       "platformCoordinates": {
         "tobu-tatebayashi": [
           139.527811,
@@ -9659,33 +10501,7 @@
         "tobu-nishi-koizumi": [
           139.40851,
           36.258665
-        ]
-      },
-      "endpoints": {
-        "first": "service-boundary",
-        "last": "terminus"
-      }
-    },
-    {
-      "id": "tobu-koizumi-ota",
-      "name": "東武小泉線 普通 (太田-東小泉)",
-      "operator": "東武鉄道",
-      "kind": "local",
-      "lineIds": [
-        "tobu-koizumi-ota"
-      ],
-      "stationIds": [
-        "tobu-ota",
-        "tobu-ryumai",
-        "tobu-higashi-koizumi"
-      ],
-      "circular": false,
-      "color": "#808080",
-      "directionLabels": {
-        "forward": "東小泉方面",
-        "backward": "太田方面"
-      },
-      "platformCoordinates": {
+        ],
         "tobu-ota": [
           139.379155,
           36.29392
@@ -9693,16 +10509,58 @@
         "tobu-ryumai": [
           139.4091,
           36.27885
-        ],
-        "tobu-higashi-koizumi": [
-          139.42856,
-          36.259715
         ]
       },
-      "endpoints": {
-        "first": "service-boundary",
-        "last": "service-boundary"
-      }
+      "courses": [
+        {
+          "direction": 1,
+          "label": "西小泉方面",
+          "stationIds": [
+            "tobu-tatebayashi",
+            "tobu-narushima",
+            "tobu-hon-nakano",
+            "tobu-shinozuka",
+            "tobu-higashi-koizumi",
+            "tobu-koizumimachi",
+            "tobu-nishi-koizumi"
+          ],
+          "end": "terminus"
+        },
+        {
+          "direction": -1,
+          "label": "館林方面",
+          "stationIds": [
+            "tobu-nishi-koizumi",
+            "tobu-koizumimachi",
+            "tobu-higashi-koizumi",
+            "tobu-shinozuka",
+            "tobu-hon-nakano",
+            "tobu-narushima",
+            "tobu-tatebayashi"
+          ],
+          "end": "service-boundary"
+        },
+        {
+          "direction": 2,
+          "label": "東小泉方面",
+          "stationIds": [
+            "tobu-ota",
+            "tobu-ryumai",
+            "tobu-higashi-koizumi"
+          ],
+          "end": "service-boundary"
+        },
+        {
+          "direction": -2,
+          "label": "太田方面",
+          "stationIds": [
+            "tobu-higashi-koizumi",
+            "tobu-ryumai",
+            "tobu-ota"
+          ],
+          "end": "service-boundary"
+        }
+      ]
     },
     {
       "id": "tobu-kameido",
@@ -14406,39 +15264,6 @@
       "endpoints": {
         "first": "service-boundary",
         "last": "terminus"
-      }
-    },
-    {
-      "id": "tobu-oshiage",
-      "name": "東武伊勢崎線 押上支線・実質各停",
-      "operator": "東武鉄道",
-      "kind": "local",
-      "lineIds": [
-        "tobu-oshiage"
-      ],
-      "stationIds": [
-        "keisei-oshiage",
-        "tobu-hikifune"
-      ],
-      "circular": false,
-      "color": "#808080",
-      "directionLabels": {
-        "forward": "曳舟方面",
-        "backward": "押上方面"
-      },
-      "platformCoordinates": {
-        "keisei-oshiage": [
-          139.813731,
-          35.708468
-        ],
-        "tobu-hikifune": [
-          139.816637,
-          35.718313
-        ]
-      },
-      "endpoints": {
-        "first": "service-boundary",
-        "last": "service-boundary"
       }
     },
     {

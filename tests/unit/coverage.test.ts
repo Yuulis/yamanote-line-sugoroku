@@ -31,16 +31,22 @@ describe("deriveCoverage", () => {
     ]);
   });
 
-  it("finds 2,009 segments, 134 lines and 15 operators in the shipped data, all covered by riding everything", async () => {
+  it("finds 2,009 segments, 122 lines and 15 operators in the shipped data, all covered by riding everything", async () => {
     const { network: shipped, data } = await loadBundle("real");
     if (!data.manifest.ok) throw new Error("manifest failed to load");
     const resolver = createPresentationResolver(shipped, data.manifest.value.uiPresentation);
     const coverage = deriveCoverage([...shipped.segmentsById.keys()].map(coverageId), shipped, resolver);
     expect(coverage).toMatchObject({ covered: 2_009, total: 2_009 });
     expect(coverage.operators).toHaveLength(15);
-    expect(coverage.operators.flatMap(({ lines }) => lines)).toHaveLength(134);
+    expect(coverage.operators.flatMap(({ lines }) => lines)).toHaveLength(122);
     // Every id has the documented shape, so no direction is counted on its own.
-    expect([...shipped.segmentsById.values()].every(({ id, serviceId, from, to }) => id === `${serviceId}:${from}:${to}`)).toBe(true);
+    const segments = [...shipped.segmentsById.values()];
+    expect(segments.every(({ id, from, to }) => id.split(":").slice(1).join() === [from, to].join())).toBe(true);
+    // A line that parts keeps the ids of its parts, so records from before #261 still count.
+    const prefixes = (line: string): string[] =>
+      [...new Set(segments.filter(({ serviceId }) => serviceId === line).map(({ id }) => id.split(":")[0]!))];
+    expect(prefixes("toei-oedo")).toEqual(["toei-oedo-loop", "toei-oedo-radial"]);
+    expect(prefixes("jr-ome")).toEqual(["jr-ome"]);
   });
 });
 

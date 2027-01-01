@@ -88,7 +88,7 @@ export function firstDivergence(reference: readonly TurnTrace[], production: rea
     if (!left || !right) return { turn: index + 1, classification: "history-length", fields: [], reference: left ?? null, production: right ?? null };
     const fields = (Object.keys(left) as (keyof TurnTrace)[]).filter((key) => JSON.stringify(left[key]) !== JSON.stringify(right[key]));
     if (fields.length === 0) continue;
-    const oedo = left.mode === "oversleep" && left.ride === "toei-oedo-loop";
+    const oedo = left.mode === "oversleep" && left.ride === "toei-oedo";
     const singletonRoute = left.action === "route-ticket" && right.action !== "route-ticket" && left.routes.length === 1 && left.routes[0] === "jr-yamanote";
     const suspensionTarget = differsBySuspensionTarget(reference[index - 1], left, fields);
     const classification = suspensionTarget ? "suspension-target-eligibility" : singletonRoute ? "singleton-route-eligibility" : oedo ? "oedo-oversleep-hop-limit" : fields.includes("action") ? "policy-decision" : fields.includes("rawRoll") ? "pre-roll-rng" : fields.includes("station") || fields.includes("hops") ? "movement" : fields.includes("service") || fields.includes("direction") || fields.includes("main") ? "landing" : fields.includes("items") || fields.includes("inventory") ? "drop-or-discard" : "movement-metadata";

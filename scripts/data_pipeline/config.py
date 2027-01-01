@@ -24,6 +24,7 @@ SECTION_CONSTRAINTS_OVERRIDE_FILE = "sections.csv"  # optional, per service
 OFFSET_EXCEPTIONS_OVERRIDE_FILE = "offset_exceptions.csv"
 DETOUR_EXCEPTIONS_OVERRIDE_FILE = "detour_exceptions.csv"  # optional
 PLATFORM_TRANSFERS_OVERRIDE_FILE = "platform_transfers.csv"  # optional
+BRANCHED_SERVICES_OVERRIDE_FILE = "branched_services.json"  # optional
 SCOPE_OVERRIDE_FILE = "scope.csv"
 
 STATIONS_FILE = "stations.json"

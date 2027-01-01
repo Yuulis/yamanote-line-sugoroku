@@ -27,7 +27,8 @@ const PERCENT_DECIMALS = 10;
 
 /**
  * One id for both directions of a segment, so riding either way covers it.
- * Segment ids are `<service>:<from>:<to>` (data/README.md) and stay the same in every edition.
+ * Segment ids are `<part>:<from>:<to>` (data/README.md) and stay the same in every edition; the part is the service, or
+ * for a line that parts the stretch it was before its stretches were joined.
  */
 export function coverageId(segmentId: string): string {
   const [serviceId, from, to, ...rest] = segmentId.split(ID_SEPARATOR);

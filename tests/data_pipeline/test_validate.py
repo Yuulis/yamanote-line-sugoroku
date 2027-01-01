@@ -73,7 +73,7 @@ def test_validate_live_direction_labels_match_endpoint_names(
     ) in errors
 
 
-@pytest.mark.parametrize("service_id", ["jr-yamanote", "toei-oedo-loop"])
+@pytest.mark.parametrize("service_id", ["jr-yamanote", "toei-oedo"])
 def test_validate_live_circular_direction_labels_are_exempt(
     installed_product_dataset: Dataset,
     installed_product_overrides: Overrides,

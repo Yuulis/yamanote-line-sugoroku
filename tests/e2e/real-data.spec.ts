@@ -91,11 +91,11 @@ async function expectPlatformsInView(page: Page, points: [number, number][]): Pr
   }).toPass({ timeout: 7_000 });
 }
 
-test("the Oedo legend checkbox groups both services and works by keyboard and phone touch", { tag: "@layout" }, async ({ page, railwayBundle }) => {
+test("the Oedo legend checkbox hides the whole line, loop and Hikarigaoka, and works by keyboard and phone touch", { tag: "@layout" }, async ({ page, railwayBundle }) => {
   const oedo = productLineGroups(railwayBundle).find((group) => group.id === "toei-oedo");
   expect(oedo).toMatchObject({
     name: "大江戸線",
-    serviceIds: ["toei-oedo-loop", "toei-oedo-radial"],
+    serviceIds: ["toei-oedo"],
   });
   if (!oedo) throw new Error("The grouped Oedo line is missing from product presentation metadata");
 
@@ -107,14 +107,14 @@ test("the Oedo legend checkbox groups both services and works by keyboard and ph
         .filter((segment) => segment.serviceId === serviceId)
         .flatMap((segment) => segment.geometryFeatureIds)),
   );
-  const oedoFeatureIdsByService = new Map(oedo.serviceIds.map((serviceId) => [
-    serviceId,
+  const oedoFeatureIdsByStretch = new Map(["toei-oedo-loop:", "toei-oedo-radial:"].map((stretch) => [
+    stretch,
     [...new Set([...railwayBundle.network.segmentsById.values()]
-      .filter((segment) => segment.serviceId === serviceId)
+      .filter((segment) => segment.serviceId === "toei-oedo")
       .flatMap((segment) => segment.geometryFeatureIds))]
-      .filter((featureId) => !otherFeatureIds.has(featureId)),
+      .filter((featureId) => featureId.startsWith(stretch) && !otherFeatureIds.has(featureId)),
   ]));
-  for (const featureIds of oedoFeatureIdsByService.values()) expect(featureIds.length).toBeGreaterThan(0);
+  for (const featureIds of oedoFeatureIdsByStretch.values()) expect(featureIds.length).toBeGreaterThan(0);
 
   await openTitle(page);
   await startNewGame(page);
@@ -138,7 +138,7 @@ test("the Oedo legend checkbox groups both services and works by keyboard and ph
   await expect(oedoToggle).not.toBeChecked();
   const hiddenIds = await filteredPrimitiveIds(page);
   if (!hiddenIds) throw new Error("Unchecking Oedo must produce an explicit primitive filter");
-  for (const featureIds of oedoFeatureIdsByService.values()) {
+  for (const featureIds of oedoFeatureIdsByStretch.values()) {
     for (const featureId of featureIds) expect(hiddenIds).not.toContain(featureId);
   }
 
@@ -154,7 +154,7 @@ test("the Oedo legend checkbox groups both services and works by keyboard and ph
   }
 });
 
-test("Oedo candidates at 都庁前 display one row with two lottery slots", async ({ page, railwayBundle }) => {
+test("an arrival at 都庁前 draws one of the three ways the Oedo Line parts", async ({ page, railwayBundle }) => {
   const before = gameAfterTurn(railwayBundle, PRODUCT_OEDO_GAME_SEED, PRODUCT_OEDO_LOTTERY_TURN - 1);
   expect(serializeGame(before)).toBe(OEDO_BEFORE_LOTTERY_SAVE);
   const result = playTurn(before, railwayBundle.network);
@@ -164,7 +164,9 @@ test("Oedo candidates at 都庁前 display one row with two lottery slots", asyn
   expect(result.events.find((event) => event.type === "landing-resolved")).toMatchObject({
     type: "landing-resolved",
     stationId: "toei-tochomae",
-    serviceCandidates: ["toei-oedo-loop", "toei-oedo-radial"],
+    serviceCandidates: ["toei-oedo"],
+    directionCandidates: [1, 5, -4],
+    direction: 5,
   });
 
   await openTitle(page);
@@ -177,14 +179,14 @@ test("Oedo candidates at 都庁前 display one row with two lottery slots", asyn
   await expect(panelStat(page, "現在駅")).toHaveText("都庁前");
   await openGameLog(page);
   await expect(gamePanel(page).locator(".game-panel__lottery"))
-    .toContainText("都庁前：大江戸線（抽選枠2）から抽選 → 大江戸線");
-  expect(["toei-oedo-loop", "toei-oedo-radial"]).toContain(game.currentServiceId);
+    .toContainText("大江戸線のみ ／ 方向抽選 → 飯田橋・両国方面");
+  await expect(panelStat(page, "進行方向")).toHaveText("飯田橋・両国方面");
   await expect(panelStat(page, "乗車中")).toHaveText("大江戸線");
   await expect(gamePanel(page)).not.toContainText("toei-oedo");
   const next = playTurn(game, railwayBundle.network).state;
   await rollOnce(page);
   expect(await readSave(page)).toEqual(next);
-  expect(["toei-oedo-loop", "toei-oedo-radial"]).toContain(next.movementHistory.at(-1)!.resolvedRide!.serviceId);
+  expect(next.movementHistory.at(-1)!.resolvedRide).toEqual({ serviceId: "toei-oedo", direction: 5 });
   await expect(gamePanel(page)).not.toContainText("toei-oedo");
 });
 
@@ -232,10 +234,10 @@ test("the shipped Tokyo suburban product network starts, moves and restores with
   page.on("pageerror", (error) => errors.push(error.message));
   page.on("console", (message) => { if (message.type() === "error") errors.push(message.text()); });
   expect(railwayBundle.network.stationsById.size).toBe(1_586);
-  expect(railwayBundle.network.servicesById.size).toBe(135);
+  expect(railwayBundle.network.servicesById.size).toBe(122);
   expect(railwayBundle.network.segmentsById.size).toBe(3_988);
   if (!railwayBundle.data.services.ok) throw new Error("The shipped service catalogue did not load");
-  expect(railwayBundle.data.services.value.services.reduce((sum, service) => sum + service.stationIds.length, 0)).toBe(2_142);
+  expect(railwayBundle.data.services.value.services.reduce((sum, service) => sum + service.stationIds.length, 0)).toBe(2_128);
   await openTitle(page);
   await expect(page.getByText("東京近郊版", { exact: true })).toBeAttached();
   await page.evaluate(() => performance.mark("jrcr-s6-app-start"));
@@ -305,7 +307,7 @@ test("the shipped Tokyo suburban product network starts, moves and restores with
   await expectPlatformsInView(page, yamanotePoints);
   const allPlatforms = [...railwayBundle.network.servicesById.values()]
     .flatMap((service) => Object.values(service.platformCoordinates));
-  expect(railwayBundle.network.servicesById.size).toBe(135);
+  expect(railwayBundle.network.servicesById.size).toBe(122);
   await page.getByRole("button", { name: "全体", exact: true }).click();
   await expectPlatformsInView(page, allPlatforms);
   const canvas = page.locator("canvas.maplibregl-canvas");

@@ -1,0 +1,243 @@
+{
+  "services": [
+    {
+      "id": "jr-chuo-main",
+      "name": "中央本線 高尾–塩尻",
+      "members": ["jr-chuo-takao-fujino", "jr-chuo-tatsuno"],
+      "courses": [
+        {"direction": 1, "label": "塩尻方面", "end": "service-boundary", "legs": [
+          {"serviceId": "jr-chuo-takao-fujino", "direction": 1, "from": "takao", "to": "shiojiri"}
+        ]},
+        {"direction": -1, "label": "高尾方面", "end": "service-boundary", "legs": [
+          {"serviceId": "jr-chuo-takao-fujino", "direction": -1, "from": "shiojiri", "to": "takao"}
+        ]},
+        {"direction": 2, "label": "塩尻方面（辰野経由）", "end": "service-boundary", "legs": [
+          {"serviceId": "jr-chuo-tatsuno", "direction": 1, "from": "okaya", "to": "shiojiri"}
+        ]},
+        {"direction": -2, "label": "岡谷方面（辰野経由）", "end": "service-boundary", "legs": [
+          {"serviceId": "jr-chuo-tatsuno", "direction": -1, "from": "shiojiri", "to": "okaya"}
+        ]}
+      ]
+    },
+    {
+      "id": "jr-musashino",
+      "name": "武蔵野線",
+      "members": ["jr-musashino", "jr-musashino-takaya", "jr-musashino-futamata"],
+      "courses": [
+        {"direction": 1, "label": "市川塩浜方面", "end": "service-boundary", "legs": [
+          {"serviceId": "jr-musashino", "direction": 1, "from": "fuchuhommachi", "to": "nishi-funabashi"},
+          {"serviceId": "jr-musashino-takaya", "direction": 1, "from": "nishi-funabashi", "to": "ichikawashiohama"}
+        ]},
+        {"direction": -1, "label": "府中本町方面", "end": "terminus", "legs": [
+          {"serviceId": "jr-musashino-takaya", "direction": -1, "from": "ichikawashiohama", "to": "nishi-funabashi"},
+          {"serviceId": "jr-musashino", "direction": -1, "from": "nishi-funabashi", "to": "fuchuhommachi"}
+        ]},
+        {"direction": 2, "label": "南船橋方面", "end": "service-boundary", "legs": [
+          {"serviceId": "jr-musashino", "direction": 1, "from": "fuchuhommachi", "to": "nishi-funabashi"},
+          {"serviceId": "jr-musashino-futamata", "direction": 1, "from": "nishi-funabashi", "to": "minami-funabashi"}
+        ]},
+        {"direction": -2, "label": "府中本町方面", "end": "terminus", "legs": [
+          {"serviceId": "jr-musashino-futamata", "direction": -1, "from": "minami-funabashi", "to": "nishi-funabashi"},
+          {"serviceId": "jr-musashino", "direction": -1, "from": "nishi-funabashi", "to": "fuchuhommachi"}
+        ]}
+      ]
+    },
+    {
+      "id": "jr-nambu",
+      "name": "南武線",
+      "members": ["jr-nambu", "jr-nambu-branch"],
+      "courses": [
+        {"direction": 1, "label": "立川方面", "end": "terminus", "legs": [
+          {"serviceId": "jr-nambu", "direction": 1, "from": "kawasaki", "to": "tachikawa"}
+        ]},
+        {"direction": -1, "label": "川崎方面", "end": "terminus", "legs": [
+          {"serviceId": "jr-nambu", "direction": -1, "from": "tachikawa", "to": "kawasaki"}
+        ]},
+        {"direction": 2, "label": "浜川崎方面", "end": "terminus", "legs": [
+          {"serviceId": "jr-nambu-branch", "direction": 1, "from": "shitte", "to": "hama-kawasaki"}
+        ]},
+        {"direction": -2, "label": "尻手方面", "end": "terminus", "legs": [
+          {"serviceId": "jr-nambu-branch", "direction": -1, "from": "hama-kawasaki", "to": "shitte"}
+        ]}
+      ]
+    },
+    {
+      "id": "jr-tsurumi",
+      "name": "鶴見線",
+      "members": ["jr-tsurumi", "jr-tsurumi-umishibaura", "jr-tsurumi-okawa"],
+      "courses": [
+        {"direction": 1, "label": "扇町方面", "end": "terminus", "legs": [
+          {"serviceId": "jr-tsurumi", "direction": 1, "from": "tsurumi", "to": "ogimachi"}
+        ]},
+        {"direction": -1, "label": "鶴見方面", "end": "terminus", "legs": [
+          {"serviceId": "jr-tsurumi", "direction": -1, "from": "ogimachi", "to": "tsurumi"}
+        ]},
+        {"direction": 2, "label": "海芝浦方面", "end": "terminus", "legs": [
+          {"serviceId": "jr-tsurumi", "direction": 1, "from": "tsurumi", "to": "asano"},
+          {"serviceId": "jr-tsurumi-umishibaura", "direction": 1, "from": "asano", "to": "umi-shibaura"}
+        ]},
+        {"direction": -2, "label": "鶴見方面", "end": "terminus", "legs": [
+          {"serviceId": "jr-tsurumi-umishibaura", "direction": -1, "from": "umi-shibaura", "to": "asano"},
+          {"serviceId": "jr-tsurumi", "direction": -1, "from": "asano", "to": "tsurumi"}
+        ]},
+        {"direction": 3, "label": "大川方面", "end": "terminus", "legs": [
+          {"serviceId": "jr-tsurumi", "direction": 1, "from": "tsurumi", "to": "anzen"},
+          {"serviceId": "jr-tsurumi-okawa", "direction": 1, "from": "anzen", "to": "okawa"}
+        ]},
+        {"direction": -3, "label": "鶴見方面", "end": "terminus", "legs": [
+          {"serviceId": "jr-tsurumi-okawa", "direction": -1, "from": "okawa", "to": "anzen"},
+          {"serviceId": "jr-tsurumi", "direction": -1, "from": "anzen", "to": "tsurumi"}
+        ]}
+      ]
+    },
+    {
+      "id": "jr-narita",
+      "name": "成田線",
+      "members": ["jr-narita", "jr-narita-abiko", "jr-narita-airport-branch"],
+      "courses": [
+        {"direction": 1, "label": "松岸方面", "end": "service-boundary", "legs": [
+          {"serviceId": "jr-narita", "direction": 1, "from": "sakura", "to": "matsugishi"}
+        ]},
+        {"direction": -1, "label": "佐倉方面", "end": "service-boundary", "legs": [
+          {"serviceId": "jr-narita", "direction": -1, "from": "matsugishi", "to": "sakura"}
+        ]},
+        {"direction": 2, "label": "成田空港方面", "end": "terminus", "legs": [
+          {"serviceId": "jr-narita", "direction": 1, "from": "sakura", "to": "narita"},
+          {"serviceId": "jr-narita-airport-branch", "direction": 1, "from": "narita", "to": "narita-airport-terminal-1"}
+        ]},
+        {"direction": -2, "label": "佐倉方面", "end": "service-boundary", "legs": [
+          {"serviceId": "jr-narita-airport-branch", "direction": -1, "from": "narita-airport-terminal-1", "to": "narita"},
+          {"serviceId": "jr-narita", "direction": -1, "from": "narita", "to": "sakura"}
+        ]},
+        {"direction": 3, "label": "成田方面", "end": "terminus", "legs": [
+          {"serviceId": "jr-narita-abiko", "direction": 1, "from": "abiko", "to": "narita"}
+        ]},
+        {"direction": -3, "label": "我孫子方面", "end": "service-boundary", "legs": [
+          {"serviceId": "jr-narita-abiko", "direction": -1, "from": "narita", "to": "abiko"}
+        ]}
+      ]
+    },
+    {
+      "id": "jr-suigun",
+      "name": "水郡線",
+      "members": ["jr-suigun", "jr-suigun-ota"],
+      "courses": [
+        {"direction": 1, "label": "常陸大子方面", "end": "area-boundary", "legs": [
+          {"serviceId": "jr-suigun", "direction": 1, "from": "mito", "to": "hitachi-daigo"}
+        ]},
+        {"direction": -1, "label": "水戸方面", "end": "terminus", "legs": [
+          {"serviceId": "jr-suigun", "direction": -1, "from": "hitachi-daigo", "to": "mito"}
+        ]},
+        {"direction": 2, "label": "常陸太田方面", "end": "terminus", "legs": [
+          {"serviceId": "jr-suigun", "direction": 1, "from": "mito", "to": "kami-sugaya"},
+          {"serviceId": "jr-suigun-ota", "direction": 1, "from": "kami-sugaya", "to": "hitachi-ota"}
+        ]},
+        {"direction": -2, "label": "水戸方面", "end": "terminus", "legs": [
+          {"serviceId": "jr-suigun-ota", "direction": -1, "from": "hitachi-ota", "to": "kami-sugaya"},
+          {"serviceId": "jr-suigun", "direction": -1, "from": "kami-sugaya", "to": "mito"}
+        ]}
+      ]
+    },
+    {
+      "id": "metro-marunouchi",
+      "name": "東京メトロ丸ノ内線 各停",
+      "members": ["metro-marunouchi", "metro-marunouchi-honancho"],
+      "courses": [
+        {"direction": 1, "label": "池袋方面", "end": "terminus", "legs": [
+          {"serviceId": "metro-marunouchi", "direction": 1, "from": "ogikubo", "to": "ikebukuro"}
+        ]},
+        {"direction": -1, "label": "荻窪方面", "end": "terminus", "legs": [
+          {"serviceId": "metro-marunouchi", "direction": -1, "from": "ikebukuro", "to": "ogikubo"}
+        ]},
+        {"direction": 2, "label": "池袋方面", "end": "terminus", "legs": [
+          {"serviceId": "metro-marunouchi-honancho", "direction": -1, "from": "metro-honancho", "to": "metro-nakano-sakaue"},
+          {"serviceId": "metro-marunouchi", "direction": 1, "from": "metro-nakano-sakaue", "to": "ikebukuro"}
+        ]},
+        {"direction": -2, "label": "方南町方面", "end": "terminus", "legs": [
+          {"serviceId": "metro-marunouchi", "direction": -1, "from": "ikebukuro", "to": "metro-nakano-sakaue"},
+          {"serviceId": "metro-marunouchi-honancho", "direction": 1, "from": "metro-nakano-sakaue", "to": "metro-honancho"}
+        ]}
+      ]
+    },
+    {
+      "id": "toei-oedo",
+      "name": "大江戸線",
+      "members": ["toei-oedo-loop", "toei-oedo-radial"],
+      "courses": [
+        {"direction": 1, "label": "練馬・光が丘方面", "end": "terminus", "legs": [
+          {"serviceId": "toei-oedo-loop", "direction": 1, "from": "shinjuku", "to": "toei-tochomae"},
+          {"serviceId": "toei-oedo-radial", "direction": 1, "from": "toei-tochomae", "to": "toei-hikarigaoka"}
+        ]},
+        {"direction": 2, "label": "新宿・光が丘方面", "end": "terminus", "legs": [
+          {"serviceId": "toei-oedo-loop", "direction": 1, "from": "metro-roppongi", "to": "toei-tochomae"},
+          {"serviceId": "toei-oedo-radial", "direction": 1, "from": "toei-tochomae", "to": "toei-hikarigaoka"}
+        ]},
+        {"direction": 3, "label": "六本木・光が丘方面", "end": "terminus", "legs": [
+          {"serviceId": "toei-oedo-loop", "direction": 1, "from": "hamamatsucho", "to": "toei-tochomae"},
+          {"serviceId": "toei-oedo-radial", "direction": 1, "from": "toei-tochomae", "to": "toei-hikarigaoka"}
+        ]},
+        {"direction": 4, "label": "両国・大門方面", "end": "terminus", "legs": [
+          {"serviceId": "toei-oedo-loop", "direction": 1, "from": "iidabashi", "to": "toei-tochomae"},
+          {"serviceId": "toei-oedo-radial", "direction": 1, "from": "toei-tochomae", "to": "toei-hikarigaoka"}
+        ]},
+        {"direction": 5, "label": "飯田橋・両国方面", "end": "terminus", "legs": [
+          {"serviceId": "toei-oedo-loop", "direction": 1, "from": "toei-tochomae", "to": "toei-tochomae"},
+          {"serviceId": "toei-oedo-radial", "direction": 1, "from": "toei-tochomae", "to": "toei-hikarigaoka"}
+        ]},
+        {"direction": -1, "label": "新宿西口・都庁前方面", "end": "terminus", "legs": [
+          {"serviceId": "toei-oedo-loop", "direction": -1, "from": "iidabashi", "to": "toei-tochomae"}
+        ]},
+        {"direction": -2, "label": "両国・飯田橋方面", "end": "terminus", "legs": [
+          {"serviceId": "toei-oedo-loop", "direction": -1, "from": "hamamatsucho", "to": "toei-tochomae"}
+        ]},
+        {"direction": -3, "label": "大門・両国方面", "end": "terminus", "legs": [
+          {"serviceId": "toei-oedo-loop", "direction": -1, "from": "metro-roppongi", "to": "toei-tochomae"}
+        ]},
+        {"direction": -4, "label": "六本木・大門方面", "end": "terminus", "legs": [
+          {"serviceId": "toei-oedo-radial", "direction": -1, "from": "toei-hikarigaoka", "to": "toei-tochomae"},
+          {"serviceId": "toei-oedo-loop", "direction": -1, "from": "toei-tochomae", "to": "toei-tochomae"}
+        ]}
+      ]
+    },
+    {
+      "id": "tobu-isesaki",
+      "name": "東武スカイツリーライン・伊勢崎線 普通",
+      "members": ["tobu-isesaki", "tobu-oshiage"],
+      "courses": [
+        {"direction": 1, "label": "伊勢崎方面", "end": "terminus", "legs": [
+          {"serviceId": "tobu-isesaki", "direction": 1, "from": "metro-asakusa", "to": "isesaki"}
+        ]},
+        {"direction": -1, "label": "浅草方面", "end": "terminus", "legs": [
+          {"serviceId": "tobu-isesaki", "direction": -1, "from": "isesaki", "to": "metro-asakusa"}
+        ]},
+        {"direction": 2, "label": "伊勢崎方面", "end": "terminus", "legs": [
+          {"serviceId": "tobu-oshiage", "direction": 1, "from": "keisei-oshiage", "to": "tobu-hikifune"},
+          {"serviceId": "tobu-isesaki", "direction": 1, "from": "tobu-hikifune", "to": "isesaki"}
+        ]},
+        {"direction": -2, "label": "押上方面", "end": "service-boundary", "legs": [
+          {"serviceId": "tobu-isesaki", "direction": -1, "from": "isesaki", "to": "tobu-hikifune"},
+          {"serviceId": "tobu-oshiage", "direction": -1, "from": "tobu-hikifune", "to": "keisei-oshiage"}
+        ]}
+      ]
+    },
+    {
+      "id": "tobu-koizumi",
+      "name": "東武小泉線 普通",
+      "members": ["tobu-koizumi", "tobu-koizumi-ota"],
+      "courses": [
+        {"direction": 1, "label": "西小泉方面", "end": "terminus", "legs": [
+          {"serviceId": "tobu-koizumi", "direction": 1, "from": "tobu-tatebayashi", "to": "tobu-nishi-koizumi"}
+        ]},
+        {"direction": -1, "label": "館林方面", "end": "service-boundary", "legs": [
+          {"serviceId": "tobu-koizumi", "direction": -1, "from": "tobu-nishi-koizumi", "to": "tobu-tatebayashi"}
+        ]},
+        {"direction": 2, "label": "東小泉方面", "end": "service-boundary", "legs": [
+          {"serviceId": "tobu-koizumi-ota", "direction": 1, "from": "tobu-ota", "to": "tobu-higashi-koizumi"}
+        ]},
+        {"direction": -2, "label": "太田方面", "end": "service-boundary", "legs": [
+          {"serviceId": "tobu-koizumi-ota", "direction": -1, "from": "tobu-higashi-koizumi", "to": "tobu-ota"}
+        ]}
+      ]
+    }
+  ]
+}

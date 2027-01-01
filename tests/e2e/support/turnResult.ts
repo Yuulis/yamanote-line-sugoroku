@@ -147,8 +147,8 @@ export function replayTwoManualRolls(network: RailwayNetwork): ManualRollReplay 
 const R4_MAX_SEEDS = 256;
 const R4_MAX_TURNS = 48;
 const R4_INVENTORY_SIZE = 3;
-const R4_MIN_EFFECTS = 2;
-const R4_EFFECT_SCORE_WEIGHT = 1000;
+/** The no-scroll budget is for two effects at once; a third, which is rare, may make the panel scroll. */
+const R4_EFFECTS = 2;
 let cachedPopulatedResult: PopulatedResult | null = null;
 
 export interface PopulatedResult {
@@ -182,14 +182,14 @@ export function populatedResultState(network: RailwayNetwork): PopulatedResult {
         const usable = blocked ? undefined : next.inventory.find((item) => item.kind === "double" || item.kind === "rapid");
         const effects: number = activeEffectCount(next);
         const hasSuspension: boolean = next.effects.suspensions.some((entry) => entry.expiresTurn > next.turn);
-        const score: number = effects * R4_EFFECT_SCORE_WEIGHT + (network.servicesById.get(next.currentServiceId)?.name.length ?? 0);
+        const score: number = network.servicesById.get(next.currentServiceId)?.name.length ?? 0;
         const showsProximity: boolean = deriveTargetProximity({
           stationId: next.currentStationId, ride: { serviceId: next.currentServiceId, direction: next.direction },
           targetServiceId: next.config.targetServiceId,
           targetComplete: targets.every((id) => next.completedSegmentIds.includes(id)),
         }, network) !== null;
         if (showsProximity && next.pending === null && next.status === "playing" && next.inventory.length === R4_INVENTORY_SIZE && usable
-          && effects >= R4_MIN_EFFECTS && hasSuspension && score > bestScore) {
+          && effects === R4_EFFECTS && hasSuspension && score > bestScore) {
           best = { state, next, itemName: usable.kind === "double" ? "倍速券" : "快速券", effects };
           bestScore = score;
         }

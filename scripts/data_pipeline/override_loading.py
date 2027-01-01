@@ -9,6 +9,10 @@ from pathlib import Path
 from typing import Any
 
 from scripts.data_pipeline import config
+from scripts.data_pipeline.branched import (
+    check_branched_services,
+    parse_branched_services,
+)
 from scripts.data_pipeline.catalogue import check_expected_catalogue
 from scripts.data_pipeline.constraints import (
     BBox,
@@ -21,6 +25,7 @@ from scripts.data_pipeline.constraints import (
 )
 from scripts.data_pipeline.override_checks import check_consistency, check_stops
 from scripts.data_pipeline.override_models import (
+    BranchedService,
     Overrides,
     ServiceDefinition,
     ServiceOverrides,
@@ -244,8 +249,10 @@ def load_overrides(overrides_dir: Path) -> Overrides:
         ),
         detour_exceptions=load_detour_exceptions(overrides_dir),
         platform_transfers=load_platform_transfers(overrides_dir),
+        branched_services=load_branched_services(overrides_dir),
     )
     check_consistency(overrides)
+    check_branched_services(overrides)
     check_expected_catalogue(overrides, overrides_dir)
     return overrides
 
@@ -258,6 +265,11 @@ def load_detour_exceptions(directory: Path) -> tuple[DetourException, ...]:
         return parse_detour_rows(read_csv(path, DETOUR_COLUMNS))
     except ConstraintError as error:
         raise OverrideError(str(error)) from error
+
+
+def load_branched_services(directory: Path) -> tuple[BranchedService, ...]:
+    path = directory / config.BRANCHED_SERVICES_OVERRIDE_FILE
+    return parse_branched_services(_read_json(path)) if path.is_file() else ()
 
 
 def load_platform_transfers(directory: Path) -> tuple[PlatformTransfer, ...]:

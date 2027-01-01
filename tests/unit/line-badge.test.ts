@@ -43,10 +43,10 @@ const PRESENTATION: PresentationResolver = {
 };
 
 const EXPECTED_UNCODED_IDS: readonly string[] = [
-  "jr-hachiko", "jr-kawagoe-west", "jr-sagami", "jr-narita-abiko", "jr-kashima", "jr-sotobo",
-  "jr-uchibo", "jr-kururi", "jr-togane", "jr-chuo-tatsuno", "jr-koumi", "jr-oito",
+  "jr-hachiko", "jr-kawagoe-west", "jr-sagami", "jr-kashima", "jr-sotobo",
+  "jr-uchibo", "jr-kururi", "jr-togane", "jr-koumi", "jr-oito",
   "jr-shinetsu-yokokawa", "jr-joetsu", "jr-agatsuma", "jr-ryomo", "jr-mito", "jr-nikko",
-  "jr-karasuyama", "jr-suigun", "jr-suigun-ota",
+  "jr-karasuyama", "jr-suigun",
 ];
 
 const OPERATOR_SYMBOLS: Readonly<Record<string, ReadonlySet<string>>> = {
@@ -103,18 +103,14 @@ describe("line badge catalogue", () => {
     const uncodedIds: string[] = [...NO_CODE_LINE_GROUP_IDS];
 
     expect(new Set([...codedIds, ...uncodedIds])).toEqual(new Set(manifestIds));
-    expect(codedIds.length).toBe(113);
-    expect(uncodedIds.length).toBe(21);
+    expect(codedIds.length).toBe(104);
+    expect(uncodedIds.length).toBe(18);
     expect(codedIds.filter((id: string) => NO_CODE_LINE_GROUP_IDS.has(id))).toEqual([]);
     expect(new Set(uncodedIds)).toEqual(new Set(EXPECTED_UNCODED_IDS));
   });
 
-  it("maps both Oedo services to the same line badge model", () => {
-    const loopBadge = lineBadgeFor("toei-oedo-loop", PRESENTATION);
-    const radialBadge = lineBadgeFor("toei-oedo-radial", PRESENTATION);
-
-    expect(loopBadge).toEqual(radialBadge);
-    expect(loopBadge).toMatchObject({ groupId: "toei-oedo", code: "E", name: "大江戸線" });
+  it("gives the Oedo Line, loop and Hikarigaoka together, one badge", () => {
+    expect(lineBadgeFor("toei-oedo", PRESENTATION)).toMatchObject({ groupId: "toei-oedo", code: "E", name: "大江戸線" });
   });
 
   it("assigns every coded group id to exactly one operator prefix", () => {

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 3,
-  "dataVersion": "n02-2025-7974da15af8e",
+  "dataVersion": "n02-2025-7cd91034ea66",
   "updatedAt": "2026-10-15",
   "source": {
     "name": "国土数値情報（鉄道データ）",
@@ -113,12 +113,12 @@
         ]
       },
       {
-        "id": "jr-chuo-takao-fujino",
-        "name": "中央本線 高尾–藤野",
+        "id": "jr-chuo-main",
+        "name": "中央本線 高尾–塩尻",
         "operatorId": "東日本旅客鉄道",
         "color": "#00843D",
         "serviceIds": [
-          "jr-chuo-takao-fujino"
+          "jr-chuo-main"
         ]
       },
       {
@@ -194,24 +194,6 @@
         ]
       },
       {
-        "id": "jr-musashino-takaya",
-        "name": "武蔵野線直通 西船橋–市川塩浜 (京葉線高谷支線)",
-        "operatorId": "東日本旅客鉄道",
-        "color": "#F15A22",
-        "serviceIds": [
-          "jr-musashino-takaya"
-        ]
-      },
-      {
-        "id": "jr-musashino-futamata",
-        "name": "武蔵野線直通 西船橋–南船橋 (京葉線二俣支線)",
-        "operatorId": "東日本旅客鉄道",
-        "color": "#F15A22",
-        "serviceIds": [
-          "jr-musashino-futamata"
-        ]
-      },
-      {
         "id": "jr-nambu",
         "name": "南武線",
         "operatorId": "東日本旅客鉄道",
@@ -221,39 +203,12 @@
         ]
       },
       {
-        "id": "jr-nambu-branch",
-        "name": "南武線 浜川崎支線",
-        "operatorId": "東日本旅客鉄道",
-        "color": "#FFD400",
-        "serviceIds": [
-          "jr-nambu-branch"
-        ]
-      },
-      {
         "id": "jr-tsurumi",
         "name": "鶴見線",
         "operatorId": "東日本旅客鉄道",
         "color": "#FFD400",
         "serviceIds": [
           "jr-tsurumi"
-        ]
-      },
-      {
-        "id": "jr-tsurumi-umishibaura",
-        "name": "鶴見線 海芝浦支線",
-        "operatorId": "東日本旅客鉄道",
-        "color": "#FFD400",
-        "serviceIds": [
-          "jr-tsurumi-umishibaura"
-        ]
-      },
-      {
-        "id": "jr-tsurumi-okawa",
-        "name": "鶴見線 大川支線",
-        "operatorId": "東日本旅客鉄道",
-        "color": "#FFD400",
-        "serviceIds": [
-          "jr-tsurumi-okawa"
         ]
       },
       {
@@ -356,30 +311,12 @@
         ]
       },
       {
-        "id": "jr-narita-abiko",
-        "name": "成田線 我孫子支線",
-        "operatorId": "東日本旅客鉄道",
-        "color": "#00B261",
-        "serviceIds": [
-          "jr-narita-abiko"
-        ]
-      },
-      {
         "id": "jr-narita",
-        "name": "成田線 (佐倉–松岸)",
+        "name": "成田線",
         "operatorId": "東日本旅客鉄道",
         "color": "#00B261",
         "serviceIds": [
           "jr-narita"
-        ]
-      },
-      {
-        "id": "jr-narita-airport-branch",
-        "name": "成田線 空港支線",
-        "operatorId": "東日本旅客鉄道",
-        "color": "#00B261",
-        "serviceIds": [
-          "jr-narita-airport-branch"
         ]
       },
       {
@@ -443,15 +380,6 @@
         "color": "#F68B1E",
         "serviceIds": [
           "jr-ito"
-        ]
-      },
-      {
-        "id": "jr-chuo-tatsuno",
-        "name": "中央本線 辰野支線 (岡谷–辰野–塩尻)",
-        "operatorId": "東日本旅客鉄道",
-        "color": "#F15A22",
-        "serviceIds": [
-          "jr-chuo-tatsuno"
         ]
       },
       {
@@ -555,20 +483,11 @@
       },
       {
         "id": "jr-suigun",
-        "name": "水郡線 (水戸–常陸大子)",
+        "name": "水郡線",
         "operatorId": "東日本旅客鉄道",
         "color": "#7F2CC7",
         "serviceIds": [
           "jr-suigun"
-        ]
-      },
-      {
-        "id": "jr-suigun-ota",
-        "name": "水郡線 常陸太田支線",
-        "operatorId": "東日本旅客鉄道",
-        "color": "#2CC751",
-        "serviceIds": [
-          "jr-suigun-ota"
         ]
       },
       {
@@ -587,15 +506,6 @@
         "color": "#E60012",
         "serviceIds": [
           "metro-marunouchi"
-        ]
-      },
-      {
-        "id": "metro-marunouchi-honancho",
-        "name": "東京メトロ丸ノ内線 方南町支線 各停",
-        "operatorId": "東京地下鉄",
-        "color": "#E60012",
-        "serviceIds": [
-          "metro-marunouchi-honancho"
         ]
       },
       {
@@ -694,8 +604,7 @@
         "operatorId": "東京都交通局",
         "color": "#B6007A",
         "serviceIds": [
-          "toei-oedo-loop",
-          "toei-oedo-radial"
+          "toei-oedo"
         ]
       },
       {
@@ -772,20 +681,11 @@
       },
       {
         "id": "tobu-koizumi",
-        "name": "東武小泉線 普通 (館林-西小泉)",
+        "name": "東武小泉線 普通",
         "operatorId": "東武鉄道",
         "color": "#D1B502",
         "serviceIds": [
           "tobu-koizumi"
-        ]
-      },
-      {
-        "id": "tobu-koizumi-ota",
-        "name": "東武小泉線 普通 (太田-東小泉)",
-        "operatorId": "東武鉄道",
-        "color": "#D1B502",
-        "serviceIds": [
-          "tobu-koizumi-ota"
         ]
       },
       {
@@ -1266,15 +1166,6 @@
         ]
       },
       {
-        "id": "tobu-oshiage",
-        "name": "東武伊勢崎線 押上支線・実質各停",
-        "operatorId": "東武鉄道",
-        "color": "#B00B36",
-        "serviceIds": [
-          "tobu-oshiage"
-        ]
-      },
-      {
         "id": "keisei-narita-airport-access",
         "name": "京成成田空港線 アクセス特急・実質各停",
         "operatorId": "京成電鉄",
@@ -1573,7 +1464,7 @@
         "name": "Ｊヴィレッジ"
       },
       {
-        "serviceId": "jr-narita-airport-branch",
+        "serviceId": "jr-narita",
         "stationId": "narita-airport-terminal-2-3",
         "name": "空港第２ビル"
       },
@@ -1723,27 +1614,27 @@
         "name": "馬喰横山"
       },
       {
-        "serviceId": "toei-oedo-loop",
+        "serviceId": "toei-oedo",
         "stationId": "seibu-seibu-shinjuku",
         "name": "新宿西口"
       },
       {
-        "serviceId": "toei-oedo-loop",
+        "serviceId": "toei-oedo",
         "stationId": "metro-korakuen",
         "name": "春日"
       },
       {
-        "serviceId": "toei-oedo-loop",
+        "serviceId": "toei-oedo",
         "stationId": "okachimachi",
         "name": "上野御徒町"
       },
       {
-        "serviceId": "toei-oedo-loop",
+        "serviceId": "toei-oedo",
         "stationId": "hamamatsucho",
         "name": "大門"
       },
       {
-        "serviceId": "toei-oedo-loop",
+        "serviceId": "toei-oedo",
         "stationId": "sendagaya",
         "name": "国立競技場"
       },

@@ -26,17 +26,17 @@ interface OperatorRow {
 }
 
 /** Seeded semantics of every operator goal. Bump it with any rule they play by, the shared item policy included. */
-const OPERATOR_RULESET_VERSION = "tokyo-operators-1";
+const OPERATOR_RULESET_VERSION = "tokyo-operators-2";
 
 /** `typicalTurns` is the rounded median of casual simulated games (tests/simulation/coverage-lengths.test.ts). */
 const OPERATORS: readonly OperatorRow[] = [
   { id: "tokyo-metro", label: "東京メトロ", typicalTurns: 300, sections: 176,
     start: "shibuya", startName: "渋谷", startService: "metro-ginza",
-    services: ["metro-ginza", "metro-marunouchi", "metro-marunouchi-honancho", "metro-hibiya", "metro-tozai",
+    services: ["metro-ginza", "metro-marunouchi", "metro-hibiya", "metro-tozai",
       "metro-chiyoda", "metro-yurakucho", "metro-hanzomon", "metro-namboku", "metro-fukutoshin"] },
   { id: "toei-subway", label: "都営地下鉄", typicalTurns: 200, sections: 103,
     start: "shinjuku", startName: "新宿", startService: "toei-shinjuku",
-    services: ["toei-asakusa", "toei-mita", "toei-shinjuku", "toei-oedo-loop", "toei-oedo-radial"] },
+    services: ["toei-asakusa", "toei-mita", "toei-shinjuku", "toei-oedo"] },
   { id: "tokyu", label: "東急", typicalTurns: 220, sections: 108,
     start: "shibuya", startName: "渋谷", startService: "tokyu-toyoko",
     services: ["tokyu-toyoko", "tokyu-meguro", "tokyu-shin-yokohama", "tokyu-den-en-toshi", "tokyu-oimachi",

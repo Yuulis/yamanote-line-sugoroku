@@ -121,10 +121,10 @@ describe("oversleep movement", () => {
     expect(result).toMatchObject({ stationId: "test-a", physicalHops: 6, pips: 6, stopReason: "roll" });
   });
 
-  it("documents the shipped non-Yamanote loop that uses the six-hop rule", () => {
+  it("ships no loop but the Yamanote: the Oedo Line has ends, so sleeping on it goes to the end", () => {
     const { services } = JSON.parse(readFileSync("public/data/services.json", "utf8")) as { services: ServicePattern[] };
     expect(services.filter((service) => service.circular && service.id !== SERVICE_ID).map((service) => service.id))
-      .toEqual(["toei-oedo-loop"]);
+      .toEqual([]);
   });
 });
 

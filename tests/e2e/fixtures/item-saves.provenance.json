@@ -1,32 +1,32 @@
 {
-  "rulesetVersion": "tokyo-suburban-items-4",
-  "dataVersion": "n02-2025-7974da15af8e",
+  "rulesetVersion": "tokyo-suburban-items-5",
+  "dataVersion": "n02-2025-7cd91034ea66",
   "policy": "No active item use; no roll adjustment; discard the incoming ticket on overflow",
   "bundleSha256": {
     "stations.json": "785ce96469eb2d36949171d528ac91731a2d9e35a4269324d82ae3cdc21cff74",
-    "services.json": "90ba16802aad2c5116c8eb57621edd27c1272d70e14a624b341dd8a02d012545",
-    "segments.json": "e679d306d02fb87214e72b91fd9bf92e5d753308ce24babb7532767a191c23bb",
-    "segments.geojson": "206ac340c7a222d1981a5830e29507862c741baa01627d3268c5d4ddfe87303e",
-    "manifest.json": "9a4d7ab77562d617239a70db4073cfdd7d348ed4e0677f2f08b2bf7330956473"
+    "services.json": "0538287b04b5477e68a59df69dec9ddc056ccddc45230dca0a637b0a427d00e3",
+    "segments.json": "df13c514c0d17a33a08acdf28dce218d3d88a119b5703b856221597ebf8ee53f",
+    "segments.geojson": "9f23eb6b96054295d91094276928d6c3f43bfbedbfa3939d4fbab2a88be080ae",
+    "manifest.json": "925067e917703198a7ef6767eb93f5e9c69b6eb114cb67953bfae4a8945823c1"
   },
   "saves": [
     {
       "filename": "tokyo-suburban-before-clear-save.json",
-      "seed": "0000000000000000000000000000088f",
-      "turn": 86,
-      "sha256": "9a702914978c4599833e71a1b3ca7a2d00b150b5a315475bc54d1e7a436beadf"
+      "seed": "0000000000000000000000000000085f",
+      "turn": 87,
+      "sha256": "067131803ffeb7523b07e023cb4977a1789d82dd48e69fc5ce446a445a978098"
     },
     {
       "filename": "tokyo-suburban-korakuen-before-transfer-save.json",
-      "seed": "00000000000000000000000000000004",
-      "turn": 216,
-      "sha256": "fa717b7828454ba79b89825eec908751d57a1c91eea9169228536ef51215d7a7"
+      "seed": "00000000000000000000000000000003",
+      "turn": 240,
+      "sha256": "d14510db118497d854b8927a6fb7ea94fc3d39c18510eac5bd7cad52f3840d65"
     },
     {
       "filename": "tokyo-suburban-oedo-before-lottery-save.json",
       "seed": "00000000000000000000000000000000",
-      "turn": 100,
-      "sha256": "efa403f227ef2aee23702310b4f0a8bd38e29da11890369deb79ba8330533196"
+      "turn": 57,
+      "sha256": "d470c50871f4ac7b44176c189690bc478047ff137c45cd7c360cc4a056833409"
     }
   ]
 }
