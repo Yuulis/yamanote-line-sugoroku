@@ -31,6 +31,13 @@ export interface EditionDisplay {
 
 export type GoalId = string;
 
+/** A goal from one of its start stations. Saves and records do not tell the starts of a goal apart. */
+export interface GoalStart {
+  /** Of the same ruleset as the goal's own, and covering the same lines. */
+  readonly config: DeepReadonly<GameConfig>;
+  readonly ticket: EditionTicket;
+}
+
 /** One way to clear the game, before it belongs to an edition. */
 export interface GoalDefinition {
   /** Part of the save and record keys: never rename or reuse one. */
@@ -40,6 +47,8 @@ export interface GoalDefinition {
   readonly typicalTurns: number;
   readonly config: DeepReadonly<GameConfig>;
   readonly ticket: EditionTicket;
+  /** The stations to choose the start from, the goal's own first; absent when there is only that one. */
+  readonly starts?: readonly [GoalStart, ...GoalStart[]];
 }
 
 /** A goal of an edition, chosen on the title screen. */
@@ -59,6 +68,8 @@ export interface Edition {
   readonly goals?: readonly [EditionGoal, ...EditionGoal[]];
   /** The goal in play (`editionForGoal`); the edition's own when absent. */
   readonly goalId?: GoalId;
+  /** `starts` of the goal in play. */
+  readonly goalStarts?: readonly GoalStart[];
 }
 
 /** The first entry is the initial selection on each page load. */

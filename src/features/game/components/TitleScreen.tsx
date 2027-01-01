@@ -1,5 +1,5 @@
 import type { Manifest } from "../../../types/data";
-import type { GameState } from "../../../types/network";
+import type { GameState, StationId } from "../../../types/network";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { CC_BY_LICENSE_NAME, CC_BY_URL, safeExternalUrl } from "../../map/attribution";
 import { MAP_CREDITS } from "../../map/mapConfig";
@@ -11,7 +11,7 @@ import { ISSUES_URL, REPOSITORY_URL, X_ACCOUNT, X_ACCOUNT_URL } from "../contact
 import type { RulesGuideModel } from "../rulesGuide";
 import { RulesGuide } from "./RulesGuide";
 import type { EditionDisplay } from "../../editions/types";
-import type { EditionGoal, EditionId, EditionRegistry, GoalId } from "../../editions/types";
+import type { EditionGoal, EditionId, EditionRegistry, GoalId, GoalStart } from "../../editions/types";
 import type { GoalProgress } from "../goalModel";
 import { EditionPicker } from "./EditionPicker";
 import { GoalPicker } from "./GoalPicker";
@@ -44,6 +44,10 @@ interface TitleScreenProps {
   goals?: readonly EditionGoal[];
   goalId?: GoalId;
   onGoalChange?: (id: GoalId) => void;
+  /** The stations to start the goal from, printed as a choice on the ticket. */
+  starts?: readonly GoalStart[];
+  startId?: StationId;
+  onStartChange?: (id: StationId) => void;
   focusPicker?: boolean;
   onPickerFocusRestored?: () => void;
   loading?: boolean;
@@ -292,7 +296,9 @@ export function TitleScreen(props: TitleScreenProps): React.JSX.Element {
         <div className="title-screen__card"><ReleasesScreen onBack={() => setView("title")} /></div>
       ) : (
         <div ref={props.onTicketChange} className="title-ticket">
-          <TicketRoute display={props.display} headingRef={headingRef}>
+          <TicketRoute display={props.display} headingRef={headingRef}
+            start={props.starts && props.startId && props.onStartChange
+              ? { starts: props.starts, value: props.startId, onChange: props.onStartChange, disabled: props.loading } : undefined}>
             {props.goals && props.goalId && props.onGoalChange && (
               // The screen is mounted anew once the data is in, which would close an open list.
               <GoalPicker goals={props.goals} value={props.goalId} onChange={props.onGoalChange} disabled={props.loading} />

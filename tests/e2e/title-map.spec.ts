@@ -244,17 +244,31 @@ test.describe("goals beside the lap", () => {
       const picker = titleScreen(page).getByRole("combobox", { name: "目標", exact: true });
       // The most lines, the longest name, and the widest area.
       for (const id of ["tokyo-metro", "yokohama-subway", "both-loops"]) {
-        const { config, ticket } = CHOSEN_GOALS.find((goal) => goal.id === id)!;
+        const { config, ticket, starts } = CHOSEN_GOALS.find((goal) => goal.id === id)!;
         const points = config.coverServiceIds!.flatMap((serviceId) =>
           Object.values(railwayBundle.network.servicesById.get(serviceId)!.platformCoordinates));
         await picker.selectOption(id);
-        await expect(titleScreen(page).locator(".title-ticket__stop")).toHaveText([`スタート ${ticket.start}`, `ゴール ${ticket.goal}`]);
+        const stops = titleScreen(page).locator(".title-ticket__stop");
+        const startPicker = titleScreen(page).getByRole("combobox", { name: "スタート", exact: true });
+        if (starts) {
+          await expect(startPicker.getByRole("option")).toHaveText(starts.map((start) => start.ticket.start));
+          await expect(startPicker).toHaveValue(config.startStationId);
+          await expect(stops.last()).toHaveText(`ゴール ${ticket.goal}`);
+        } else await expect(stops).toHaveText([`スタート ${ticket.start}`, `ゴール ${ticket.goal}`]);
         await expect(titleScreen(page).locator(".title-ticket__course")).toContainText(ticket.distance);
         for (const viewport of viewports) {
           await page.setViewportSize(viewport);
           await expectLinesBesideTicket(page, points);
           const box = (await picker.boundingBox())!;
           expect(Number(box.height.toFixed(2))).toBeGreaterThanOrEqual(TAP_TARGET_MIN_PX);
+          if (starts) {
+            const startBox = (await startPicker.boundingBox())!;
+            expect(Number(startBox.height.toFixed(2))).toBeGreaterThanOrEqual(TAP_TARGET_MIN_PX);
+            expect(startBox.y).toBeGreaterThanOrEqual(box.y + box.height);
+            const course = (await page.locator(".title-ticket__course").boundingBox())!;
+            const printed = (await page.locator(".title-ticket__route").boundingBox())!;
+            expect(course.x + course.width).toBeLessThanOrEqual(printed.x + printed.width);
+          }
           // The name is never cut, whatever happens to the length beside it.
           const name = (await page.locator(".goal-picker__value > span").first().boundingBox())!;
           expect(name.x + name.width).toBeLessThanOrEqual(box.x + box.width - PICKER_ARROW_PX);

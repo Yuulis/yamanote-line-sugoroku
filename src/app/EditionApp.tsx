@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { listFailures, loadRailwayData, type RailwayData } from "../data/loaders";
-import { readGoalChoice, writeGoalChoice } from "../features/editions/goalChoice";
-import { editionForGoal, selectedGoal } from "../features/editions/registry";
+import { readGoalChoice, readStartChoice, writeGoalChoice, writeStartChoice } from "../features/editions/goalChoice";
+import { editionForGoal, goalFrom, selectedGoal } from "../features/editions/registry";
 import type { Edition, EditionId, EditionRegistry, GoalId } from "../features/editions/types";
 import { getBrowserStorage } from "../features/game/store/browserStorage";
 import { focusedTitleTrigger, TitleScreen, type TitleTrigger } from "../features/game/components/TitleScreen";
@@ -13,6 +13,7 @@ import { RailwayMap } from "../features/map/RailwayMap";
 import { DataErrorBanner } from "./DataErrorBanner";
 import { GameApp } from "./GameApp";
 import { trackException } from "../features/analytics/analytics";
+import type { StationId } from "../types/network";
 
 interface EditionAppProps {
   edition: Edition;
@@ -38,11 +39,16 @@ export function EditionApp({
   const [goalId, setGoalId] = useState<GoalId | null>(() => readGoalChoice(getBrowserStorage(), baseEdition.id));
   /** What a room plays for. The choice for playing alone stays as it is. */
   const [roomGoalId, setRoomGoalId] = useState<GoalId | null>(null);
+  const [startId, setStartId] = useState<StationId | null>(() => readStartChoice(getBrowserStorage(), baseEdition.id));
   const goal = selectedGoal(baseEdition, roomGoalId ?? goalId);
-  const edition = useMemo(() => editionForGoal(baseEdition, goal), [baseEdition, goal]);
+  const edition = useMemo(() => editionForGoal(baseEdition, goal && goalFrom(goal, startId)), [baseEdition, goal, startId]);
   const changeGoal = useCallback((id: GoalId): void => {
     setGoalId(id);
     writeGoalChoice(getBrowserStorage(), baseEdition.id, id);
+  }, [baseEdition.id]);
+  const changeStart = useCallback((id: StationId): void => {
+    setStartId(id);
+    writeStartChoice(getBrowserStorage(), baseEdition.id, id);
   }, [baseEdition.id]);
   const [data, setData] = useState<RailwayData | null>(null);
   const [slowLoading, setSlowLoading] = useState(false);
@@ -118,6 +124,9 @@ export function EditionApp({
     goals: baseEdition.goals,
     goalId: edition.goalId,
     onGoalChange: changeGoal,
+    starts: edition.goalStarts,
+    startId: edition.config.startStationId,
+    onStartChange: changeStart,
   };
 
   if (timedOut && !(editions.length === 1 && loadingRulesOpen)) {

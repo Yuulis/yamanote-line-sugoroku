@@ -1,6 +1,6 @@
 import { EXPECTED_STATION_COUNTS, DEFAULT_GAME_CONFIG } from "../game/gameConfig";
 import { SAVE_STORAGE_KEY } from "../game/store/persistence";
-import type { ServiceId } from "../../types/network";
+import type { ServiceId, StationId } from "../../types/network";
 import { recordsIdForGoal } from "./goalIds";
 import { LINE_GOALS, LOOP_GOAL } from "./lineGoals";
 import { OPERATOR_GOALS } from "./operatorGoals";
@@ -47,10 +47,19 @@ export function selectedGoal(edition: Edition, goalId: GoalId | null): EditionGo
   return edition.goals?.find(({ id }) => id === goalId) ?? edition.goals?.[0] ?? null;
 }
 
+/** The goal from the start the player chose; from its own when it does not offer that one. */
+export function goalFrom(goal: EditionGoal, startStationId: StationId | null): EditionGoal {
+  const start = goal.starts?.find(({ config }) => config.startStationId === startStationId);
+  return start ? { ...goal, ...start } : goal;
+}
+
 /** The edition as played toward one of its goals: that goal's rules, ticket and save. */
 export function editionForGoal(edition: Edition, goal: EditionGoal | null): Edition {
   if (!goal) return edition;
-  return { ...edition, goalId: goal.id, config: goal.config, saveKey: goal.saveKey, display: { ...edition.display, ticket: goal.ticket } };
+  return {
+    ...edition, goalId: goal.id, config: goal.config, saveKey: goal.saveKey, display: { ...edition.display, ticket: goal.ticket },
+    ...(goal.starts ? { goalStarts: goal.starts } : {}),
+  };
 }
 
 /**

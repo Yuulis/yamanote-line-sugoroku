@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { createElement } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { App } from "../../src/app/App";
-import { goalChoiceKey } from "../../src/features/editions/goalChoice";
+import { goalChoiceKey, startChoiceKey } from "../../src/features/editions/goalChoice";
 import { EDITIONS } from "../../src/features/editions/registry";
 import { RECORDS_STORAGE_KEY } from "../../src/features/records/recordsStore";
 import { seedFirstPlayGuide, seedFirstTurnNotice } from "./helpers/notices";
@@ -71,6 +71,13 @@ function choose(goalId: string): void {
   dispatchReactEvent(picker(), new Event("change", { bubbles: true }));
 }
 
+const startPicker = () => mounted!.container.querySelector<HTMLSelectElement>(".title-ticket__start select");
+
+function chooseStart(stationId: string): void {
+  startPicker()!.value = stationId;
+  dispatchReactEvent(startPicker()!, new Event("change", { bubbles: true }));
+}
+
 const lastMapProps = () => mapProps.mock.calls.at(-1)![0] as Record<string, unknown>;
 const ticketText = () => mounted!.container.querySelector(".title-ticket__journey")!.textContent;
 
@@ -79,7 +86,7 @@ describe("goal switching", { timeout: TEST_TIMEOUT_MS }, () => {
     await open();
     expect(picker().labels![0]!.textContent).toBe("目標");
     expect([...picker().options].slice(0, 5).map(({ text }) => text)).toEqual(["山手線一周（約100ターン）",
-      "東西の環状線（約110ターン）", "大阪環状線一周（約80ターン）", "新快速（約90ターン）", "東京メトロ（約320ターン）"]);
+      "東西の環状線（約110ターン）", "大阪環状線一周（約80ターン）", "新快速（約110ターン）", "東京メトロ（約320ターン）"]);
     expect(picker().value).toBe(LOOP.id);
     expect(ticketText()).toBe("スタート 新橋ゴール 新橋山手線 外回り 全30区間");
   });
@@ -139,6 +146,58 @@ describe("goal switching", { timeout: TEST_TIMEOUT_MS }, () => {
     game.querySelector(".game-panel__menu")?.remove();
     expect(game.textContent).toContain("踏破した区間0/19");
     expect(game.textContent!.replaceAll("山手線すごろく", "")).not.toMatch(/山手線|新橋|全30/);
+  });
+
+  it("offers both loops from Osaka or Shimbashi, and remembers the choice", async () => {
+    await open();
+    expect(startPicker()).toBeNull();
+    choose("both-loops");
+    const before = lastMapProps();
+    expect(startPicker()!.labels![0]!.textContent).toBe("スタート");
+    expect([...startPicker()!.options].map(({ text }) => text)).toEqual(["大阪", "新橋"]);
+    expect(startPicker()!.value).toBe("osaka");
+    startPicker()!.focus();
+    chooseStart("shimbashi");
+    expect(document.activeElement).toBe(startPicker());
+    expect(lastMapProps().startStationId).toBe("shimbashi");
+    for (const key of ["data", "presentation", "targetServiceId", "goalTrack"]) expect(lastMapProps()[key]).toBe(before[key]);
+    choose(SOTETSU.id);
+    expect(startPicker()).toBeNull();
+    expect(lastMapProps().startStationId).toBe("yokohama");
+    mounted!.cleanup();
+
+    localStorage.setItem(goalChoiceKey(edition.id), "both-loops");
+    await open();
+    expect(startPicker()!.value).toBe("shimbashi");
+  });
+
+  it("keeps one game for both starts and goes on from where it began", async () => {
+    const { saveKey } = goalOf("both-loops");
+    const savedStart = () => (JSON.parse(localStorage.getItem(saveKey)!) as { config: { startStationId: string } }).config.startStationId;
+    await open();
+    choose("both-loops");
+    chooseStart("shimbashi");
+    click("はじめから");
+    expect(savedStart()).toBe("shimbashi");
+    click("メニュー");
+    click("タイトル");
+    chooseStart("osaka");
+    expect(buttons("つづきから")).toHaveLength(1);
+    mounted!.cleanup();
+
+    // Read from storage this time, under the rules of the other start.
+    await open();
+    expect(startPicker()!.value).toBe("osaka");
+    expect(buttons("つづきから")).toHaveLength(1);
+    click("つづきから");
+    expect(savedStart()).toBe("shimbashi");
+    expect(localStorage.getItem(startChoiceKey(edition.id))).toBe("shimbashi");
+    click("メニュー");
+    click("タイトル");
+    expect(startPicker()!.value).toBe("shimbashi");
+    chooseStart("osaka");
+    click("はじめから");
+    expect(savedStart()).toBe("osaka");
   });
 
   it("starts from the lap when the remembered goal no longer exists", async () => {

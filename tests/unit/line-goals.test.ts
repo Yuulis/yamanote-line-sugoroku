@@ -30,8 +30,8 @@ beforeAll(async () => {
 });
 
 /** One game without items, with the station of every turn. */
-function play(config: GameConfig, network: RailwayNetwork) {
-  let game = createItemGame({ ...config, itemPolicy: { ...config.itemPolicy!, dropChancePerMille: 0 } }, "line-goals", network);
+function play(config: GameConfig, network: RailwayNetwork, seed = "line-goals") {
+  let game = createItemGame({ ...config, itemPolicy: { ...config.itemPolicy!, dropChancePerMille: 0 } }, seed, network);
   while (game.status === "playing" && game.turn < TURN_CAP) game = playItemTurn(game, {}, network).state;
   return game;
 }
@@ -45,6 +45,23 @@ describe("line goals", () => {
     expect(game.status).toBe("completed");
     expect(goal.completedCount(game.completedSegmentIds)).toBe(goal.requiredCount);
     if (goal.returnStationId !== null) expect(game.currentStationId).toBe(goal.returnStationId);
+  });
+
+  it("starts the game of both loops on either of them, for the same sections and rules", () => {
+    const { network, goal, presentation } = played.get("both-loops")!;
+    const { starts, config: own, ticket: ownTicket } = goalOf("both-loops");
+    expect(starts!.map(({ ticket }) => ticket.start)).toEqual(["大阪", "新橋"]);
+    expect(starts![0]).toEqual({ config: own, ticket: ownTicket });
+    for (const { config, ticket } of starts!) {
+      expect(mainStationName(network, config.startStationId, presentation)).toBe(ticket.start);
+      expect({ ...config, startStationId: "", targetServiceId: "" }).toEqual({ ...own, startStationId: "", targetServiceId: "" });
+      // The map draws the same array again only when it is the same.
+      expect(config.coverServiceIds).toBe(own.coverServiceIds);
+      const game = play(config, network, "a");
+      expect(game).toMatchObject({ status: "completed", config: { startStationId: config.startStationId } });
+      expect(goal.completedCount(game.completedSegmentIds)).toBe(goal.requiredCount);
+    }
+    expect(LINE_GOALS.filter((candidate) => candidate.starts).map(({ id }) => id)).toEqual(["both-loops"]);
   });
 
   it("names lines, not the railway company, and fits the map's button", () => {
@@ -84,6 +101,12 @@ describe("line goals", () => {
     const rules = (config: GameConfig) => JSON.stringify(buildRulesGuide(config, { targetServiceName: "環状線" }));
     expect(rules(goalOf(OSAKA_LOOP_GOAL_ID).config)).toContain("環状線があるときは、3分の1の確率");
     expect(rules(edition.config)).toContain("環状線があるときは、2分の1の確率");
+  });
+
+  it("draws the special rapid as often as the other lines together, and both loops more often", () => {
+    const rules = (id: string) => JSON.stringify(buildRulesGuide(goalOf(id).config, { targetServiceName: "目標", targetLinesName: "目標の線" }));
+    expect(rules("special-rapid")).toContain("目標の線があるときは、2分の1の確率");
+    expect(rules("both-loops")).toContain("目標の線があるときは、4分の3の確率");
   });
 
   it("promises no oversleeping on the line of a goal about a single line only", () => {
