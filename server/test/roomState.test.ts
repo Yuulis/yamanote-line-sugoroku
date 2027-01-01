@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Match } from "../src/match";
 import {
-  createRoom, endGame, hostOf, joinRoom, leaveRoom, readRoom, resumeSeat, returnToLobby, startGame, viewRoom, type RoomRecord,
+  chooseGoal, createRoom, endGame, hostOf, joinRoom, leaveRoom, readRoom, resumeSeat, returnToLobby, startGame, viewRoom, type RoomRecord,
 } from "../src/roomState";
 
 const VERSIONS = { protocol: 1, ruleset: "rules-1", dataVersion: "data-1" };
@@ -66,6 +66,24 @@ describe("host", () => {
   it("passes on when the host leaves", () => {
     const left = leaveRoom(roomOf("A", "B"), 1);
     expect(hostOf(left, ids(1, 2))).toBe(2);
+  });
+});
+
+describe("chooseGoal", () => {
+  it("lets the host choose what the next game is played for", () => {
+    const chosen = chooseGoal(roomOf("A", "B"), 1, "osaka-loop", ids(1, 2));
+    expect(viewRoom(chosen, ids(1, 2)).goal).toBe("osaka-loop");
+    const started = startGame(chosen, 1, ids(1, 2));
+    expect(started.ok && started.record.goal).toBe("osaka-loop");
+  });
+
+  it("changes nothing for anybody else, during a game, or for the same goal", () => {
+    const record = roomOf("A", "B");
+    expect(record.goal).toBe("yamanote-loop");
+    expect(chooseGoal(record, 2, "osaka-loop", ids(1, 2))).toBe(record);
+    expect(chooseGoal(record, 1, "yamanote-loop", ids(1, 2))).toBe(record);
+    const playing: RoomRecord = { ...record, phase: "playing" };
+    expect(chooseGoal(playing, 1, "osaka-loop", ids(1, 2))).toBe(playing);
   });
 });
 

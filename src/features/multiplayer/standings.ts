@@ -1,4 +1,5 @@
 /** What the race board says about a game. Pure. */
+import type { GoalModel } from "../game/goalModel";
 import type { ToastInput } from "../game/toastQueue";
 import type { GameView } from "./gameProtocol";
 import type { Board } from "./pieces";
@@ -51,14 +52,16 @@ export function waitingText({ step, waiting }: Pick<GameView, "step" | "waiting"
 interface NewsContext {
   readonly players: readonly Racer[];
   readonly ownId: number;
-  readonly requiredCount: number;
+  readonly goal: Pick<GoalModel, "requiredCount" | "returnStationId">;
   readonly goalStationName: string;
 }
 
 export type RivalNews = Pick<ToastInput, "text" | "detail" | "milestone"> & { readonly turn: number; readonly key: string; readonly order: number };
 
-/** The turns of others worth a word: the last section of the loop. */
-export function rivalNews(board: Board, { players, ownId, requiredCount, goalStationName }: NewsContext): RivalNews[] {
+/** The turns of others worth a word: the last section of a loop. Any other goal ends with its last section. */
+export function rivalNews(board: Board, { players, ownId, goal, goalStationName }: NewsContext): RivalNews[] {
+  if (goal.returnStationId === null) return [];
+  const { requiredCount } = goal;
   return players.flatMap(({ id, name }, index): RivalNews[] => {
     const record = board.moves.find(({ playerId }) => playerId === id)?.record;
     if (id === ownId || !record) return [];

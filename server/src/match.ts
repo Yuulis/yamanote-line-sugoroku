@@ -3,17 +3,19 @@
  * move and draw comes from the single-player engine; this module only decides
  * who still has to answer and when everybody moves.
  */
+import type { GoalId } from "../../src/features/editions/types";
 import {
-  beginItemTurn, createItemGame, finishItemTurn, isGameEngineError, resolveItemDiscard, targetSegmentIds,
+  beginItemTurn, coverageSections, createItemGame, finishItemTurn, isCoverageGoal, isGameEngineError, openCoverageSections,
+  resolveItemDiscard, targetSegmentIds,
   type ItemGameState, type ItemTurnCommand, type ItemTurnRecord, type RailwayNetwork,
 } from "../../src/features/game/engine";
-import { ITEM_GAME_CONFIG } from "../../src/features/game/gameConfig";
 import { transfersOfTurn } from "../../src/features/game/gameSummary";
 import { hasRollDecision } from "../../src/features/game/itemRollAdjust";
 import type {
   Attendance, Decision, GameStepName, GameView, PlayerDiscard, PlayerRecord, PublicPlayer, RankedPlayer,
 } from "../../src/features/multiplayer/gameProtocol";
 import type { RoomError } from "../../src/features/multiplayer/protocol";
+import { raceGoal } from "../../src/features/multiplayer/raceGoals";
 import { rankPlayers } from "../../src/features/multiplayer/ranking";
 import type { PresentationResolver } from "../../src/features/game/presentationResolver";
 import type { ItemRollDecision } from "../../src/types/network";
@@ -47,6 +49,7 @@ export interface MatchPlayer {
 
 export interface Match {
   startedAt: number;
+  goal: GoalId;
   /** The turn being played, from 1. */
   turn: number;
   step: GameStepName;
@@ -61,6 +64,7 @@ export interface Match {
 export interface Context {
   now: number;
   limits: Limits;
+  /** For the goal of the match. */
   network: RailwayNetwork;
   lineGroups: Pick<PresentationResolver, "sameLineGroup">;
   connected: ReadonlySet<number>;
@@ -86,11 +90,12 @@ function awaitChoices(players: MatchPlayer[]): Pick<Match, "step" | "waiting" | 
 }
 
 /** Each player gets an own generator, so nobody's luck depends on another's choices. */
-export function createMatch(seats: readonly { id: number; name: string }[], seed: string, context: Context): Match {
+export function createMatch(seats: readonly { id: number; name: string }[], goal: GoalId, seed: string, context: Context): Match {
+  const { config } = raceGoal(goal);
   const players = seats.map(({ id, name }) => ({
-    id, name, missed: 0, gone: false, transfers: 0, state: createItemGame(ITEM_GAME_CONFIG, `${seed}:${id}`, context.network), command: NO_ITEMS, rollDecision: null, discardId: null,
+    id, name, missed: 0, gone: false, transfers: 0, state: createItemGame(config, `${seed}:${id}`, context.network), command: NO_ITEMS, rollDecision: null, discardId: null,
   }));
-  return { startedAt: context.now, turn: 1, ...awaitChoices(players), deadline: context.now + context.limits.choose, ranking: null };
+  return { startedAt: context.now, goal, turn: 1, ...awaitChoices(players), deadline: context.now + context.limits.choose, ranking: null };
 }
 
 function withPlayer(match: Match, id: number, change: (player: MatchPlayer) => MatchPlayer): Match {
@@ -142,6 +147,8 @@ function currentRecord({ id, state }: MatchPlayer): PlayerRecord {
 }
 
 function coveredSections(state: Pick<ItemGameState, "config" | "completedSegmentIds">, network: RailwayNetwork): number {
+  // Under a coverage goal a section counts whichever way it was ridden.
+  if (isCoverageGoal(state.config)) return coverageSections(state.config, network).length - openCoverageSections(state, network).length;
   const completed = new Set(state.completedSegmentIds);
   return targetSegmentIds(state.config, network).filter((id) => completed.has(id)).length;
 }
@@ -349,7 +356,7 @@ export function attendanceOf({ players, waiting, deadline }: Match, { now, limit
 export function viewMatch(match: Match, context: Context): GameView {
   const { network } = context;
   return {
-    startedAt: match.startedAt, turn: match.turn, step: match.step, ...attendanceOf(match, context),
+    startedAt: match.startedAt, goal: match.goal, turn: match.turn, step: match.step, ...attendanceOf(match, context),
     players: match.players.map((player) => publicPlayer(player, network)), ranking: match.ranking,
   };
 }

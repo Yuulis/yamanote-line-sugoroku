@@ -1,8 +1,10 @@
 /** The game part of the message format: decisions going in, public states coming out. */
+import type { GoalId } from "../editions/types";
 import type {
   Direction, ItemEffectsState, ItemInstance, ItemRollDecision, ItemTurnCommand, ItemTurnRecord, LandingChoice,
   PreRollItemCommand, SegmentId, ServiceId, StationId,
 } from "../../types/network";
+import { isRaceGoalId } from "./raceGoals";
 
 export const GAME_STEPS = ["choose", "adjust", "discard", "over"] as const;
 /** What the game waits for. Everybody chooses; only some adjust or discard. */
@@ -31,7 +33,7 @@ export interface PublicPlayer {
   direction: Direction;
   inventory: ItemInstance[];
   effects: ItemEffectsState;
-  /** Covered sections of the Yamanote Line; the ranking counts these. */
+  /** Covered sections of the goal; the ranking counts these. */
   coveredSections: number;
   /** Changes of line, as the clear screen counts them; fewer win at a draw. */
   transfers: number;
@@ -69,6 +71,8 @@ export interface Attendance {
 export interface GameView extends Attendance {
   /** Tells the games of a room apart: the server's clock at the start. Not to be compared with other clocks. */
   startedAt: number;
+  /** What this game is played for; the room may already have chosen another for the next one. */
+  goal: GoalId;
   turn: number;
   step: GameStepName;
   /** In the order of the room at the start, which picks their signs. */
@@ -167,7 +171,7 @@ function isAttendance({ waiting, idle, gone, remainingMs }: UnknownRecord): bool
 }
 
 function isGameView(value: unknown): value is GameView {
-  return isRecord(value) && Number.isSafeInteger(value.startedAt) && Number.isSafeInteger(value.turn) && isStep(value.step) &&
+  return isRecord(value) && Number.isSafeInteger(value.startedAt) && isRaceGoalId(value.goal) && Number.isSafeInteger(value.turn) && isStep(value.step) &&
     isAttendance(value) && Array.isArray(value.players) && (value.ranking === null || Array.isArray(value.ranking));
 }
 

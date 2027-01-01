@@ -1,6 +1,7 @@
 /** The app's copy of a game against the server's: they must agree after every message. */
 import { describe, expect, it } from "vitest";
-import type { ItemGameState } from "../../src/features/game/engine";
+import { FIRST_RACE_GOAL_ID, RACE_GOALS } from "../../src/features/multiplayer/raceGoals";
+import type { ItemGameState, RailwayNetwork } from "../../src/features/game/engine";
 import { restingBoard, ridePath } from "../../src/features/multiplayer/pieces";
 import { decisionFor, enterServerGame, reduceServerGame, type ServerGame } from "../../src/features/multiplayer/serverGame";
 import type { Decision } from "../../src/features/multiplayer/gameProtocol";
@@ -9,12 +10,18 @@ import { attendanceOf, createMatch, ownProgress, submit, viewMatch, type Context
 import { gameLineGroups, gameNetwork } from "../src/network";
 import { randomDecision, randomFrom } from "./randomPlay";
 
-const network = gameNetwork();
 const IDS = [1, 2, 3];
 const SEATS = IDS.map((id) => ({ id, name: `P${id}` }));
-const context: Context = {
-  now: 0, limits: { choose: 20_000, adjust: 10_000, discard: 10_000, display: 8000, idleTurns: Infinity }, network, lineGroups: gameLineGroups(), connected: new Set(IDS),
-};
+function contextOf(goal: string): Context {
+  const network = gameNetwork(goal);
+  return {
+    now: 0, limits: { choose: 20_000, adjust: 10_000, discard: 10_000, display: 8000, idleTurns: Infinity }, network, lineGroups: gameLineGroups(network), connected: new Set(IDS),
+  };
+}
+const context = contextOf(FIRST_RACE_GOAL_ID);
+const { network } = context;
+const SECTIONS: Record<string, number> = { "yamanote-loop": 30, "osaka-loop": 19, "special-rapid": 22 };
+const GAMES: [goal: string, game: number][] = RACE_GOALS.flatMap(({ id }) => (id === FIRST_RACE_GOAL_ID ? [1, 2, 3, 4] : [1, 2]).map((game): [string, number] => [id, game]));
 
 /** Without the generator states, which only the server has. */
 function visible(state: ItemGameState) {
@@ -31,7 +38,7 @@ function serverState(match: Match, id: number, log: readonly ItemTurnRecord[]): 
   return { ...state, movementHistory: [...log, ...state.movementHistory] };
 }
 
-function answerOf(client: ServerGame, decision: Decision): Decision | null {
+function answerOf(client: ServerGame, decision: Decision, network: RailwayNetwork): Decision | null {
   if (decision.type !== "choose") return decisionFor(client, decision);
   return decisionFor(reduceServerGame(client, { type: "draft", command: decision.command }, network), decision);
 }
@@ -52,9 +59,11 @@ function expectSame(client: ServerGame, match: Match, id: number, log: readonly 
 describe("the app's copy of a server game", () => {
   let animations = 0;
 
-  it.each([1, 2, 3, 4])("agrees with the server after every message, and after coming back (game %i)", (game) => {
+  it.each(GAMES)("agrees with the server after every message, and after coming back (%s, game %i)", (goal, game) => {
     const random = randomFrom(game);
-    let match = createMatch(SEATS, `client-${game}`, context);
+    const context = contextOf(goal);
+    const { network } = context;
+    let match = createMatch(SEATS, goal, `client-${game}`, context);
     const logs = new Map<number, ItemTurnRecord[]>(IDS.map((id) => [id, []]));
     const enter = (id: number, sessionId: number) =>
       enterServerGame({ type: "game", game: viewMatch(match, context), ...ownProgress(match, id, logs.get(id)!) }, id, sessionId, network);
@@ -63,7 +72,7 @@ describe("the app's copy of a server game", () => {
     while (match.step !== "over") {
       const id = match.waiting[Math.floor(random() * match.waiting.length)]!;
       const decision = randomDecision(match, id, random);
-      expect(answerOf(clients[id - 1]!, decision)).toEqual(decision);
+      expect(answerOf(clients[id - 1]!, decision, network)).toEqual(decision);
       const progress = submit(match, id, decision, context);
       if (!progress.ok) throw new Error(progress.error);
       match = progress.match;
@@ -108,12 +117,13 @@ describe("the app's copy of a server game", () => {
       }
     }
     expect(clients.some(({ session }) => session.game.status === "completed")).toBe(true);
+    expect(match.ranking![0]).toMatchObject({ rank: 1, cleared: true, coveredSections: SECTIONS[goal] });
   });
 
   it("showed a move for every turn in those games", () => expect(animations).toBeGreaterThan(100));
 
   it("catches up when the next step arrives during a move", () => {
-    let match = createMatch(SEATS, "late", context);
+    let match = createMatch(SEATS, FIRST_RACE_GOAL_ID, "late", context);
     let client = enterServerGame({ type: "game", game: viewMatch(match, context), ...ownProgress(match, 1, []) }, 1, 1, network);
     const logs: ItemTurnRecord[] = [];
     // Two whole turns arrive without the screen showing or finishing anything.
@@ -139,7 +149,7 @@ describe("the app's copy of a server game", () => {
   });
 
   it("lets an answer be given again after the server refused it", () => {
-    const match = createMatch(SEATS, "again", context);
+    const match = createMatch(SEATS, FIRST_RACE_GOAL_ID, "again", context);
     const client = enterServerGame({ type: "game", game: viewMatch(match, context), ...ownProgress(match, 1, []) }, 1, 1, network);
     const decision = decisionFor(client, { type: "choose" })!;
     const sent = reduceServerGame(client, { type: "sent", decision }, network);
@@ -149,7 +159,7 @@ describe("the app's copy of a server game", () => {
   });
 
   it("keeps a result on screen when the server sends it again after a broken line", () => {
-    let match = createMatch(SEATS, "client-1", context);
+    let match = createMatch(SEATS, FIRST_RACE_GOAL_ID, "client-1", context);
     const random = randomFrom(1);
     while (match.step !== "over") {
       const id = match.waiting[0]!;

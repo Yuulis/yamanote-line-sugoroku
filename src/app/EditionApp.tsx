@@ -6,7 +6,7 @@ import type { Edition, EditionId, EditionRegistry, GoalId } from "../features/ed
 import { getBrowserStorage } from "../features/game/store/browserStorage";
 import { focusedTitleTrigger, TitleScreen, type TitleTrigger } from "../features/game/components/TitleScreen";
 import { reloadPage } from "./reloadPage";
-import { networkFromData } from "../features/game/networkFromData";
+import { networkSource } from "../features/game/networkFromData";
 import { buildRulesGuide } from "../features/game/rulesGuide";
 import { roomServerUrl } from "../features/multiplayer/loadMultiplayer";
 import { RailwayMap } from "../features/map/RailwayMap";
@@ -36,7 +36,9 @@ export function EditionApp({
   onPickerFocusRestored,
 }: EditionAppProps): React.JSX.Element {
   const [goalId, setGoalId] = useState<GoalId | null>(() => readGoalChoice(getBrowserStorage(), baseEdition.id));
-  const goal = selectedGoal(baseEdition, goalId);
+  /** What a room plays for. The choice for playing alone stays as it is. */
+  const [roomGoalId, setRoomGoalId] = useState<GoalId | null>(null);
+  const goal = selectedGoal(baseEdition, roomGoalId ?? goalId);
   const edition = useMemo(() => editionForGoal(baseEdition, goal), [baseEdition, goal]);
   const changeGoal = useCallback((id: GoalId): void => {
     setGoalId(id);
@@ -96,12 +98,8 @@ export function EditionApp({
     for (const failure of failures) trackException(`data_load_${failure.file}`, !data.stations.ok || !data.services.ok);
   }, [data]);
 
-  const networkResult = useMemo(
-    () => (data
-      ? networkFromData(data, edition.config, edition.expectedStationCounts)
-      : null),
-    [data, edition],
-  );
+  const networks = useMemo(() => data ? networkSource(data, baseEdition.expectedStationCounts) : null, [data, baseEdition]);
+  const networkResult = useMemo(() => networks?.(edition.config) ?? null, [networks, edition]);
   // Without a loaded network there is no target count or display names; the model keeps its generic wording.
   const rulesModel = useMemo(() => buildRulesGuide(edition.config, { play: roomServerUrl() === null ? "alone" : "either" }), [edition.config]);
   const onLoadingRulesViewChange = useCallback((open: boolean): void => {
@@ -197,7 +195,9 @@ export function EditionApp({
     <GameApp
       data={data}
       network={networkResult.network}
+      networks={networks ?? undefined}
       edition={edition}
+      onRoomGoal={setRoomGoalId}
       picker={pickerProps}
       initialTitleFocus={initialTitleFocus}
     />

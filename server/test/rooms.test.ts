@@ -71,7 +71,7 @@ describe("joining", () => {
     const guest = new Client(lastingUrl, code);
     const joined = await guest.enter({ type: "join", name: " 太郎 " });
     const room = {
-      code, phase: "lobby", hostId: 1,
+      code, phase: "lobby", hostId: 1, goal: "yamanote-loop",
       players: [{ id: 1, name: "花子", connected: true, atResult: false }, { id: 2, name: "太郎", connected: true, atResult: false }],
     };
     expect(joined).toMatchObject({ playerId: 2, room });

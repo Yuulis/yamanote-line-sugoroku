@@ -3,24 +3,55 @@ import type { GameConfig, ServiceId } from "../../types/network";
 import {
   buildRailwayNetwork,
   GameEngineError,
-  isCoverageGoal,
   isGameEngineError,
   type RailwayNetwork,
   serviceCourses,
   servicePairs,
   validateConfig,
 } from "./engine";
-import { EXPECTED_STATION_COUNTS, DEFAULT_GAME_CONFIG } from "./gameConfig";
+import { EXPECTED_STATION_COUNTS, DEFAULT_GAME_CONFIG, needsLoopBothWays } from "./gameConfig";
 
 export type NetworkResult =
   | { ok: true; network: RailwayNetwork }
   | { ok: false; reason: string };
 
+/** The network for any goal of one data set. Goals that need the same one share it. */
+export type NetworkSource = (config: GameConfig) => NetworkResult;
+
+export function networkSource(
+  data: RailwayData, expectedStationCounts: Readonly<Partial<Record<ServiceId, number>>> = EXPECTED_STATION_COUNTS,
+): NetworkSource {
+  const built = new Map<boolean, NetworkResult>();
+  return (config) => {
+    const bothDirections = needsLoopBothWays(config);
+    const result = built.get(bothDirections) ?? buildFromData(data, expectedStationCounts, bothDirections);
+    built.set(bothDirections, result);
+    return result.ok ? explained(() => validateConfig(config, result.network), result.network) : result;
+  };
+}
+
 /** Build the engine network from loaded data, or explain why the game cannot start. */
 export function networkFromData(
   data: RailwayData,
   config: GameConfig = DEFAULT_GAME_CONFIG,
-  expectedStationCounts: Readonly<Partial<Record<ServiceId, number>>> = EXPECTED_STATION_COUNTS,
+  expectedStationCounts?: Readonly<Partial<Record<ServiceId, number>>>,
+): NetworkResult {
+  return networkSource(data, expectedStationCounts)(config);
+}
+
+/** The network, unless the check throws an engine error. */
+function explained(check: () => void, network: RailwayNetwork): NetworkResult {
+  try {
+    check();
+    return { ok: true, network };
+  } catch (error) {
+    if (isGameEngineError(error)) return { ok: false, reason: "路線データが不正です" };
+    throw error;
+  }
+}
+
+function buildFromData(
+  data: RailwayData, expectedStationCounts: Readonly<Partial<Record<ServiceId, number>>>, bothDirections: boolean,
 ): NetworkResult {
   const { stations, services, segments, manifest } = data;
   if (!stations.ok || !services.ok || !segments.ok || !manifest.ok) {
@@ -34,9 +65,8 @@ export function networkFromData(
         services: services.value.services,
         segments: segments.value,
       },
-      { expectedStationCounts, bothDirections: isCoverageGoal(config) || config.targetServiceId !== DEFAULT_GAME_CONFIG.targetServiceId },
+      { expectedStationCounts, bothDirections },
     );
-    validateConfig(config, network);
     if (data.geometry.ok) {
       const features = new Map(data.geometry.value.features.map((feature) => [feature.id, feature]));
       if (features.size !== data.geometry.value.features.length) {

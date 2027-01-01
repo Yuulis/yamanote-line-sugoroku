@@ -1,5 +1,6 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { COMPACT_HUD_MEDIA_QUERY } from "../../map/mapConfig";
+import type { GoalModel } from "../../game/goalModel";
 import type { StorageLike } from "../../game/store/persistence";
 import type { GameView } from "../gameProtocol";
 import type { Board } from "../pieces";
@@ -22,7 +23,7 @@ interface RaceBoardProps {
   readonly answerBy: number | null;
   /** The latest turn has been shown to its end; until then the board keeps its secret. */
   readonly turnShown: boolean;
-  readonly requiredCount: number;
+  readonly goal: Pick<GoalModel, "requiredCount" | "returnStationId">;
   readonly goalStationName: string;
   readonly stationName: (stationId: string) => string;
   readonly onLocate: (standing: Standing) => void;
@@ -54,8 +55,9 @@ const noDialogOpen = (): boolean => document.querySelector("dialog[open]") === n
 
 /** A departure board: who leads, where everybody is, whom the game waits for and how long. It folds to one line with the own rank: at the player's wish on large screens, from the start on small ones. */
 export function RaceBoard({
-  game, board, players, ownId, answered, answerBy, turnShown, requiredCount, goalStationName, stationName, onLocate, storage, presenceNews, onBack,
+  game, board, players, ownId, answered, answerBy, turnShown, goal, goalStationName, stationName, onLocate, storage, presenceNews, onBack,
 }: RaceBoardProps): React.JSX.Element {
+  const { requiredCount } = goal;
   const compact = useSyncExternalStore(subscribeToLayout, isCompactLayout);
   /** On small screens the list lies over the map, only for a look. */
   const [open, setOpen] = useState(false);
@@ -74,7 +76,7 @@ export function RaceBoard({
   const paused = game.step !== "over" && game.remainingMs === null;
   const note = playing ? "" : paused ? "操作に戻ると再開します" : mustAnswer ? timeoutText(game.step) : waitingText(game, players, ownId);
   const lastCall = useLastCall(answerBy, game.step, mustAnswer, noDialogOpen);
-  const news = spoken(rivalNews(shownBoard, { players, ownId, requiredCount, goalStationName }));
+  const news = spoken(rivalNews(shownBoard, { players, ownId, goal, goalStationName }));
   const idle = game.step !== "over" && game.idle.includes(ownId);
 
   const listShown = compact ? open : !keptFolded;

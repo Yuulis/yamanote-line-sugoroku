@@ -2,6 +2,7 @@
 import { createElement } from "react";
 import { describe, expect, it } from "vitest";
 import { RaceStandings } from "../../src/features/multiplayer/components/RaceStandings";
+import { coverageGoalCopy, LOOP_GOAL_COPY } from "../../src/features/game/goalCopy";
 import type { GameView } from "../../src/features/multiplayer/gameProtocol";
 import { againNote, raceResult } from "../../src/features/multiplayer/raceResult";
 import { rankPlayers } from "../../src/features/multiplayer/ranking";
@@ -16,7 +17,7 @@ const SUMMARY = { turns: 28, moves: 96, transfers: 11 };
 function endOf(...figures: [coveredSections: number, transfers: number, gone?: boolean][]) {
   const ranking = rankPlayers(figures.map(([coveredSections, transfers, gone = false], index) => ({ playerId: index + 1, cleared: coveredSections === REQUIRED, coveredSections, transfers, gone })));
   const players = figures.map((_, index) => ({ id: index + 1, name: NAMES[index] })) as unknown as GameView["players"];
-  return (ownId: number) => raceResult({ players, ranking }, ownId, REQUIRED, DISPLAY)!;
+  return (ownId: number) => raceResult({ goal: "yamanote-loop", players, ranking }, ownId, { requiredCount: REQUIRED, copy: LOOP_GOAL_COPY }, DISPLAY)!;
 }
 
 describe("the result of a race", () => {
@@ -66,6 +67,17 @@ describe("the result of a race", () => {
         expect(NAMES.filter((name) => shared.includes(name))).toEqual([]);
       }
     }
+  });
+
+  it("names the goal of any other race than the lap", () => {
+    const copy = coverageGoalCopy("新快速", 22, "新快速");
+    const players = [{ id: 1, name: NAMES[0] }, { id: 2, name: NAMES[1] }] as unknown as GameView["players"];
+    const ranking = rankPlayers([{ playerId: 1, cleared: true, coveredSections: 22, transfers: 4, gone: false }, { playerId: 2, cleared: false, coveredSections: 8, transfers: 2, gone: false }]);
+    const end = raceResult({ goal: "special-rapid", players, ranking }, 1, { requiredCount: 22, copy }, DISPLAY)!;
+    expect([end.summary, end.clearedMark]).toEqual(["新快速の全区間を踏破しました。", "全線踏破"]);
+    expect(end.copy.shareText(SUMMARY).split("\n").slice(0, 2)).toEqual([
+      "山手線すごろく 東京近郊版をみんなで遊んで、2人中1位！", "目標 新快速・踏破した区間 22/22・ターン数 28・乗換回数 11",
+    ]);
   });
 
   it("lists everybody, those who left the room too", () => {

@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { FIRST_RACE_GOAL_ID } from "../../src/features/multiplayer/raceGoals";
 import {
   createItemGame, playItemTurn, resolveItemDiscard, type ItemTurnCommand, type PreRollItemCommand,
 } from "../../src/features/game/engine";
@@ -13,11 +14,11 @@ import { gameLineGroups, gameNetwork } from "../src/network";
 import { rankPlayers } from "../../src/features/multiplayer/ranking";
 import { randomDecision, randomFrom } from "./randomPlay";
 
-const network = gameNetwork();
+const network = gameNetwork(FIRST_RACE_GOAL_ID);
 const LIMITS = { choose: 20_000, adjust: 10_000, discard: 10_000, display: 8_000 };
 const IDS = [1, 2, 3, 4];
 /** Waits for everybody who is connected, however long they do nothing. */
-const contextOf = (connected: readonly number[] = IDS, now = 0, idleTurns = Infinity): Context => ({ now, limits: { ...LIMITS, idleTurns }, network, lineGroups: gameLineGroups(), connected: new Set(connected) });
+const contextOf = (connected: readonly number[] = IDS, now = 0, idleTurns = Infinity): Context => ({ now, limits: { ...LIMITS, idleTurns }, network, lineGroups: gameLineGroups(network), connected: new Set(connected) });
 /** As in a real game. */
 const strictOf = (connected: readonly number[], now = 0): Context => contextOf(connected, now, 2);
 const seats = (ids: readonly number[]) => ids.map((id) => ({ id, name: `P${id}` }));
@@ -45,7 +46,7 @@ const none = (match: Match): Decision => ({ type: "choose", turn: match.turn, co
 
 /** A match whose players hold the given tickets. */
 function matchWith(inventories: Record<number, ItemInstance[]>, ids = [1, 2]): Match {
-  const match = createMatch(seats(ids), "seed", contextOf(ids));
+  const match = createMatch(seats(ids), FIRST_RACE_GOAL_ID, "seed", contextOf(ids));
   return { ...match, players: match.players.map((player) => ({ ...player, state: { ...player.state, inventory: inventories[player.id] ?? [] } })) };
 }
 
@@ -55,7 +56,7 @@ describe("a whole game", () => {
   it.each(Array.from({ length: 12 }, (_, index) => index + 1))("gives the results of the single-player engine (game %i)", (game) => {
     const solo = new Map(IDS.map((id) => [id, createItemGame(ITEM_GAME_CONFIG, `game-${game}:${id}`, network)]));
     const answers = new Map<number, { command?: ItemTurnCommand; adjustment?: ItemRollDecision | null; discardedInstanceId?: string }>();
-    const over = play(createMatch(seats(IDS), `game-${game}`, contextOf()), randomFrom(game), ({ finishedTurn, match: progressed }, id, decision) => {
+    const over = play(createMatch(seats(IDS), FIRST_RACE_GOAL_ID, `game-${game}`, contextOf()), randomFrom(game), ({ finishedTurn, match: progressed }, id, decision) => {
       if (decision.type === "choose") answers.set(id, { command: decision.command });
       if (decision.type === "adjust") answers.set(id, { ...answers.get(id), adjustment: decision.decision });
       if (decision.type === "discard") answers.set(id, { ...answers.get(id), discardedInstanceId: decision.instanceId });
@@ -74,7 +75,7 @@ describe("a whole game", () => {
     });
     for (const { id, state } of over.players) expect({ ...state, movementHistory: [] }).toEqual({ ...solo.get(id)!, movementHistory: [] });
     // The clear screen counts the same transfers.
-    const transfers = IDS.map((id) => [id, summarizeGame(solo.get(id)!, gameLineGroups()).transfers]);
+    const transfers = IDS.map((id) => [id, summarizeGame(solo.get(id)!, gameLineGroups(network)).transfers]);
     expect(viewMatch(over, contextOf()).players.map((player) => [player.id, player.transfers])).toEqual(transfers);
     expect(Object.fromEntries(over.ranking!.map((entry) => [entry.playerId, entry.transfers]))).toEqual(Object.fromEntries(transfers));
     expect(over.ranking!.some((entry) => entry.cleared)).toBe(true);
@@ -99,7 +100,7 @@ describe("a whole game", () => {
       }
       sent.push(JSON.stringify([viewMatch(match, contextOf()), ...match.players.map(({ id }) => ownProgress(match, id, []))]));
     };
-    const match = createMatch(seats(IDS), "secret-seed", contextOf());
+    const match = createMatch(seats(IDS), FIRST_RACE_GOAL_ID, "secret-seed", contextOf());
     keep(match);
     const over = play(match, randomFrom(9), (progress) => {
       keep(progress.match);
@@ -116,7 +117,7 @@ describe("a whole game", () => {
 
 describe("answers", () => {
   it("moves nobody until everybody has answered", () => {
-    const match = createMatch(seats([1, 2]), "seed", contextOf([1, 2]));
+    const match = createMatch(seats([1, 2]), FIRST_RACE_GOAL_ID, "seed", contextOf([1, 2]));
     const first = answer(match, 1, none(match), contextOf([1, 2]));
     expect(first).toMatchObject({ stepped: false, records: [], match: { turn: 1, step: "choose", waiting: [2] } });
     const second = answer(first.match, 2, none(match), contextOf([1, 2]));
@@ -125,7 +126,7 @@ describe("answers", () => {
   });
 
   it("refuses a second answer, an old turn and another step", () => {
-    const match = createMatch(seats([1, 2]), "seed", contextOf([1, 2]));
+    const match = createMatch(seats([1, 2]), FIRST_RACE_GOAL_ID, "seed", contextOf([1, 2]));
     const { match: waiting } = answer(match, 1, none(match), contextOf([1, 2]));
     const refused = { ok: false, error: "stale-decision" };
     expect(submit(waiting, 1, none(match), contextOf([1, 2]))).toEqual(refused);
@@ -169,7 +170,7 @@ it("shows nobody a discarded ticket before everybody has chosen", () => {
 
 describe("time limits", () => {
   it("refuses an answer from the deadline on", () => {
-    const match = createMatch(seats([1, 2]), "seed", contextOf([1, 2]));
+    const match = createMatch(seats([1, 2]), FIRST_RACE_GOAL_ID, "seed", contextOf([1, 2]));
     expect(submit(match, 1, none(match), contextOf([1, 2], LIMITS.choose - 1)).ok).toBe(true);
     expect(submit(match, 1, none(match), contextOf([1, 2], LIMITS.choose))).toEqual({ ok: false, error: "stale-decision" });
   });
@@ -206,7 +207,7 @@ describe("time limits", () => {
 
 describe("absent players", () => {
   it("does not wait for them", () => {
-    const match = createMatch(seats([1, 2, 3]), "seed", contextOf([1, 2]));
+    const match = createMatch(seats([1, 2, 3]), FIRST_RACE_GOAL_ID, "seed", contextOf([1, 2]));
     const first = answer(match, 1, none(match), contextOf([1, 2]));
     expect(first.stepped).toBe(false);
     expect(answer(first.match, 2, none(match), contextOf([1, 2])).records).toHaveLength(3);
@@ -222,7 +223,7 @@ describe("absent players", () => {
   });
 
   it("stands still while nobody is connected, then gives the full time again", () => {
-    const match = createMatch(seats([1, 2]), "seed", contextOf([1, 2]));
+    const match = createMatch(seats([1, 2]), FIRST_RACE_GOAL_ID, "seed", contextOf([1, 2]));
     expect(settleAbsent(match, contextOf([])).stepped).toBe(false);
     const paused = pause(match);
     expect(viewMatch(paused, contextOf()).remainingMs).toBeNull();
@@ -230,7 +231,7 @@ describe("absent players", () => {
   });
 
   it("changes nothing without a reason", () => {
-    const match = createMatch(seats([1, 2]), "seed", contextOf([1, 2]));
+    const match = createMatch(seats([1, 2]), FIRST_RACE_GOAL_ID, "seed", contextOf([1, 2]));
     expect(comeBack(match, 1, contextOf([1, 2])).match).toBe(match);
     expect(settleAbsent(match, contextOf([1, 2])).match).toBe(match);
   });
@@ -248,7 +249,7 @@ function withoutAnswerOf(silent: number, start: Match, turns: number, ids = [1, 
 }
 
 describe("players who do nothing", () => {
-  const start = () => createMatch(seats([1, 2, 3]), "idle", strictOf([1, 2, 3]));
+  const start = () => createMatch(seats([1, 2, 3]), FIRST_RACE_GOAL_ID, "idle", strictOf([1, 2, 3]));
 
   it("are waited for in two turns, and not in the third", () => {
     const once = withoutAnswerOf(3, start(), 1);
@@ -276,7 +277,7 @@ describe("players who do nothing", () => {
   });
 
   it("stop the game when nobody else is there, until one of them returns", () => {
-    let match = createMatch(seats([1, 2]), "idle", strictOf([1, 2]));
+    let match = createMatch(seats([1, 2]), FIRST_RACE_GOAL_ID, "idle", strictOf([1, 2]));
     while (match.turn < 3) match = expire(match, strictOf([1, 2], 1000)).match;
     expect(viewMatch(match, strictOf([1, 2]))).toMatchObject({ idle: [1, 2], remainingMs: null, step: "choose" });
     expect(settleAbsent(match, strictOf([1])).match).toBe(match);
@@ -296,7 +297,7 @@ describe("players who leave", () => {
   const rest = contextOf([1, 2]);
 
   it("stay where they are, rank last, and the others play on", () => {
-    let match = createMatch(seats([1, 2, 3]), "leave", all);
+    let match = createMatch(seats([1, 2, 3]), FIRST_RACE_GOAL_ID, "leave", all);
     while (match.turn < 6) match = expire(match, all).match;
     const { stationId, coveredSections } = viewMatch(match, all).players[2]!;
     match = giveUp(match, 3, rest).match;
@@ -313,7 +314,7 @@ describe("players who leave", () => {
   });
 
   it("no longer hold up the turn", () => {
-    const start = createMatch(seats([1, 2, 3]), "leave", all);
+    const start = createMatch(seats([1, 2, 3]), FIRST_RACE_GOAL_ID, "leave", all);
     const waiting = answer(answer(start, 1, none(start), all).match, 2, none(start), all).match;
     const progress = giveUp(waiting, 3, rest);
     expect(progress.records.map(({ playerId }) => playerId)).toEqual([1, 2]);
@@ -348,7 +349,7 @@ describe("the last one left", () => {
   const leftAlone = (match: Match): Match => giveUp(match, 2, alone).match;
 
   it("may end the game, and nobody else may", () => {
-    const start = createMatch(seats([1, 2]), "last", contextOf([1, 2]));
+    const start = createMatch(seats([1, 2]), FIRST_RACE_GOAL_ID, "last", contextOf([1, 2]));
     expect(finish(start, 1, contextOf([1, 2]))).toEqual({ ok: false, error: "stale-decision" });
     const match = leftAlone(start);
     expect(finish(match, 2, alone)).toEqual({ ok: false, error: "stale-decision" });
@@ -371,7 +372,7 @@ describe("the last one left", () => {
   });
 
   it("can also play on to the goal", () => {
-    let match = leftAlone(createMatch(seats([1, 2]), "last", contextOf([1, 2])));
+    let match = leftAlone(createMatch(seats([1, 2]), FIRST_RACE_GOAL_ID, "last", contextOf([1, 2])));
     while (match.step !== "over") match = expire(match, alone).match;
     expect(match.ranking).toMatchObject([{ playerId: 1, cleared: true }, { playerId: 2, gone: true }]);
   });
@@ -390,7 +391,7 @@ it("ends without asking for a discard in the last turn", () => {
   const full: ItemInstance[] = [{ id: "a", kind: "delay-certificate" }, { id: "b", kind: "double" }, { id: "c", kind: "double" }];
   let discards = 0;
   for (let game = 0; game < 30; game += 1) {
-    const match = { ...nearGoal(createMatch(seats([1, 2]), `end-${game}`, contextOf([1, 2]))) };
+    const match = { ...nearGoal(createMatch(seats([1, 2]), FIRST_RACE_GOAL_ID, `end-${game}`, contextOf([1, 2]))) };
     match.players = match.players.map((player) => player.id === 2 ? { ...player, state: { ...player.state, inventory: full } } : player);
     const progress = expire(match, contextOf([1, 2]));
     expect(progress.match).toMatchObject({ step: "over", waiting: [], deadline: null });

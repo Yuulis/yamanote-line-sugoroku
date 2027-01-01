@@ -6,9 +6,11 @@
  * message. A client whose versions differ from the server's is refused and
  * asked to reload.
  */
+import type { GoalId } from "../editions/types";
 import { parseDecision, parseGameMessage, type Decision, type GameMessage } from "./gameProtocol";
+import { isRaceGoalId } from "./raceGoals";
 
-export const PROTOCOL_VERSION = 1;
+export const PROTOCOL_VERSION = 2;
 
 export const MIN_PLAYERS = 2;
 export const MAX_PLAYERS = 4;
@@ -62,6 +64,8 @@ export type ClientMessage =
   | EntryMessage
   | { type: "leave" }
   | { type: "start" }
+  /** The host chooses what the next game is played for. */
+  | { type: "goal"; goal: GoalId }
   /** Go from the result back to the lobby, for another game. */
   | { type: "again" }
   /** Still there after some turns without an answer: the game waits for this player again. */
@@ -88,6 +92,8 @@ export interface RoomView {
   code: string;
   phase: RoomPhase;
   hostId: number | null;
+  /** What the next game is played for, or the running one. */
+  goal: GoalId;
   /** In the order they joined. */
   players: PlayerView[];
 }
@@ -153,6 +159,7 @@ export function parseClientMessage(
   if (!isRecord(value)) return "bad-message";
   const bare = BARE_MESSAGES.find((type) => type === value.type);
   if (bare) return { type: bare };
+  if (value.type === "goal") return isRaceGoalId(value.goal) ? { type: value.type, goal: value.goal } : "bad-message";
   if (value.type !== "join" && value.type !== "resume" && value.type !== "farewell") return parseDecision(value) ?? "bad-message";
   if (!isRecord(value.versions)) return "bad-message";
   if (!sameVersions(value.versions, expected)) return "version-mismatch";
@@ -170,7 +177,7 @@ function isPlayerView(value: unknown): value is PlayerView {
 function isRoomView(value: unknown): value is RoomView {
   return isRecord(value) && typeof value.code === "string" && isRoomCode(value.code) &&
     (value.phase === "lobby" || value.phase === "playing" || value.phase === "over") &&
-    (value.hostId === null || Number.isSafeInteger(value.hostId)) &&
+    (value.hostId === null || Number.isSafeInteger(value.hostId)) && isRaceGoalId(value.goal) &&
     Array.isArray(value.players) && value.players.length <= MAX_PLAYERS && value.players.every(isPlayerView);
 }
 

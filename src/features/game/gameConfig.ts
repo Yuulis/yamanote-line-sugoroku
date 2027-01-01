@@ -60,6 +60,14 @@ export const ITEM_GAME_CONFIG: GameConfig = {
 /** Product defaults; classic remains an explicit internal engine/test config. */
 export const DEFAULT_GAME_CONFIG = ITEM_GAME_CONFIG;
 
+/**
+ * Whether the network needs the Yamanote line in both directions. Only its own
+ * goal rides it one way; under any other it is a line like the others.
+ */
+export function needsLoopBothWays({ targetServiceId, coverServiceIds }: Pick<GameConfig, "targetServiceId" | "coverServiceIds">): boolean {
+  return coverServiceIds !== undefined || targetServiceId !== DEFAULT_GAME_CONFIG.targetServiceId;
+}
+
 /** Compatibility alias for internal callers; prefer DEFAULT_GAME_CONFIG. */
 export const MVP_GAME_CONFIG = DEFAULT_GAME_CONFIG;
 

@@ -30,6 +30,7 @@ const data = await loadRailwayData("", async (file) => JSON.parse(readFileSync(`
 const built = networkFromData(data);
 if (!built.ok) throw new Error(built.reason);
 const { network } = built;
+const networkFor = () => network;
 const presentation = createPresentationResolver(network, data.manifest.ok ? data.manifest.value.uiPresentation : undefined);
 const goal = createGoalModel(edition.config, network, presentation);
 const geometry = buildGeometryIndex(data.geometry.ok ? data.geometry.value : undefined);
@@ -46,7 +47,7 @@ let gameOver = false;
 function Harness(): React.JSX.Element {
   settings = useGameSettings(localStorage);
   const reducedMotion = usePrefersReducedMotion();
-  room = useRoom("https://rooms.example", network, localStorage);
+  room = useRoom("https://rooms.example", network.dataVersion, networkFor, localStorage);
   screen = usePlayScreen({
     play: room.play, network, geometry, goal, presentation, settings, reducedMotion, storage: localStorage,
     records: EMPTY_RECORDS, confirmOpen: false, ticketTearing: false, news, gameOver,

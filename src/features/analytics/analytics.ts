@@ -54,9 +54,9 @@ const EVENT_KEYS: Record<EventName, readonly string[]> = {
   result_share: ["method", "outcome"],
   room_join: ["way", "join_result"],
   room_abandon: ["players"],
-  race_start: ["players", "rematch"],
-  race_end: ["players", "end", "turns_range", "minutes_range", "timeouts", "reconnects"],
-  race_leave: ["players", "turns_range"],
+  race_start: ["players", "goal", "rematch"],
+  race_end: ["players", "goal", "end", "turns_range", "minutes_range", "timeouts", "reconnects"],
+  race_leave: ["players", "goal", "turns_range"],
 };
 const EVENT_VALUES: Record<string, readonly string[]> = {
   mode: ["new", "resume"],

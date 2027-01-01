@@ -1,14 +1,12 @@
 /** Random but legal players, reproducible from a number. */
 import {
-  beginItemTurn, isGameEngineError, type ItemGameState, type ItemTurnCommand, type PreRollItemCommand,
+  beginItemTurn, isGameEngineError, type ItemGameState, type ItemTurnCommand, type PreRollItemCommand, type RailwayNetwork,
 } from "../../src/features/game/engine";
 import { rollDecisionOptions } from "../../src/features/game/itemRollAdjust";
 import type { Decision } from "../../src/features/multiplayer/gameProtocol";
 import type { ItemRollDecision } from "../../src/types/network";
 import type { Match } from "../src/match";
 import { gameNetwork } from "../src/network";
-
-const network = gameNetwork();
 
 /** Small deterministic generator, so that a failing game can be replayed. */
 export function randomFrom(seed: number): () => number {
@@ -19,7 +17,7 @@ export function randomFrom(seed: number): () => number {
   };
 }
 
-function isLegal(state: ItemGameState, command: ItemTurnCommand): boolean {
+function isLegal(state: ItemGameState, command: ItemTurnCommand, network: RailwayNetwork): boolean {
   try {
     beginItemTurn(state, command, network);
     return true;
@@ -29,7 +27,7 @@ function isLegal(state: ItemGameState, command: ItemTurnCommand): boolean {
   }
 }
 
-function randomCommand(state: ItemGameState, random: () => number): ItemTurnCommand {
+function randomCommand(state: ItemGameState, random: () => number, network: RailwayNetwork): ItemTurnCommand {
   const item = state.inventory[Math.floor(random() * (state.inventory.length + 1))];
   if (!item) return { items: [] };
   const services = network.servicesByStation.get(state.currentStationId)!;
@@ -38,13 +36,13 @@ function randomCommand(state: ItemGameState, random: () => number): ItemTurnComm
     ...(item.kind === "route-ticket" ? { serviceId: services[Math.floor(random() * services.length)]! } : {}),
     ...(item.kind === "direction-ticket" ? { direction: random() < 0.5 ? 1 : -1 } : {}),
   } as PreRollItemCommand;
-  return isLegal(state, { items: [choice] }) ? { items: [choice] } : { items: [] };
+  return isLegal(state, { items: [choice] }, network) ? { items: [choice] } : { items: [] };
 }
 
 export function randomDecision(match: Match, id: number, random: () => number): Decision {
   const { state } = match.players.find((player) => player.id === id)!;
   const { turn } = match;
-  if (match.step === "choose") return { type: "choose", turn, command: randomCommand(state, random) };
+  if (match.step === "choose") return { type: "choose", turn, command: randomCommand(state, random, gameNetwork(match.goal)) };
   if (match.step === "adjust") {
     const { adjustments, rerollInstanceId } = rollDecisionOptions(state);
     const options: (ItemRollDecision | null)[] = [null, ...adjustments];
