@@ -303,8 +303,10 @@ label.room-field {
   .room-player__name { font-size: 13px; }
   .title-ticket__gate .room-main,
   .title-ticket__gate .room-wait { min-height: 44px; }
-  /* Two lines also with the longest name. */
-  .title-ticket__gate .room-wait { padding-block: 2px; font-size: 13px; line-height: 1.3; word-break: normal; text-wrap: balance; }
+  .title-ticket__gate .room-wait { padding-block: 2px; font-size: 13px; line-height: 1.3; }
+  .room-wait > span { max-width: 100%; }
+  /* Two lines whatever the name and the font: the list above has the whole name. */
+  .room-wait__name { display: inline-block; max-width: calc(100% - 4em); overflow: hidden; vertical-align: bottom; text-overflow: ellipsis; white-space: nowrap; }
   .title-ticket__gate .room-main:disabled { font-size: 14px; }
   .title-ticket__gate .room-link { margin-block: 0 -4px; }
 }
