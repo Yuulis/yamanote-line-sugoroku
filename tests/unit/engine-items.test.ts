@@ -3,6 +3,7 @@ import {
   createItemGame, drawIndex, drawItemDrop, drawWeightedIndex, playItemTurn, resolveItemDiscard,
   resolvePendingItemDiscard, seedItemRng,
 } from "../../src/features/game/engine";
+import { canOversleepOn } from "../../src/features/game/engine/items";
 import { ITEM_GAME_CONFIG } from "../../src/features/game/gameConfig";
 import type { ItemEffectsState, ItemInstance, ItemPolicy } from "../../src/types/network";
 import { loadBundle } from "../e2e/fixtures/bundle";
@@ -169,6 +170,30 @@ describe("item drop draws", () => {
     }
     expect([...drawn.keys()].sort()).toEqual(["delay", "detour", "oversleep"]);
     for (const count of drawn.values()) expect(count).toBeGreaterThan(70);
+  });
+
+  it("redraws oversleeping where it is not in play, and leaves every other draw alone", () => {
+    const drawn = new Map<string, number>();
+    for (let candidate = 0; candidate < 3000; candidate += 1) {
+      const state = seedItemRng(`no-oversleep-${candidate}`);
+      const usual = drawItemDrop(state, 1, policy, [], emptyEffects, ["service"]);
+      const awake = drawItemDrop(state, 1, policy, [], emptyEffects, ["service"], false);
+      expect(awake.effects.oversleepPending).toBe(false);
+      const event = awake.events[0];
+      if (!usual.effects.oversleepPending) expect(awake).toEqual(usual);
+      else if (event?.type === "harmful-scheduled") drawn.set(event.item, (drawn.get(event.item) ?? 0) + 1);
+    }
+    expect([...drawn.keys()].sort()).toEqual(["delay", "detour", "suspension"]);
+    for (const count of drawn.values()) expect(count).toBeGreaterThan(25);
+  });
+
+  it.each([
+    ["the only line of a goal", ["a"], "a", false],
+    ["another line", ["a"], "b", true],
+    ["one of several goal lines", ["a", "b"], "a", true],
+    ["any line when the goal is a loop", undefined, "a", true],
+  ])("may or may not oversleep on %s", (_case, coverServiceIds, serviceId, expected) => {
+    expect(canOversleepOn(coverServiceIds ? { coverServiceIds } : {}, serviceId)).toBe(expected);
   });
 
   it("drops nothing when suspension is the only harmful kind and has no service to hit", () => {

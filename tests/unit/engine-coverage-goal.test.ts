@@ -274,6 +274,38 @@ describe("a goal line that skips stations", () => {
     expect(() => restoreGame(save, express, { expectedConfig: own })).toThrowError(expect.objectContaining({ code: "CONFIG_MISMATCH" }));
   });
 
+  it("never makes the player oversleep on the goal line, in play or in a save", () => {
+    const itemPolicy = { ...structuredClone(ITEM_GAME_CONFIG.itemPolicy!), dropChancePerMille: 1000, harmfulChancePercent: 100 };
+    const asleepOn = new Set<string>();
+    let forged = 0;
+    for (let seed = 0; seed < 40; seed += 1) {
+      let state = createItemGame({ ...config, itemPolicy }, `sleep-${seed}`, express);
+      while (state.status === "playing" && state.turn < 100) {
+        const before = state;
+        state = playItemTurn(before, {}, express).state;
+        if (state.effects.oversleepPending) asleepOn.add(state.currentServiceId);
+        const last = state.movementHistory.at(-1)!;
+        const drop = last.itemEvents.at(-1);
+        if (before.effects.detourPending || drop?.type !== "harmful-scheduled" || drop.effect !== "detour") continue;
+        // The same turn with another harmful item: only the seed speaks against it, except on the goal line.
+        const fake: ItemGameState = {
+          ...state, effects: { ...state.effects, detourPending: false, oversleepPending: true },
+          movementHistory: [...state.movementHistory.slice(0, -1), {
+            ...last, itemEvents: [...last.itemEvents.slice(0, -1), { type: "harmful-scheduled", item: "oversleep", effect: "oversleep" }],
+          }],
+        };
+        const restore = () => restoreGame(serializeGame(fake), express, { expectedConfig: fake.config });
+        const onGoalLine = state.currentServiceId === M_EXPRESS;
+        if (onGoalLine) forged += 1;
+        expect(restore).toThrowError(expect.objectContaining({ code: onGoalLine ? "INVALID_SAVE" : "RNG_MISMATCH" }));
+      }
+      expect(restoreGame(serializeGame(state), express, { expectedConfig: state.config, requireSeededRolls: true })).toEqual(state);
+    }
+    expect(asleepOn.size).toBeGreaterThan(0);
+    expect(asleepOn).not.toContain(M_EXPRESS);
+    expect(forged).toBeGreaterThan(0);
+  });
+
   it.each([
     ["no lines", { sectionServiceIds: [] }],
     ["an unknown line", { sectionServiceIds: ["missing"] }],

@@ -1,5 +1,6 @@
 import {
   type BeneficialItemKind,
+  type GameConfig,
   type HarmfulItemKind,
   type ItemEffectsState,
   type ItemEvent,
@@ -55,9 +56,21 @@ export function suspendableServices(arrivalServices: readonly ServiceId[], ridin
   return arrivalServices.filter((serviceId) => serviceId !== ridingServiceId);
 }
 
-/** The harmful kinds in play at one arrival: suspension needs a service it can hit. */
-export function harmfulKindsAt(policy: ItemPolicy, suspendable: readonly ServiceId[]): readonly HarmfulItemKind[] {
-  return suspendable.length > 0 ? policy.harmfulKinds : policy.harmfulKinds.filter((kind) => kind !== "suspension");
+/**
+ * Whether the player may oversleep on the service ridden next. Not on the one line a goal covers: the ride to its
+ * end would be a gift, and could win such a game in its second turn (Issue #313).
+ */
+export function canOversleepOn(config: Pick<GameConfig, "coverServiceIds">, ridingServiceId: ServiceId): boolean {
+  const covered = config.coverServiceIds ?? [];
+  return covered.length !== 1 || covered[0] !== ridingServiceId;
+}
+
+/** The harmful kinds in play at one arrival: suspension needs a service it can hit, oversleeping a ride it may happen on. */
+export function harmfulKindsAt(
+  policy: ItemPolicy, suspendable: readonly ServiceId[], mayOversleep = true,
+): readonly HarmfulItemKind[] {
+  return policy.harmfulKinds.filter((kind) =>
+    (kind !== "suspension" || suspendable.length > 0) && (kind !== "oversleep" || mayOversleep));
 }
 
 function applyHarmful(
@@ -117,9 +130,9 @@ function applyHarmful(
 
 /**
  * Resolve a single arrival's drop using only the serialized item RNG stream.
- * `suspendable` comes from `suspendableServices`. A suspension with no service to hit is redrawn from the other
- * harmful kinds, which gives each of them the same odds as leaving it out of the pool; if there is no other kind,
- * the arrival drops nothing.
+ * `suspendable` comes from `suspendableServices`, `mayOversleep` from `canOversleepOn`. A kind that is not in play
+ * here is redrawn from the other harmful kinds, which gives each of them the same odds as leaving it out of the
+ * pool; if there is no other kind, the arrival drops nothing.
  */
 export function drawItemDrop(
   rngState: string,
@@ -128,6 +141,7 @@ export function drawItemDrop(
   inventory: readonly ItemInstance[],
   effects: ItemEffectsState,
   suspendable: readonly ServiceId[],
+  mayOversleep = true,
 ): ItemDropResult {
   ensurePool(policy.beneficialKinds, BENEFICIAL_ITEM_KINDS, "beneficial");
   ensurePool(policy.harmfulKinds, HARMFUL_ITEM_KINDS, "harmful");
@@ -150,7 +164,7 @@ export function drawItemDrop(
   const kind = pool[kindDraw.index];
   if (kind === undefined) invalid("Item pool draw did not resolve an item");
   if (harmful) {
-    const possible = harmfulKindsAt(policy, suspendable);
+    const possible = harmfulKindsAt(policy, suspendable, mayOversleep);
     let harmfulKind = kind as HarmfulItemKind;
     let nextRngState = kindDraw.nextRngState;
     if (!possible.includes(harmfulKind)) {

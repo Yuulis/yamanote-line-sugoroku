@@ -11,7 +11,7 @@ import { itemLandingOptions, routeTicketOptions } from "./itemOptions";
 import { isAdjustedFaceInRange, isRollAdjustDeltaForKind, isRollAdjustKind } from "../itemRollAdjust";
 import { beginItemTurn, finishItemTurn, resolveItemDiscard, skipsDie } from "./itemTurn";
 import { ownedItem, prepareItemTurn, type PreparedItemTurn } from "./itemTurnPreparation";
-import { harmfulKindsAt, resolvePendingItemDiscard, suspendableServices, type ItemDropResult } from "./items";
+import { canOversleepOn, harmfulKindsAt, resolvePendingItemDiscard, suspendableServices, type ItemDropResult } from "./items";
 import { resolveLandingEvent } from "./landing";
 import type { RailwayNetwork } from "./network";
 import { invalidSave, sameJson } from "./saveSchema";
@@ -22,16 +22,16 @@ function match(actual: unknown, saved: unknown, message: string): void {
 
 /** Supply only the selected outcome; recompute its consequences and event payload. */
 function recordedDrop(
-  state: ItemGameState, prepared: PreparedItemTurn, record: ItemTurnRecord, suspendable: readonly ServiceId[],
+  state: ItemGameState, prepared: PreparedItemTurn, record: ItemTurnRecord, suspendable: readonly ServiceId[], mayOversleep: boolean,
 ): ItemDropResult {
   const policy = state.config.itemPolicy;
   const event = record.itemEvents[prepared.events.length];
-  const harmfulKinds = harmfulKindsAt(policy, suspendable);
+  const harmfulKinds = harmfulKindsAt(policy, suspendable, mayOversleep);
   const inventory = prepared.inventory.map((item) => ({ ...item }));
   const effects = structuredClone(prepared.effects);
   const base: ItemDropResult = { inventory, effects, events: [], nextItemRngState: state.itemRngState };
   if (event === undefined || event.type === "discarded") {
-    // A harmful draw drops nothing where suspension is the only harmful kind and has no service to hit.
+    // A harmful draw drops nothing where no harmful kind is in play, such as a lone suspension with no service to hit.
     if (policy.dropChancePerMille === 1000 && (policy.harmfulChancePercent === 0 || harmfulKinds.length > 0)) invalidSave("A guaranteed drop is missing");
     return base;
   }
@@ -143,7 +143,8 @@ function structuralTurn(state: ItemGameState, record: ItemTurnRecord, network: R
   }
   const nextRide = moved.mode === "deadhead" ? moved.relocation : landing ?? prepared.ride;
   const drop = moved.cleared ? null : recordedDrop(state, prepared, record,
-    suspendableServices(network.servicesByStation.get(moved.stationId) ?? [], nextRide.serviceId));
+    suspendableServices(network.servicesByStation.get(moved.stationId) ?? [], nextRide.serviceId),
+    canOversleepOn(state.config, nextRide.serviceId));
   let inventory = drop?.inventory ?? prepared.inventory;
   const itemEvents = [...prepared.events, ...(drop?.events ?? [])];
   if (drop?.pendingDiscard) {
