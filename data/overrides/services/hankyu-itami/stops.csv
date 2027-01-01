@@ -1,0 +1,5 @@
+order,station_id,station_number,platform_selector,original_name,n02_name,n02_operator,source_reason
+0,tsukaguchi-hyogo,HK06,line=伊丹線;group=006820;code=006820,塚口,塚口,阪急電鉄,"Added for v3.0.0 (Issue #238); order from N02, number and operating distance from https://ja.wikipedia.org/wiki/阪急伊丹線, municipality from the GSI reverse geocoder."
+1,inano,HK18,line=伊丹線;group=006770;code=006770,稲野,稲野,阪急電鉄,"Added for v3.0.0 (Issue #238); order from N02, number and operating distance from https://ja.wikipedia.org/wiki/阪急伊丹線, municipality from the GSI reverse geocoder."
+2,shin-itami,HK19,line=伊丹線;group=006734;code=006734,新伊丹,新伊丹,阪急電鉄,"Added for v3.0.0 (Issue #238); order from N02, number and operating distance from https://ja.wikipedia.org/wiki/阪急伊丹線, municipality from the GSI reverse geocoder."
+3,itami-hyogo,HK20,line=伊丹線;group=006714;code=006714,伊丹,伊丹,阪急電鉄,"Added for v3.0.0 (Issue #238); order from N02, number and operating distance from https://ja.wikipedia.org/wiki/阪急伊丹線, municipality from the GSI reverse geocoder."

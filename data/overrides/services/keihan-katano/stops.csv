@@ -1,0 +1,9 @@
+order,station_id,station_number,platform_selector,original_name,n02_name,n02_operator,source_reason
+0,hirakatashi,KH21,line=交野線;group=006563;code=006565,枚方市,枚方市,京阪電気鉄道,"Added for v3.0.0 (Issue #238); order from N02, number and operating distance from https://ja.wikipedia.org/wiki/京阪交野線, municipality from the GSI reverse geocoder."
+1,miyanosaka,KH61,line=交野線;group=006572;code=006572,宮之阪,宮之阪,京阪電気鉄道,"Added for v3.0.0 (Issue #238); order from N02, number and operating distance from https://ja.wikipedia.org/wiki/京阪交野線, municipality from the GSI reverse geocoder."
+2,hoshigaoka,KH62,line=交野線;group=006597;code=006597,星ケ丘,星ヶ丘,京阪電気鉄道,"Added for v3.0.0 (Issue #238); order from N02, number and operating distance from https://ja.wikipedia.org/wiki/京阪交野線, municipality from the GSI reverse geocoder."
+3,murano,KH63,line=交野線;group=006620;code=006620,村野,村野,京阪電気鉄道,"Added for v3.0.0 (Issue #238); order from N02, number and operating distance from https://ja.wikipedia.org/wiki/京阪交野線, municipality from the GSI reverse geocoder."
+4,kozu-osaka,KH64,line=交野線;group=006658;code=006658,郡津,郡津,京阪電気鉄道,"Added for v3.0.0 (Issue #238); order from N02, number and operating distance from https://ja.wikipedia.org/wiki/京阪交野線, municipality from the GSI reverse geocoder."
+5,katanoshi,KH65,line=交野線;group=006692;code=006692,交野市,交野市,京阪電気鉄道,"Added for v3.0.0 (Issue #238); order from N02, number and operating distance from https://ja.wikipedia.org/wiki/京阪交野線, municipality from the GSI reverse geocoder."
+6,kawachi-iwafune,KH66,line=交野線;group=006733;code=006733,河内森,河内森,京阪電気鉄道,"Added for v3.0.0 (Issue #238); order from N02, number and operating distance from https://ja.wikipedia.org/wiki/京阪交野線, municipality from the GSI reverse geocoder."
+7,kisaichi,KH67,line=交野線;group=006753;code=006753,私市,私市,京阪電気鉄道,"Added for v3.0.0 (Issue #238); order from N02, number and operating distance from https://ja.wikipedia.org/wiki/京阪交野線, municipality from the GSI reverse geocoder."

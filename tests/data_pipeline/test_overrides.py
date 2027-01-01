@@ -689,14 +689,18 @@ def test_load_overrides_without_updated_at_raises(overrides_copy: Path) -> None:
         load_overrides(overrides_copy)
 
 
-@pytest.mark.parametrize("number", ["JY29", "G01", "TS-01", "m05", "SI01"])
+@pytest.mark.parametrize(
+    "number", ["JY29", "G01", "TS-01", "m05", "SI01", "A1", "11", "NK06-1"]
+)
 def test_station_number_evidence_pattern_accepts_frozen_operator_formats(
     number: str,
 ) -> None:
     assert STATION_NUMBER_EVIDENCE_PATTERN.fullmatch(number)
 
 
-@pytest.mark.parametrize("number", ["G1", "ABC01", "G-1", "01", "JY029", "JY 29"])
+@pytest.mark.parametrize(
+    "number", ["ABC01", "A", "JY029", "JY 29", "NK06-", "NK06-12", "-1"]
+)
 def test_station_number_evidence_pattern_rejects_malformed_numbers(
     number: str,
 ) -> None:

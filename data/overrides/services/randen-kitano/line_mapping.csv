@@ -1,0 +1,10 @@
+from_id,to_id,n02_line,via,route,compose
+katabiranotsuji,uzumasa,北野線,,,
+uzumasa,tokiwa,北野線,,,
+tokiwa,narutaki,北野線,,,
+narutaki,utano,北野線,,,
+utano,omuro-ninnaji,北野線,,,
+omuro-ninnaji,myoshinji,北野線,,,
+myoshinji,ryoanji,北野線,,,
+ryoanji,tojiin-ritsumeikan,北野線,,,
+tojiin-ritsumeikan,kitano-hakubaicho,北野線,,,

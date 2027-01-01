@@ -1,0 +1,10 @@
+from_id,to_id,n02_line,via,route,compose
+tennoji,abeno,上町線,,,
+abeno,matsumushi,上町線,,,
+matsumushi,higashi-tengachaya,上町線,,,
+higashi-tengachaya,kitabatake,上町線,,,
+kitabatake,himematsu,上町線,,,
+himematsu,tezukayama-sanchome,上町線,,,
+tezukayama-sanchome,tezukayama-yonchome,上町線,,,
+tezukayama-yonchome,sumiyoshi-higashi,上町線,,,
+sumiyoshi-higashi,hankai-sumiyoshi,上町線,,,

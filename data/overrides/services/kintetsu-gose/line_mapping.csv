@@ -1,0 +1,4 @@
+from_id,to_id,n02_line,via,route,compose
+shakudo,kintetsu-shinjo,御所線,,,
+kintetsu-shinjo,oshimi,御所線,,,
+oshimi,kintetsu-gose,御所線,,,

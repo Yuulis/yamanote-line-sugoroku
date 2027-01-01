@@ -1,0 +1,9 @@
+from_id,to_id,n02_line,via,route,compose
+sannomiya,boeki-center,ポートアイランド線,,,
+boeki-center,port-terminal,ポートアイランド線,,,
+port-terminal,naka-koen,ポートアイランド線,,,
+naka-koen,minatojima,ポートアイランド線,,,
+minatojima,shimin-hiroba,ポートアイランド線,,,
+shimin-hiroba,iryo-center,ポートアイランド線,,,
+iryo-center,keisan-kagaku-center,ポートアイランド線,,,
+keisan-kagaku-center,kobe-airport,ポートアイランド線,,,

@@ -1,0 +1,10 @@
+from_id,to_id,n02_line,via,route,compose
+cosmosquare,trade-center-mae,南港ポートタウン線,,,
+trade-center-mae,nakafuto,南港ポートタウン線,,,
+nakafuto,port-town-nishi,南港ポートタウン線,,,
+port-town-nishi,port-town-higashi,南港ポートタウン線,,,
+port-town-higashi,ferry-terminal,南港ポートタウン線,,,
+ferry-terminal,nanko-higashi,南港ポートタウン線,,,
+nanko-higashi,nankoguchi,南港ポートタウン線,,,
+nankoguchi,hirabayashi,南港ポートタウン線,,,
+hirabayashi,suminoekoen,南港ポートタウン線,,,

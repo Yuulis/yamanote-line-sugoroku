@@ -1,0 +1,8 @@
+from_id,to_id,n02_line,via,route,compose
+chushojima,kangetsukyo,宇治線,,,
+kangetsukyo,momoyama-minamiguchi,宇治線,,,
+momoyama-minamiguchi,rokujizo,宇治線,,,
+rokujizo,kowata,宇治線,,,
+kowata,obaku,宇治線,,,
+obaku,mimurodo,宇治線,,,
+mimurodo,uji-kyoto,宇治線,,,

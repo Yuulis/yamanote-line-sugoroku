@@ -1,0 +1,13 @@
+from_id,to_id,n02_line,via,route,compose
+omiya-kyoto,saiin,嵐山本線,,,
+saiin,nishioji-sanjo,嵐山本線,,,
+nishioji-sanjo,yamanouchi,嵐山本線,,,
+yamanouchi,uzumasa-tenjingawa,嵐山本線,,,
+uzumasa-tenjingawa,kaikonoyashiro,嵐山本線,,,
+kaikonoyashiro,uzumasa-koryuji,嵐山本線,,,
+uzumasa-koryuji,katabiranotsuji,嵐山本線,,,
+katabiranotsuji,arisugawa,嵐山本線,,,
+arisugawa,kurumazaki-jinja,嵐山本線,,,
+kurumazaki-jinja,rokuoin,嵐山本線,,,
+rokuoin,saga-arashiyama,嵐山本線,,,
+saga-arashiyama,arashiyama-kyoto,嵐山本線,,,

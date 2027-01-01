@@ -1,6 +1,6 @@
-"""Check that no railway line of the seven prefectures was forgotten.
+"""Check that no railway line of Kanto or of 京阪神 was forgotten.
 
-Every N02 station in a window around the prefectures (N02 names no prefecture)
+Every N02 station in a window around either area (N02 names no prefecture)
 must be served by the catalogue or be listed, with its reason, in
 ``data/n02_left_out.csv``. A row without a station leaves out the whole line.
 
@@ -22,8 +22,13 @@ from scripts.data_pipeline.override_models import Overrides
 from scripts.data_pipeline.registry import normalize_station_name
 
 LEFT_OUT_PATH = config.REPO_ROOT / "data" / "n02_left_out.csv"
-# The mainland of 茨城, 栃木, 群馬, 埼玉, 千葉, 東京 and 神奈川. Their islands have no railway.
-WEST, SOUTH, EAST, NORTH = 138.39, 34.89, 140.89, 37.16
+# West, south, east, north.
+WINDOWS = (
+    # The mainland of 茨城, 栃木, 群馬, 埼玉, 千葉, 東京 and 神奈川. Their islands have no railway.
+    (138.39, 34.89, 140.89, 37.16),
+    # 京阪神 from 姫路 to 草津 and from 和歌山 to 鞍馬. The lines that run out of it are served to their termini.
+    (134.64, 34.2, 136.0, 35.13),
+)
 
 
 @dataclass(frozen=True, order=True)
@@ -45,11 +50,11 @@ class CoverageReport:
 
 
 def window_stations(path: Path) -> set[LineStation]:
-    """The N02 stations with a platform inside the window."""
+    """The N02 stations with a platform inside a window."""
     found = set()
     for feature in json.loads(path.read_text(encoding="utf-8"))["features"]:
         lon, lat = feature["geometry"]["coordinates"][0]
-        if WEST <= lon <= EAST and SOUTH <= lat <= NORTH:
+        if any(w <= lon <= e and s <= lat <= n for w, s, e, n in WINDOWS):
             values = feature["properties"]
             found.add(
                 LineStation(

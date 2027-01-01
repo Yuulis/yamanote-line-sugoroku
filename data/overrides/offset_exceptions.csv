@@ -64,7 +64,6 @@ chichibu-railway,seibu-seibu-chichibu,280,"Transfer on foot between 御花畑 an
 takao-cable,keio-takaosanguchi,330,"Transfer on foot between 清滝 and 高尾山口, the only railway station by the lower station (https://ja.wikipedia.org/wiki/高尾登山電鉄); measured offset 317 m."
 jrw-gakkentoshi,osaka,440,The 北新地 platform of the JR東西線 is about 435 m from the 大阪環状線 platform of 大阪; the operator lets tickets change between the two stations
 jrw-osaka-higashi,osaka,260,The underground platforms of 大阪 (うめきた) are about 253 m from the 大阪環状線 platform
-jrw-osaka-higashi,noe-uchindai,385,JR野江 and 野江内代 are about 380 m apart; the walking connection of the two operators
 jrw-yamatoji,osaka-namba,460,The JR難波 platform is about 457 m from the 御堂筋線 platform of 難波
 osaka-midosuji,shin-osaka,350,The 御堂筋線 platform of 新大阪 is about 345 m from the JR conventional platform
 osaka-midosuji,shin-imamiya,310,動物園前 is about 304 m from the 大阪環状線 platform of 新今宮; the official connection of the two stations
@@ -76,3 +75,37 @@ osaka-tanimachi,tennoji,295,The 谷町線 platform of 天王寺 is about 288 m f
 osaka-yotsubashi,osaka,310,西梅田 is about 303 m from the 大阪環状線 platform of 大阪; the official connection of the two stations
 osaka-yotsubashi,hommachi,365,The 四つ橋線 platform of 本町 is about 359 m from the 御堂筋線 platform; one station of the operator
 osaka-yotsubashi,shinsaibashi,340,四ツ橋 is about 334 m from the 御堂筋線 platform of 心斎橋; the operator treats them as one transfer station
+hankai-uemachi,sumiyoshi-higashi,290,神ノ木 is about 285 m from the 南海高野線 platform of 住吉東; the station tables of both lines name the connection
+hankyu-kobe,osaka,430,大阪梅田 is about 426 m from the 大阪環状線 platform of 大阪; the station tables of both lines name the connection
+hankyu-kobe,sannomiya,275,神戸三宮 is about 272 m from the 琵琶湖・京都・神戸線 platform of 三ノ宮; the station tables of both lines name the connection
+hankyu-kobe,kobe,270,高速神戸 is about 264 m from the 琵琶湖・京都・神戸線 platform of 神戸; the station tables of both lines name the connection
+hankyu-kyoto,osaka,460,大阪梅田 is about 457 m from the 大阪環状線 platform of 大阪; the station tables of both lines name the connection
+hankyu-takarazuka,osaka,460,大阪梅田 is about 457 m from the 大阪環状線 platform of 大阪; the station tables of both lines name the connection
+hankyu-takarazuka,kawanishi-ikeda,440,川西能勢口 is about 436 m from the JR宝塚線・福知山線 platform of 川西池田; the station tables of both lines name the connection
+hanshin-main,kobe,270,高速神戸 is about 264 m from the 琵琶湖・京都・神戸線 platform of 神戸; the station tables of both lines name the connection
+hanshin-namba,sakuragawa,350,One station; the 阪神なんば線 platform of 桜川 is about 347 m from the 千日前線 platform
+jrw-gakkentoshi,fukushima,275,新福島 is about 272 m from the 大阪環状線 platform of 福島; the station tables of both lines name the connection
+jrw-osaka-higashi,awaji,310,JR淡路 is about 305 m from the 阪急京都線 platform of 淡路; the station tables of both lines name the connection
+keihan-ishiyama,otsukyo,270,京阪大津京 is about 263 m from the 湖西線 platform of 大津京; the station tables of both lines name the connection
+keihan-katano,kawachi-iwafune,315,河内森 is about 312 m from the 学研都市線・JR東西線 platform of 河内磐船; the station tables of both lines name the connection
+keihan-main,kyoto-kawaramachi,310,祇園四条 is about 305 m from the 阪急京都線 platform of 京都河原町; the station tables of both lines name the connection
+keihan-nakanoshima,yodoyabashi,345,大江橋 is about 340 m from the 御堂筋線 platform of 淀屋橋; the station tables of both lines name the connection
+keihan-nakanoshima,higobashi,320,渡辺橋 is about 317 m from the 四つ橋線 platform of 肥後橋; the station tables of both lines name the connection
+kintetsu-domyoji,ando,415,柏原南口 is about 411 m from the 近鉄大阪線 platform of 安堂; the station tables of both lines name the connection
+kintetsu-nara,tanimachi-kyuchome,360,大阪上本町 is about 353 m from the 谷町線 platform of 谷町九丁目; the station tables of both lines name the connection
+kintetsu-osaka,tanimachi-kyuchome,540,大阪上本町 is about 533 m from the 谷町線 platform of 谷町九丁目; the station tables of both lines name the connection
+kintetsu-osaka,kashiwara,430,堅下 is about 425 m from the 大和路線 platform of 柏原; the station tables of both lines name the connection
+kobe-kaigan,sannomiya,350,三宮・花時計前 is about 343 m from the 琵琶湖・京都・神戸線 platform of 三ノ宮; the station tables of both lines name the connection
+kobe-kaigan,motomachi,285,旧居留地・大丸前 is about 278 m from the 琵琶湖・京都・神戸線 platform of 元町; the station tables of both lines name the connection
+kobe-seishin,sannomiya,265,三宮 is about 261 m from the 琵琶湖・京都・神戸線 platform of 三ノ宮; the station tables of both lines name the connection
+nankai-koya,osaka-namba,405,One station; the 南海高野線 platform of 難波 is about 401 m from the 御堂筋線 platform
+nankai-main,osaka-namba,405,One station; the 南海本線 platform of 難波 is about 401 m from the 御堂筋線 platform
+nankai-shiomibashi,ashiharabashi,350,芦原町 is about 343 m from the 大阪環状線 platform of 芦原橋; the station tables of both lines name the connection
+nankai-shiomibashi,sakuragawa,385,汐見橋 is about 382 m from the 千日前線 platform of 桜川; the station tables of both lines name the connection
+nose-myoken,kawanishi-ikeda,440,川西能勢口 is about 435 m from the JR宝塚線・福知山線 platform of 川西池田; the station tables of both lines name the connection
+osaka-tanimachi,noe,505,野江内代 is about 502 m from the 京阪本線・鴨東線 platform of 野江; the station tables of both lines name the connection
+randen-arashiyama,saga-arashiyama,265,嵐電嵯峨 is about 258 m from the 嵯峨野線 platform of 嵯峨嵐山; the station tables of both lines name the connection
+sanyo-main,himeji,265,山陽姫路 is about 262 m from the 琵琶湖・京都・神戸線 platform of 姫路; the station tables of both lines name the connection
+keihan-uji,rokujizo,395,One station; the 京阪宇治線 platform of 六地蔵 is about 389 m from the 奈良線 platform
+kintetsu-kyoto,kyotanabe,430,新田辺 is about 424 m from the 学研都市線・JR東西線 platform of 京田辺; the station tables of both lines name the connection
+osaka-monorail,senri-chuo,265,One station; the 大阪モノレール線 platform of 千里中央 is about 258 m from the 北大阪急行線 platform

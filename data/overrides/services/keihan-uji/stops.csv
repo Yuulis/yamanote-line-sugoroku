@@ -1,0 +1,9 @@
+order,station_id,station_number,platform_selector,original_name,n02_name,n02_operator,source_reason
+0,chushojima,KH28,line=宇治線;group=006245;code=006246,中書島,中書島,京阪電気鉄道,"Added for v3.0.0 (Issue #238); order from N02, number and operating distance from https://ja.wikipedia.org/wiki/京阪宇治線, municipality from the GSI reverse geocoder."
+1,kangetsukyo,KH71,line=宇治線;group=006241;code=006241,観月橋,観月橋,京阪電気鉄道,"Added for v3.0.0 (Issue #238); order from N02, number and operating distance from https://ja.wikipedia.org/wiki/京阪宇治線, municipality from the GSI reverse geocoder."
+2,momoyama-minamiguchi,KH72,line=宇治線;group=006235;code=006235,桃山南口,桃山南口,京阪電気鉄道,"Added for v3.0.0 (Issue #238); order from N02, number and operating distance from https://ja.wikipedia.org/wiki/京阪宇治線, municipality from the GSI reverse geocoder."
+3,rokujizo,KH73,line=宇治線;group=006231;code=006231,六地蔵,六地蔵,京阪電気鉄道,"Added for v3.0.0 (Issue #238); order from N02, number and operating distance from https://ja.wikipedia.org/wiki/京阪宇治線, municipality from the GSI reverse geocoder."
+4,kowata,KH74,line=宇治線;group=006247;code=006247,木幡,木幡,京阪電気鉄道,"Added for v3.0.0 (Issue #238); order from N02, number and operating distance from https://ja.wikipedia.org/wiki/京阪宇治線, municipality from the GSI reverse geocoder."
+5,obaku,KH75,line=宇治線;group=006276;code=006276,黄檗,黄檗,京阪電気鉄道,"Added for v3.0.0 (Issue #238); order from N02, number and operating distance from https://ja.wikipedia.org/wiki/京阪宇治線, municipality from the GSI reverse geocoder."
+6,mimurodo,KH76,line=宇治線;group=006311;code=006311,三室戸,三室戸,京阪電気鉄道,"Added for v3.0.0 (Issue #238); order from N02, number and operating distance from https://ja.wikipedia.org/wiki/京阪宇治線, municipality from the GSI reverse geocoder."
+7,uji-kyoto,KH77,line=宇治線;group=006319;code=006319,宇治,宇治,京阪電気鉄道,"Added for v3.0.0 (Issue #238); order from N02, number and operating distance from https://ja.wikipedia.org/wiki/京阪宇治線, municipality from the GSI reverse geocoder."

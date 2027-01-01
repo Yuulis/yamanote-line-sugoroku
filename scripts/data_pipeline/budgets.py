@@ -21,7 +21,7 @@ BUDGET_PROFILES: dict[str, dict[str, int]] = {
     },
     "capital-region": {
         "geojsonRaw": 4_194_304,
-        "geojsonGzip": 460_800,
+        "geojsonGzip": 563_200,
         "totalRaw": 8_388_608,
         "totalGzip": 921_600,
         "references": 20_000,

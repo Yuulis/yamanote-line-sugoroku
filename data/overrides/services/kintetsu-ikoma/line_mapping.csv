@@ -1,0 +1,12 @@
+from_id,to_id,n02_line,via,route,compose
+ikoma,nabata,生駒線,,,
+nabata,ichibu,生駒線,,,
+ichibu,minami-ikoma,生駒線,,,
+minami-ikoma,haginodai,生駒線,,,
+haginodai,higashiyama,生駒線,,,
+higashiyama,motosanjoguchi,生駒線,,,
+motosanjoguchi,heguri,生駒線,,,
+heguri,tatsutagawa,生駒線,,,
+tatsutagawa,seya-kitaguchi,生駒線,,,
+seya-kitaguchi,shigisanshita,生駒線,,,
+shigisanshita,oji-nara,生駒線,,,

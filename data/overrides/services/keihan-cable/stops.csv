@@ -1,0 +1,3 @@
+order,station_id,station_number,platform_selector,original_name,n02_name,n02_operator,source_reason
+0,iwashimizu-hachimangu,KH80,line=鋼索線;group=006352;code=006352,ケーブル八幡宮口,ケーブル八幡宮口,京阪電気鉄道,"Added for v3.0.0 (Issue #238); order from N02, number and operating distance from https://ja.wikipedia.org/wiki/京阪鋼索線, municipality from the GSI reverse geocoder."
+1,cable-hachimangu-sanjo,KH81,line=鋼索線;group=006358;code=006358,ケーブル八幡宮山上,ケーブル八幡宮山上,京阪電気鉄道,"Added for v3.0.0 (Issue #238); order from N02, number and operating distance from https://ja.wikipedia.org/wiki/京阪鋼索線, municipality from the GSI reverse geocoder."

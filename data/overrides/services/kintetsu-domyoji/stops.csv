@@ -1,0 +1,4 @@
+order,station_id,station_number,platform_selector,original_name,n02_name,n02_operator,source_reason
+0,domyoji,N15,line=道明寺線;group=007688;code=007688,道明寺,道明寺,近畿日本鉄道,"Added for v3.0.0 (Issue #238); order from N02, number and operating distance from https://ja.wikipedia.org/wiki/近鉄道明寺線, municipality from the GSI reverse geocoder."
+1,ando,N16,line=道明寺線;group=007652;code=007652,柏原南口,柏原南口,近畿日本鉄道,"Added for v3.0.0 (Issue #238); order from N02, number and operating distance from https://ja.wikipedia.org/wiki/近鉄道明寺線, municipality from the GSI reverse geocoder."
+2,kashiwara,N17,line=道明寺線;group=007636;code=007637,柏原,柏原,近畿日本鉄道,"Added for v3.0.0 (Issue #238); order from N02, number and operating distance from https://ja.wikipedia.org/wiki/近鉄道明寺線, municipality from the GSI reverse geocoder."

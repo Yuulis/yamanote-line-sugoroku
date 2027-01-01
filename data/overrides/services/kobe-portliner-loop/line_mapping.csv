@@ -1,0 +1,5 @@
+from_id,to_id,n02_line,via,route,compose
+shimin-hiroba,minami-koen,ポートアイランド線,,,
+minami-koen,naka-futo,ポートアイランド線,,,
+naka-futo,kita-futo,ポートアイランド線,,,
+kita-futo,naka-koen,ポートアイランド線,,,

@@ -50,6 +50,7 @@ const EXPECTED_UNCODED_IDS: readonly string[] = [
   "yokohama-seaside", "utsunomiya-lrt", "yukarigaoka", "kominato", "isumi", "joso", "ryugasaki", "oarai-kashima",
   "hitachinaka", "moka", "joshin", "jomo", "yagan", "takao-cable",
   "jrw-wadamisaki", "tokaido-shinkansen",
+  "osaka-monorail", "osaka-monorail-saito", "mizuma", "eizan-cable",
 ];
 
 const OPERATOR_SYMBOLS: Readonly<Record<string, ReadonlySet<string>>> = {
@@ -88,7 +89,21 @@ const OPERATOR_SYMBOLS: Readonly<Record<string, ReadonlySet<string>>> = {
   "hakone-": new Set(["OH"]),
   "daiyuzan": new Set(["ID"]),
   "jrw-": new Set(["O", "A", "B", "H", "G", "D", "E", "Q", "R", "S", "F", "P", "T", "U", "I"]),
-  "osaka-": new Set(["M", "T", "Y", "C", "S", "K", "N", "I"]),
+  "osaka-": new Set(["M", "T", "Y", "C", "S", "K", "N", "I", "P"]),
+  "hankyu-": new Set(["HK"]),
+  "hanshin-": new Set(["HS"]),
+  "keihan-": new Set(["KH", "OT"]),
+  "kintetsu-": new Set(["D", "A", "B", "F", "C", "G", "H", "I", "J", "N", "O", "P", "Y", "Z"]),
+  "nankai-": new Set(["NK"]),
+  "sanyo-": new Set(["SY"]),
+  "shintetsu-": new Set(["KB"]),
+  "kobe-": new Set(["S", "K", "P", "R"]),
+  "nose-": new Set(["NS"]),
+  "kita-osaka": new Set(["M"]),
+  "hankai-": new Set(["HN"]),
+  "kyoto-": new Set(["K", "T"]),
+  "randen-": new Set(["A", "B"]),
+  "eiden-": new Set(["E"]),
 };
 
 const EXPECTED_SPOT_CODES: Readonly<Record<string, string>> = {
@@ -123,6 +138,11 @@ const EXPECTED_SPOT_CODES: Readonly<Record<string, string>> = {
   rinkai: "R",
   "jrw-osaka-loop": "O",
   "osaka-midosuji": "M",
+  "hankyu-kyoto": "HK",
+  "kintetsu-nara": "A",
+  "nankai-koya": "NK",
+  "kobe-portliner": "P",
+  "randen-kitano": "B",
 };
 
 describe("line badge catalogue", () => {
@@ -132,8 +152,8 @@ describe("line badge catalogue", () => {
     const uncodedIds: string[] = [...NO_CODE_LINE_GROUP_IDS];
 
     expect(new Set([...codedIds, ...uncodedIds])).toEqual(new Set(manifestIds));
-    expect(codedIds.length).toBe(150);
-    expect(uncodedIds.length).toBe(35);
+    expect(codedIds.length).toBe(216);
+    expect(uncodedIds.length).toBe(39);
     expect(codedIds.filter((id: string) => NO_CODE_LINE_GROUP_IDS.has(id))).toEqual([]);
     expect(new Set(uncodedIds)).toEqual(new Set(EXPECTED_UNCODED_IDS));
   });

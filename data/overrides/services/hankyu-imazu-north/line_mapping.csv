@@ -1,0 +1,8 @@
+from_id,to_id,n02_line,via,route,compose
+takarazuka,takarazuka-minamiguchi,今津線,,,
+takarazuka-minamiguchi,sakasegawa,今津線,,,
+sakasegawa,obayashi,今津線,,,
+obayashi,nigawa,今津線,,,
+nigawa,kotoen,今津線,,,
+kotoen,mondo-yakujin,今津線,,,
+mondo-yakujin,nishinomiya-kitaguchi,今津線,,,

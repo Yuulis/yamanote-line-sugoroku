@@ -1,0 +1,4 @@
+order,station_id,station_number,platform_selector,original_name,n02_name,n02_operator,source_reason
+0,izumisano,NK30,line=空港線;group=007992;code=007992,泉佐野,泉佐野,南海電気鉄道,"Added for v3.0.0 (Issue #238); order from N02, number and operating distance from https://ja.wikipedia.org/wiki/南海空港線, municipality from the GSI reverse geocoder."
+1,rinku-town,NK31,line=空港線;group=007996;code=007997,りんくうタウン,りんくうタウン,南海電気鉄道,"Added for v3.0.0 (Issue #238); order from N02, number and operating distance from https://ja.wikipedia.org/wiki/南海空港線, municipality from the GSI reverse geocoder."
+2,kansai-airport,NK32,line=空港線;group=007958;code=007959,関西空港,関西空港,南海電気鉄道,"Added for v3.0.0 (Issue #238); order from N02, number and operating distance from https://ja.wikipedia.org/wiki/南海空港線, municipality from the GSI reverse geocoder."

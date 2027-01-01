@@ -1,0 +1,8 @@
+from_id,to_id,n02_line,via,route,compose
+nagata-osaka,aramoto,けいはんな線,,,
+aramoto,yoshita,けいはんな線,,,
+yoshita,shin-ishikiri,けいはんな線,,,
+shin-ishikiri,ikoma,けいはんな線,,,
+ikoma,shiraniwadai,けいはんな線,,,
+shiraniwadai,gakken-kita-ikoma,けいはんな線,,,
+gakken-kita-ikoma,gakken-nara-tomigaoka,けいはんな線,,,

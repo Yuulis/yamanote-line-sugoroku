@@ -924,6 +924,356 @@
       "id": "tokaido-shinkansen",
       "name": "東海道新幹線",
       "color": "#0067C0"
+    },
+    {
+      "id": "hankyu-kobe",
+      "name": "阪急神戸線",
+      "color": "#007AC4"
+    },
+    {
+      "id": "hankyu-takarazuka",
+      "name": "阪急宝塚線",
+      "color": "#F26627"
+    },
+    {
+      "id": "hankyu-kyoto",
+      "name": "阪急京都線",
+      "color": "#2A9B50"
+    },
+    {
+      "id": "hankyu-senri",
+      "name": "阪急千里線",
+      "color": "#2A9B50"
+    },
+    {
+      "id": "hankyu-imazu-north",
+      "name": "阪急今津線 (宝塚–西宮北口)",
+      "color": "#007AC4"
+    },
+    {
+      "id": "hankyu-imazu-south",
+      "name": "阪急今津線 (西宮北口–今津)",
+      "color": "#007AC4"
+    },
+    {
+      "id": "hankyu-itami",
+      "name": "阪急伊丹線",
+      "color": "#007AC4"
+    },
+    {
+      "id": "hankyu-koyo",
+      "name": "阪急甲陽線",
+      "color": "#007AC4"
+    },
+    {
+      "id": "hankyu-minoo",
+      "name": "阪急箕面線",
+      "color": "#F26627"
+    },
+    {
+      "id": "hankyu-arashiyama",
+      "name": "阪急嵐山線",
+      "color": "#2A9B50"
+    },
+    {
+      "id": "hanshin-main",
+      "name": "阪神本線",
+      "color": "#1F64B1"
+    },
+    {
+      "id": "hanshin-namba",
+      "name": "阪神なんば線",
+      "color": "#1F64B1"
+    },
+    {
+      "id": "hanshin-mukogawa",
+      "name": "阪神武庫川線",
+      "color": "#1F64B1"
+    },
+    {
+      "id": "keihan-main",
+      "name": "京阪本線・鴨東線",
+      "color": "#1D2088"
+    },
+    {
+      "id": "keihan-nakanoshima",
+      "name": "京阪中之島線",
+      "color": "#1D2088"
+    },
+    {
+      "id": "keihan-katano",
+      "name": "京阪交野線",
+      "color": "#1D2088"
+    },
+    {
+      "id": "keihan-uji",
+      "name": "京阪宇治線",
+      "color": "#1D2088"
+    },
+    {
+      "id": "keihan-keishin",
+      "name": "京阪京津線",
+      "color": "#AACE24"
+    },
+    {
+      "id": "keihan-ishiyama",
+      "name": "京阪石山坂本線",
+      "color": "#70C8E0"
+    },
+    {
+      "id": "keihan-cable",
+      "name": "石清水八幡宮参道ケーブル",
+      "color": "#1D2088"
+    },
+    {
+      "id": "kintetsu-osaka",
+      "name": "近鉄大阪線",
+      "color": "#4694D1"
+    },
+    {
+      "id": "kintetsu-nara",
+      "name": "近鉄奈良線・難波線",
+      "color": "#D21644"
+    },
+    {
+      "id": "kintetsu-kyoto",
+      "name": "近鉄京都線・橿原線",
+      "color": "#FAB202"
+    },
+    {
+      "id": "kintetsu-minami-osaka",
+      "name": "近鉄南大阪線・吉野線",
+      "color": "#028E46"
+    },
+    {
+      "id": "kintetsu-keihanna",
+      "name": "近鉄けいはんな線",
+      "color": "#65C03A"
+    },
+    {
+      "id": "kintetsu-ikoma",
+      "name": "近鉄生駒線",
+      "color": "#D21644"
+    },
+    {
+      "id": "kintetsu-tenri",
+      "name": "近鉄天理線",
+      "color": "#FAB202"
+    },
+    {
+      "id": "kintetsu-tawaramoto",
+      "name": "近鉄田原本線",
+      "color": "#FAB202"
+    },
+    {
+      "id": "kintetsu-shigi",
+      "name": "近鉄信貴線",
+      "color": "#4694D1"
+    },
+    {
+      "id": "kintetsu-domyoji",
+      "name": "近鉄道明寺線",
+      "color": "#028E46"
+    },
+    {
+      "id": "kintetsu-nagano",
+      "name": "近鉄長野線",
+      "color": "#028E46"
+    },
+    {
+      "id": "kintetsu-gose",
+      "name": "近鉄御所線",
+      "color": "#028E46"
+    },
+    {
+      "id": "kintetsu-ikoma-cable",
+      "name": "生駒ケーブル",
+      "color": "#DD9966"
+    },
+    {
+      "id": "kintetsu-nishishigi-cable",
+      "name": "西信貴ケーブル",
+      "color": "#DD9966"
+    },
+    {
+      "id": "nankai-main",
+      "name": "南海本線",
+      "color": "#0077CE"
+    },
+    {
+      "id": "nankai-koya",
+      "name": "南海高野線",
+      "color": "#11823C"
+    },
+    {
+      "id": "nankai-shiomibashi",
+      "name": "南海汐見橋線",
+      "color": "#11823C"
+    },
+    {
+      "id": "nankai-senboku",
+      "name": "南海泉北線",
+      "color": "#B1BC3A"
+    },
+    {
+      "id": "nankai-airport",
+      "name": "南海空港線",
+      "color": "#594BAC"
+    },
+    {
+      "id": "nankai-takashinohama",
+      "name": "南海高師浜線",
+      "color": "#727878"
+    },
+    {
+      "id": "nankai-tanagawa",
+      "name": "南海多奈川線",
+      "color": "#727878"
+    },
+    {
+      "id": "nankai-kada",
+      "name": "南海加太線",
+      "color": "#727878"
+    },
+    {
+      "id": "nankai-wakayamako",
+      "name": "南海和歌山港線",
+      "color": "#727878"
+    },
+    {
+      "id": "nankai-cable",
+      "name": "高野山ケーブル",
+      "color": "#11823C"
+    },
+    {
+      "id": "sanyo-main",
+      "name": "山陽電鉄本線",
+      "color": "#E60012"
+    },
+    {
+      "id": "sanyo-aboshi",
+      "name": "山陽電鉄網干線",
+      "color": "#E60012"
+    },
+    {
+      "id": "shintetsu-arima",
+      "name": "神鉄有馬線",
+      "color": "#DD0033"
+    },
+    {
+      "id": "shintetsu-sanda",
+      "name": "神鉄三田線",
+      "color": "#DD0033"
+    },
+    {
+      "id": "shintetsu-koentoshi",
+      "name": "神鉄公園都市線",
+      "color": "#DD0033"
+    },
+    {
+      "id": "shintetsu-ao",
+      "name": "神鉄粟生線",
+      "color": "#DD0033"
+    },
+    {
+      "id": "kobe-seishin",
+      "name": "神戸市営地下鉄西神・山手線",
+      "color": "#00AE8E"
+    },
+    {
+      "id": "kobe-kaigan",
+      "name": "神戸市営地下鉄海岸線",
+      "color": "#267DCE"
+    },
+    {
+      "id": "kobe-portliner",
+      "name": "ポートライナー",
+      "color": "#056637"
+    },
+    {
+      "id": "kobe-rokkoliner",
+      "name": "六甲ライナー",
+      "color": "#9686BD"
+    },
+    {
+      "id": "nose-myoken",
+      "name": "能勢電鉄妙見線",
+      "color": "#008000"
+    },
+    {
+      "id": "nose-nissei",
+      "name": "能勢電鉄日生線",
+      "color": "#008000"
+    },
+    {
+      "id": "kita-osaka",
+      "name": "北大阪急行線",
+      "color": "#ED1A3D"
+    },
+    {
+      "id": "osaka-monorail",
+      "name": "大阪モノレール線",
+      "color": "#111986"
+    },
+    {
+      "id": "osaka-monorail-saito",
+      "name": "大阪モノレール彩都線",
+      "color": "#111986"
+    },
+    {
+      "id": "osaka-newtram",
+      "name": "ニュートラム (南港ポートタウン線)",
+      "color": "#00A0DE"
+    },
+    {
+      "id": "hankai-hankai",
+      "name": "阪堺線",
+      "color": "#008000"
+    },
+    {
+      "id": "hankai-uemachi",
+      "name": "上町線",
+      "color": "#FFA500"
+    },
+    {
+      "id": "mizuma",
+      "name": "水間鉄道水間線",
+      "color": "#87CEEB"
+    },
+    {
+      "id": "kyoto-karasuma",
+      "name": "京都市営地下鉄烏丸線",
+      "color": "#3CB371"
+    },
+    {
+      "id": "kyoto-tozai",
+      "name": "京都市営地下鉄東西線",
+      "color": "#FF4500"
+    },
+    {
+      "id": "randen-arashiyama",
+      "name": "嵐電嵐山本線",
+      "color": "#D7003A"
+    },
+    {
+      "id": "randen-kitano",
+      "name": "嵐電北野線",
+      "color": "#5654A2"
+    },
+    {
+      "id": "eiden-main",
+      "name": "叡山電鉄叡山本線",
+      "color": "#007F00"
+    },
+    {
+      "id": "eiden-kurama",
+      "name": "叡山電鉄鞍馬線",
+      "color": "#FF0000"
+    },
+    {
+      "id": "eizan-cable",
+      "name": "叡山ケーブル",
+      "color": "#FF0000"
     }
   ],
   "services": [
@@ -20325,7 +20675,7 @@
         "osakajo-kitazume",
         "minami-morimachi",
         "osaka",
-        "shin-fukushima",
+        "fukushima",
         "noda-hanshin",
         "mitejima",
         "kashima",
@@ -20446,7 +20796,7 @@
           135.49706,
           34.698376
         ],
-        "shin-fukushima": [
+        "fukushima": [
           135.485555,
           34.69488
         ],
@@ -21227,7 +21577,7 @@
       ],
       "stationIds": [
         "otori",
-        "higashi-hagoromo"
+        "hagoromo"
       ],
       "circular": false,
       "color": "#FFA94D",
@@ -21240,7 +21590,7 @@
           135.458565,
           34.53201
         ],
-        "higashi-hagoromo": [
+        "hagoromo": [
           135.4428,
           34.535005
         ]
@@ -21300,14 +21650,14 @@
         "osaka",
         "shin-osaka",
         "minami-suita",
-        "jr-awaji",
+        "awaji",
         "shirokitakoendori",
-        "noe-uchindai",
+        "noe",
         "shigino",
         "hanaten",
         "takaida-chuo",
-        "jr-kawachi-eiwa",
-        "jr-shuntokumichi",
+        "kawachi-eiwa",
+        "shuntokumichi",
         "jr-nagase",
         "kizuri-kamikita",
         "shin-kami",
@@ -21332,7 +21682,7 @@
           135.51129,
           34.749455
         ],
-        "jr-awaji": [
+        "awaji": [
           135.519815,
           34.740801
         ],
@@ -21340,7 +21690,7 @@
           135.530601,
           34.723702
         ],
-        "noe-uchindai": [
+        "noe": [
           135.541391,
           34.706841
         ],
@@ -21356,11 +21706,11 @@
           135.572395,
           34.678827
         ],
-        "jr-kawachi-eiwa": [
+        "kawachi-eiwa": [
           135.572315,
           34.66433
         ],
-        "jr-shuntokumichi": [
+        "shuntokumichi": [
           135.572481,
           34.658654
         ],
@@ -22023,7 +22373,7 @@
         "taishibashi-imaichi",
         "sembayashi-omiya",
         "sekime-takadono",
-        "noe-uchindai",
+        "noe",
         "miyakojima",
         "tenjimbashisuji-rokuchome",
         "nakazakicho",
@@ -22072,7 +22422,7 @@
           135.54542,
           34.715163
         ],
-        "noe-uchindai": [
+        "noe": [
           135.53835,
           34.709161
         ],
@@ -22791,6 +23141,6231 @@
         "shin-osaka": [
           135.500035,
           34.73368
+        ]
+      },
+      "endpoints": {
+        "first": "terminus",
+        "last": "terminus"
+      }
+    },
+    {
+      "id": "hankyu-kobe",
+      "name": "阪急神戸線",
+      "operator": "阪急電鉄",
+      "kind": "local",
+      "lineIds": [
+        "hankyu-kobe"
+      ],
+      "stationIds": [
+        "osaka",
+        "nakatsu-osaka",
+        "juso",
+        "kanzakigawa",
+        "sonoda",
+        "tsukaguchi-hyogo",
+        "mukonoso",
+        "nishinomiya-kitaguchi",
+        "shukugawa",
+        "ashiyagawa",
+        "okamoto-hyogo",
+        "mikage",
+        "rokko",
+        "oji-koen",
+        "kasuganomichi",
+        "sannomiya",
+        "hanakuma",
+        "kobe",
+        "shinkaichi"
+      ],
+      "circular": false,
+      "color": "#007AC4",
+      "directionLabels": {
+        "forward": "新開地方面",
+        "backward": "大阪梅田方面"
+      },
+      "platformCoordinates": {
+        "osaka": [
+          135.49807,
+          34.70554
+        ],
+        "nakatsu-osaka": [
+          135.492525,
+          34.709875
+        ],
+        "juso": [
+          135.4821,
+          34.720245
+        ],
+        "kanzakigawa": [
+          135.473127,
+          34.73198
+        ],
+        "sonoda": [
+          135.44811,
+          34.751845
+        ],
+        "tsukaguchi-hyogo": [
+          135.4161,
+          34.75286
+        ],
+        "mukonoso": [
+          135.39386,
+          34.751655
+        ],
+        "nishinomiya-kitaguchi": [
+          135.356455,
+          34.745911
+        ],
+        "shukugawa": [
+          135.32806,
+          34.742258
+        ],
+        "ashiyagawa": [
+          135.300732,
+          34.736362
+        ],
+        "okamoto-hyogo": [
+          135.27594,
+          34.729175
+        ],
+        "mikage": [
+          135.251875,
+          34.72457
+        ],
+        "rokko": [
+          135.2337,
+          34.719475
+        ],
+        "oji-koen": [
+          135.21864,
+          34.71034
+        ],
+        "kasuganomichi": [
+          135.205351,
+          34.702991
+        ],
+        "sannomiya": [
+          135.192855,
+          34.693145
+        ],
+        "hanakuma": [
+          135.181245,
+          34.686465
+        ],
+        "kobe": [
+          135.175465,
+          34.6799
+        ],
+        "shinkaichi": [
+          135.16993,
+          34.676455
+        ]
+      },
+      "endpoints": {
+        "first": "terminus",
+        "last": "terminus"
+      }
+    },
+    {
+      "id": "hankyu-takarazuka",
+      "name": "阪急宝塚線",
+      "operator": "阪急電鉄",
+      "kind": "local",
+      "lineIds": [
+        "hankyu-takarazuka"
+      ],
+      "stationIds": [
+        "osaka",
+        "nakatsu-osaka",
+        "juso",
+        "mikuni",
+        "shonai",
+        "hattori-tenjin",
+        "sone-osaka",
+        "okamachi",
+        "toyonaka",
+        "hotarugaike",
+        "ishibashi-handai-mae",
+        "ikeda",
+        "kawanishi-ikeda",
+        "hibarigaoka-hanayashiki",
+        "yamamoto",
+        "nakayama-kannon",
+        "mefu-jinja",
+        "kiyoshikojin",
+        "takarazuka"
+      ],
+      "circular": false,
+      "color": "#F26627",
+      "directionLabels": {
+        "forward": "宝塚方面",
+        "backward": "大阪梅田方面"
+      },
+      "platformCoordinates": {
+        "osaka": [
+          135.498585,
+          34.705615
+        ],
+        "nakatsu-osaka": [
+          135.492575,
+          34.710005
+        ],
+        "juso": [
+          135.482346,
+          34.720744
+        ],
+        "mikuni": [
+          135.482975,
+          34.737474
+        ],
+        "shonai": [
+          135.47514,
+          34.750345
+        ],
+        "hattori-tenjin": [
+          135.47518,
+          34.76293
+        ],
+        "sone-osaka": [
+          135.46773,
+          34.77094
+        ],
+        "okamachi": [
+          135.46507,
+          34.77892
+        ],
+        "toyonaka": [
+          135.462007,
+          34.787208
+        ],
+        "hotarugaike": [
+          135.44923,
+          34.794645
+        ],
+        "ishibashi-handai-mae": [
+          135.44549,
+          34.808195
+        ],
+        "ikeda": [
+          135.42563,
+          34.8216
+        ],
+        "kawanishi-ikeda": [
+          135.4134,
+          34.827462
+        ],
+        "hibarigaoka-hanayashiki": [
+          135.40291,
+          34.82732
+        ],
+        "yamamoto": [
+          135.38849,
+          34.82195
+        ],
+        "nakayama-kannon": [
+          135.36929,
+          34.81954
+        ],
+        "mefu-jinja": [
+          135.361676,
+          34.816206
+        ],
+        "kiyoshikojin": [
+          135.353445,
+          34.811195
+        ],
+        "takarazuka": [
+          135.340895,
+          34.810485
+        ]
+      },
+      "endpoints": {
+        "first": "terminus",
+        "last": "terminus"
+      }
+    },
+    {
+      "id": "hankyu-kyoto",
+      "name": "阪急京都線",
+      "operator": "阪急電鉄",
+      "kind": "local",
+      "lineIds": [
+        "hankyu-kyoto"
+      ],
+      "stationIds": [
+        "osaka",
+        "juso",
+        "nishinakajima-minamigata",
+        "sozenji",
+        "awaji",
+        "kami-shinjo",
+        "aikawa",
+        "shojaku",
+        "settsu-shi",
+        "minami-ibaraki",
+        "ibaraki-shi",
+        "sojiji",
+        "tonda",
+        "takatsuki-shi",
+        "kammaki",
+        "minase",
+        "oyamazaki",
+        "nishiyama-tennozan",
+        "nagaoka-tenjin",
+        "nishi-muko",
+        "higashi-muko",
+        "rakusaiguchi",
+        "katsura",
+        "nishi-kyogoku",
+        "saiin",
+        "omiya-kyoto",
+        "karasuma",
+        "kyoto-kawaramachi"
+      ],
+      "circular": false,
+      "color": "#2A9B50",
+      "directionLabels": {
+        "forward": "京都河原町方面",
+        "backward": "大阪梅田方面"
+      },
+      "platformCoordinates": {
+        "osaka": [
+          135.498585,
+          34.705615
+        ],
+        "juso": [
+          135.482346,
+          34.720744
+        ],
+        "nishinakajima-minamigata": [
+          135.499295,
+          34.72571
+        ],
+        "sozenji": [
+          135.510165,
+          34.73101
+        ],
+        "awaji": [
+          135.516975,
+          34.73938
+        ],
+        "kami-shinjo": [
+          135.533015,
+          34.750065
+        ],
+        "aikawa": [
+          135.533644,
+          34.757575
+        ],
+        "shojaku": [
+          135.545634,
+          34.775456
+        ],
+        "settsu-shi": [
+          135.553684,
+          34.786369
+        ],
+        "minami-ibaraki": [
+          135.56501,
+          34.80219
+        ],
+        "ibaraki-shi": [
+          135.57568,
+          34.8165
+        ],
+        "sojiji": [
+          135.58479,
+          34.827165
+        ],
+        "tonda": [
+          135.59271,
+          34.83516
+        ],
+        "takatsuki-shi": [
+          135.623145,
+          34.849825
+        ],
+        "kammaki": [
+          135.6617,
+          34.872035
+        ],
+        "minase": [
+          135.667767,
+          34.877807
+        ],
+        "oyamazaki": [
+          135.681614,
+          34.89154
+        ],
+        "nishiyama-tennozan": [
+          135.688553,
+          34.912895
+        ],
+        "nagaoka-tenjin": [
+          135.69246,
+          34.92488
+        ],
+        "nishi-muko": [
+          135.70272,
+          34.93994
+        ],
+        "higashi-muko": [
+          135.70466,
+          34.953915
+        ],
+        "rakusaiguchi": [
+          135.70314,
+          34.96362
+        ],
+        "katsura": [
+          135.703236,
+          34.978899
+        ],
+        "nishi-kyogoku": [
+          135.718422,
+          34.992489
+        ],
+        "saiin": [
+          135.731965,
+          35.003565
+        ],
+        "omiya-kyoto": [
+          135.749565,
+          35.00365
+        ],
+        "karasuma": [
+          135.760375,
+          35.0037
+        ],
+        "kyoto-kawaramachi": [
+          135.76868,
+          35.00378
+        ]
+      },
+      "endpoints": {
+        "first": "terminus",
+        "last": "terminus"
+      }
+    },
+    {
+      "id": "hankyu-senri",
+      "name": "阪急千里線",
+      "operator": "阪急電鉄",
+      "kind": "local",
+      "lineIds": [
+        "hankyu-senri"
+      ],
+      "stationIds": [
+        "tenjimbashisuji-rokuchome",
+        "kunijima",
+        "awaji",
+        "shimo-shinjo",
+        "suita-osaka",
+        "toyotsu",
+        "kandai-mae",
+        "senriyama",
+        "minami-senri",
+        "yamada",
+        "kita-senri"
+      ],
+      "circular": false,
+      "color": "#2A9B50",
+      "directionLabels": {
+        "forward": "北千里方面",
+        "backward": "天神橋筋六丁目方面"
+      },
+      "platformCoordinates": {
+        "tenjimbashisuji-rokuchome": [
+          135.510754,
+          34.709865
+        ],
+        "kunijima": [
+          135.51167,
+          34.72867
+        ],
+        "awaji": [
+          135.516975,
+          34.73938
+        ],
+        "shimo-shinjo": [
+          135.5199,
+          34.746415
+        ],
+        "suita-osaka": [
+          135.517295,
+          34.759605
+        ],
+        "toyotsu": [
+          135.508948,
+          34.76454
+        ],
+        "kandai-mae": [
+          135.506041,
+          34.77095
+        ],
+        "senriyama": [
+          135.50551,
+          34.77898
+        ],
+        "minami-senri": [
+          135.50875,
+          34.79241
+        ],
+        "yamada": [
+          135.515615,
+          34.80386
+        ],
+        "kita-senri": [
+          135.51103,
+          34.819905
+        ]
+      },
+      "endpoints": {
+        "first": "terminus",
+        "last": "terminus"
+      }
+    },
+    {
+      "id": "hankyu-imazu-north",
+      "name": "阪急今津線 (宝塚–西宮北口)",
+      "operator": "阪急電鉄",
+      "kind": "local",
+      "lineIds": [
+        "hankyu-imazu-north"
+      ],
+      "stationIds": [
+        "takarazuka",
+        "takarazuka-minamiguchi",
+        "sakasegawa",
+        "obayashi",
+        "nigawa",
+        "kotoen",
+        "mondo-yakujin",
+        "nishinomiya-kitaguchi"
+      ],
+      "circular": false,
+      "color": "#007AC4",
+      "directionLabels": {
+        "forward": "西宮北口方面",
+        "backward": "宝塚方面"
+      },
+      "platformCoordinates": {
+        "takarazuka": [
+          135.340895,
+          34.810485
+        ],
+        "takarazuka-minamiguchi": [
+          135.34579,
+          34.803794
+        ],
+        "sakasegawa": [
+          135.350885,
+          34.797102
+        ],
+        "obayashi": [
+          135.352335,
+          34.78938
+        ],
+        "nigawa": [
+          135.35687,
+          34.77508
+        ],
+        "kotoen": [
+          135.35981,
+          34.766765
+        ],
+        "mondo-yakujin": [
+          135.35824,
+          34.757045
+        ],
+        "nishinomiya-kitaguchi": [
+          135.356757,
+          34.74655
+        ]
+      },
+      "endpoints": {
+        "first": "terminus",
+        "last": "terminus"
+      }
+    },
+    {
+      "id": "hankyu-imazu-south",
+      "name": "阪急今津線 (西宮北口–今津)",
+      "operator": "阪急電鉄",
+      "kind": "local",
+      "lineIds": [
+        "hankyu-imazu-south"
+      ],
+      "stationIds": [
+        "nishinomiya-kitaguchi",
+        "hanshin-kokudo",
+        "imazu"
+      ],
+      "circular": false,
+      "color": "#007AC4",
+      "directionLabels": {
+        "forward": "今津方面",
+        "backward": "西宮北口方面"
+      },
+      "platformCoordinates": {
+        "nishinomiya-kitaguchi": [
+          135.357209,
+          34.745585
+        ],
+        "hanshin-kokudo": [
+          135.354855,
+          34.73739
+        ],
+        "imazu": [
+          135.35162,
+          34.731945
+        ]
+      },
+      "endpoints": {
+        "first": "terminus",
+        "last": "terminus"
+      }
+    },
+    {
+      "id": "hankyu-itami",
+      "name": "阪急伊丹線",
+      "operator": "阪急電鉄",
+      "kind": "local",
+      "lineIds": [
+        "hankyu-itami"
+      ],
+      "stationIds": [
+        "tsukaguchi-hyogo",
+        "inano",
+        "shin-itami",
+        "itami-hyogo"
+      ],
+      "circular": false,
+      "color": "#007AC4",
+      "directionLabels": {
+        "forward": "伊丹方面",
+        "backward": "塚口方面"
+      },
+      "platformCoordinates": {
+        "tsukaguchi-hyogo": [
+          135.416279,
+          34.753086
+        ],
+        "inano": [
+          135.41564,
+          34.765065
+        ],
+        "shin-itami": [
+          135.41559,
+          34.772365
+        ],
+        "itami-hyogo": [
+          135.41373,
+          34.779915
+        ]
+      },
+      "endpoints": {
+        "first": "terminus",
+        "last": "terminus"
+      }
+    },
+    {
+      "id": "hankyu-koyo",
+      "name": "阪急甲陽線",
+      "operator": "阪急電鉄",
+      "kind": "local",
+      "lineIds": [
+        "hankyu-koyo"
+      ],
+      "stationIds": [
+        "shukugawa",
+        "kurakuenguchi",
+        "koyoen"
+      ],
+      "circular": false,
+      "color": "#007AC4",
+      "directionLabels": {
+        "forward": "甲陽園方面",
+        "backward": "夙川方面"
+      },
+      "platformCoordinates": {
+        "shukugawa": [
+          135.32806,
+          34.742665
+        ],
+        "kurakuenguchi": [
+          135.32894,
+          34.75006
+        ],
+        "koyoen": [
+          135.330733,
+          34.76055
+        ]
+      },
+      "endpoints": {
+        "first": "terminus",
+        "last": "terminus"
+      }
+    },
+    {
+      "id": "hankyu-minoo",
+      "name": "阪急箕面線",
+      "operator": "阪急電鉄",
+      "kind": "local",
+      "lineIds": [
+        "hankyu-minoo"
+      ],
+      "stationIds": [
+        "ishibashi-handai-mae",
+        "sakurai-osaka",
+        "makiochi",
+        "minoo"
+      ],
+      "circular": false,
+      "color": "#F26627",
+      "directionLabels": {
+        "forward": "箕面方面",
+        "backward": "石橋阪大前方面"
+      },
+      "platformCoordinates": {
+        "ishibashi-handai-mae": [
+          135.446207,
+          34.808139
+        ],
+        "sakurai-osaka": [
+          135.46083,
+          34.816695
+        ],
+        "makiochi": [
+          135.4659,
+          34.82347
+        ],
+        "minoo": [
+          135.468195,
+          34.83428
+        ]
+      },
+      "endpoints": {
+        "first": "terminus",
+        "last": "terminus"
+      }
+    },
+    {
+      "id": "hankyu-arashiyama",
+      "name": "阪急嵐山線",
+      "operator": "阪急電鉄",
+      "kind": "local",
+      "lineIds": [
+        "hankyu-arashiyama"
+      ],
+      "stationIds": [
+        "katsura",
+        "kami-katsura",
+        "matsuo-taisha",
+        "arashiyama"
+      ],
+      "circular": false,
+      "color": "#2A9B50",
+      "directionLabels": {
+        "forward": "嵐山方面",
+        "backward": "桂方面"
+      },
+      "platformCoordinates": {
+        "katsura": [
+          135.703105,
+          34.978897
+        ],
+        "kami-katsura": [
+          135.69621,
+          34.990025
+        ],
+        "matsuo-taisha": [
+          135.688285,
+          35.000175
+        ],
+        "arashiyama": [
+          135.68233,
+          35.00987
+        ]
+      },
+      "endpoints": {
+        "first": "terminus",
+        "last": "terminus"
+      }
+    },
+    {
+      "id": "hanshin-main",
+      "name": "阪神本線",
+      "operator": "阪神電気鉄道",
+      "kind": "local",
+      "lineIds": [
+        "hanshin-main"
+      ],
+      "stationIds": [
+        "osaka",
+        "fukushima",
+        "noda-hanshin",
+        "yodogawa",
+        "himejima",
+        "chibune",
+        "kuise",
+        "daimotsu",
+        "amagasaki-hyogo",
+        "deyashiki",
+        "amagasaki-center-pool-mae",
+        "mukogawa",
+        "naruomukogawajoshidai-mae",
+        "koshien",
+        "kusugawa",
+        "imazu",
+        "nishinomiya-hyogo",
+        "koroen",
+        "uchide",
+        "ashiya-hyogo",
+        "fukae",
+        "ogi",
+        "uozaki",
+        "sumiyoshi-hyogo",
+        "mikage-hyogo",
+        "ishiyagawa",
+        "shinzaike",
+        "oishi",
+        "nishinada",
+        "iwaya",
+        "kasuganomichi-hyogo",
+        "sannomiya",
+        "motomachi",
+        "nishi-motomachi",
+        "kobe",
+        "shinkaichi",
+        "daikai",
+        "nagata-kobe",
+        "nishidai"
+      ],
+      "circular": false,
+      "color": "#1F64B1",
+      "directionLabels": {
+        "forward": "西代方面",
+        "backward": "大阪梅田方面"
+      },
+      "platformCoordinates": {
+        "osaka": [
+          135.497285,
+          34.70152
+        ],
+        "fukushima": [
+          135.488275,
+          34.69607
+        ],
+        "noda-hanshin": [
+          135.47606,
+          34.6944
+        ],
+        "yodogawa": [
+          135.465205,
+          34.696195
+        ],
+        "himejima": [
+          135.45819,
+          34.70435
+        ],
+        "chibune": [
+          135.44535,
+          34.712255
+        ],
+        "kuise": [
+          135.43868,
+          34.71831
+        ],
+        "daimotsu": [
+          135.42601,
+          34.71665
+        ],
+        "amagasaki-hyogo": [
+          135.417315,
+          34.71851
+        ],
+        "deyashiki": [
+          135.40461,
+          34.71826
+        ],
+        "amagasaki-center-pool-mae": [
+          135.395181,
+          34.717853
+        ],
+        "mukogawa": [
+          135.382745,
+          34.718545
+        ],
+        "naruomukogawajoshidai-mae": [
+          135.370398,
+          34.719668
+        ],
+        "koshien": [
+          135.363275,
+          34.72396
+        ],
+        "kusugawa": [
+          135.35689,
+          34.72702
+        ],
+        "imazu": [
+          135.351735,
+          34.73089
+        ],
+        "nishinomiya-hyogo": [
+          135.339505,
+          34.73668
+        ],
+        "koroen": [
+          135.32889,
+          34.734315
+        ],
+        "uchide": [
+          135.315565,
+          34.731605
+        ],
+        "ashiya-hyogo": [
+          135.30355,
+          34.72777
+        ],
+        "fukae": [
+          135.29145,
+          34.72257
+        ],
+        "ogi": [
+          135.28065,
+          34.71698
+        ],
+        "uozaki": [
+          135.269685,
+          34.71268
+        ],
+        "sumiyoshi-hyogo": [
+          135.261265,
+          34.713055
+        ],
+        "mikage-hyogo": [
+          135.255533,
+          34.714937
+        ],
+        "ishiyagawa": [
+          135.249415,
+          34.71332
+        ],
+        "shinzaike": [
+          135.24057,
+          34.710605
+        ],
+        "oishi": [
+          135.23107,
+          34.707705
+        ],
+        "nishinada": [
+          135.224335,
+          34.705725
+        ],
+        "iwaya": [
+          135.21849,
+          34.7042
+        ],
+        "kasuganomichi-hyogo": [
+          135.208165,
+          34.69962
+        ],
+        "sannomiya": [
+          135.19533,
+          34.69386
+        ],
+        "motomachi": [
+          135.18694,
+          34.688895
+        ],
+        "nishi-motomachi": [
+          135.17967,
+          34.68401
+        ],
+        "kobe": [
+          135.175465,
+          34.6799
+        ],
+        "shinkaichi": [
+          135.16993,
+          34.676455
+        ],
+        "daikai": [
+          135.162155,
+          34.67152
+        ],
+        "nagata-kobe": [
+          135.150819,
+          34.666898
+        ],
+        "nishidai": [
+          135.14399,
+          34.6624
+        ]
+      },
+      "endpoints": {
+        "first": "terminus",
+        "last": "terminus"
+      }
+    },
+    {
+      "id": "hanshin-namba",
+      "name": "阪神なんば線",
+      "operator": "阪神電気鉄道",
+      "kind": "local",
+      "lineIds": [
+        "hanshin-namba"
+      ],
+      "stationIds": [
+        "amagasaki-hyogo",
+        "daimotsu",
+        "dekijima",
+        "fuku",
+        "dempo",
+        "chidoribashi",
+        "nishikujo",
+        "kujo",
+        "dome-mae-chiyozaki",
+        "sakuragawa",
+        "osaka-namba"
+      ],
+      "circular": false,
+      "color": "#1F64B1",
+      "directionLabels": {
+        "forward": "大阪難波方面",
+        "backward": "尼崎方面"
+      },
+      "platformCoordinates": {
+        "amagasaki-hyogo": [
+          135.417315,
+          34.71851
+        ],
+        "daimotsu": [
+          135.42591,
+          34.71644
+        ],
+        "dekijima": [
+          135.436845,
+          34.70727
+        ],
+        "fuku": [
+          135.442735,
+          34.699825
+        ],
+        "dempo": [
+          135.45161,
+          34.68927
+        ],
+        "chidoribashi": [
+          135.457765,
+          34.685375
+        ],
+        "nishikujo": [
+          135.46558,
+          34.68275
+        ],
+        "kujo": [
+          135.474447,
+          34.673452
+        ],
+        "dome-mae-chiyozaki": [
+          135.478756,
+          34.670308
+        ],
+        "sakuragawa": [
+          135.486525,
+          34.668427
+        ],
+        "osaka-namba": [
+          135.499103,
+          34.667041
+        ]
+      },
+      "endpoints": {
+        "first": "terminus",
+        "last": "terminus"
+      }
+    },
+    {
+      "id": "hanshin-mukogawa",
+      "name": "阪神武庫川線",
+      "operator": "阪神電気鉄道",
+      "kind": "local",
+      "lineIds": [
+        "hanshin-mukogawa"
+      ],
+      "stationIds": [
+        "mukogawa",
+        "higashi-naruo",
+        "suzaki",
+        "mukogawadanchimae"
+      ],
+      "circular": false,
+      "color": "#1F64B1",
+      "directionLabels": {
+        "forward": "武庫川団地前方面",
+        "backward": "武庫川方面"
+      },
+      "platformCoordinates": {
+        "mukogawa": [
+          135.381225,
+          34.71835
+        ],
+        "higashi-naruo": [
+          135.37915,
+          34.71272
+        ],
+        "suzaki": [
+          135.37796,
+          34.709
+        ],
+        "mukogawadanchimae": [
+          135.374855,
+          34.704935
+        ]
+      },
+      "endpoints": {
+        "first": "terminus",
+        "last": "terminus"
+      }
+    },
+    {
+      "id": "keihan-main",
+      "name": "京阪本線・鴨東線",
+      "operator": "京阪電気鉄道",
+      "kind": "local",
+      "lineIds": [
+        "keihan-main"
+      ],
+      "stationIds": [
+        "yodoyabashi",
+        "kitahama",
+        "temmabashi",
+        "kyobashi",
+        "noe",
+        "sekime-seiiku",
+        "morishoji",
+        "sembayashi",
+        "takii",
+        "doi",
+        "moriguchishi",
+        "nishisanso",
+        "kadoma-shi",
+        "furukawabashi",
+        "owada",
+        "kayashima",
+        "neyagawashi",
+        "korien",
+        "kozenji",
+        "hirakata-koen",
+        "hirakatashi",
+        "goten-yama",
+        "makino-osaka",
+        "kuzuha",
+        "hashimoto-kyoto",
+        "iwashimizu-hachimangu",
+        "yodo-kyoto",
+        "chushojima",
+        "fushimi-momoyama",
+        "tambabashi",
+        "sumizome",
+        "fujinomori",
+        "ryukokudai-mae-fukakusa",
+        "fushimi-inari",
+        "toba-kaido",
+        "tofukuji",
+        "shichijo",
+        "kiyomizu-gojo",
+        "kyoto-kawaramachi",
+        "sanjo",
+        "jingu-marutamachi",
+        "demachiyanagi"
+      ],
+      "circular": false,
+      "color": "#1D2088",
+      "directionLabels": {
+        "forward": "出町柳方面",
+        "backward": "淀屋橋方面"
+      },
+      "platformCoordinates": {
+        "yodoyabashi": [
+          135.50272,
+          34.692267
+        ],
+        "kitahama": [
+          135.50759,
+          34.691505
+        ],
+        "temmabashi": [
+          135.516295,
+          34.690395
+        ],
+        "kyobashi": [
+          135.532415,
+          34.69702
+        ],
+        "noe": [
+          135.543335,
+          34.7073
+        ],
+        "sekime-seiiku": [
+          135.546985,
+          34.712625
+        ],
+        "morishoji": [
+          135.55168,
+          34.719455
+        ],
+        "sembayashi": [
+          135.55482,
+          34.724055
+        ],
+        "takii": [
+          135.557445,
+          34.7279
+        ],
+        "doi": [
+          135.559785,
+          34.730635
+        ],
+        "moriguchishi": [
+          135.565157,
+          34.735256
+        ],
+        "nishisanso": [
+          135.57589,
+          34.73734
+        ],
+        "kadoma-shi": [
+          135.583,
+          34.7381
+        ],
+        "furukawabashi": [
+          135.591397,
+          34.73992
+        ],
+        "owada": [
+          135.6026,
+          34.742931
+        ],
+        "kayashima": [
+          135.611219,
+          34.747501
+        ],
+        "neyagawashi": [
+          135.620733,
+          34.763976
+        ],
+        "korien": [
+          135.63094,
+          34.78456
+        ],
+        "kozenji": [
+          135.63017,
+          34.79776
+        ],
+        "hirakata-koen": [
+          135.639495,
+          34.811625
+        ],
+        "hirakatashi": [
+          135.64872,
+          34.81624
+        ],
+        "goten-yama": [
+          135.653995,
+          34.829165
+        ],
+        "makino-osaka": [
+          135.665546,
+          34.843832
+        ],
+        "kuzuha": [
+          135.675415,
+          34.861987
+        ],
+        "hashimoto-kyoto": [
+          135.684224,
+          34.881982
+        ],
+        "iwashimizu-hachimangu": [
+          135.699869,
+          34.884668
+        ],
+        "yodo-kyoto": [
+          135.720996,
+          34.906516
+        ],
+        "chushojima": [
+          135.760445,
+          34.9269
+        ],
+        "fushimi-momoyama": [
+          135.76436,
+          34.932505
+        ],
+        "tambabashi": [
+          135.76542,
+          34.93892
+        ],
+        "sumizome": [
+          135.769105,
+          34.94817
+        ],
+        "fujinomori": [
+          135.77022,
+          34.95688
+        ],
+        "ryukokudai-mae-fukakusa": [
+          135.77014,
+          34.964015
+        ],
+        "fushimi-inari": [
+          135.769305,
+          34.96913
+        ],
+        "toba-kaido": [
+          135.770013,
+          34.97382
+        ],
+        "tofukuji": [
+          135.77001,
+          34.98143
+        ],
+        "shichijo": [
+          135.767635,
+          34.9901
+        ],
+        "kiyomizu-gojo": [
+          135.7687,
+          34.996565
+        ],
+        "kyoto-kawaramachi": [
+          135.771977,
+          35.003352
+        ],
+        "sanjo": [
+          135.772337,
+          35.00879
+        ],
+        "jingu-marutamachi": [
+          135.772243,
+          35.01836
+        ],
+        "demachiyanagi": [
+          135.77254,
+          35.029904
+        ]
+      },
+      "endpoints": {
+        "first": "terminus",
+        "last": "terminus"
+      }
+    },
+    {
+      "id": "keihan-nakanoshima",
+      "name": "京阪中之島線",
+      "operator": "京阪電気鉄道",
+      "kind": "local",
+      "lineIds": [
+        "keihan-nakanoshima"
+      ],
+      "stationIds": [
+        "temmabashi",
+        "kitahama",
+        "yodoyabashi",
+        "higobashi",
+        "nakanoshima-osaka"
+      ],
+      "circular": false,
+      "color": "#1D2088",
+      "directionLabels": {
+        "forward": "中之島方面",
+        "backward": "天満橋方面"
+      },
+      "platformCoordinates": {
+        "temmabashi": [
+          135.516295,
+          34.690395
+        ],
+        "kitahama": [
+          135.50799,
+          34.692285
+        ],
+        "yodoyabashi": [
+          135.50097,
+          34.69436
+        ],
+        "higobashi": [
+          135.495905,
+          34.694045
+        ],
+        "nakanoshima-osaka": [
+          135.487895,
+          34.691695
+        ]
+      },
+      "endpoints": {
+        "first": "terminus",
+        "last": "terminus"
+      }
+    },
+    {
+      "id": "keihan-katano",
+      "name": "京阪交野線",
+      "operator": "京阪電気鉄道",
+      "kind": "local",
+      "lineIds": [
+        "keihan-katano"
+      ],
+      "stationIds": [
+        "hirakatashi",
+        "miyanosaka",
+        "hoshigaoka",
+        "murano",
+        "kozu-osaka",
+        "katanoshi",
+        "kawachi-iwafune",
+        "kisaichi"
+      ],
+      "circular": false,
+      "color": "#1D2088",
+      "directionLabels": {
+        "forward": "私市方面",
+        "backward": "枚方市方面"
+      },
+      "platformCoordinates": {
+        "hirakatashi": [
+          135.648865,
+          34.816175
+        ],
+        "miyanosaka": [
+          135.65669,
+          34.813675
+        ],
+        "hoshigaoka": [
+          135.659825,
+          34.807595
+        ],
+        "murano": [
+          135.664195,
+          34.80186
+        ],
+        "kozu-osaka": [
+          135.66989,
+          34.79445
+        ],
+        "katanoshi": [
+          135.67564,
+          34.786915
+        ],
+        "kawachi-iwafune": [
+          135.685655,
+          34.77383
+        ],
+        "kisaichi": [
+          135.686565,
+          34.767635
+        ]
+      },
+      "endpoints": {
+        "first": "terminus",
+        "last": "terminus"
+      }
+    },
+    {
+      "id": "keihan-uji",
+      "name": "京阪宇治線",
+      "operator": "京阪電気鉄道",
+      "kind": "local",
+      "lineIds": [
+        "keihan-uji"
+      ],
+      "stationIds": [
+        "chushojima",
+        "kangetsukyo",
+        "momoyama-minamiguchi",
+        "rokujizo",
+        "kowata",
+        "obaku",
+        "mimurodo",
+        "uji-kyoto"
+      ],
+      "circular": false,
+      "color": "#1D2088",
+      "directionLabels": {
+        "forward": "宇治方面",
+        "backward": "中書島方面"
+      },
+      "platformCoordinates": {
+        "chushojima": [
+          135.760055,
+          34.92664
+        ],
+        "kangetsukyo": [
+          135.768955,
+          34.92815
+        ],
+        "momoyama-minamiguchi": [
+          135.78351,
+          34.931025
+        ],
+        "rokujizo": [
+          135.793245,
+          34.931998
+        ],
+        "kowata": [
+          135.796095,
+          34.92622
+        ],
+        "obaku": [
+          135.802996,
+          34.913982
+        ],
+        "mimurodo": [
+          135.80637,
+          34.89896
+        ],
+        "uji-kyoto": [
+          135.806335,
+          34.89516
+        ]
+      },
+      "endpoints": {
+        "first": "terminus",
+        "last": "terminus"
+      }
+    },
+    {
+      "id": "keihan-keishin",
+      "name": "京阪京津線",
+      "operator": "京阪電気鉄道",
+      "kind": "local",
+      "lineIds": [
+        "keihan-keishin"
+      ],
+      "stationIds": [
+        "misasagi",
+        "yamashina",
+        "shinomiya",
+        "oiwake",
+        "otani-shiga",
+        "kamisakaemachi",
+        "biwako-hamaotsu"
+      ],
+      "circular": false,
+      "color": "#AACE24",
+      "directionLabels": {
+        "forward": "びわ湖浜大津方面",
+        "backward": "御陵方面"
+      },
+      "platformCoordinates": {
+        "misasagi": [
+          135.801885,
+          34.99598
+        ],
+        "yamashina": [
+          135.81696,
+          34.99202
+        ],
+        "shinomiya": [
+          135.82397,
+          34.991875
+        ],
+        "oiwake": [
+          135.8375,
+          34.991355
+        ],
+        "otani-shiga": [
+          135.853165,
+          34.99431
+        ],
+        "kamisakaemachi": [
+          135.86019,
+          35.00518
+        ],
+        "biwako-hamaotsu": [
+          135.86401,
+          35.011295
+        ]
+      },
+      "endpoints": {
+        "first": "terminus",
+        "last": "terminus"
+      }
+    },
+    {
+      "id": "keihan-ishiyama",
+      "name": "京阪石山坂本線",
+      "operator": "京阪電気鉄道",
+      "kind": "local",
+      "lineIds": [
+        "keihan-ishiyama"
+      ],
+      "stationIds": [
+        "ishiyamadera",
+        "karahashimae",
+        "ishiyama",
+        "awazu",
+        "kawaragahama",
+        "nakanosho",
+        "zezehommachi",
+        "nishiki",
+        "zeze",
+        "ishiba",
+        "shimanoseki",
+        "biwako-hamaotsu",
+        "miidera",
+        "otsu-shiyakusho-mae",
+        "otsukyo",
+        "omijingumae",
+        "minami-shiga",
+        "shigasato",
+        "anoo",
+        "matsunobamba",
+        "sakamoto-hieizanguchi"
+      ],
+      "circular": false,
+      "color": "#70C8E0",
+      "directionLabels": {
+        "forward": "坂本比叡山口方面",
+        "backward": "石山寺方面"
+      },
+      "platformCoordinates": {
+        "ishiyamadera": [
+          135.903435,
+          34.9673
+        ],
+        "karahashimae": [
+          135.903005,
+          34.97337
+        ],
+        "ishiyama": [
+          135.899664,
+          34.979611
+        ],
+        "awazu": [
+          135.89563,
+          34.98477
+        ],
+        "kawaragahama": [
+          135.89464,
+          34.988325
+        ],
+        "nakanosho": [
+          135.89154,
+          34.99082
+        ],
+        "zezehommachi": [
+          135.88923,
+          34.99515
+        ],
+        "nishiki": [
+          135.88577,
+          34.997625
+        ],
+        "zeze": [
+          135.88086,
+          34.99978
+        ],
+        "ishiba": [
+          135.87554,
+          35.004735
+        ],
+        "shimanoseki": [
+          135.870965,
+          35.0077
+        ],
+        "biwako-hamaotsu": [
+          135.86401,
+          35.011295
+        ],
+        "miidera": [
+          135.85986,
+          35.01286
+        ],
+        "otsu-shiyakusho-mae": [
+          135.855655,
+          35.018375
+        ],
+        "otsukyo": [
+          135.85568,
+          35.022435
+        ],
+        "omijingumae": [
+          135.85574,
+          35.027565
+        ],
+        "minami-shiga": [
+          135.857685,
+          35.0365
+        ],
+        "shigasato": [
+          135.859235,
+          35.04355
+        ],
+        "anoo": [
+          135.864885,
+          35.0556
+        ],
+        "matsunobamba": [
+          135.870325,
+          35.065445
+        ],
+        "sakamoto-hieizanguchi": [
+          135.871285,
+          35.070585
+        ]
+      },
+      "endpoints": {
+        "first": "terminus",
+        "last": "terminus"
+      }
+    },
+    {
+      "id": "keihan-cable",
+      "name": "石清水八幡宮参道ケーブル",
+      "operator": "京阪電気鉄道",
+      "kind": "local",
+      "lineIds": [
+        "keihan-cable"
+      ],
+      "stationIds": [
+        "iwashimizu-hachimangu",
+        "cable-hachimangu-sanjo"
+      ],
+      "circular": false,
+      "color": "#1D2088",
+      "directionLabels": {
+        "forward": "ケーブル八幡宮山上方面",
+        "backward": "ケーブル八幡宮口方面"
+      },
+      "platformCoordinates": {
+        "iwashimizu-hachimangu": [
+          135.699358,
+          34.884264
+        ],
+        "cable-hachimangu-sanjo": [
+          135.699869,
+          34.880932
+        ]
+      },
+      "endpoints": {
+        "first": "terminus",
+        "last": "terminus"
+      }
+    },
+    {
+      "id": "kintetsu-osaka",
+      "name": "近鉄大阪線",
+      "operator": "近畿日本鉄道",
+      "kind": "local",
+      "lineIds": [
+        "kintetsu-osaka"
+      ],
+      "stationIds": [
+        "tanimachi-kyuchome",
+        "tsuruhashi",
+        "imazato-osaka",
+        "fuse",
+        "shuntokumichi",
+        "nagase",
+        "mito-osaka",
+        "kyuhojiguchi",
+        "kintetsu-yao",
+        "kawachi-yamamoto",
+        "takayasu",
+        "onji",
+        "hozenji",
+        "kashiwara",
+        "ando",
+        "kawachi-kokubu",
+        "osaka-kyoikudai-mae",
+        "sekiya",
+        "nijo-nara",
+        "kintetsu-shimoda",
+        "goido",
+        "tsukiyama",
+        "yamato-takada",
+        "matsuzuka",
+        "masuga",
+        "yamato-yagi",
+        "miminashi",
+        "daifuku",
+        "sakurai",
+        "yamato-asakura",
+        "hasedera",
+        "haibara",
+        "muroguchi-ono",
+        "sambommatsu",
+        "akameguchi",
+        "nabari",
+        "kikyogaoka",
+        "mihata",
+        "iga-kambe",
+        "aoyamacho",
+        "iga-kozu",
+        "nishi-aoyama",
+        "higashi-aoyama",
+        "sakakibara-onsenguchi",
+        "omitsu",
+        "ise-ishibashi",
+        "kawai-takaoka",
+        "ise-nakagawa"
+      ],
+      "circular": false,
+      "color": "#4694D1",
+      "directionLabels": {
+        "forward": "伊勢中川方面",
+        "backward": "大阪上本町方面"
+      },
+      "platformCoordinates": {
+        "tanimachi-kyuchome": [
+          135.52131,
+          34.665475
+        ],
+        "tsuruhashi": [
+          135.531205,
+          34.665217
+        ],
+        "imazato-osaka": [
+          135.54991,
+          34.664725
+        ],
+        "fuse": [
+          135.56357,
+          34.664085
+        ],
+        "shuntokumichi": [
+          135.571615,
+          34.65858
+        ],
+        "nagase": [
+          135.57761,
+          34.649855
+        ],
+        "mito-osaka": [
+          135.58339,
+          34.6414
+        ],
+        "kyuhojiguchi": [
+          135.590565,
+          34.634585
+        ],
+        "kintetsu-yao": [
+          135.603545,
+          34.62983
+        ],
+        "kawachi-yamamoto": [
+          135.61917,
+          34.627925
+        ],
+        "takayasu": [
+          135.624365,
+          34.61966
+        ],
+        "onji": [
+          135.62628,
+          34.609875
+        ],
+        "hozenji": [
+          135.626285,
+          34.59519
+        ],
+        "kashiwara": [
+          135.627315,
+          34.58843
+        ],
+        "ando": [
+          135.629115,
+          34.5802
+        ],
+        "kawachi-kokubu": [
+          135.63573,
+          34.566715
+        ],
+        "osaka-kyoikudai-mae": [
+          135.64477,
+          34.555515
+        ],
+        "sekiya": [
+          135.66792,
+          34.553755
+        ],
+        "nijo-nara": [
+          135.68812,
+          34.546565
+        ],
+        "kintetsu-shimoda": [
+          135.70438,
+          34.541395
+        ],
+        "goido": [
+          135.718195,
+          34.534685
+        ],
+        "tsukiyama": [
+          135.73273,
+          34.52633
+        ],
+        "yamato-takada": [
+          135.742323,
+          34.51977
+        ],
+        "matsuzuka": [
+          135.761195,
+          34.52059
+        ],
+        "masuga": [
+          135.772795,
+          34.51959
+        ],
+        "yamato-yagi": [
+          135.792152,
+          34.513128
+        ],
+        "miminashi": [
+          135.815329,
+          34.512412
+        ],
+        "daifuku": [
+          135.82987,
+          34.512835
+        ],
+        "sakurai": [
+          135.845955,
+          34.513315
+        ],
+        "yamato-asakura": [
+          135.868926,
+          34.515988
+        ],
+        "hasedera": [
+          135.90648,
+          34.52685
+        ],
+        "haibara": [
+          135.954615,
+          34.52983
+        ],
+        "muroguchi-ono": [
+          136.015257,
+          34.566129
+        ],
+        "sambommatsu": [
+          136.03585,
+          34.57855
+        ],
+        "akameguchi": [
+          136.0737,
+          34.599335
+        ],
+        "nabari": [
+          136.095745,
+          34.621615
+        ],
+        "kikyogaoka": [
+          136.11276,
+          34.641185
+        ],
+        "mihata": [
+          136.13301,
+          34.662995
+        ],
+        "iga-kambe": [
+          136.15207,
+          34.67399
+        ],
+        "aoyamacho": [
+          136.177725,
+          34.67306
+        ],
+        "iga-kozu": [
+          136.204305,
+          34.68256
+        ],
+        "nishi-aoyama": [
+          136.238135,
+          34.67634
+        ],
+        "higashi-aoyama": [
+          136.321635,
+          34.67564
+        ],
+        "sakakibara-onsenguchi": [
+          136.348805,
+          34.674835
+        ],
+        "omitsu": [
+          136.36886,
+          34.664045
+        ],
+        "ise-ishibashi": [
+          136.40852,
+          34.65689
+        ],
+        "kawai-takaoka": [
+          136.43677,
+          34.656405
+        ],
+        "ise-nakagawa": [
+          136.4781,
+          34.635315
+        ]
+      },
+      "endpoints": {
+        "first": "terminus",
+        "last": "terminus"
+      }
+    },
+    {
+      "id": "kintetsu-nara",
+      "name": "近鉄奈良線・難波線",
+      "operator": "近畿日本鉄道",
+      "kind": "local",
+      "lineIds": [
+        "kintetsu-nara"
+      ],
+      "stationIds": [
+        "osaka-namba",
+        "nippombashi",
+        "tanimachi-kyuchome",
+        "tsuruhashi",
+        "imazato-osaka",
+        "fuse",
+        "kawachi-eiwa",
+        "kawachi-kosaka",
+        "yaenosato",
+        "wakae-iwata",
+        "kawachi-hanazono",
+        "higashi-hanazono",
+        "hyotan-yama",
+        "hiraoka",
+        "nukata",
+        "ishikiri",
+        "ikoma",
+        "higashi-ikoma",
+        "tomio",
+        "gakuen-mae",
+        "ayameike",
+        "yamato-saidaiji",
+        "shin-omiya",
+        "kintetsu-nara"
+      ],
+      "circular": false,
+      "color": "#D21644",
+      "directionLabels": {
+        "forward": "近鉄奈良方面",
+        "backward": "大阪難波方面"
+      },
+      "platformCoordinates": {
+        "osaka-namba": [
+          135.499103,
+          34.667041
+        ],
+        "nippombashi": [
+          135.50623,
+          34.666825
+        ],
+        "tanimachi-kyuchome": [
+          135.519494,
+          34.666086
+        ],
+        "tsuruhashi": [
+          135.531205,
+          34.665217
+        ],
+        "imazato-osaka": [
+          135.54991,
+          34.664725
+        ],
+        "fuse": [
+          135.56357,
+          34.664085
+        ],
+        "kawachi-eiwa": [
+          135.57314,
+          34.664245
+        ],
+        "kawachi-kosaka": [
+          135.58132,
+          34.66398
+        ],
+        "yaenosato": [
+          135.589415,
+          34.663725
+        ],
+        "wakae-iwata": [
+          135.608355,
+          34.66311
+        ],
+        "kawachi-hanazono": [
+          135.61843,
+          34.662735
+        ],
+        "higashi-hanazono": [
+          135.62679,
+          34.662365
+        ],
+        "hyotan-yama": [
+          135.63914,
+          34.662005
+        ],
+        "hiraoka": [
+          135.648055,
+          34.66954
+        ],
+        "nukata": [
+          135.651115,
+          34.675195
+        ],
+        "ishikiri": [
+          135.655,
+          34.684775
+        ],
+        "ikoma": [
+          135.698055,
+          34.6931
+        ],
+        "higashi-ikoma": [
+          135.709929,
+          34.691823
+        ],
+        "tomio": [
+          135.73473,
+          34.694205
+        ],
+        "gakuen-mae": [
+          135.749805,
+          34.697015
+        ],
+        "ayameike": [
+          135.761275,
+          34.697925
+        ],
+        "yamato-saidaiji": [
+          135.78307,
+          34.69365
+        ],
+        "shin-omiya": [
+          135.810685,
+          34.685425
+        ],
+        "kintetsu-nara": [
+          135.827855,
+          34.68397
+        ]
+      },
+      "endpoints": {
+        "first": "terminus",
+        "last": "terminus"
+      }
+    },
+    {
+      "id": "kintetsu-kyoto",
+      "name": "近鉄京都線・橿原線",
+      "operator": "近畿日本鉄道",
+      "kind": "local",
+      "lineIds": [
+        "kintetsu-kyoto"
+      ],
+      "stationIds": [
+        "kyoto",
+        "toji",
+        "jujo-kyoto",
+        "kamitobaguchi",
+        "takeda",
+        "fushimi",
+        "tambabashi",
+        "momoyamagoryo-mae",
+        "mukaijima",
+        "ogura",
+        "iseda",
+        "okubo-kyoto",
+        "kutsukawa",
+        "terada",
+        "tonosho",
+        "kyotanabe",
+        "kodo",
+        "miyamaki",
+        "kintetsu-miyazu",
+        "komada",
+        "hosono-kyoto",
+        "kizugawadai",
+        "yamadagawa",
+        "takanohara",
+        "heijo",
+        "yamato-saidaiji",
+        "amagatsuji",
+        "nishinokyo",
+        "kujo-nara",
+        "kintetsu-koriyama",
+        "tsutsui",
+        "hirahata",
+        "family-koemmae",
+        "yuzaki",
+        "iwami",
+        "tawaramoto",
+        "kasanui",
+        "ninokuchi",
+        "yamato-yagi",
+        "yagi-nishiguchi",
+        "unebigoryomae",
+        "kashiharajingu-mae"
+      ],
+      "circular": false,
+      "color": "#FAB202",
+      "directionLabels": {
+        "forward": "橿原神宮前方面",
+        "backward": "京都方面"
+      },
+      "platformCoordinates": {
+        "kyoto": [
+          135.759055,
+          34.984624
+        ],
+        "toji": [
+          135.752595,
+          34.979985
+        ],
+        "jujo-kyoto": [
+          135.75246,
+          34.973995
+        ],
+        "kamitobaguchi": [
+          135.75273,
+          34.965015
+        ],
+        "takeda": [
+          135.75616,
+          34.95599
+        ],
+        "fushimi": [
+          135.76149,
+          34.94602
+        ],
+        "tambabashi": [
+          135.766425,
+          34.938105
+        ],
+        "momoyamagoryo-mae": [
+          135.76555,
+          34.93333
+        ],
+        "mukaijima": [
+          135.76977,
+          34.914725
+        ],
+        "ogura": [
+          135.78188,
+          34.893005
+        ],
+        "iseda": [
+          135.778995,
+          34.88216
+        ],
+        "okubo-kyoto": [
+          135.77706,
+          34.87463
+        ],
+        "kutsukawa": [
+          135.774785,
+          34.864955
+        ],
+        "terada": [
+          135.772085,
+          34.85327
+        ],
+        "tonosho": [
+          135.772915,
+          34.84016
+        ],
+        "kyotanabe": [
+          135.772816,
+          34.820706
+        ],
+        "kodo": [
+          135.77868,
+          34.80832
+        ],
+        "miyamaki": [
+          135.78609,
+          34.79864
+        ],
+        "kintetsu-miyazu": [
+          135.787515,
+          34.79162
+        ],
+        "komada": [
+          135.78952,
+          34.78044
+        ],
+        "hosono-kyoto": [
+          135.792761,
+          34.760319
+        ],
+        "kizugawadai": [
+          135.796064,
+          34.746649
+        ],
+        "yamadagawa": [
+          135.793875,
+          34.737781
+        ],
+        "takanohara": [
+          135.79186,
+          34.72371
+        ],
+        "heijo": [
+          135.78465,
+          34.701465
+        ],
+        "yamato-saidaiji": [
+          135.78307,
+          34.69365
+        ],
+        "amagatsuji": [
+          135.783525,
+          34.681105
+        ],
+        "nishinokyo": [
+          135.78317,
+          34.67065
+        ],
+        "kujo-nara": [
+          135.78296,
+          34.65941
+        ],
+        "kintetsu-koriyama": [
+          135.780725,
+          34.64605
+        ],
+        "tsutsui": [
+          135.78066,
+          34.62024
+        ],
+        "hirahata": [
+          135.78279,
+          34.60671
+        ],
+        "family-koemmae": [
+          135.785045,
+          34.598065
+        ],
+        "yuzaki": [
+          135.78484,
+          34.584525
+        ],
+        "iwami": [
+          135.78586,
+          34.57135
+        ],
+        "tawaramoto": [
+          135.790875,
+          34.553085
+        ],
+        "kasanui": [
+          135.79411,
+          34.541425
+        ],
+        "ninokuchi": [
+          135.79466,
+          34.525145
+        ],
+        "yamato-yagi": [
+          135.79147,
+          34.513065
+        ],
+        "yagi-nishiguchi": [
+          135.79075,
+          34.509665
+        ],
+        "unebigoryomae": [
+          135.794235,
+          34.49277
+        ],
+        "kashiharajingu-mae": [
+          135.79431,
+          34.48405
+        ]
+      },
+      "endpoints": {
+        "first": "terminus",
+        "last": "terminus"
+      }
+    },
+    {
+      "id": "kintetsu-minami-osaka",
+      "name": "近鉄南大阪線・吉野線",
+      "operator": "近畿日本鉄道",
+      "kind": "local",
+      "lineIds": [
+        "kintetsu-minami-osaka"
+      ],
+      "stationIds": [
+        "tennoji",
+        "koboreguchi",
+        "kita-tanabe",
+        "imagawa",
+        "harinakano",
+        "yata",
+        "kawachi-amami",
+        "nunose",
+        "takaminosato",
+        "kawachi-matsubara",
+        "eganosho",
+        "takawashi",
+        "fujiidera",
+        "hajinosato",
+        "domyoji",
+        "furuichi-osaka",
+        "komagatani",
+        "kaminotaishi",
+        "nijozan",
+        "nijojinjaguchi",
+        "taimadera",
+        "iwaki-nara",
+        "shakudo",
+        "takadashi",
+        "ukiana",
+        "bojo",
+        "kashiharajingu-nishiguchi",
+        "kashiharajingu-mae",
+        "okadera",
+        "asuka",
+        "tsubosakayama",
+        "ichio",
+        "kuzu",
+        "yoshinoguchi",
+        "kusurimizu",
+        "fukugami",
+        "oada",
+        "shimoichiguchi",
+        "koshibe",
+        "muda",
+        "yamato-kamiichi",
+        "yoshino-jingu",
+        "yoshino"
+      ],
+      "circular": false,
+      "color": "#028E46",
+      "directionLabels": {
+        "forward": "吉野方面",
+        "backward": "大阪阿部野橋方面"
+      },
+      "platformCoordinates": {
+        "tennoji": [
+          135.51451,
+          34.645625
+        ],
+        "koboreguchi": [
+          135.524245,
+          34.64103
+        ],
+        "kita-tanabe": [
+          135.52894,
+          34.63203
+        ],
+        "imagawa": [
+          135.531095,
+          34.626305
+        ],
+        "harinakano": [
+          135.53305,
+          34.617045
+        ],
+        "yata": [
+          135.532955,
+          34.605905
+        ],
+        "kawachi-amami": [
+          135.535564,
+          34.585785
+        ],
+        "nunose": [
+          135.539415,
+          34.577845
+        ],
+        "takaminosato": [
+          135.546005,
+          34.57518
+        ],
+        "kawachi-matsubara": [
+          135.557415,
+          34.575495
+        ],
+        "eganosho": [
+          135.57282,
+          34.57356
+        ],
+        "takawashi": [
+          135.584515,
+          34.57149
+        ],
+        "fujiidera": [
+          135.594,
+          34.571515
+        ],
+        "hajinosato": [
+          135.615615,
+          34.571615
+        ],
+        "domyoji": [
+          135.62023,
+          34.568375
+        ],
+        "furuichi-osaka": [
+          135.609158,
+          34.554174
+        ],
+        "komagatani": [
+          135.622022,
+          34.545748
+        ],
+        "kaminotaishi": [
+          135.63765,
+          34.532945
+        ],
+        "nijozan": [
+          135.686425,
+          34.538734
+        ],
+        "nijojinjaguchi": [
+          135.69407,
+          34.53202
+        ],
+        "taimadera": [
+          135.70584,
+          34.516485
+        ],
+        "iwaki-nara": [
+          135.710825,
+          34.51129
+        ],
+        "shakudo": [
+          135.72081,
+          34.508545
+        ],
+        "takadashi": [
+          135.742914,
+          34.506745
+        ],
+        "ukiana": [
+          135.75486,
+          34.49801
+        ],
+        "bojo": [
+          135.765155,
+          34.49346
+        ],
+        "kashiharajingu-nishiguchi": [
+          135.78133,
+          34.486215
+        ],
+        "kashiharajingu-mae": [
+          135.793105,
+          34.48348
+        ],
+        "okadera": [
+          135.795955,
+          34.474235
+        ],
+        "asuka": [
+          135.79817,
+          34.465005
+        ],
+        "tsubosakayama": [
+          135.794815,
+          34.44968
+        ],
+        "ichio": [
+          135.776328,
+          34.441763
+        ],
+        "kuzu": [
+          135.75959,
+          34.430975
+        ],
+        "yoshinoguchi": [
+          135.75067,
+          34.42069
+        ],
+        "kusurimizu": [
+          135.74329,
+          34.407775
+        ],
+        "fukugami": [
+          135.75023,
+          34.395425
+        ],
+        "oada": [
+          135.76643,
+          34.3884
+        ],
+        "shimoichiguchi": [
+          135.7869,
+          34.38402
+        ],
+        "koshibe": [
+          135.80288,
+          34.38612
+        ],
+        "muda": [
+          135.822985,
+          34.39008
+        ],
+        "yamato-kamiichi": [
+          135.845705,
+          34.39563
+        ],
+        "yoshino-jingu": [
+          135.84817,
+          34.390185
+        ],
+        "yoshino": [
+          135.85356,
+          34.377005
+        ]
+      },
+      "endpoints": {
+        "first": "terminus",
+        "last": "terminus"
+      }
+    },
+    {
+      "id": "kintetsu-keihanna",
+      "name": "近鉄けいはんな線",
+      "operator": "近畿日本鉄道",
+      "kind": "local",
+      "lineIds": [
+        "kintetsu-keihanna"
+      ],
+      "stationIds": [
+        "nagata-osaka",
+        "aramoto",
+        "yoshita",
+        "shin-ishikiri",
+        "ikoma",
+        "shiraniwadai",
+        "gakken-kita-ikoma",
+        "gakken-nara-tomigaoka"
+      ],
+      "circular": false,
+      "color": "#65C03A",
+      "directionLabels": {
+        "forward": "学研奈良登美ケ丘方面",
+        "backward": "長田方面"
+      },
+      "platformCoordinates": {
+        "nagata-osaka": [
+          135.591965,
+          34.678755
+        ],
+        "aramoto": [
+          135.60499,
+          34.678625
+        ],
+        "yoshita": [
+          135.624515,
+          34.680335
+        ],
+        "shin-ishikiri": [
+          135.64082,
+          34.6801
+        ],
+        "ikoma": [
+          135.698055,
+          34.6931
+        ],
+        "shiraniwadai": [
+          135.71683,
+          34.72103
+        ],
+        "gakken-kita-ikoma": [
+          135.72342,
+          34.724845
+        ],
+        "gakken-nara-tomigaoka": [
+          135.74916,
+          34.726385
+        ]
+      },
+      "endpoints": {
+        "first": "terminus",
+        "last": "terminus"
+      }
+    },
+    {
+      "id": "kintetsu-ikoma",
+      "name": "近鉄生駒線",
+      "operator": "近畿日本鉄道",
+      "kind": "local",
+      "lineIds": [
+        "kintetsu-ikoma"
+      ],
+      "stationIds": [
+        "ikoma",
+        "nabata",
+        "ichibu",
+        "minami-ikoma",
+        "haginodai",
+        "higashiyama",
+        "motosanjoguchi",
+        "heguri",
+        "tatsutagawa",
+        "seya-kitaguchi",
+        "shigisanshita",
+        "oji-nara"
+      ],
+      "circular": false,
+      "color": "#D21644",
+      "directionLabels": {
+        "forward": "王寺方面",
+        "backward": "生駒方面"
+      },
+      "platformCoordinates": {
+        "ikoma": [
+          135.697905,
+          34.693013
+        ],
+        "nabata": [
+          135.706663,
+          34.685585
+        ],
+        "ichibu": [
+          135.707975,
+          34.675415
+        ],
+        "minami-ikoma": [
+          135.70887,
+          34.665505
+        ],
+        "haginodai": [
+          135.70898,
+          34.65698
+        ],
+        "higashiyama": [
+          135.7086,
+          34.648705
+        ],
+        "motosanjoguchi": [
+          135.700795,
+          34.640605
+        ],
+        "heguri": [
+          135.704365,
+          34.62927
+        ],
+        "tatsutagawa": [
+          135.704665,
+          34.61719
+        ],
+        "seya-kitaguchi": [
+          135.701015,
+          34.6061
+        ],
+        "shigisanshita": [
+          135.695175,
+          34.600905
+        ],
+        "oji-nara": [
+          135.702735,
+          34.597715
+        ]
+      },
+      "endpoints": {
+        "first": "terminus",
+        "last": "terminus"
+      }
+    },
+    {
+      "id": "kintetsu-tenri",
+      "name": "近鉄天理線",
+      "operator": "近畿日本鉄道",
+      "kind": "local",
+      "lineIds": [
+        "kintetsu-tenri"
+      ],
+      "stationIds": [
+        "hirahata",
+        "nikaido",
+        "senzai",
+        "tenri"
+      ],
+      "circular": false,
+      "color": "#FAB202",
+      "directionLabels": {
+        "forward": "天理方面",
+        "backward": "平端方面"
+      },
+      "platformCoordinates": {
+        "hirahata": [
+          135.783099,
+          34.606663
+        ],
+        "nikaido": [
+          135.79616,
+          34.60203
+        ],
+        "senzai": [
+          135.81609,
+          34.601145
+        ],
+        "tenri": [
+          135.82928,
+          34.60119
+        ]
+      },
+      "endpoints": {
+        "first": "terminus",
+        "last": "terminus"
+      }
+    },
+    {
+      "id": "kintetsu-tawaramoto",
+      "name": "近鉄田原本線",
+      "operator": "近畿日本鉄道",
+      "kind": "local",
+      "lineIds": [
+        "kintetsu-tawaramoto"
+      ],
+      "stationIds": [
+        "tawaramoto",
+        "kuroda",
+        "tajima",
+        "hashio",
+        "ikebe",
+        "samitagawa",
+        "owada-nara",
+        "oji-nara"
+      ],
+      "circular": false,
+      "color": "#FAB202",
+      "directionLabels": {
+        "forward": "新王寺方面",
+        "backward": "西田原本方面"
+      },
+      "platformCoordinates": {
+        "tawaramoto": [
+          135.78955,
+          34.55391
+        ],
+        "kuroda": [
+          135.777778,
+          34.568425
+        ],
+        "tajima": [
+          135.768335,
+          34.569425
+        ],
+        "hashio": [
+          135.75126,
+          34.57028
+        ],
+        "ikebe": [
+          135.737185,
+          34.57877
+        ],
+        "samitagawa": [
+          135.73108,
+          34.585205
+        ],
+        "owada-nara": [
+          135.72038,
+          34.58917
+        ],
+        "oji-nara": [
+          135.704705,
+          34.59768
+        ]
+      },
+      "endpoints": {
+        "first": "terminus",
+        "last": "terminus"
+      }
+    },
+    {
+      "id": "kintetsu-shigi",
+      "name": "近鉄信貴線",
+      "operator": "近畿日本鉄道",
+      "kind": "local",
+      "lineIds": [
+        "kintetsu-shigi"
+      ],
+      "stationIds": [
+        "kawachi-yamamoto",
+        "hattorigawa",
+        "shigisanguchi"
+      ],
+      "circular": false,
+      "color": "#4694D1",
+      "directionLabels": {
+        "forward": "信貴山口方面",
+        "backward": "河内山本方面"
+      },
+      "platformCoordinates": {
+        "kawachi-yamamoto": [
+          135.61917,
+          34.627925
+        ],
+        "hattorigawa": [
+          135.64116,
+          34.626455
+        ],
+        "shigisanguchi": [
+          135.642132,
+          34.619994
+        ]
+      },
+      "endpoints": {
+        "first": "terminus",
+        "last": "terminus"
+      }
+    },
+    {
+      "id": "kintetsu-domyoji",
+      "name": "近鉄道明寺線",
+      "operator": "近畿日本鉄道",
+      "kind": "local",
+      "lineIds": [
+        "kintetsu-domyoji"
+      ],
+      "stationIds": [
+        "domyoji",
+        "ando",
+        "kashiwara"
+      ],
+      "circular": false,
+      "color": "#028E46",
+      "directionLabels": {
+        "forward": "柏原方面",
+        "backward": "道明寺方面"
+      },
+      "platformCoordinates": {
+        "domyoji": [
+          135.62023,
+          34.568375
+        ],
+        "ando": [
+          135.624985,
+          34.581625
+        ],
+        "kashiwara": [
+          135.623175,
+          34.586683
+        ]
+      },
+      "endpoints": {
+        "first": "terminus",
+        "last": "terminus"
+      }
+    },
+    {
+      "id": "kintetsu-nagano",
+      "name": "近鉄長野線",
+      "operator": "近畿日本鉄道",
+      "kind": "local",
+      "lineIds": [
+        "kintetsu-nagano"
+      ],
+      "stationIds": [
+        "furuichi-osaka",
+        "kishi",
+        "tondabayashi",
+        "tondabayashi-nishiguchi",
+        "kawanishi",
+        "takidanifudo",
+        "shionomiya",
+        "kawachinagano"
+      ],
+      "circular": false,
+      "color": "#028E46",
+      "directionLabels": {
+        "forward": "河内長野方面",
+        "backward": "古市方面"
+      },
+      "platformCoordinates": {
+        "furuichi-osaka": [
+          135.609158,
+          34.554174
+        ],
+        "kishi": [
+          135.607245,
+          34.522645
+        ],
+        "tondabayashi": [
+          135.60074,
+          34.504335
+        ],
+        "tondabayashi-nishiguchi": [
+          135.59628,
+          34.500275
+        ],
+        "kawanishi": [
+          135.59066,
+          34.491965
+        ],
+        "takidanifudo": [
+          135.586685,
+          34.48139
+        ],
+        "shionomiya": [
+          135.57911,
+          34.46701
+        ],
+        "kawachinagano": [
+          135.573155,
+          34.451105
+        ]
+      },
+      "endpoints": {
+        "first": "terminus",
+        "last": "terminus"
+      }
+    },
+    {
+      "id": "kintetsu-gose",
+      "name": "近鉄御所線",
+      "operator": "近畿日本鉄道",
+      "kind": "local",
+      "lineIds": [
+        "kintetsu-gose"
+      ],
+      "stationIds": [
+        "shakudo",
+        "kintetsu-shinjo",
+        "oshimi",
+        "kintetsu-gose"
+      ],
+      "circular": false,
+      "color": "#028E46",
+      "directionLabels": {
+        "forward": "近鉄御所方面",
+        "backward": "尺土方面"
+      },
+      "platformCoordinates": {
+        "shakudo": [
+          135.72081,
+          34.508545
+        ],
+        "kintetsu-shinjo": [
+          135.72728,
+          34.4893
+        ],
+        "oshimi": [
+          135.732015,
+          34.475975
+        ],
+        "kintetsu-gose": [
+          135.73238,
+          34.46471
+        ]
+      },
+      "endpoints": {
+        "first": "terminus",
+        "last": "terminus"
+      }
+    },
+    {
+      "id": "kintetsu-ikoma-cable",
+      "name": "生駒ケーブル",
+      "operator": "近畿日本鉄道",
+      "kind": "local",
+      "lineIds": [
+        "kintetsu-ikoma-cable"
+      ],
+      "stationIds": [
+        "ikoma",
+        "hozanji",
+        "umeyashiki",
+        "kasumigaoka",
+        "ikoma-sanjo"
+      ],
+      "circular": false,
+      "color": "#DD9966",
+      "directionLabels": {
+        "forward": "生駒山上方面",
+        "backward": "鳥居前方面"
+      },
+      "platformCoordinates": {
+        "ikoma": [
+          135.695915,
+          34.692065
+        ],
+        "hozanji": [
+          135.689279,
+          34.686117
+        ],
+        "umeyashiki": [
+          135.68675,
+          34.683125
+        ],
+        "kasumigaoka": [
+          135.683419,
+          34.681136
+        ],
+        "ikoma-sanjo": [
+          135.68057,
+          34.679501
+        ]
+      },
+      "endpoints": {
+        "first": "terminus",
+        "last": "terminus"
+      }
+    },
+    {
+      "id": "kintetsu-nishishigi-cable",
+      "name": "西信貴ケーブル",
+      "operator": "近畿日本鉄道",
+      "kind": "local",
+      "lineIds": [
+        "kintetsu-nishishigi-cable"
+      ],
+      "stationIds": [
+        "shigisanguchi",
+        "takayasuyama"
+      ],
+      "circular": false,
+      "color": "#DD9966",
+      "directionLabels": {
+        "forward": "高安山方面",
+        "backward": "信貴山口方面"
+      },
+      "platformCoordinates": {
+        "shigisanguchi": [
+          135.642132,
+          34.619994
+        ],
+        "takayasuyama": [
+          135.653515,
+          34.613925
+        ]
+      },
+      "endpoints": {
+        "first": "terminus",
+        "last": "terminus"
+      }
+    },
+    {
+      "id": "nankai-main",
+      "name": "南海本線",
+      "operator": "南海電気鉄道",
+      "kind": "local",
+      "lineIds": [
+        "nankai-main"
+      ],
+      "stationIds": [
+        "osaka-namba",
+        "shin-imamiya",
+        "tengachaya",
+        "kishinosato-tamade",
+        "kohama",
+        "sumiyoshitaisha",
+        "suminoe",
+        "shichido",
+        "sakai",
+        "minato",
+        "ishizugawa",
+        "suwanomori",
+        "hamaderakoen",
+        "hagoromo",
+        "takaishi",
+        "kita-sukematsu",
+        "matsunohama",
+        "izumiotsu",
+        "tadaoka",
+        "haruki",
+        "izumi-omiya",
+        "kishiwada",
+        "takojizo",
+        "kaizuka",
+        "nishikinohama",
+        "tsuruhara",
+        "iharanosato",
+        "izumisano",
+        "hagurazaki",
+        "yoshiminosato",
+        "okadaura",
+        "tarui",
+        "ozaki",
+        "tottorinosho",
+        "hakotsukuri",
+        "tannowa",
+        "misaki-koen",
+        "kyoshi",
+        "wakayamadaigakumae",
+        "kinokawa",
+        "wakayamashi"
+      ],
+      "circular": false,
+      "color": "#0077CE",
+      "directionLabels": {
+        "forward": "和歌山市方面",
+        "backward": "難波方面"
+      },
+      "platformCoordinates": {
+        "osaka-namba": [
+          135.502347,
+          34.662991
+        ],
+        "shin-imamiya": [
+          135.500369,
+          34.65057
+        ],
+        "tengachaya": [
+          135.49666,
+          34.637125
+        ],
+        "kishinosato-tamade": [
+          135.494295,
+          34.62813
+        ],
+        "kohama": [
+          135.49168,
+          34.61809
+        ],
+        "sumiyoshitaisha": [
+          135.490195,
+          34.612575
+        ],
+        "suminoe": [
+          135.48702,
+          34.60528
+        ],
+        "shichido": [
+          135.48051,
+          34.59219
+        ],
+        "sakai": [
+          135.468659,
+          34.581815
+        ],
+        "minato": [
+          135.460095,
+          34.57062
+        ],
+        "ishizugawa": [
+          135.453265,
+          34.55933
+        ],
+        "suwanomori": [
+          135.44918,
+          34.55181
+        ],
+        "hamaderakoen": [
+          135.444685,
+          34.541345
+        ],
+        "hagoromo": [
+          135.44172,
+          34.53431
+        ],
+        "takaishi": [
+          135.43282,
+          34.521475
+        ],
+        "kita-sukematsu": [
+          135.42276,
+          34.51452
+        ],
+        "matsunohama": [
+          135.414785,
+          34.508975
+        ],
+        "izumiotsu": [
+          135.406836,
+          34.503385
+        ],
+        "tadaoka": [
+          135.39777,
+          34.48858
+        ],
+        "haruki": [
+          135.392145,
+          34.47763
+        ],
+        "izumi-omiya": [
+          135.38502,
+          34.46796
+        ],
+        "kishiwada": [
+          135.37813,
+          34.460255
+        ],
+        "takojizo": [
+          135.370395,
+          34.45639
+        ],
+        "kaizuka": [
+          135.357345,
+          34.445295
+        ],
+        "nishikinohama": [
+          135.34476,
+          34.432175
+        ],
+        "tsuruhara": [
+          135.33831,
+          34.42642
+        ],
+        "iharanosato": [
+          135.330475,
+          34.41937
+        ],
+        "izumisano": [
+          135.317375,
+          34.411065
+        ],
+        "hagurazaki": [
+          135.300095,
+          34.39952
+        ],
+        "yoshiminosato": [
+          135.28988,
+          34.3915
+        ],
+        "okadaura": [
+          135.27691,
+          34.384515
+        ],
+        "tarui": [
+          135.261355,
+          34.37417
+        ],
+        "ozaki": [
+          135.24011,
+          34.36099
+        ],
+        "tottorinosho": [
+          135.23182,
+          34.35128
+        ],
+        "hakotsukuri": [
+          135.21261,
+          34.34131
+        ],
+        "tannowa": [
+          135.17864,
+          34.33137
+        ],
+        "misaki-koen": [
+          135.161017,
+          34.323993
+        ],
+        "kyoshi": [
+          135.151035,
+          34.29067
+        ],
+        "wakayamadaigakumae": [
+          135.14698,
+          34.276383
+        ],
+        "kinokawa": [
+          135.1659,
+          34.254925
+        ],
+        "wakayamashi": [
+          135.165385,
+          34.23604
+        ]
+      },
+      "endpoints": {
+        "first": "terminus",
+        "last": "terminus"
+      }
+    },
+    {
+      "id": "nankai-koya",
+      "name": "南海高野線",
+      "operator": "南海電気鉄道",
+      "kind": "local",
+      "lineIds": [
+        "nankai-koya"
+      ],
+      "stationIds": [
+        "osaka-namba",
+        "imamiyaebisu",
+        "shin-imamiya",
+        "haginochaya",
+        "tengachaya",
+        "kishinosato-tamade",
+        "tezukayama",
+        "sumiyoshi-higashi",
+        "sawanocho",
+        "abikomae",
+        "asakayama",
+        "sakaihigashi",
+        "mikunigaoka",
+        "mozuhachiman",
+        "nakamozu",
+        "shirasagi",
+        "hatsushiba",
+        "hagiharatenjin",
+        "kitanoda",
+        "sayama",
+        "osakasayamashi",
+        "kongo",
+        "takidani",
+        "chiyoda",
+        "kawachinagano",
+        "mikkaichicho",
+        "mikanodai",
+        "chihayaguchi",
+        "amami",
+        "kimitoge",
+        "rinkanden-entoshi",
+        "miyukitsuji",
+        "hashimoto-wakayama",
+        "kii-shimizu",
+        "kamuro",
+        "kudoyama",
+        "koyashita",
+        "shimo-kosawa",
+        "kami-kosawa",
+        "kii-hosokawa",
+        "kii-kamiya",
+        "gokurakubashi"
+      ],
+      "circular": false,
+      "color": "#11823C",
+      "directionLabels": {
+        "forward": "極楽橋方面",
+        "backward": "難波方面"
+      },
+      "platformCoordinates": {
+        "osaka-namba": [
+          135.502347,
+          34.662991
+        ],
+        "imamiyaebisu": [
+          135.501515,
+          34.65486
+        ],
+        "shin-imamiya": [
+          135.500369,
+          34.65057
+        ],
+        "haginochaya": [
+          135.49905,
+          34.64559
+        ],
+        "tengachaya": [
+          135.49666,
+          34.637125
+        ],
+        "kishinosato-tamade": [
+          135.496135,
+          34.62866
+        ],
+        "tezukayama": [
+          135.49835,
+          34.62195
+        ],
+        "sumiyoshi-higashi": [
+          135.49758,
+          34.613365
+        ],
+        "sawanocho": [
+          135.496875,
+          34.606325
+        ],
+        "abikomae": [
+          135.496905,
+          34.60002
+        ],
+        "asakayama": [
+          135.491099,
+          34.589647
+        ],
+        "sakaihigashi": [
+          135.48503,
+          34.575855
+        ],
+        "mikunigaoka": [
+          135.4925,
+          34.565375
+        ],
+        "mozuhachiman": [
+          135.49833,
+          34.560785
+        ],
+        "nakamozu": [
+          135.50428,
+          34.556235
+        ],
+        "shirasagi": [
+          135.51334,
+          34.550105
+        ],
+        "hatsushiba": [
+          135.526495,
+          34.542225
+        ],
+        "hagiharatenjin": [
+          135.53503,
+          34.537075
+        ],
+        "kitanoda": [
+          135.543205,
+          34.52293
+        ],
+        "sayama": [
+          135.54818,
+          34.51665
+        ],
+        "osakasayamashi": [
+          135.55727,
+          34.504745
+        ],
+        "kongo": [
+          135.559425,
+          34.495245
+        ],
+        "takidani": [
+          135.562115,
+          34.479575
+        ],
+        "chiyoda": [
+          135.566325,
+          34.469
+        ],
+        "kawachinagano": [
+          135.573155,
+          34.451105
+        ],
+        "mikkaichicho": [
+          135.57134,
+          34.436655
+        ],
+        "mikanodai": [
+          135.577015,
+          34.424775
+        ],
+        "chihayaguchi": [
+          135.590125,
+          34.411705
+        ],
+        "amami": [
+          135.595555,
+          34.397625
+        ],
+        "kimitoge": [
+          135.600237,
+          34.36583
+        ],
+        "rinkanden-entoshi": [
+          135.6033,
+          34.355398
+        ],
+        "miyukitsuji": [
+          135.602045,
+          34.337818
+        ],
+        "hashimoto-wakayama": [
+          135.614765,
+          34.318365
+        ],
+        "kii-shimizu": [
+          135.604735,
+          34.30745
+        ],
+        "kamuro": [
+          135.579895,
+          34.296505
+        ],
+        "kudoyama": [
+          135.5645,
+          34.28779
+        ],
+        "koyashita": [
+          135.566365,
+          34.27181
+        ],
+        "shimo-kosawa": [
+          135.55325,
+          34.26648
+        ],
+        "kami-kosawa": [
+          135.54801,
+          34.25733
+        ],
+        "kii-hosokawa": [
+          135.553685,
+          34.23574
+        ],
+        "kii-kamiya": [
+          135.57113,
+          34.242781
+        ],
+        "gokurakubashi": [
+          135.58206,
+          34.234385
+        ]
+      },
+      "endpoints": {
+        "first": "terminus",
+        "last": "terminus"
+      }
+    },
+    {
+      "id": "nankai-shiomibashi",
+      "name": "南海汐見橋線",
+      "operator": "南海電気鉄道",
+      "kind": "local",
+      "lineIds": [
+        "nankai-shiomibashi"
+      ],
+      "stationIds": [
+        "kishinosato-tamade",
+        "nishi-tengachaya",
+        "tsumori",
+        "kizugawa",
+        "ashiharabashi",
+        "sakuragawa"
+      ],
+      "circular": false,
+      "color": "#11823C",
+      "directionLabels": {
+        "forward": "汐見橋方面",
+        "backward": "岸里玉出方面"
+      },
+      "platformCoordinates": {
+        "kishinosato-tamade": [
+          135.494295,
+          34.62813
+        ],
+        "nishi-tengachaya": [
+          135.4892,
+          34.638585
+        ],
+        "tsumori": [
+          135.483235,
+          34.647085
+        ],
+        "kizugawa": [
+          135.48309,
+          34.65465
+        ],
+        "ashiharabashi": [
+          135.486295,
+          34.660525
+        ],
+        "sakuragawa": [
+          135.486225,
+          34.66762
+        ]
+      },
+      "endpoints": {
+        "first": "terminus",
+        "last": "terminus"
+      }
+    },
+    {
+      "id": "nankai-senboku",
+      "name": "南海泉北線",
+      "operator": "南海電気鉄道",
+      "kind": "local",
+      "lineIds": [
+        "nankai-senboku"
+      ],
+      "stationIds": [
+        "nakamozu",
+        "fukai",
+        "izumigaoka",
+        "toga-mikita",
+        "komyoike",
+        "izumi-chuo"
+      ],
+      "circular": false,
+      "color": "#B1BC3A",
+      "directionLabels": {
+        "forward": "和泉中央方面",
+        "backward": "中百舌鳥方面"
+      },
+      "platformCoordinates": {
+        "nakamozu": [
+          135.50428,
+          34.556235
+        ],
+        "fukai": [
+          135.49755,
+          34.53035
+        ],
+        "izumigaoka": [
+          135.511439,
+          34.496988
+        ],
+        "toga-mikita": [
+          135.490225,
+          34.48505
+        ],
+        "komyoike": [
+          135.475366,
+          34.474647
+        ],
+        "izumi-chuo": [
+          135.456439,
+          34.461413
+        ]
+      },
+      "endpoints": {
+        "first": "terminus",
+        "last": "terminus"
+      }
+    },
+    {
+      "id": "nankai-airport",
+      "name": "南海空港線",
+      "operator": "南海電気鉄道",
+      "kind": "local",
+      "lineIds": [
+        "nankai-airport"
+      ],
+      "stationIds": [
+        "izumisano",
+        "rinku-town",
+        "kansai-airport"
+      ],
+      "circular": false,
+      "color": "#594BAC",
+      "directionLabels": {
+        "forward": "関西空港方面",
+        "backward": "泉佐野方面"
+      },
+      "platformCoordinates": {
+        "izumisano": [
+          135.317375,
+          34.411065
+        ],
+        "rinku-town": [
+          135.29945,
+          34.410965
+        ],
+        "kansai-airport": [
+          135.243289,
+          34.43584
+        ]
+      },
+      "endpoints": {
+        "first": "terminus",
+        "last": "terminus"
+      }
+    },
+    {
+      "id": "nankai-takashinohama",
+      "name": "南海高師浜線",
+      "operator": "南海電気鉄道",
+      "kind": "local",
+      "lineIds": [
+        "nankai-takashinohama"
+      ],
+      "stationIds": [
+        "hagoromo",
+        "kyarabashi",
+        "takashinohama"
+      ],
+      "circular": false,
+      "color": "#727878",
+      "directionLabels": {
+        "forward": "高師浜方面",
+        "backward": "羽衣方面"
+      },
+      "platformCoordinates": {
+        "hagoromo": [
+          135.44172,
+          34.53431
+        ],
+        "kyarabashi": [
+          135.43685,
+          34.528735
+        ],
+        "takashinohama": [
+          135.432035,
+          34.527335
+        ]
+      },
+      "endpoints": {
+        "first": "terminus",
+        "last": "terminus"
+      }
+    },
+    {
+      "id": "nankai-tanagawa",
+      "name": "南海多奈川線",
+      "operator": "南海電気鉄道",
+      "kind": "local",
+      "lineIds": [
+        "nankai-tanagawa"
+      ],
+      "stationIds": [
+        "misaki-koen",
+        "fukecho",
+        "fukeko",
+        "tanagawa"
+      ],
+      "circular": false,
+      "color": "#727878",
+      "directionLabels": {
+        "forward": "多奈川方面",
+        "backward": "みさき公園方面"
+      },
+      "platformCoordinates": {
+        "misaki-koen": [
+          135.161017,
+          34.323993
+        ],
+        "fukecho": [
+          135.14806,
+          34.31827
+        ],
+        "fukeko": [
+          135.14127,
+          34.31743
+        ],
+        "tanagawa": [
+          135.13721,
+          34.31674
+        ]
+      },
+      "endpoints": {
+        "first": "terminus",
+        "last": "terminus"
+      }
+    },
+    {
+      "id": "nankai-kada",
+      "name": "南海加太線",
+      "operator": "南海電気鉄道",
+      "kind": "local",
+      "lineIds": [
+        "nankai-kada"
+      ],
+      "stationIds": [
+        "wakayamashi",
+        "kinokawa",
+        "higashi-matsue",
+        "nakamatsue",
+        "hachimanmae",
+        "nishinosho",
+        "nirigahama",
+        "isonoura",
+        "kada"
+      ],
+      "circular": false,
+      "color": "#727878",
+      "directionLabels": {
+        "forward": "加太方面",
+        "backward": "和歌山市方面"
+      },
+      "platformCoordinates": {
+        "wakayamashi": [
+          135.165385,
+          34.23604
+        ],
+        "kinokawa": [
+          135.1659,
+          34.254925
+        ],
+        "higashi-matsue": [
+          135.141125,
+          34.247775
+        ],
+        "nakamatsue": [
+          135.13295,
+          34.24873
+        ],
+        "hachimanmae": [
+          135.1218,
+          34.252545
+        ],
+        "nishinosho": [
+          135.110795,
+          34.25546
+        ],
+        "nirigahama": [
+          135.10416,
+          34.257525
+        ],
+        "isonoura": [
+          135.09462,
+          34.260495
+        ],
+        "kada": [
+          135.080765,
+          34.275315
+        ]
+      },
+      "endpoints": {
+        "first": "terminus",
+        "last": "terminus"
+      }
+    },
+    {
+      "id": "nankai-wakayamako",
+      "name": "南海和歌山港線",
+      "operator": "南海電気鉄道",
+      "kind": "local",
+      "lineIds": [
+        "nankai-wakayamako"
+      ],
+      "stationIds": [
+        "wakayamashi",
+        "wakayamako"
+      ],
+      "circular": false,
+      "color": "#727878",
+      "directionLabels": {
+        "forward": "和歌山港方面",
+        "backward": "和歌山市方面"
+      },
+      "platformCoordinates": {
+        "wakayamashi": [
+          135.165385,
+          34.23604
+        ],
+        "wakayamako": [
+          135.14648,
+          34.21728
+        ]
+      },
+      "endpoints": {
+        "first": "terminus",
+        "last": "terminus"
+      }
+    },
+    {
+      "id": "nankai-cable",
+      "name": "高野山ケーブル",
+      "operator": "南海電気鉄道",
+      "kind": "local",
+      "lineIds": [
+        "nankai-cable"
+      ],
+      "stationIds": [
+        "gokurakubashi",
+        "koyasan"
+      ],
+      "circular": false,
+      "color": "#11823C",
+      "directionLabels": {
+        "forward": "高野山方面",
+        "backward": "極楽橋方面"
+      },
+      "platformCoordinates": {
+        "gokurakubashi": [
+          135.581885,
+          34.23362
+        ],
+        "koyasan": [
+          135.57754,
+          34.227745
+        ]
+      },
+      "endpoints": {
+        "first": "terminus",
+        "last": "terminus"
+      }
+    },
+    {
+      "id": "sanyo-main",
+      "name": "山陽電鉄本線",
+      "operator": "山陽電気鉄道",
+      "kind": "local",
+      "lineIds": [
+        "sanyo-main"
+      ],
+      "stationIds": [
+        "nishidai",
+        "itayado",
+        "higashi-suma",
+        "tsukimiyama",
+        "sumadera",
+        "suma",
+        "sumaura-koen",
+        "shioya",
+        "takinochaya",
+        "higashi-tarumi",
+        "tarumi",
+        "kasumigaoka-hyogo",
+        "maiko",
+        "nishi-maiko",
+        "okuradani",
+        "hitomarumae",
+        "akashi",
+        "nishi-shimmachi",
+        "hayashisaki-matsuekaigan",
+        "fujie",
+        "nakayagi",
+        "eigashima",
+        "nishi-eigashima",
+        "sanyo-uozumi",
+        "higashi-futami",
+        "nishi-futami",
+        "harimacho",
+        "befu",
+        "hamanomiya",
+        "onoenomatsu",
+        "takasago",
+        "arai",
+        "iho",
+        "sanyo-sone",
+        "oshio",
+        "matogata",
+        "yaka",
+        "shirahamanomiya",
+        "mega",
+        "shikama",
+        "kameyama",
+        "tegara",
+        "himeji"
+      ],
+      "circular": false,
+      "color": "#E60012",
+      "directionLabels": {
+        "forward": "山陽姫路方面",
+        "backward": "西代方面"
+      },
+      "platformCoordinates": {
+        "nishidai": [
+          135.14399,
+          34.6624
+        ],
+        "itayado": [
+          135.133288,
+          34.660157
+        ],
+        "higashi-suma": [
+          135.127485,
+          34.655215
+        ],
+        "tsukimiyama": [
+          135.122118,
+          34.650186
+        ],
+        "sumadera": [
+          135.11624,
+          34.646025
+        ],
+        "suma": [
+          135.112315,
+          34.643575
+        ],
+        "sumaura-koen": [
+          135.10022,
+          34.637935
+        ],
+        "shioya": [
+          135.08204,
+          34.633615
+        ],
+        "takinochaya": [
+          135.07292,
+          34.631235
+        ],
+        "higashi-tarumi": [
+          135.06359,
+          34.629375
+        ],
+        "tarumi": [
+          135.05374,
+          34.629335
+        ],
+        "kasumigaoka-hyogo": [
+          135.04272,
+          34.630325
+        ],
+        "maiko": [
+          135.033855,
+          34.634225
+        ],
+        "nishi-maiko": [
+          135.02813,
+          34.6387
+        ],
+        "okuradani": [
+          135.008405,
+          34.646585
+        ],
+        "hitomarumae": [
+          135.0026,
+          34.647545
+        ],
+        "akashi": [
+          134.99295,
+          34.648798
+        ],
+        "nishi-shimmachi": [
+          134.980805,
+          34.649575
+        ],
+        "hayashisaki-matsuekaigan": [
+          134.96508,
+          34.65228
+        ],
+        "fujie": [
+          134.947595,
+          34.663395
+        ],
+        "nakayagi": [
+          134.93616,
+          34.6708
+        ],
+        "eigashima": [
+          134.919925,
+          34.67902
+        ],
+        "nishi-eigashima": [
+          134.90817,
+          34.68573
+        ],
+        "sanyo-uozumi": [
+          134.902025,
+          34.68928
+        ],
+        "higashi-futami": [
+          134.888025,
+          34.70025
+        ],
+        "nishi-futami": [
+          134.877065,
+          34.707185
+        ],
+        "harimacho": [
+          134.86813,
+          34.716675
+        ],
+        "befu": [
+          134.85069,
+          34.730245
+        ],
+        "hamanomiya": [
+          134.833975,
+          34.740835
+        ],
+        "onoenomatsu": [
+          134.82093,
+          34.74859
+        ],
+        "takasago": [
+          134.802389,
+          34.751975
+        ],
+        "arai": [
+          134.793645,
+          34.757825
+        ],
+        "iho": [
+          134.787076,
+          34.767095
+        ],
+        "sanyo-sone": [
+          134.773179,
+          34.775513
+        ],
+        "oshio": [
+          134.75756,
+          34.779374
+        ],
+        "matogata": [
+          134.741585,
+          34.780065
+        ],
+        "yaka": [
+          134.72259,
+          34.784035
+        ],
+        "shirahamanomiya": [
+          134.70714,
+          34.786855
+        ],
+        "mega": [
+          134.693486,
+          34.792086
+        ],
+        "shikama": [
+          134.675465,
+          34.79971
+        ],
+        "kameyama": [
+          134.67675,
+          34.810655
+        ],
+        "tegara": [
+          134.681395,
+          34.81992
+        ],
+        "himeji": [
+          134.689335,
+          34.828785
+        ]
+      },
+      "endpoints": {
+        "first": "terminus",
+        "last": "terminus"
+      }
+    },
+    {
+      "id": "sanyo-aboshi",
+      "name": "山陽電鉄網干線",
+      "operator": "山陽電気鉄道",
+      "kind": "local",
+      "lineIds": [
+        "sanyo-aboshi"
+      ],
+      "stationIds": [
+        "shikama",
+        "nishi-shikama",
+        "yumesakigawa",
+        "hirohata",
+        "sanyo-temma",
+        "hiramatsu",
+        "sanyo-aboshi"
+      ],
+      "circular": false,
+      "color": "#E60012",
+      "directionLabels": {
+        "forward": "山陽網干方面",
+        "backward": "飾磨方面"
+      },
+      "platformCoordinates": {
+        "shikama": [
+          134.675465,
+          34.79971
+        ],
+        "nishi-shikama": [
+          134.65122,
+          34.803045
+        ],
+        "yumesakigawa": [
+          134.639305,
+          34.79841
+        ],
+        "hirohata": [
+          134.627565,
+          34.797905
+        ],
+        "sanyo-temma": [
+          134.61744,
+          34.796375
+        ],
+        "hiramatsu": [
+          134.601075,
+          34.79074
+        ],
+        "sanyo-aboshi": [
+          134.588185,
+          34.786925
+        ]
+      },
+      "endpoints": {
+        "first": "terminus",
+        "last": "terminus"
+      }
+    },
+    {
+      "id": "shintetsu-arima",
+      "name": "神鉄有馬線",
+      "operator": "神戸電鉄",
+      "kind": "local",
+      "lineIds": [
+        "shintetsu-arima"
+      ],
+      "stationIds": [
+        "shinkaichi",
+        "minatogawa",
+        "nagata-hyogo",
+        "maruyama",
+        "hiyodorigoe",
+        "suzurandai",
+        "kita-suzurandai",
+        "yamanomachi",
+        "minotani",
+        "tanigami",
+        "hanayama",
+        "oike",
+        "shintetsu-rokko",
+        "karatodai",
+        "arimaguchi",
+        "arima-onsen"
+      ],
+      "circular": false,
+      "color": "#DD0033",
+      "directionLabels": {
+        "forward": "有馬温泉方面",
+        "backward": "新開地方面"
+      },
+      "platformCoordinates": {
+        "shinkaichi": [
+          135.16897,
+          34.67662
+        ],
+        "minatogawa": [
+          135.166115,
+          34.67928
+        ],
+        "nagata-hyogo": [
+          135.14955,
+          34.681635
+        ],
+        "maruyama": [
+          135.14396,
+          34.685915
+        ],
+        "hiyodorigoe": [
+          135.142616,
+          34.692842
+        ],
+        "suzurandai": [
+          135.14588,
+          34.723635
+        ],
+        "kita-suzurandai": [
+          135.151969,
+          34.739547
+        ],
+        "yamanomachi": [
+          135.153232,
+          34.746185
+        ],
+        "minotani": [
+          135.155755,
+          34.756905
+        ],
+        "tanigami": [
+          135.17127,
+          34.761655
+        ],
+        "hanayama": [
+          135.18723,
+          34.769615
+        ],
+        "oike": [
+          135.198895,
+          34.781015
+        ],
+        "shintetsu-rokko": [
+          135.206165,
+          34.78525
+        ],
+        "karatodai": [
+          135.2116,
+          34.79033
+        ],
+        "arimaguchi": [
+          135.220985,
+          34.796475
+        ],
+        "arima-onsen": [
+          135.245635,
+          34.799455
+        ]
+      },
+      "endpoints": {
+        "first": "terminus",
+        "last": "terminus"
+      }
+    },
+    {
+      "id": "shintetsu-sanda",
+      "name": "神鉄三田線",
+      "operator": "神戸電鉄",
+      "kind": "local",
+      "lineIds": [
+        "shintetsu-sanda"
+      ],
+      "stationIds": [
+        "arimaguchi",
+        "gosha",
+        "okaba",
+        "taoji",
+        "niro",
+        "dojo-minamiguchi",
+        "shintetsu-dojo",
+        "yokoyama",
+        "sanda-honmachi",
+        "sanda"
+      ],
+      "circular": false,
+      "color": "#DD0033",
+      "directionLabels": {
+        "forward": "三田方面",
+        "backward": "有馬口方面"
+      },
+      "platformCoordinates": {
+        "arimaguchi": [
+          135.220985,
+          34.796475
+        ],
+        "gosha": [
+          135.216355,
+          34.80613
+        ],
+        "okaba": [
+          135.22248,
+          34.821775
+        ],
+        "taoji": [
+          135.22618,
+          34.835585
+        ],
+        "niro": [
+          135.22697,
+          34.84884
+        ],
+        "dojo-minamiguchi": [
+          135.22318,
+          34.856135
+        ],
+        "shintetsu-dojo": [
+          135.226141,
+          34.866845
+        ],
+        "yokoyama": [
+          135.22007,
+          34.87702
+        ],
+        "sanda-honmachi": [
+          135.229645,
+          34.88175
+        ],
+        "sanda": [
+          135.230015,
+          34.88836
+        ]
+      },
+      "endpoints": {
+        "first": "terminus",
+        "last": "terminus"
+      }
+    },
+    {
+      "id": "shintetsu-koentoshi",
+      "name": "神鉄公園都市線",
+      "operator": "神戸電鉄",
+      "kind": "local",
+      "lineIds": [
+        "shintetsu-koentoshi"
+      ],
+      "stationIds": [
+        "sanda",
+        "sanda-honmachi",
+        "yokoyama",
+        "flower-town",
+        "minami-woody-town",
+        "woody-town-chuo"
+      ],
+      "circular": false,
+      "color": "#DD0033",
+      "directionLabels": {
+        "forward": "ウッディタウン中央方面",
+        "backward": "三田方面"
+      },
+      "platformCoordinates": {
+        "sanda": [
+          135.230015,
+          34.88836
+        ],
+        "sanda-honmachi": [
+          135.229645,
+          34.88175
+        ],
+        "yokoyama": [
+          135.22007,
+          34.87702
+        ],
+        "flower-town": [
+          135.202352,
+          34.885576
+        ],
+        "minami-woody-town": [
+          135.189695,
+          34.901745
+        ],
+        "woody-town-chuo": [
+          135.18382,
+          34.90967
+        ]
+      },
+      "endpoints": {
+        "first": "terminus",
+        "last": "terminus"
+      }
+    },
+    {
+      "id": "shintetsu-ao",
+      "name": "神鉄粟生線",
+      "operator": "神戸電鉄",
+      "kind": "local",
+      "lineIds": [
+        "shintetsu-ao"
+      ],
+      "stationIds": [
+        "suzurandai",
+        "suzurandai-nishiguchi",
+        "nishi-suzurandai",
+        "aina",
+        "kizu-hyogo",
+        "kobata",
+        "sakae",
+        "oshibedani",
+        "midorigaoka",
+        "hirono-golf-jo-mae",
+        "shijimi",
+        "ebisu-hyogo",
+        "miki-uenomaru",
+        "miki",
+        "omura",
+        "kashiyama",
+        "ichiba-hyogo",
+        "ono-hyogo",
+        "hata",
+        "ao"
+      ],
+      "circular": false,
+      "color": "#DD0033",
+      "directionLabels": {
+        "forward": "粟生方面",
+        "backward": "鈴蘭台方面"
+      },
+      "platformCoordinates": {
+        "suzurandai": [
+          135.14588,
+          34.723635
+        ],
+        "suzurandai-nishiguchi": [
+          135.140765,
+          34.72653
+        ],
+        "nishi-suzurandai": [
+          135.135045,
+          34.725805
+        ],
+        "aina": [
+          135.11822,
+          34.73238
+        ],
+        "kizu-hyogo": [
+          135.088513,
+          34.74408
+        ],
+        "kobata": [
+          135.071385,
+          34.748305
+        ],
+        "sakae": [
+          135.05653,
+          34.75525
+        ],
+        "oshibedani": [
+          135.03926,
+          34.756589
+        ],
+        "midorigaoka": [
+          135.025809,
+          34.765186
+        ],
+        "hirono-golf-jo-mae": [
+          135.02323,
+          34.770045
+        ],
+        "shijimi": [
+          135.00759,
+          34.782485
+        ],
+        "ebisu-hyogo": [
+          134.998575,
+          34.797755
+        ],
+        "miki-uenomaru": [
+          134.988805,
+          34.799965
+        ],
+        "miki": [
+          134.981829,
+          34.799775
+        ],
+        "omura": [
+          134.97152,
+          34.808645
+        ],
+        "kashiyama": [
+          134.949805,
+          34.820475
+        ],
+        "ichiba-hyogo": [
+          134.944565,
+          34.82431
+        ],
+        "ono-hyogo": [
+          134.934225,
+          34.843135
+        ],
+        "hata": [
+          134.91993,
+          34.850125
+        ],
+        "ao": [
+          134.90957,
+          34.85686
+        ]
+      },
+      "endpoints": {
+        "first": "terminus",
+        "last": "terminus"
+      }
+    },
+    {
+      "id": "kobe-seishin",
+      "name": "神戸市営地下鉄西神・山手線",
+      "operator": "神戸市交通局",
+      "kind": "local",
+      "lineIds": [
+        "kobe-seishin"
+      ],
+      "stationIds": [
+        "tanigami",
+        "shinkobe",
+        "sannomiya",
+        "kenchomae",
+        "okurayama",
+        "minatogawa",
+        "kamisawa",
+        "nagata-kobe",
+        "shin-nagata",
+        "itayado",
+        "myohoji",
+        "myodani",
+        "sogo-undo-koen",
+        "gakuen-toshi",
+        "ikawadani",
+        "seishin-minami",
+        "seishin-chuo"
+      ],
+      "circular": false,
+      "color": "#00AE8E",
+      "directionLabels": {
+        "forward": "西神中央方面",
+        "backward": "谷上方面"
+      },
+      "platformCoordinates": {
+        "tanigami": [
+          135.171305,
+          34.761555
+        ],
+        "shinkobe": [
+          135.19566,
+          34.704685
+        ],
+        "sannomiya": [
+          135.192415,
+          34.693885
+        ],
+        "kenchomae": [
+          135.183962,
+          34.690985
+        ],
+        "okurayama": [
+          135.174675,
+          34.6847
+        ],
+        "minatogawa": [
+          135.166625,
+          34.67881
+        ],
+        "kamisawa": [
+          135.158775,
+          34.673505
+        ],
+        "nagata-kobe": [
+          135.1513,
+          34.668395
+        ],
+        "shin-nagata": [
+          135.145655,
+          34.658315
+        ],
+        "itayado": [
+          135.134295,
+          34.66012
+        ],
+        "myohoji": [
+          135.110365,
+          34.675
+        ],
+        "myodani": [
+          135.09438,
+          34.679265
+        ],
+        "sogo-undo-koen": [
+          135.075314,
+          34.681655
+        ],
+        "gakuen-toshi": [
+          135.05747,
+          34.681429
+        ],
+        "ikawadani": [
+          135.041398,
+          34.687823
+        ],
+        "seishin-minami": [
+          135.030195,
+          34.6994
+        ],
+        "seishin-chuo": [
+          135.01716,
+          34.719985
+        ]
+      },
+      "endpoints": {
+        "first": "terminus",
+        "last": "terminus"
+      }
+    },
+    {
+      "id": "kobe-kaigan",
+      "name": "神戸市営地下鉄海岸線",
+      "operator": "神戸市交通局",
+      "kind": "local",
+      "lineIds": [
+        "kobe-kaigan"
+      ],
+      "stationIds": [
+        "sannomiya",
+        "motomachi",
+        "minatomotomachi",
+        "kobe",
+        "chuo-ichibamae",
+        "wadamisaki",
+        "misaki-koen-hyogo",
+        "karumo",
+        "komagabayashi",
+        "shin-nagata"
+      ],
+      "circular": false,
+      "color": "#267DCE",
+      "directionLabels": {
+        "forward": "新長田方面",
+        "backward": "三宮・花時計前方面"
+      },
+      "platformCoordinates": {
+        "sannomiya": [
+          135.195975,
+          34.691805
+        ],
+        "motomachi": [
+          135.190394,
+          34.689493
+        ],
+        "minatomotomachi": [
+          135.18391,
+          34.68585
+        ],
+        "kobe": [
+          135.178545,
+          34.67808
+        ],
+        "chuo-ichibamae": [
+          135.17588,
+          34.665995
+        ],
+        "wadamisaki": [
+          135.176055,
+          34.657935
+        ],
+        "misaki-koen-hyogo": [
+          135.165265,
+          34.65472
+        ],
+        "karumo": [
+          135.156665,
+          34.653715
+        ],
+        "komagabayashi": [
+          135.14949,
+          34.652225
+        ],
+        "shin-nagata": [
+          135.145305,
+          34.65647
+        ]
+      },
+      "endpoints": {
+        "first": "terminus",
+        "last": "terminus"
+      }
+    },
+    {
+      "id": "kobe-portliner",
+      "name": "ポートライナー",
+      "operator": "神戸新交通",
+      "kind": "local",
+      "lineIds": [
+        "kobe-portliner"
+      ],
+      "stationIds": [
+        "sannomiya",
+        "boeki-center",
+        "port-terminal",
+        "naka-koen",
+        "minatojima",
+        "shimin-hiroba",
+        "iryo-center",
+        "keisan-kagaku-center",
+        "kobe-airport",
+        "minami-koen",
+        "naka-futo",
+        "kita-futo"
+      ],
+      "circular": false,
+      "color": "#056637",
+      "platformCoordinates": {
+        "sannomiya": [
+          135.195295,
+          34.69451
+        ],
+        "boeki-center": [
+          135.19946,
+          34.689365
+        ],
+        "port-terminal": [
+          135.20222,
+          34.681455
+        ],
+        "naka-koen": [
+          135.20752,
+          34.673095
+        ],
+        "minatojima": [
+          135.209995,
+          34.669065
+        ],
+        "shimin-hiroba": [
+          135.21244,
+          34.664905
+        ],
+        "iryo-center": [
+          135.21641,
+          34.65852
+        ],
+        "keisan-kagaku-center": [
+          135.221535,
+          34.65481
+        ],
+        "kobe-airport": [
+          135.228975,
+          34.63735
+        ],
+        "minami-koen": [
+          135.21707,
+          34.66467
+        ],
+        "naka-futo": [
+          135.21717,
+          34.669285
+        ],
+        "kita-futo": [
+          135.21451,
+          34.673565
+        ]
+      },
+      "courses": [
+        {
+          "direction": 1,
+          "label": "神戸空港方面",
+          "stationIds": [
+            "sannomiya",
+            "boeki-center",
+            "port-terminal",
+            "naka-koen",
+            "minatojima",
+            "shimin-hiroba",
+            "iryo-center",
+            "keisan-kagaku-center",
+            "kobe-airport"
+          ],
+          "end": "terminus"
+        },
+        {
+          "direction": -1,
+          "label": "三宮方面",
+          "stationIds": [
+            "kobe-airport",
+            "keisan-kagaku-center",
+            "iryo-center",
+            "shimin-hiroba",
+            "minatojima",
+            "naka-koen",
+            "port-terminal",
+            "boeki-center",
+            "sannomiya"
+          ],
+          "end": "terminus"
+        },
+        {
+          "direction": 2,
+          "label": "北埠頭方面",
+          "stationIds": [
+            "sannomiya",
+            "boeki-center",
+            "port-terminal",
+            "naka-koen",
+            "minatojima",
+            "shimin-hiroba",
+            "minami-koen",
+            "naka-futo",
+            "kita-futo",
+            "naka-koen",
+            "port-terminal",
+            "boeki-center",
+            "sannomiya"
+          ],
+          "end": "terminus"
+        },
+        {
+          "direction": -2,
+          "label": "三宮方面",
+          "stationIds": [
+            "minami-koen",
+            "naka-futo",
+            "kita-futo",
+            "naka-koen",
+            "port-terminal",
+            "boeki-center",
+            "sannomiya"
+          ],
+          "end": "terminus"
+        }
+      ]
+    },
+    {
+      "id": "kobe-rokkoliner",
+      "name": "六甲ライナー",
+      "operator": "神戸新交通",
+      "kind": "local",
+      "lineIds": [
+        "kobe-rokkoliner"
+      ],
+      "stationIds": [
+        "sumiyoshi",
+        "uozaki",
+        "minami-uozaki",
+        "island-kitaguchi",
+        "island-center",
+        "marine-park"
+      ],
+      "circular": false,
+      "color": "#9686BD",
+      "directionLabels": {
+        "forward": "マリンパーク方面",
+        "backward": "住吉方面"
+      },
+      "platformCoordinates": {
+        "sumiyoshi": [
+          135.262265,
+          34.71942
+        ],
+        "uozaki": [
+          135.26863,
+          34.71365
+        ],
+        "minami-uozaki": [
+          135.26762,
+          34.706755
+        ],
+        "island-kitaguchi": [
+          135.268722,
+          34.69292
+        ],
+        "island-center": [
+          135.269295,
+          34.689135
+        ],
+        "marine-park": [
+          135.270095,
+          34.68422
+        ]
+      },
+      "endpoints": {
+        "first": "terminus",
+        "last": "terminus"
+      }
+    },
+    {
+      "id": "nose-myoken",
+      "name": "能勢電鉄妙見線",
+      "operator": "能勢電鉄",
+      "kind": "local",
+      "lineIds": [
+        "nose-myoken"
+      ],
+      "stationIds": [
+        "kawanishi-ikeda",
+        "kinunobebashi",
+        "takiyama",
+        "uguisunomori",
+        "tsuzumigataki",
+        "tada",
+        "hirano-hyogo",
+        "ichinotorii",
+        "uneno",
+        "yamashita",
+        "sasabe",
+        "kofudai",
+        "tokiwadai",
+        "myokenguchi"
+      ],
+      "circular": false,
+      "color": "#008000",
+      "directionLabels": {
+        "forward": "妙見口方面",
+        "backward": "川西能勢口方面"
+      },
+      "platformCoordinates": {
+        "kawanishi-ikeda": [
+          135.413192,
+          34.82764
+        ],
+        "kinunobebashi": [
+          135.42307,
+          34.83482
+        ],
+        "takiyama": [
+          135.42114,
+          34.843085
+        ],
+        "uguisunomori": [
+          135.418845,
+          34.847745
+        ],
+        "tsuzumigataki": [
+          135.418335,
+          34.854705
+        ],
+        "tada": [
+          135.416705,
+          34.86057
+        ],
+        "hirano-hyogo": [
+          135.41733,
+          34.86876
+        ],
+        "ichinotorii": [
+          135.419935,
+          34.87956
+        ],
+        "uneno": [
+          135.415631,
+          34.884954
+        ],
+        "yamashita": [
+          135.41235,
+          34.892935
+        ],
+        "sasabe": [
+          135.416445,
+          34.893675
+        ],
+        "kofudai": [
+          135.43141,
+          34.89991
+        ],
+        "tokiwadai": [
+          135.43809,
+          34.906175
+        ],
+        "myokenguchi": [
+          135.44458,
+          34.911515
+        ]
+      },
+      "endpoints": {
+        "first": "terminus",
+        "last": "terminus"
+      }
+    },
+    {
+      "id": "nose-nissei",
+      "name": "能勢電鉄日生線",
+      "operator": "能勢電鉄",
+      "kind": "local",
+      "lineIds": [
+        "nose-nissei"
+      ],
+      "stationIds": [
+        "yamashita",
+        "nissei-chuo"
+      ],
+      "circular": false,
+      "color": "#008000",
+      "directionLabels": {
+        "forward": "日生中央方面",
+        "backward": "山下方面"
+      },
+      "platformCoordinates": {
+        "yamashita": [
+          135.412245,
+          34.893005
+        ],
+        "nissei-chuo": [
+          135.393032,
+          34.906417
+        ]
+      },
+      "endpoints": {
+        "first": "terminus",
+        "last": "terminus"
+      }
+    },
+    {
+      "id": "kita-osaka",
+      "name": "北大阪急行線",
+      "operator": "北大阪急行電鉄",
+      "kind": "local",
+      "lineIds": [
+        "kita-osaka"
+      ],
+      "stationIds": [
+        "minoh-kayano",
+        "minoh-semba-handai-mae",
+        "senri-chuo",
+        "momoyamadai",
+        "ryokuchi-koen",
+        "esaka"
+      ],
+      "circular": false,
+      "color": "#ED1A3D",
+      "directionLabels": {
+        "forward": "江坂方面",
+        "backward": "箕面萱野方面"
+      },
+      "platformCoordinates": {
+        "minoh-kayano": [
+          135.489038,
+          34.831523
+        ],
+        "minoh-semba-handai-mae": [
+          135.490289,
+          34.821701
+        ],
+        "senri-chuo": [
+          135.495046,
+          34.809773
+        ],
+        "momoyamadai": [
+          135.497195,
+          34.793286
+        ],
+        "ryokuchi-koen": [
+          135.495268,
+          34.774836
+        ],
+        "esaka": [
+          135.497095,
+          34.75875
+        ]
+      },
+      "endpoints": {
+        "first": "terminus",
+        "last": "terminus"
+      }
+    },
+    {
+      "id": "osaka-monorail",
+      "name": "大阪モノレール線",
+      "operator": "大阪モノレール",
+      "kind": "local",
+      "lineIds": [
+        "osaka-monorail"
+      ],
+      "stationIds": [
+        "osaka-airport",
+        "hotarugaike",
+        "shibahara-handai-mae",
+        "shoji-osaka",
+        "senri-chuo",
+        "yamada",
+        "bampaku-kinen-koen",
+        "unobe",
+        "minami-ibaraki",
+        "sawaragi",
+        "settsu",
+        "minami-settsu",
+        "dainichi",
+        "kadoma-shi"
+      ],
+      "circular": false,
+      "color": "#111986",
+      "directionLabels": {
+        "forward": "門真市方面",
+        "backward": "大阪空港方面"
+      },
+      "platformCoordinates": {
+        "osaka-airport": [
+          135.442001,
+          34.791306
+        ],
+        "hotarugaike": [
+          135.449413,
+          34.79402
+        ],
+        "shibahara-handai-mae": [
+          135.458686,
+          34.800333
+        ],
+        "shoji-osaka": [
+          135.47534,
+          34.804275
+        ],
+        "senri-chuo": [
+          135.495185,
+          34.807455
+        ],
+        "yamada": [
+          135.515545,
+          34.80564
+        ],
+        "bampaku-kinen-koen": [
+          135.53016,
+          34.80678
+        ],
+        "unobe": [
+          135.55448,
+          34.80804
+        ],
+        "minami-ibaraki": [
+          135.56476,
+          34.803195
+        ],
+        "sawaragi": [
+          135.56596,
+          34.794015
+        ],
+        "settsu": [
+          135.561425,
+          34.780025
+        ],
+        "minami-settsu": [
+          135.56876,
+          34.76509
+        ],
+        "dainichi": [
+          135.578935,
+          34.74894
+        ],
+        "kadoma-shi": [
+          135.582615,
+          34.73731
+        ]
+      },
+      "endpoints": {
+        "first": "terminus",
+        "last": "terminus"
+      }
+    },
+    {
+      "id": "osaka-monorail-saito",
+      "name": "大阪モノレール彩都線",
+      "operator": "大阪モノレール",
+      "kind": "local",
+      "lineIds": [
+        "osaka-monorail-saito"
+      ],
+      "stationIds": [
+        "bampaku-kinen-koen",
+        "koen-higashiguchi",
+        "handai-byoin-mae",
+        "toyokawa",
+        "saito-nishi"
+      ],
+      "circular": false,
+      "color": "#111986",
+      "directionLabels": {
+        "forward": "彩都西方面",
+        "backward": "万博記念公園方面"
+      },
+      "platformCoordinates": {
+        "bampaku-kinen-koen": [
+          135.53016,
+          34.80678
+        ],
+        "koen-higashiguchi": [
+          135.539595,
+          34.81059
+        ],
+        "handai-byoin-mae": [
+          135.52974,
+          34.81845
+        ],
+        "toyokawa": [
+          135.526721,
+          34.834595
+        ],
+        "saito-nishi": [
+          135.522865,
+          34.85507
+        ]
+      },
+      "endpoints": {
+        "first": "terminus",
+        "last": "terminus"
+      }
+    },
+    {
+      "id": "osaka-newtram",
+      "name": "ニュートラム (南港ポートタウン線)",
+      "operator": "大阪市高速電気軌道",
+      "kind": "local",
+      "lineIds": [
+        "osaka-newtram"
+      ],
+      "stationIds": [
+        "cosmosquare",
+        "trade-center-mae",
+        "nakafuto",
+        "port-town-nishi",
+        "port-town-higashi",
+        "ferry-terminal",
+        "nanko-higashi",
+        "nankoguchi",
+        "hirabayashi",
+        "suminoekoen"
+      ],
+      "circular": false,
+      "color": "#00A0DE",
+      "directionLabels": {
+        "forward": "住之江公園方面",
+        "backward": "コスモスクエア方面"
+      },
+      "platformCoordinates": {
+        "cosmosquare": [
+          135.41222,
+          34.642575
+        ],
+        "trade-center-mae": [
+          135.41184,
+          34.638755
+        ],
+        "nakafuto": [
+          135.41723,
+          34.63393
+        ],
+        "port-town-nishi": [
+          135.42273,
+          34.630881
+        ],
+        "port-town-higashi": [
+          135.429025,
+          34.63088
+        ],
+        "ferry-terminal": [
+          135.434935,
+          34.619295
+        ],
+        "nanko-higashi": [
+          135.43832,
+          34.6138
+        ],
+        "nankoguchi": [
+          135.445875,
+          34.61382
+        ],
+        "hirabayashi": [
+          135.45855,
+          34.610595
+        ],
+        "suminoekoen": [
+          135.47206,
+          34.60926
+        ]
+      },
+      "endpoints": {
+        "first": "terminus",
+        "last": "terminus"
+      }
+    },
+    {
+      "id": "hankai-hankai",
+      "name": "阪堺線",
+      "operator": "阪堺電気軌道",
+      "kind": "local",
+      "lineIds": [
+        "hankai-hankai"
+      ],
+      "stationIds": [
+        "ebisucho",
+        "shin-imamiya",
+        "imaike",
+        "imafune",
+        "matsudacho",
+        "kita-tengachaya",
+        "shotenzaka",
+        "tenjinnomori",
+        "higashi-tamade",
+        "tsukanishi",
+        "higashi-kohama",
+        "hankai-sumiyoshi",
+        "sumiyoshitaisha",
+        "hosoigawa",
+        "anryumachi",
+        "abikomichi",
+        "hankai-yamatogawa",
+        "takasu-jinja",
+        "ayanocho",
+        "shimmeicho",
+        "myokokujimae",
+        "hanadaguchi",
+        "oshoji",
+        "shukuin",
+        "terajicho",
+        "goryomae",
+        "higashi-minato",
+        "ishizu-kita",
+        "ishizu",
+        "funao",
+        "hamaderakoen"
+      ],
+      "circular": false,
+      "color": "#008000",
+      "directionLabels": {
+        "forward": "浜寺駅前方面",
+        "backward": "恵美須町方面"
+      },
+      "platformCoordinates": {
+        "ebisucho": [
+          135.50495,
+          34.65367
+        ],
+        "shin-imamiya": [
+          135.503375,
+          34.64953
+        ],
+        "imaike": [
+          135.50229,
+          34.64566
+        ],
+        "imafune": [
+          135.501705,
+          34.64297
+        ],
+        "matsudacho": [
+          135.50092,
+          34.63946
+        ],
+        "kita-tengachaya": [
+          135.5002,
+          34.636315
+        ],
+        "shotenzaka": [
+          135.49946,
+          34.633055
+        ],
+        "tenjinnomori": [
+          135.4977,
+          34.62919
+        ],
+        "higashi-tamade": [
+          135.495965,
+          34.62686
+        ],
+        "tsukanishi": [
+          135.49461,
+          34.623555
+        ],
+        "higashi-kohama": [
+          135.49259,
+          34.61823
+        ],
+        "hankai-sumiyoshi": [
+          135.491741,
+          34.61394
+        ],
+        "sumiyoshitaisha": [
+          135.491204,
+          34.612543
+        ],
+        "hosoigawa": [
+          135.49116,
+          34.60971
+        ],
+        "anryumachi": [
+          135.49009,
+          34.60546
+        ],
+        "abikomichi": [
+          135.48875,
+          34.600285
+        ],
+        "hankai-yamatogawa": [
+          135.48675,
+          34.59466
+        ],
+        "takasu-jinja": [
+          135.485245,
+          34.590475
+        ],
+        "ayanocho": [
+          135.4832,
+          34.587915
+        ],
+        "shimmeicho": [
+          135.48046,
+          34.585525
+        ],
+        "myokokujimae": [
+          135.478725,
+          34.583685
+        ],
+        "hanadaguchi": [
+          135.476935,
+          34.581765
+        ],
+        "oshoji": [
+          135.474515,
+          34.57913
+        ],
+        "shukuin": [
+          135.47201,
+          34.57641
+        ],
+        "terajicho": [
+          135.469395,
+          34.573625
+        ],
+        "goryomae": [
+          135.46672,
+          34.57075
+        ],
+        "higashi-minato": [
+          135.4627,
+          34.564815
+        ],
+        "ishizu-kita": [
+          135.459086,
+          34.560389
+        ],
+        "ishizu": [
+          135.455035,
+          34.5554
+        ],
+        "funao": [
+          135.45066,
+          34.54993
+        ],
+        "hamaderakoen": [
+          135.443525,
+          34.541555
+        ]
+      },
+      "endpoints": {
+        "first": "terminus",
+        "last": "terminus"
+      }
+    },
+    {
+      "id": "hankai-uemachi",
+      "name": "上町線",
+      "operator": "阪堺電気軌道",
+      "kind": "local",
+      "lineIds": [
+        "hankai-uemachi"
+      ],
+      "stationIds": [
+        "tennoji",
+        "abeno",
+        "matsumushi",
+        "higashi-tengachaya",
+        "kitabatake",
+        "himematsu",
+        "tezukayama-sanchome",
+        "tezukayama-yonchome",
+        "sumiyoshi-higashi",
+        "hankai-sumiyoshi"
+      ],
+      "circular": false,
+      "color": "#FFA500",
+      "directionLabels": {
+        "forward": "住吉方面",
+        "backward": "天王寺駅前方面"
+      },
+      "platformCoordinates": {
+        "tennoji": [
+          135.513002,
+          34.646226
+        ],
+        "abeno": [
+          135.511805,
+          34.64178
+        ],
+        "matsumushi": [
+          135.509845,
+          34.635485
+        ],
+        "higashi-tengachaya": [
+          135.50849,
+          34.632505
+        ],
+        "kitabatake": [
+          135.505485,
+          34.6273
+        ],
+        "himematsu": [
+          135.50317,
+          34.6241
+        ],
+        "tezukayama-sanchome": [
+          135.50075,
+          34.62056
+        ],
+        "tezukayama-yonchome": [
+          135.498979,
+          34.617617
+        ],
+        "sumiyoshi-higashi": [
+          135.49674,
+          34.61583
+        ],
+        "hankai-sumiyoshi": [
+          135.492083,
+          34.614404
+        ]
+      },
+      "endpoints": {
+        "first": "terminus",
+        "last": "terminus"
+      }
+    },
+    {
+      "id": "mizuma",
+      "name": "水間鉄道水間線",
+      "operator": "水間鉄道",
+      "kind": "local",
+      "lineIds": [
+        "mizuma"
+      ],
+      "stationIds": [
+        "kaizuka",
+        "kaizuka-shiyakushomae",
+        "koginosato",
+        "ishizai",
+        "sechigo",
+        "nagose",
+        "mori",
+        "mitsumatsu",
+        "mikayamaguchi",
+        "mizuma-kannon"
+      ],
+      "circular": false,
+      "color": "#87CEEB",
+      "directionLabels": {
+        "forward": "水間観音方面",
+        "backward": "貝塚方面"
+      },
+      "platformCoordinates": {
+        "kaizuka": [
+          135.35789,
+          34.445325
+        ],
+        "kaizuka-shiyakushomae": [
+          135.36064,
+          34.439425
+        ],
+        "koginosato": [
+          135.362915,
+          34.4369
+        ],
+        "ishizai": [
+          135.36814,
+          34.430595
+        ],
+        "sechigo": [
+          135.372231,
+          34.425
+        ],
+        "nagose": [
+          135.375065,
+          34.42144
+        ],
+        "mori": [
+          135.381885,
+          34.414175
+        ],
+        "mitsumatsu": [
+          135.38342,
+          34.411035
+        ],
+        "mikayamaguchi": [
+          135.38504,
+          34.40717
+        ],
+        "mizuma-kannon": [
+          135.38556,
+          34.403505
+        ]
+      },
+      "endpoints": {
+        "first": "terminus",
+        "last": "terminus"
+      }
+    },
+    {
+      "id": "kyoto-karasuma",
+      "name": "京都市営地下鉄烏丸線",
+      "operator": "京都市交通局",
+      "kind": "local",
+      "lineIds": [
+        "kyoto-karasuma"
+      ],
+      "stationIds": [
+        "kokusaikaikan",
+        "matsugasaki",
+        "kitayama",
+        "kitaoji",
+        "kuramaguchi",
+        "imadegawa",
+        "marutamachi",
+        "karasuma-oike",
+        "karasuma",
+        "gojo-kyoto",
+        "kyoto",
+        "kujo-kyoto",
+        "jujo-kyoto-subway",
+        "kuinabashi",
+        "takeda"
+      ],
+      "circular": false,
+      "color": "#3CB371",
+      "directionLabels": {
+        "forward": "竹田方面",
+        "backward": "国際会館方面"
+      },
+      "platformCoordinates": {
+        "kokusaikaikan": [
+          135.785082,
+          35.062875
+        ],
+        "matsugasaki": [
+          135.776775,
+          35.0516
+        ],
+        "kitayama": [
+          135.76561,
+          35.051261
+        ],
+        "kitaoji": [
+          135.758375,
+          35.04463
+        ],
+        "kuramaguchi": [
+          135.75933,
+          35.03719
+        ],
+        "imadegawa": [
+          135.75934,
+          35.02992
+        ],
+        "marutamachi": [
+          135.759502,
+          35.016195
+        ],
+        "karasuma-oike": [
+          135.759633,
+          35.010208
+        ],
+        "karasuma": [
+          135.759673,
+          35.00275
+        ],
+        "gojo-kyoto": [
+          135.759734,
+          34.99535
+        ],
+        "kyoto": [
+          135.75988,
+          34.986565
+        ],
+        "kujo-kyoto": [
+          135.75975,
+          34.979085
+        ],
+        "jujo-kyoto-subway": [
+          135.759731,
+          34.972305
+        ],
+        "kuinabashi": [
+          135.757415,
+          34.962565
+        ],
+        "takeda": [
+          135.75616,
+          34.95599
+        ]
+      },
+      "endpoints": {
+        "first": "terminus",
+        "last": "terminus"
+      }
+    },
+    {
+      "id": "kyoto-tozai",
+      "name": "京都市営地下鉄東西線",
+      "operator": "京都市交通局",
+      "kind": "local",
+      "lineIds": [
+        "kyoto-tozai"
+      ],
+      "stationIds": [
+        "rokujizo",
+        "ishida",
+        "daigo",
+        "ono-kyoto",
+        "nagitsuji",
+        "higashino",
+        "yamashina",
+        "misasagi",
+        "keage",
+        "higashiyama-kyoto",
+        "sanjo",
+        "kyoto-shiyakusho-mae",
+        "karasuma-oike",
+        "nijojo-mae",
+        "nijo",
+        "nishioji-oike",
+        "uzumasa-tenjingawa"
+      ],
+      "circular": false,
+      "color": "#FF4500",
+      "directionLabels": {
+        "forward": "太秦天神川方面",
+        "backward": "六地蔵方面"
+      },
+      "platformCoordinates": {
+        "rokujizo": [
+          135.796473,
+          34.93381
+        ],
+        "ishida": [
+          135.803875,
+          34.94055
+        ],
+        "daigo": [
+          135.810587,
+          34.950435
+        ],
+        "ono-kyoto": [
+          135.812721,
+          34.96122
+        ],
+        "nagitsuji": [
+          135.814916,
+          34.972685
+        ],
+        "higashino": [
+          135.816827,
+          34.982367
+        ],
+        "yamashina": [
+          135.817355,
+          34.99133
+        ],
+        "misasagi": [
+          135.801885,
+          34.99598
+        ],
+        "keage": [
+          135.790314,
+          35.008145
+        ],
+        "higashiyama-kyoto": [
+          135.779852,
+          35.00945
+        ],
+        "sanjo": [
+          135.773775,
+          35.009226
+        ],
+        "kyoto-shiyakusho-mae": [
+          135.76895,
+          35.01091
+        ],
+        "karasuma-oike": [
+          135.759623,
+          35.010798
+        ],
+        "nijojo-mae": [
+          135.750389,
+          35.011905
+        ],
+        "nijo": [
+          135.74177,
+          35.01202
+        ],
+        "nishioji-oike": [
+          135.730617,
+          35.010961
+        ],
+        "uzumasa-tenjingawa": [
+          135.716055,
+          35.01094
+        ]
+      },
+      "endpoints": {
+        "first": "terminus",
+        "last": "terminus"
+      }
+    },
+    {
+      "id": "randen-arashiyama",
+      "name": "嵐電嵐山本線",
+      "operator": "京福電気鉄道",
+      "kind": "local",
+      "lineIds": [
+        "randen-arashiyama"
+      ],
+      "stationIds": [
+        "omiya-kyoto",
+        "saiin",
+        "nishioji-sanjo",
+        "yamanouchi",
+        "uzumasa-tenjingawa",
+        "kaikonoyashiro",
+        "uzumasa-koryuji",
+        "katabiranotsuji",
+        "arisugawa",
+        "kurumazaki-jinja",
+        "rokuoin",
+        "saga-arashiyama",
+        "arashiyama-kyoto"
+      ],
+      "circular": false,
+      "color": "#D7003A",
+      "directionLabels": {
+        "forward": "嵐山方面",
+        "backward": "四条大宮方面"
+      },
+      "platformCoordinates": {
+        "omiya-kyoto": [
+          135.74824,
+          35.003145
+        ],
+        "saiin": [
+          135.734265,
+          35.003205
+        ],
+        "nishioji-sanjo": [
+          135.73253,
+          35.007895
+        ],
+        "yamanouchi": [
+          135.723215,
+          35.00832
+        ],
+        "uzumasa-tenjingawa": [
+          135.714787,
+          35.010208
+        ],
+        "kaikonoyashiro": [
+          135.713001,
+          35.011734
+        ],
+        "uzumasa-koryuji": [
+          135.708345,
+          35.013275
+        ],
+        "katabiranotsuji": [
+          135.700315,
+          35.015145
+        ],
+        "arisugawa": [
+          135.694015,
+          35.01519
+        ],
+        "kurumazaki-jinja": [
+          135.689045,
+          35.016755
+        ],
+        "rokuoin": [
+          135.68525,
+          35.017045
+        ],
+        "saga-arashiyama": [
+          135.6818,
+          35.0165
+        ],
+        "arashiyama-kyoto": [
+          135.678215,
+          35.015365
+        ]
+      },
+      "endpoints": {
+        "first": "terminus",
+        "last": "terminus"
+      }
+    },
+    {
+      "id": "randen-kitano",
+      "name": "嵐電北野線",
+      "operator": "京福電気鉄道",
+      "kind": "local",
+      "lineIds": [
+        "randen-kitano"
+      ],
+      "stationIds": [
+        "katabiranotsuji",
+        "uzumasa",
+        "tokiwa",
+        "narutaki",
+        "utano",
+        "omuro-ninnaji",
+        "myoshinji",
+        "ryoanji",
+        "tojiin-ritsumeikan",
+        "kitano-hakubaicho"
+      ],
+      "circular": false,
+      "color": "#5654A2",
+      "directionLabels": {
+        "forward": "北野白梅町方面",
+        "backward": "帷子ノ辻方面"
+      },
+      "platformCoordinates": {
+        "katabiranotsuji": [
+          135.700315,
+          35.015145
+        ],
+        "uzumasa": [
+          135.702739,
+          35.015711
+        ],
+        "tokiwa": [
+          135.7048,
+          35.02037
+        ],
+        "narutaki": [
+          135.7058,
+          35.02353
+        ],
+        "utano": [
+          135.70988,
+          35.027055
+        ],
+        "omuro-ninnaji": [
+          135.71439,
+          35.026355
+        ],
+        "myoshinji": [
+          135.71785,
+          35.02628
+        ],
+        "ryoanji": [
+          135.72143,
+          35.027835
+        ],
+        "tojiin-ritsumeikan": [
+          135.72368,
+          35.02783
+        ],
+        "kitano-hakubaicho": [
+          135.73081,
+          35.027425
+        ]
+      },
+      "endpoints": {
+        "first": "terminus",
+        "last": "terminus"
+      }
+    },
+    {
+      "id": "eiden-main",
+      "name": "叡山電鉄叡山本線",
+      "operator": "叡山電鉄",
+      "kind": "local",
+      "lineIds": [
+        "eiden-main"
+      ],
+      "stationIds": [
+        "demachiyanagi",
+        "mototanaka",
+        "chayamakyoto-geijutsudaigaku",
+        "ichijoji",
+        "shugakuin",
+        "takaragaike",
+        "miyake-hachiman",
+        "yase-hieizanguchi"
+      ],
+      "circular": false,
+      "color": "#007F00",
+      "directionLabels": {
+        "forward": "八瀬比叡山口方面",
+        "backward": "出町柳方面"
+      },
+      "platformCoordinates": {
+        "demachiyanagi": [
+          135.773545,
+          35.03092
+        ],
+        "mototanaka": [
+          135.78163,
+          35.035015
+        ],
+        "chayamakyoto-geijutsudaigaku": [
+          135.78465,
+          35.038395
+        ],
+        "ichijoji": [
+          135.78752,
+          35.04438
+        ],
+        "shugakuin": [
+          135.7903,
+          35.050005
+        ],
+        "takaragaike": [
+          135.79246,
+          35.05809
+        ],
+        "miyake-hachiman": [
+          135.79619,
+          35.062375
+        ],
+        "yase-hieizanguchi": [
+          135.808345,
+          35.06512
+        ]
+      },
+      "endpoints": {
+        "first": "terminus",
+        "last": "terminus"
+      }
+    },
+    {
+      "id": "eiden-kurama",
+      "name": "叡山電鉄鞍馬線",
+      "operator": "叡山電鉄",
+      "kind": "local",
+      "lineIds": [
+        "eiden-kurama"
+      ],
+      "stationIds": [
+        "demachiyanagi",
+        "mototanaka",
+        "chayamakyoto-geijutsudaigaku",
+        "ichijoji",
+        "shugakuin",
+        "takaragaike",
+        "hachiman-mae",
+        "iwakura",
+        "kino",
+        "kyoto-seikadai-mae",
+        "nikenchaya",
+        "ichihara",
+        "ninose",
+        "kibuneguchi",
+        "kurama"
+      ],
+      "circular": false,
+      "color": "#FF0000",
+      "directionLabels": {
+        "forward": "鞍馬方面",
+        "backward": "出町柳方面"
+      },
+      "platformCoordinates": {
+        "demachiyanagi": [
+          135.773545,
+          35.03092
+        ],
+        "mototanaka": [
+          135.78163,
+          35.035015
+        ],
+        "chayamakyoto-geijutsudaigaku": [
+          135.78465,
+          35.038395
+        ],
+        "ichijoji": [
+          135.78752,
+          35.04438
+        ],
+        "shugakuin": [
+          135.7903,
+          35.050005
+        ],
+        "takaragaike": [
+          135.792315,
+          35.058095
+        ],
+        "hachiman-mae": [
+          135.792445,
+          35.06617
+        ],
+        "iwakura": [
+          135.786394,
+          35.071208
+        ],
+        "kino": [
+          135.776535,
+          35.071095
+        ],
+        "kyoto-seikadai-mae": [
+          135.76891,
+          35.073055
+        ],
+        "nikenchaya": [
+          135.765815,
+          35.07803
+        ],
+        "ichihara": [
+          135.76305,
+          35.08816
+        ],
+        "ninose": [
+          135.762985,
+          35.097625
+        ],
+        "kibuneguchi": [
+          135.763611,
+          35.105894
+        ],
+        "kurama": [
+          135.772255,
+          35.1129
+        ]
+      },
+      "endpoints": {
+        "first": "terminus",
+        "last": "terminus"
+      }
+    },
+    {
+      "id": "eizan-cable",
+      "name": "叡山ケーブル",
+      "operator": "京福電気鉄道",
+      "kind": "local",
+      "lineIds": [
+        "eizan-cable"
+      ],
+      "stationIds": [
+        "yase-hieizanguchi",
+        "cable-hiei"
+      ],
+      "circular": false,
+      "color": "#FF0000",
+      "directionLabels": {
+        "forward": "ケーブル比叡方面",
+        "backward": "ケーブル八瀬方面"
+      },
+      "platformCoordinates": {
+        "yase-hieizanguchi": [
+          135.808905,
+          35.066925
+        ],
+        "cable-hiei": [
+          135.822165,
+          35.064265
         ]
       },
       "endpoints": {

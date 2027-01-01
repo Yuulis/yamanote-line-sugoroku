@@ -1,0 +1,5 @@
+order,station_id,station_number,platform_selector,original_name,n02_name,n02_operator,source_reason
+0,katsura,HK81,line=嵐山線;group=006103;code=006104,桂,桂,阪急電鉄,"Added for v3.0.0 (Issue #238); order from N02, number and operating distance from https://ja.wikipedia.org/wiki/阪急嵐山線, municipality from the GSI reverse geocoder."
+1,kami-katsura,HK96,line=嵐山線;group=006057;code=006057,上桂,上桂,阪急電鉄,"Added for v3.0.0 (Issue #238); order from N02, number and operating distance from https://ja.wikipedia.org/wiki/阪急嵐山線, municipality from the GSI reverse geocoder."
+2,matsuo-taisha,HK97,line=嵐山線;group=006010;code=006010,松尾大社,松尾大社,阪急電鉄,"Added for v3.0.0 (Issue #238); order from N02, number and operating distance from https://ja.wikipedia.org/wiki/阪急嵐山線, municipality from the GSI reverse geocoder."
+3,arashiyama,HK98,line=嵐山線;group=005967;code=005967,嵐山,嵐山,阪急電鉄,"Added for v3.0.0 (Issue #238); order from N02, number and operating distance from https://ja.wikipedia.org/wiki/阪急嵐山線, municipality from the GSI reverse geocoder."

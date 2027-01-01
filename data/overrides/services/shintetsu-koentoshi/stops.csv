@@ -1,0 +1,7 @@
+order,station_id,station_number,platform_selector,original_name,n02_name,n02_operator,source_reason
+0,sanda,KB29,line=三田線;group=006340;code=006341,三田,三田,神戸電鉄,"Added for v3.0.0 (Issue #238); order from N02, number and operating distance from https://ja.wikipedia.org/wiki/神戸電鉄公園都市線, municipality from the GSI reverse geocoder."
+1,sanda-honmachi,KB28,line=三田線;group=006357;code=006357,三田本町,三田本町,神戸電鉄,"Added for v3.0.0 (Issue #238); order from N02, number and operating distance from https://ja.wikipedia.org/wiki/神戸電鉄公園都市線, municipality from the GSI reverse geocoder."
+2,yokoyama,KB27,line=公園都市線|三田線;group=006372;code=006372|006373,横山,横山,神戸電鉄,"Added for v3.0.0 (Issue #238); order from N02, number and operating distance from https://ja.wikipedia.org/wiki/神戸電鉄公園都市線, municipality from the GSI reverse geocoder."
+3,flower-town,KB31,line=公園都市線;group=006347;code=006347,フラワータウン,フラワータウン,神戸電鉄,"Added for v3.0.0 (Issue #238); order from N02, number and operating distance from https://ja.wikipedia.org/wiki/神戸電鉄公園都市線, municipality from the GSI reverse geocoder."
+4,minami-woody-town,KB32,line=公園都市線;group=006306;code=006306,南ウッディタウン,南ウッディタウン,神戸電鉄,"Added for v3.0.0 (Issue #238); order from N02, number and operating distance from https://ja.wikipedia.org/wiki/神戸電鉄公園都市線, municipality from the GSI reverse geocoder."
+5,woody-town-chuo,KB33,line=公園都市線;group=006291;code=006291,ウッディタウン中央,ウッディタウン中央,神戸電鉄,"Added for v3.0.0 (Issue #238); order from N02, number and operating distance from https://ja.wikipedia.org/wiki/神戸電鉄公園都市線, municipality from the GSI reverse geocoder."

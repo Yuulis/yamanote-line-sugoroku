@@ -9362,7 +9362,6 @@
         ],
         "reason": "Official station numbers in stop order; JR West numbers are written without the prefix JR-."
       },
-      "drawnAlong": "jrw-kyoto-kobe",
       "scopeSource": "Stops of the special rapid between 米原 and 姫路 all day (Issue #238); the trains that go on to 敦賀, 上郡 or 播州赤穂 are left out.",
       "operator": "西日本旅客鉄道",
       "n02Operator": "西日本旅客鉄道",
@@ -9371,7 +9370,8 @@
         "京都府",
         "大阪府",
         "兵庫県"
-      ]
+      ],
+      "drawnAlong": "jrw-kyoto-kobe"
     },
     {
       "id": "jrw-kosei",
@@ -10647,6 +10647,3421 @@
         "京都府",
         "大阪府"
       ]
+    },
+    {
+      "id": "hankyu-kobe",
+      "name": "阪急神戸線",
+      "kind": "local",
+      "lineIds": [
+        "hankyu-kobe"
+      ],
+      "color": "#007AC4",
+      "circular": false,
+      "directionLabels": {
+        "forward": "新開地方面",
+        "backward": "大阪梅田方面"
+      },
+      "endpoints": {
+        "first": "terminus",
+        "last": "terminus"
+      },
+      "expectedStopCount": 19,
+      "lengthRef": {
+        "km": 35.1,
+        "toleranceKm": 1.5,
+        "source": "Operating distance 阪急神戸線 35.1 km (https://ja.wikipedia.org/wiki/阪急神戸本線)."
+      },
+      "stationNumberRules": {
+        "sequence": [
+          "HK01",
+          "HK02",
+          "HK03",
+          "HK04",
+          "HK05",
+          "HK06",
+          "HK07",
+          "HK08",
+          "HK09",
+          "HK10",
+          "HK11",
+          "HK12",
+          "HK13",
+          "HK14",
+          "HK15",
+          "HK16",
+          "HK17",
+          "HS35",
+          "HS36"
+        ],
+        "reason": "Official station numbers in stop order."
+      },
+      "scopeSource": "神戸本線 and 神戸高速線 as one line with their through trains, 大阪梅田–新開地 (Issue #238).",
+      "operator": "阪急電鉄",
+      "n02Operator": "阪急電鉄",
+      "areaPrefectures": [
+        "大阪府",
+        "兵庫県"
+      ]
+    },
+    {
+      "id": "hankyu-takarazuka",
+      "name": "阪急宝塚線",
+      "kind": "local",
+      "lineIds": [
+        "hankyu-takarazuka"
+      ],
+      "color": "#F26627",
+      "circular": false,
+      "directionLabels": {
+        "forward": "宝塚方面",
+        "backward": "大阪梅田方面"
+      },
+      "endpoints": {
+        "first": "terminus",
+        "last": "terminus"
+      },
+      "expectedStopCount": 19,
+      "lengthRef": {
+        "km": 24.5,
+        "toleranceKm": 1.5,
+        "source": "Operating distance 阪急宝塚線 24.5 km (https://ja.wikipedia.org/wiki/阪急宝塚本線)."
+      },
+      "stationNumberRules": {
+        "sequence": [
+          "HK01",
+          "HK02",
+          "HK03",
+          "HK41",
+          "HK42",
+          "HK43",
+          "HK44",
+          "HK45",
+          "HK46",
+          "HK47",
+          "HK48",
+          "HK49",
+          "HK50",
+          "HK51",
+          "HK52",
+          "HK53",
+          "HK54",
+          "HK55",
+          "HK56"
+        ],
+        "reason": "Official station numbers in stop order."
+      },
+      "scopeSource": "Real termini of the line (Issue #238); scope.csv lists every stop.",
+      "operator": "阪急電鉄",
+      "n02Operator": "阪急電鉄",
+      "areaPrefectures": [
+        "大阪府",
+        "兵庫県"
+      ]
+    },
+    {
+      "id": "hankyu-kyoto",
+      "name": "阪急京都線",
+      "kind": "local",
+      "lineIds": [
+        "hankyu-kyoto"
+      ],
+      "color": "#2A9B50",
+      "circular": false,
+      "directionLabels": {
+        "forward": "京都河原町方面",
+        "backward": "大阪梅田方面"
+      },
+      "endpoints": {
+        "first": "terminus",
+        "last": "terminus"
+      },
+      "expectedStopCount": 28,
+      "lengthRef": {
+        "km": 47.7,
+        "toleranceKm": 1.5,
+        "source": "Operating distance 阪急京都線 47.7 km (https://ja.wikipedia.org/wiki/阪急京都本線)."
+      },
+      "stationNumberRules": {
+        "sequence": [
+          "HK01",
+          "HK03",
+          "HK61",
+          "HK62",
+          "HK63",
+          "HK64",
+          "HK65",
+          "HK66",
+          "HK67",
+          "HK68",
+          "HK69",
+          "HK70",
+          "HK71",
+          "HK72",
+          "HK73",
+          "HK74",
+          "HK75",
+          "HK76",
+          "HK77",
+          "HK78",
+          "HK79",
+          "HK80",
+          "HK81",
+          "HK82",
+          "HK83",
+          "HK84",
+          "HK85",
+          "HK86"
+        ],
+        "reason": "Official station numbers in stop order."
+      },
+      "scopeSource": "大阪梅田–京都河原町; the trains use the 宝塚本線 as far as 十三 and pass 中津, which has no platform on their tracks (Issue #238).",
+      "operator": "阪急電鉄",
+      "n02Operator": "阪急電鉄",
+      "areaPrefectures": [
+        "大阪府",
+        "京都府"
+      ]
+    },
+    {
+      "id": "hankyu-senri",
+      "name": "阪急千里線",
+      "kind": "local",
+      "lineIds": [
+        "hankyu-senri"
+      ],
+      "color": "#2A9B50",
+      "circular": false,
+      "directionLabels": {
+        "forward": "北千里方面",
+        "backward": "天神橋筋六丁目方面"
+      },
+      "endpoints": {
+        "first": "terminus",
+        "last": "terminus"
+      },
+      "expectedStopCount": 11,
+      "lengthRef": {
+        "km": 13.6,
+        "toleranceKm": 1.5,
+        "source": "Operating distance 阪急千里線 13.6 km (https://ja.wikipedia.org/wiki/阪急千里線)."
+      },
+      "stationNumberRules": {
+        "sequence": [
+          "K11",
+          "HK87",
+          "HK63",
+          "HK88",
+          "HK89",
+          "HK90",
+          "HK91",
+          "HK92",
+          "HK93",
+          "HK94",
+          "HK95"
+        ],
+        "reason": "Official station numbers in stop order; 天神橋筋六丁目 has only the number of Osaka Metro."
+      },
+      "scopeSource": "Real termini of the line (Issue #238); scope.csv lists every stop.",
+      "operator": "阪急電鉄",
+      "n02Operator": "阪急電鉄",
+      "areaPrefectures": [
+        "大阪府"
+      ]
+    },
+    {
+      "id": "hankyu-imazu-north",
+      "name": "阪急今津線 (宝塚–西宮北口)",
+      "kind": "local",
+      "lineIds": [
+        "hankyu-imazu-north"
+      ],
+      "color": "#007AC4",
+      "circular": false,
+      "directionLabels": {
+        "forward": "西宮北口方面",
+        "backward": "宝塚方面"
+      },
+      "endpoints": {
+        "first": "terminus",
+        "last": "terminus"
+      },
+      "expectedStopCount": 8,
+      "lengthRef": {
+        "km": 7.7,
+        "toleranceKm": 1.5,
+        "source": "Operating distance 阪急今津線 (宝塚–西宮北口) 7.7 km (https://ja.wikipedia.org/wiki/阪急今津線)."
+      },
+      "stationNumberRules": {
+        "sequence": [
+          "HK56",
+          "HK28",
+          "HK27",
+          "HK26",
+          "HK25",
+          "HK24",
+          "HK23",
+          "HK08"
+        ],
+        "reason": "Official station numbers in stop order."
+      },
+      "scopeSource": "The northern part of the 今津線; no train runs through 西宮北口, where its tracks are cut (Issue #238).",
+      "operator": "阪急電鉄",
+      "n02Operator": "阪急電鉄",
+      "areaPrefectures": [
+        "兵庫県"
+      ]
+    },
+    {
+      "id": "hankyu-imazu-south",
+      "name": "阪急今津線 (西宮北口–今津)",
+      "kind": "local",
+      "lineIds": [
+        "hankyu-imazu-south"
+      ],
+      "color": "#007AC4",
+      "circular": false,
+      "directionLabels": {
+        "forward": "今津方面",
+        "backward": "西宮北口方面"
+      },
+      "endpoints": {
+        "first": "terminus",
+        "last": "terminus"
+      },
+      "expectedStopCount": 3,
+      "lengthRef": {
+        "km": 1.6,
+        "toleranceKm": 1.5,
+        "source": "Operating distance 阪急今津線 (西宮北口–今津) 1.6 km (https://ja.wikipedia.org/wiki/阪急今津線)."
+      },
+      "stationNumberRules": {
+        "sequence": [
+          "HK08",
+          "HK22",
+          "HK21"
+        ],
+        "reason": "Official station numbers in stop order."
+      },
+      "scopeSource": "The southern part of the 今津線; no train runs through 西宮北口, where its tracks are cut (Issue #238).",
+      "operator": "阪急電鉄",
+      "n02Operator": "阪急電鉄",
+      "areaPrefectures": [
+        "兵庫県"
+      ]
+    },
+    {
+      "id": "hankyu-itami",
+      "name": "阪急伊丹線",
+      "kind": "local",
+      "lineIds": [
+        "hankyu-itami"
+      ],
+      "color": "#007AC4",
+      "circular": false,
+      "directionLabels": {
+        "forward": "伊丹方面",
+        "backward": "塚口方面"
+      },
+      "endpoints": {
+        "first": "terminus",
+        "last": "terminus"
+      },
+      "expectedStopCount": 4,
+      "lengthRef": {
+        "km": 3.1,
+        "toleranceKm": 1.5,
+        "source": "Operating distance 阪急伊丹線 3.1 km (https://ja.wikipedia.org/wiki/阪急伊丹線)."
+      },
+      "stationNumberRules": {
+        "sequence": [
+          "HK06",
+          "HK18",
+          "HK19",
+          "HK20"
+        ],
+        "reason": "Official station numbers in stop order."
+      },
+      "scopeSource": "Real termini of the line (Issue #238); scope.csv lists every stop.",
+      "operator": "阪急電鉄",
+      "n02Operator": "阪急電鉄",
+      "areaPrefectures": [
+        "兵庫県"
+      ]
+    },
+    {
+      "id": "hankyu-koyo",
+      "name": "阪急甲陽線",
+      "kind": "local",
+      "lineIds": [
+        "hankyu-koyo"
+      ],
+      "color": "#007AC4",
+      "circular": false,
+      "directionLabels": {
+        "forward": "甲陽園方面",
+        "backward": "夙川方面"
+      },
+      "endpoints": {
+        "first": "terminus",
+        "last": "terminus"
+      },
+      "expectedStopCount": 3,
+      "lengthRef": {
+        "km": 2.2,
+        "toleranceKm": 1.5,
+        "source": "Operating distance 阪急甲陽線 2.2 km (https://ja.wikipedia.org/wiki/阪急甲陽線)."
+      },
+      "stationNumberRules": {
+        "sequence": [
+          "HK09",
+          "HK29",
+          "HK30"
+        ],
+        "reason": "Official station numbers in stop order."
+      },
+      "scopeSource": "Real termini of the line (Issue #238); scope.csv lists every stop.",
+      "operator": "阪急電鉄",
+      "n02Operator": "阪急電鉄",
+      "areaPrefectures": [
+        "兵庫県"
+      ]
+    },
+    {
+      "id": "hankyu-minoo",
+      "name": "阪急箕面線",
+      "kind": "local",
+      "lineIds": [
+        "hankyu-minoo"
+      ],
+      "color": "#F26627",
+      "circular": false,
+      "directionLabels": {
+        "forward": "箕面方面",
+        "backward": "石橋阪大前方面"
+      },
+      "endpoints": {
+        "first": "terminus",
+        "last": "terminus"
+      },
+      "expectedStopCount": 4,
+      "lengthRef": {
+        "km": 4.0,
+        "toleranceKm": 1.5,
+        "source": "Operating distance 阪急箕面線 4.0 km (https://ja.wikipedia.org/wiki/阪急箕面線)."
+      },
+      "stationNumberRules": {
+        "sequence": [
+          "HK48",
+          "HK57",
+          "HK58",
+          "HK59"
+        ],
+        "reason": "Official station numbers in stop order."
+      },
+      "scopeSource": "Real termini of the line (Issue #238); scope.csv lists every stop.",
+      "operator": "阪急電鉄",
+      "n02Operator": "阪急電鉄",
+      "areaPrefectures": [
+        "大阪府"
+      ]
+    },
+    {
+      "id": "hankyu-arashiyama",
+      "name": "阪急嵐山線",
+      "kind": "local",
+      "lineIds": [
+        "hankyu-arashiyama"
+      ],
+      "color": "#2A9B50",
+      "circular": false,
+      "directionLabels": {
+        "forward": "嵐山方面",
+        "backward": "桂方面"
+      },
+      "endpoints": {
+        "first": "terminus",
+        "last": "terminus"
+      },
+      "expectedStopCount": 4,
+      "lengthRef": {
+        "km": 4.1,
+        "toleranceKm": 1.5,
+        "source": "Operating distance 阪急嵐山線 4.1 km (https://ja.wikipedia.org/wiki/阪急嵐山線)."
+      },
+      "stationNumberRules": {
+        "sequence": [
+          "HK81",
+          "HK96",
+          "HK97",
+          "HK98"
+        ],
+        "reason": "Official station numbers in stop order."
+      },
+      "scopeSource": "Real termini of the line (Issue #238); scope.csv lists every stop.",
+      "operator": "阪急電鉄",
+      "n02Operator": "阪急電鉄",
+      "areaPrefectures": [
+        "京都府"
+      ]
+    },
+    {
+      "id": "hanshin-main",
+      "name": "阪神本線",
+      "kind": "local",
+      "lineIds": [
+        "hanshin-main"
+      ],
+      "color": "#1F64B1",
+      "circular": false,
+      "directionLabels": {
+        "forward": "西代方面",
+        "backward": "大阪梅田方面"
+      },
+      "endpoints": {
+        "first": "terminus",
+        "last": "terminus"
+      },
+      "expectedStopCount": 39,
+      "lengthRef": {
+        "km": 37.1,
+        "toleranceKm": 1.5,
+        "source": "Operating distance 阪神本線 37.1 km (https://ja.wikipedia.org/wiki/阪神本線)."
+      },
+      "stationNumberRules": {
+        "sequence": [
+          "HS01",
+          "HS02",
+          "HS03",
+          "HS04",
+          "HS05",
+          "HS06",
+          "HS07",
+          "HS08",
+          "HS09",
+          "HS10",
+          "HS11",
+          "HS12",
+          "HS13",
+          "HS14",
+          "HS15",
+          "HS16",
+          "HS17",
+          "HS18",
+          "HS19",
+          "HS20",
+          "HS21",
+          "HS22",
+          "HS23",
+          "HS24",
+          "HS25",
+          "HS26",
+          "HS27",
+          "HS28",
+          "HS29",
+          "HS30",
+          "HS31",
+          "HS32",
+          "HS33",
+          "HS34",
+          "HS35",
+          "HS36",
+          "HS37",
+          "HS38",
+          "HS39"
+        ],
+        "reason": "Official station numbers in stop order."
+      },
+      "scopeSource": "本線 and 神戸高速線 as one line with their through trains, 大阪梅田–西代 (Issue #238).",
+      "operator": "阪神電気鉄道",
+      "n02Operator": "阪神電気鉄道",
+      "areaPrefectures": [
+        "大阪府",
+        "兵庫県"
+      ]
+    },
+    {
+      "id": "hanshin-namba",
+      "name": "阪神なんば線",
+      "kind": "local",
+      "lineIds": [
+        "hanshin-namba"
+      ],
+      "color": "#1F64B1",
+      "circular": false,
+      "directionLabels": {
+        "forward": "大阪難波方面",
+        "backward": "尼崎方面"
+      },
+      "endpoints": {
+        "first": "terminus",
+        "last": "terminus"
+      },
+      "expectedStopCount": 11,
+      "lengthRef": {
+        "km": 10.1,
+        "toleranceKm": 1.5,
+        "source": "Operating distance 阪神なんば線 10.1 km (https://ja.wikipedia.org/wiki/阪神なんば線)."
+      },
+      "stationNumberRules": {
+        "sequence": [
+          "HS09",
+          "HS08",
+          "HS49",
+          "HS48",
+          "HS47",
+          "HS46",
+          "HS45",
+          "HS44",
+          "HS43",
+          "HS42",
+          "HS41"
+        ],
+        "reason": "Official station numbers in stop order."
+      },
+      "scopeSource": "Real termini of the line (Issue #238); scope.csv lists every stop.",
+      "operator": "阪神電気鉄道",
+      "n02Operator": "阪神電気鉄道",
+      "areaPrefectures": [
+        "兵庫県",
+        "大阪府"
+      ]
+    },
+    {
+      "id": "hanshin-mukogawa",
+      "name": "阪神武庫川線",
+      "kind": "local",
+      "lineIds": [
+        "hanshin-mukogawa"
+      ],
+      "color": "#1F64B1",
+      "circular": false,
+      "directionLabels": {
+        "forward": "武庫川団地前方面",
+        "backward": "武庫川方面"
+      },
+      "endpoints": {
+        "first": "terminus",
+        "last": "terminus"
+      },
+      "expectedStopCount": 4,
+      "lengthRef": {
+        "km": 1.7,
+        "toleranceKm": 1.5,
+        "source": "Operating distance 阪神武庫川線 1.7 km (https://ja.wikipedia.org/wiki/阪神武庫川線)."
+      },
+      "stationNumberRules": {
+        "sequence": [
+          "HS12",
+          "HS53",
+          "HS52",
+          "HS51"
+        ],
+        "reason": "Official station numbers in stop order."
+      },
+      "scopeSource": "Real termini of the line (Issue #238); scope.csv lists every stop.",
+      "operator": "阪神電気鉄道",
+      "n02Operator": "阪神電気鉄道",
+      "areaPrefectures": [
+        "兵庫県"
+      ]
+    },
+    {
+      "id": "keihan-main",
+      "name": "京阪本線・鴨東線",
+      "kind": "local",
+      "lineIds": [
+        "keihan-main"
+      ],
+      "color": "#1D2088",
+      "circular": false,
+      "directionLabels": {
+        "forward": "出町柳方面",
+        "backward": "淀屋橋方面"
+      },
+      "endpoints": {
+        "first": "terminus",
+        "last": "terminus"
+      },
+      "expectedStopCount": 42,
+      "lengthRef": {
+        "km": 51.6,
+        "toleranceKm": 1.5,
+        "source": "Operating distance 京阪本線・鴨東線 51.6 km (https://ja.wikipedia.org/wiki/京阪本線)."
+      },
+      "stationNumberRules": {
+        "sequence": [
+          "KH01",
+          "KH02",
+          "KH03",
+          "KH04",
+          "KH05",
+          "KH06",
+          "KH07",
+          "KH08",
+          "KH09",
+          "KH10",
+          "KH11",
+          "KH12",
+          "KH13",
+          "KH14",
+          "KH15",
+          "KH16",
+          "KH17",
+          "KH18",
+          "KH19",
+          "KH20",
+          "KH21",
+          "KH22",
+          "KH23",
+          "KH24",
+          "KH25",
+          "KH26",
+          "KH27",
+          "KH28",
+          "KH29",
+          "KH30",
+          "KH31",
+          "KH32",
+          "KH33",
+          "KH34",
+          "KH35",
+          "KH36",
+          "KH37",
+          "KH38",
+          "KH39",
+          "KH40",
+          "KH41",
+          "KH42"
+        ],
+        "reason": "Official station numbers in stop order."
+      },
+      "scopeSource": "京阪本線 and 鴨東線 as one line with their through trains, 淀屋橋–出町柳 (Issue #238).",
+      "operator": "京阪電気鉄道",
+      "n02Operator": "京阪電気鉄道",
+      "areaPrefectures": [
+        "大阪府",
+        "京都府"
+      ]
+    },
+    {
+      "id": "keihan-nakanoshima",
+      "name": "京阪中之島線",
+      "kind": "local",
+      "lineIds": [
+        "keihan-nakanoshima"
+      ],
+      "color": "#1D2088",
+      "circular": false,
+      "directionLabels": {
+        "forward": "中之島方面",
+        "backward": "天満橋方面"
+      },
+      "endpoints": {
+        "first": "terminus",
+        "last": "terminus"
+      },
+      "expectedStopCount": 5,
+      "lengthRef": {
+        "km": 3.0,
+        "toleranceKm": 1.5,
+        "source": "Operating distance 京阪中之島線 3.0 km (https://ja.wikipedia.org/wiki/京阪中之島線)."
+      },
+      "stationNumberRules": {
+        "sequence": [
+          "KH03",
+          "KH51",
+          "KH52",
+          "KH53",
+          "KH54"
+        ],
+        "reason": "Official station numbers in stop order."
+      },
+      "scopeSource": "Real termini of the line (Issue #238); scope.csv lists every stop.",
+      "operator": "京阪電気鉄道",
+      "n02Operator": "京阪電気鉄道",
+      "areaPrefectures": [
+        "大阪府"
+      ]
+    },
+    {
+      "id": "keihan-katano",
+      "name": "京阪交野線",
+      "kind": "local",
+      "lineIds": [
+        "keihan-katano"
+      ],
+      "color": "#1D2088",
+      "circular": false,
+      "directionLabels": {
+        "forward": "私市方面",
+        "backward": "枚方市方面"
+      },
+      "endpoints": {
+        "first": "terminus",
+        "last": "terminus"
+      },
+      "expectedStopCount": 8,
+      "lengthRef": {
+        "km": 6.9,
+        "toleranceKm": 1.5,
+        "source": "Operating distance 京阪交野線 6.9 km (https://ja.wikipedia.org/wiki/京阪交野線)."
+      },
+      "stationNumberRules": {
+        "sequence": [
+          "KH21",
+          "KH61",
+          "KH62",
+          "KH63",
+          "KH64",
+          "KH65",
+          "KH66",
+          "KH67"
+        ],
+        "reason": "Official station numbers in stop order."
+      },
+      "scopeSource": "Real termini of the line (Issue #238); scope.csv lists every stop.",
+      "operator": "京阪電気鉄道",
+      "n02Operator": "京阪電気鉄道",
+      "areaPrefectures": [
+        "大阪府"
+      ]
+    },
+    {
+      "id": "keihan-uji",
+      "name": "京阪宇治線",
+      "kind": "local",
+      "lineIds": [
+        "keihan-uji"
+      ],
+      "color": "#1D2088",
+      "circular": false,
+      "directionLabels": {
+        "forward": "宇治方面",
+        "backward": "中書島方面"
+      },
+      "endpoints": {
+        "first": "terminus",
+        "last": "terminus"
+      },
+      "expectedStopCount": 8,
+      "lengthRef": {
+        "km": 7.6,
+        "toleranceKm": 1.5,
+        "source": "Operating distance 京阪宇治線 7.6 km (https://ja.wikipedia.org/wiki/京阪宇治線)."
+      },
+      "stationNumberRules": {
+        "sequence": [
+          "KH28",
+          "KH71",
+          "KH72",
+          "KH73",
+          "KH74",
+          "KH75",
+          "KH76",
+          "KH77"
+        ],
+        "reason": "Official station numbers in stop order."
+      },
+      "scopeSource": "Real termini of the line (Issue #238); scope.csv lists every stop.",
+      "operator": "京阪電気鉄道",
+      "n02Operator": "京阪電気鉄道",
+      "areaPrefectures": [
+        "京都府"
+      ]
+    },
+    {
+      "id": "keihan-keishin",
+      "name": "京阪京津線",
+      "kind": "local",
+      "lineIds": [
+        "keihan-keishin"
+      ],
+      "color": "#AACE24",
+      "circular": false,
+      "directionLabels": {
+        "forward": "びわ湖浜大津方面",
+        "backward": "御陵方面"
+      },
+      "endpoints": {
+        "first": "terminus",
+        "last": "terminus"
+      },
+      "expectedStopCount": 7,
+      "lengthRef": {
+        "km": 7.5,
+        "toleranceKm": 1.5,
+        "source": "Operating distance 京阪京津線 7.5 km (https://ja.wikipedia.org/wiki/京阪京津線)."
+      },
+      "stationNumberRules": {
+        "sequence": [
+          "T08",
+          "OT31",
+          "OT32",
+          "OT33",
+          "OT34",
+          "OT35",
+          "OT12"
+        ],
+        "reason": "Official station numbers in stop order; 御陵 has only the number of the Kyoto subway."
+      },
+      "scopeSource": "御陵–びわ湖浜大津; its trains go on over the 東西線 of the Kyoto subway, which is its own line (Issue #238).",
+      "operator": "京阪電気鉄道",
+      "n02Operator": "京阪電気鉄道",
+      "areaPrefectures": [
+        "京都府",
+        "滋賀県"
+      ]
+    },
+    {
+      "id": "keihan-ishiyama",
+      "name": "京阪石山坂本線",
+      "kind": "local",
+      "lineIds": [
+        "keihan-ishiyama"
+      ],
+      "color": "#70C8E0",
+      "circular": false,
+      "directionLabels": {
+        "forward": "坂本比叡山口方面",
+        "backward": "石山寺方面"
+      },
+      "endpoints": {
+        "first": "terminus",
+        "last": "terminus"
+      },
+      "expectedStopCount": 21,
+      "lengthRef": {
+        "km": 14.1,
+        "toleranceKm": 1.5,
+        "source": "Operating distance 京阪石山坂本線 14.1 km (https://ja.wikipedia.org/wiki/京阪石山坂本線)."
+      },
+      "stationNumberRules": {
+        "sequence": [
+          "OT01",
+          "OT02",
+          "OT03",
+          "OT04",
+          "OT05",
+          "OT06",
+          "OT07",
+          "OT08",
+          "OT09",
+          "OT10",
+          "OT11",
+          "OT12",
+          "OT13",
+          "OT14",
+          "OT15",
+          "OT16",
+          "OT17",
+          "OT18",
+          "OT19",
+          "OT20",
+          "OT21"
+        ],
+        "reason": "Official station numbers in stop order."
+      },
+      "scopeSource": "Real termini of the line (Issue #238); scope.csv lists every stop.",
+      "operator": "京阪電気鉄道",
+      "n02Operator": "京阪電気鉄道",
+      "areaPrefectures": [
+        "滋賀県"
+      ]
+    },
+    {
+      "id": "keihan-cable",
+      "name": "石清水八幡宮参道ケーブル",
+      "kind": "local",
+      "lineIds": [
+        "keihan-cable"
+      ],
+      "color": "#1D2088",
+      "circular": false,
+      "directionLabels": {
+        "forward": "ケーブル八幡宮山上方面",
+        "backward": "ケーブル八幡宮口方面"
+      },
+      "endpoints": {
+        "first": "terminus",
+        "last": "terminus"
+      },
+      "expectedStopCount": 2,
+      "lengthRef": {
+        "km": 0.4,
+        "toleranceKm": 1.5,
+        "source": "Operating distance 石清水八幡宮参道ケーブル 0.4 km (https://ja.wikipedia.org/wiki/京阪鋼索線)."
+      },
+      "stationNumberRules": {
+        "sequence": [
+          "KH80",
+          "KH81"
+        ],
+        "reason": "Official station numbers in stop order."
+      },
+      "scopeSource": "Real termini of the line (Issue #238); scope.csv lists every stop.",
+      "operator": "京阪電気鉄道",
+      "n02Operator": "京阪電気鉄道",
+      "areaPrefectures": [
+        "京都府"
+      ]
+    },
+    {
+      "id": "kintetsu-osaka",
+      "name": "近鉄大阪線",
+      "kind": "local",
+      "lineIds": [
+        "kintetsu-osaka"
+      ],
+      "color": "#4694D1",
+      "circular": false,
+      "directionLabels": {
+        "forward": "伊勢中川方面",
+        "backward": "大阪上本町方面"
+      },
+      "endpoints": {
+        "first": "terminus",
+        "last": "terminus"
+      },
+      "expectedStopCount": 48,
+      "lengthRef": {
+        "km": 108.9,
+        "toleranceKm": 2.5,
+        "source": "Operating distance 近鉄大阪線 108.9 km (https://ja.wikipedia.org/wiki/近鉄大阪線)."
+      },
+      "stationNumberRules": {
+        "sequence": [
+          "D03",
+          "D04",
+          "D05",
+          "D06",
+          "D07",
+          "D08",
+          "D09",
+          "D10",
+          "D11",
+          "D12",
+          "D13",
+          "D14",
+          "D15",
+          "D16",
+          "D17",
+          "D18",
+          "D19",
+          "D20",
+          "D21",
+          "D22",
+          "D23",
+          "D24",
+          "D25",
+          "D26",
+          "D27",
+          "D39",
+          "D40",
+          "D41",
+          "D42",
+          "D43",
+          "D44",
+          "D45",
+          "D46",
+          "D47",
+          "D48",
+          "D49",
+          "D50",
+          "D51",
+          "D52",
+          "D53",
+          "D54",
+          "D55",
+          "D56",
+          "D57",
+          "D58",
+          "D59",
+          "D60",
+          "D61"
+        ],
+        "reason": "Official station numbers in stop order."
+      },
+      "scopeSource": "Real termini of the line (Issue #238); scope.csv lists every stop.",
+      "operator": "近畿日本鉄道",
+      "n02Operator": "近畿日本鉄道",
+      "areaPrefectures": [
+        "大阪府",
+        "奈良県",
+        "三重県"
+      ]
+    },
+    {
+      "id": "kintetsu-nara",
+      "name": "近鉄奈良線・難波線",
+      "kind": "local",
+      "lineIds": [
+        "kintetsu-nara"
+      ],
+      "color": "#D21644",
+      "circular": false,
+      "directionLabels": {
+        "forward": "近鉄奈良方面",
+        "backward": "大阪難波方面"
+      },
+      "endpoints": {
+        "first": "terminus",
+        "last": "terminus"
+      },
+      "expectedStopCount": 24,
+      "lengthRef": {
+        "km": 32.8,
+        "toleranceKm": 1.5,
+        "source": "Operating distance 近鉄奈良線・難波線 32.8 km (https://ja.wikipedia.org/wiki/近鉄奈良線)."
+      },
+      "stationNumberRules": {
+        "sequence": [
+          "A01",
+          "A02",
+          "A03",
+          "A04",
+          "A05",
+          "A06",
+          "A07",
+          "A08",
+          "A09",
+          "A10",
+          "A11",
+          "A12",
+          "A13",
+          "A14",
+          "A15",
+          "A16",
+          "A17",
+          "A18",
+          "A19",
+          "A20",
+          "A21",
+          "A26",
+          "A27",
+          "A28"
+        ],
+        "reason": "Official station numbers in stop order."
+      },
+      "scopeSource": "難波線 and 奈良線 as one line with their through trains, 大阪難波–近鉄奈良, beside the 大阪線 between 大阪上本町 and 布施 (Issue #238).",
+      "operator": "近畿日本鉄道",
+      "n02Operator": "近畿日本鉄道",
+      "areaPrefectures": [
+        "大阪府",
+        "奈良県"
+      ]
+    },
+    {
+      "id": "kintetsu-kyoto",
+      "name": "近鉄京都線・橿原線",
+      "kind": "local",
+      "lineIds": [
+        "kintetsu-kyoto"
+      ],
+      "color": "#FAB202",
+      "circular": false,
+      "directionLabels": {
+        "forward": "橿原神宮前方面",
+        "backward": "京都方面"
+      },
+      "endpoints": {
+        "first": "terminus",
+        "last": "terminus"
+      },
+      "expectedStopCount": 42,
+      "lengthRef": {
+        "km": 58.4,
+        "toleranceKm": 1.5,
+        "source": "Operating distance 近鉄京都線・橿原線 58.4 km (https://ja.wikipedia.org/wiki/近鉄京都線)."
+      },
+      "stationNumberRules": {
+        "sequence": [
+          "B01",
+          "B02",
+          "B03",
+          "B04",
+          "B05",
+          "B06",
+          "B07",
+          "B08",
+          "B09",
+          "B10",
+          "B11",
+          "B12",
+          "B13",
+          "B14",
+          "B15",
+          "B16",
+          "B17",
+          "B18",
+          "B19",
+          "B20",
+          "B21",
+          "B22",
+          "B23",
+          "B24",
+          "B25",
+          "B26",
+          "B27",
+          "B28",
+          "B29",
+          "B30",
+          "B31",
+          "B32",
+          "B33",
+          "B34",
+          "B35",
+          "B36",
+          "B37",
+          "B38",
+          "B39",
+          "B40",
+          "B41",
+          "B42"
+        ],
+        "reason": "Official station numbers in stop order."
+      },
+      "scopeSource": "京都線 and 橿原線 as one line with their through trains, 京都–橿原神宮前 (Issue #238).",
+      "operator": "近畿日本鉄道",
+      "n02Operator": "近畿日本鉄道",
+      "areaPrefectures": [
+        "京都府",
+        "奈良県"
+      ]
+    },
+    {
+      "id": "kintetsu-minami-osaka",
+      "name": "近鉄南大阪線・吉野線",
+      "kind": "local",
+      "lineIds": [
+        "kintetsu-minami-osaka"
+      ],
+      "color": "#028E46",
+      "circular": false,
+      "directionLabels": {
+        "forward": "吉野方面",
+        "backward": "大阪阿部野橋方面"
+      },
+      "endpoints": {
+        "first": "terminus",
+        "last": "terminus"
+      },
+      "expectedStopCount": 43,
+      "lengthRef": {
+        "km": 64.9,
+        "toleranceKm": 1.5,
+        "source": "Operating distance 近鉄南大阪線・吉野線 64.9 km (https://ja.wikipedia.org/wiki/近鉄南大阪線)."
+      },
+      "stationNumberRules": {
+        "sequence": [
+          "F01",
+          "F02",
+          "F03",
+          "F04",
+          "F05",
+          "F06",
+          "F07",
+          "F08",
+          "F09",
+          "F10",
+          "F11",
+          "F12",
+          "F13",
+          "F14",
+          "F15",
+          "F16",
+          "F17",
+          "F18",
+          "F19",
+          "F20",
+          "F21",
+          "F22",
+          "F23",
+          "F24",
+          "F25",
+          "F26",
+          "F27",
+          "F42",
+          "F43",
+          "F44",
+          "F45",
+          "F46",
+          "F47",
+          "F48",
+          "F49",
+          "F50",
+          "F51",
+          "F52",
+          "F53",
+          "F54",
+          "F55",
+          "F56",
+          "F57"
+        ],
+        "reason": "Official station numbers in stop order."
+      },
+      "scopeSource": "南大阪線 and 吉野線 as one line with their through trains, 大阪阿部野橋–吉野 (Issue #238).",
+      "operator": "近畿日本鉄道",
+      "n02Operator": "近畿日本鉄道",
+      "areaPrefectures": [
+        "大阪府",
+        "奈良県"
+      ]
+    },
+    {
+      "id": "kintetsu-keihanna",
+      "name": "近鉄けいはんな線",
+      "kind": "local",
+      "lineIds": [
+        "kintetsu-keihanna"
+      ],
+      "color": "#65C03A",
+      "circular": false,
+      "directionLabels": {
+        "forward": "学研奈良登美ケ丘方面",
+        "backward": "長田方面"
+      },
+      "endpoints": {
+        "first": "terminus",
+        "last": "terminus"
+      },
+      "expectedStopCount": 8,
+      "lengthRef": {
+        "km": 18.8,
+        "toleranceKm": 1.5,
+        "source": "Operating distance 近鉄けいはんな線 18.8 km (https://ja.wikipedia.org/wiki/近鉄けいはんな線)."
+      },
+      "stationNumberRules": {
+        "sequence": [
+          "C23",
+          "C24",
+          "C25",
+          "C26",
+          "C27",
+          "C28",
+          "C29",
+          "C30"
+        ],
+        "reason": "Official station numbers in stop order."
+      },
+      "scopeSource": "Real termini of the line (Issue #238); scope.csv lists every stop.",
+      "operator": "近畿日本鉄道",
+      "n02Operator": "近畿日本鉄道",
+      "areaPrefectures": [
+        "大阪府",
+        "奈良県"
+      ]
+    },
+    {
+      "id": "kintetsu-ikoma",
+      "name": "近鉄生駒線",
+      "kind": "local",
+      "lineIds": [
+        "kintetsu-ikoma"
+      ],
+      "color": "#D21644",
+      "circular": false,
+      "directionLabels": {
+        "forward": "王寺方面",
+        "backward": "生駒方面"
+      },
+      "endpoints": {
+        "first": "terminus",
+        "last": "terminus"
+      },
+      "expectedStopCount": 12,
+      "lengthRef": {
+        "km": 12.4,
+        "toleranceKm": 1.5,
+        "source": "Operating distance 近鉄生駒線 12.4 km (https://ja.wikipedia.org/wiki/近鉄生駒線)."
+      },
+      "stationNumberRules": {
+        "sequence": [
+          "G17",
+          "G18",
+          "G19",
+          "G20",
+          "G21",
+          "G22",
+          "G23",
+          "G24",
+          "G25",
+          "G26",
+          "G27",
+          "G28"
+        ],
+        "reason": "Official station numbers in stop order."
+      },
+      "scopeSource": "Real termini of the line (Issue #238); scope.csv lists every stop.",
+      "operator": "近畿日本鉄道",
+      "n02Operator": "近畿日本鉄道",
+      "areaPrefectures": [
+        "奈良県"
+      ]
+    },
+    {
+      "id": "kintetsu-tenri",
+      "name": "近鉄天理線",
+      "kind": "local",
+      "lineIds": [
+        "kintetsu-tenri"
+      ],
+      "color": "#FAB202",
+      "circular": false,
+      "directionLabels": {
+        "forward": "天理方面",
+        "backward": "平端方面"
+      },
+      "endpoints": {
+        "first": "terminus",
+        "last": "terminus"
+      },
+      "expectedStopCount": 4,
+      "lengthRef": {
+        "km": 4.5,
+        "toleranceKm": 1.5,
+        "source": "Operating distance 近鉄天理線 4.5 km (https://ja.wikipedia.org/wiki/近鉄天理線)."
+      },
+      "stationNumberRules": {
+        "sequence": [
+          "H32",
+          "H33",
+          "H34",
+          "H35"
+        ],
+        "reason": "Official station numbers in stop order."
+      },
+      "scopeSource": "Real termini of the line (Issue #238); scope.csv lists every stop.",
+      "operator": "近畿日本鉄道",
+      "n02Operator": "近畿日本鉄道",
+      "areaPrefectures": [
+        "奈良県"
+      ]
+    },
+    {
+      "id": "kintetsu-tawaramoto",
+      "name": "近鉄田原本線",
+      "kind": "local",
+      "lineIds": [
+        "kintetsu-tawaramoto"
+      ],
+      "color": "#FAB202",
+      "circular": false,
+      "directionLabels": {
+        "forward": "新王寺方面",
+        "backward": "西田原本方面"
+      },
+      "endpoints": {
+        "first": "terminus",
+        "last": "terminus"
+      },
+      "expectedStopCount": 8,
+      "lengthRef": {
+        "km": 10.1,
+        "toleranceKm": 1.5,
+        "source": "Operating distance 近鉄田原本線 10.1 km (https://ja.wikipedia.org/wiki/近鉄田原本線)."
+      },
+      "stationNumberRules": {
+        "sequence": [
+          "I36",
+          "I37",
+          "I38",
+          "I39",
+          "I40",
+          "I41",
+          "I42",
+          "I43"
+        ],
+        "reason": "Official station numbers in stop order."
+      },
+      "scopeSource": "Real termini of the line (Issue #238); scope.csv lists every stop.",
+      "operator": "近畿日本鉄道",
+      "n02Operator": "近畿日本鉄道",
+      "areaPrefectures": [
+        "奈良県"
+      ]
+    },
+    {
+      "id": "kintetsu-shigi",
+      "name": "近鉄信貴線",
+      "kind": "local",
+      "lineIds": [
+        "kintetsu-shigi"
+      ],
+      "color": "#4694D1",
+      "circular": false,
+      "directionLabels": {
+        "forward": "信貴山口方面",
+        "backward": "河内山本方面"
+      },
+      "endpoints": {
+        "first": "terminus",
+        "last": "terminus"
+      },
+      "expectedStopCount": 3,
+      "lengthRef": {
+        "km": 2.8,
+        "toleranceKm": 1.5,
+        "source": "Operating distance 近鉄信貴線 2.8 km (https://ja.wikipedia.org/wiki/近鉄信貴線)."
+      },
+      "stationNumberRules": {
+        "sequence": [
+          "J12",
+          "J13",
+          "J14"
+        ],
+        "reason": "Official station numbers in stop order."
+      },
+      "scopeSource": "Real termini of the line (Issue #238); scope.csv lists every stop.",
+      "operator": "近畿日本鉄道",
+      "n02Operator": "近畿日本鉄道",
+      "areaPrefectures": [
+        "大阪府"
+      ]
+    },
+    {
+      "id": "kintetsu-domyoji",
+      "name": "近鉄道明寺線",
+      "kind": "local",
+      "lineIds": [
+        "kintetsu-domyoji"
+      ],
+      "color": "#028E46",
+      "circular": false,
+      "directionLabels": {
+        "forward": "柏原方面",
+        "backward": "道明寺方面"
+      },
+      "endpoints": {
+        "first": "terminus",
+        "last": "terminus"
+      },
+      "expectedStopCount": 3,
+      "lengthRef": {
+        "km": 2.2,
+        "toleranceKm": 1.5,
+        "source": "Operating distance 近鉄道明寺線 2.2 km (https://ja.wikipedia.org/wiki/近鉄道明寺線)."
+      },
+      "stationNumberRules": {
+        "sequence": [
+          "N15",
+          "N16",
+          "N17"
+        ],
+        "reason": "Official station numbers in stop order."
+      },
+      "scopeSource": "Real termini of the line (Issue #238); scope.csv lists every stop.",
+      "operator": "近畿日本鉄道",
+      "n02Operator": "近畿日本鉄道",
+      "areaPrefectures": [
+        "大阪府"
+      ]
+    },
+    {
+      "id": "kintetsu-nagano",
+      "name": "近鉄長野線",
+      "kind": "local",
+      "lineIds": [
+        "kintetsu-nagano"
+      ],
+      "color": "#028E46",
+      "circular": false,
+      "directionLabels": {
+        "forward": "河内長野方面",
+        "backward": "古市方面"
+      },
+      "endpoints": {
+        "first": "terminus",
+        "last": "terminus"
+      },
+      "expectedStopCount": 8,
+      "lengthRef": {
+        "km": 12.5,
+        "toleranceKm": 1.5,
+        "source": "Operating distance 近鉄長野線 12.5 km (https://ja.wikipedia.org/wiki/近鉄長野線)."
+      },
+      "stationNumberRules": {
+        "sequence": [
+          "O16",
+          "O17",
+          "O18",
+          "O19",
+          "O20",
+          "O21",
+          "O22",
+          "O23"
+        ],
+        "reason": "Official station numbers in stop order."
+      },
+      "scopeSource": "Real termini of the line (Issue #238); scope.csv lists every stop.",
+      "operator": "近畿日本鉄道",
+      "n02Operator": "近畿日本鉄道",
+      "areaPrefectures": [
+        "大阪府"
+      ]
+    },
+    {
+      "id": "kintetsu-gose",
+      "name": "近鉄御所線",
+      "kind": "local",
+      "lineIds": [
+        "kintetsu-gose"
+      ],
+      "color": "#028E46",
+      "circular": false,
+      "directionLabels": {
+        "forward": "近鉄御所方面",
+        "backward": "尺土方面"
+      },
+      "endpoints": {
+        "first": "terminus",
+        "last": "terminus"
+      },
+      "expectedStopCount": 4,
+      "lengthRef": {
+        "km": 5.2,
+        "toleranceKm": 1.5,
+        "source": "Operating distance 近鉄御所線 5.2 km (https://ja.wikipedia.org/wiki/近鉄御所線)."
+      },
+      "stationNumberRules": {
+        "sequence": [
+          "P23",
+          "P24",
+          "P25",
+          "P26"
+        ],
+        "reason": "Official station numbers in stop order."
+      },
+      "scopeSource": "Real termini of the line (Issue #238); scope.csv lists every stop.",
+      "operator": "近畿日本鉄道",
+      "n02Operator": "近畿日本鉄道",
+      "areaPrefectures": [
+        "奈良県"
+      ]
+    },
+    {
+      "id": "kintetsu-ikoma-cable",
+      "name": "生駒ケーブル",
+      "kind": "local",
+      "lineIds": [
+        "kintetsu-ikoma-cable"
+      ],
+      "color": "#DD9966",
+      "circular": false,
+      "directionLabels": {
+        "forward": "生駒山上方面",
+        "backward": "鳥居前方面"
+      },
+      "endpoints": {
+        "first": "terminus",
+        "last": "terminus"
+      },
+      "expectedStopCount": 5,
+      "lengthRef": {
+        "km": 2.0,
+        "toleranceKm": 1.5,
+        "source": "Operating distance 生駒ケーブル 2.0 km (https://ja.wikipedia.org/wiki/近鉄生駒鋼索線)."
+      },
+      "stationNumberRules": {
+        "sequence": [
+          "Y17",
+          "Y18",
+          "Y19",
+          "Y20",
+          "Y21"
+        ],
+        "reason": "Official station numbers in stop order."
+      },
+      "scopeSource": "Real termini of the line (Issue #238); scope.csv lists every stop.",
+      "operator": "近畿日本鉄道",
+      "n02Operator": "近畿日本鉄道",
+      "areaPrefectures": [
+        "奈良県"
+      ]
+    },
+    {
+      "id": "kintetsu-nishishigi-cable",
+      "name": "西信貴ケーブル",
+      "kind": "local",
+      "lineIds": [
+        "kintetsu-nishishigi-cable"
+      ],
+      "color": "#DD9966",
+      "circular": false,
+      "directionLabels": {
+        "forward": "高安山方面",
+        "backward": "信貴山口方面"
+      },
+      "endpoints": {
+        "first": "terminus",
+        "last": "terminus"
+      },
+      "expectedStopCount": 2,
+      "lengthRef": {
+        "km": 1.3,
+        "toleranceKm": 1.5,
+        "source": "Operating distance 西信貴ケーブル 1.3 km (https://ja.wikipedia.org/wiki/近鉄西信貴鋼索線)."
+      },
+      "stationNumberRules": {
+        "sequence": [
+          "Z14",
+          "Z15"
+        ],
+        "reason": "Official station numbers in stop order."
+      },
+      "scopeSource": "Real termini of the line (Issue #238); scope.csv lists every stop.",
+      "operator": "近畿日本鉄道",
+      "n02Operator": "近畿日本鉄道",
+      "areaPrefectures": [
+        "大阪府"
+      ]
+    },
+    {
+      "id": "nankai-main",
+      "name": "南海本線",
+      "kind": "local",
+      "lineIds": [
+        "nankai-main"
+      ],
+      "color": "#0077CE",
+      "circular": false,
+      "directionLabels": {
+        "forward": "和歌山市方面",
+        "backward": "難波方面"
+      },
+      "endpoints": {
+        "first": "terminus",
+        "last": "terminus"
+      },
+      "expectedStopCount": 41,
+      "lengthRef": {
+        "km": 64.2,
+        "toleranceKm": 1.5,
+        "source": "Operating distance 南海本線 64.2 km (https://ja.wikipedia.org/wiki/南海本線)."
+      },
+      "stationNumberRules": {
+        "sequence": [
+          "NK01",
+          "NK03",
+          "NK05",
+          "NK06",
+          "NK07",
+          "NK08",
+          "NK09",
+          "NK10",
+          "NK11",
+          "NK12",
+          "NK13",
+          "NK14",
+          "NK15",
+          "NK16",
+          "NK17",
+          "NK18",
+          "NK19",
+          "NK20",
+          "NK21",
+          "NK22",
+          "NK23",
+          "NK24",
+          "NK25",
+          "NK26",
+          "NK27",
+          "NK28",
+          "NK29",
+          "NK30",
+          "NK33",
+          "NK34",
+          "NK35",
+          "NK36",
+          "NK37",
+          "NK38",
+          "NK39",
+          "NK40",
+          "NK41",
+          "NK42",
+          "NK43",
+          "NK44",
+          "NK45"
+        ],
+        "reason": "Official station numbers in stop order."
+      },
+      "scopeSource": "難波–和歌山市; 今宮戎 and 萩ノ茶屋 have platforms only for the trains of the 高野線 (Issue #238).",
+      "operator": "南海電気鉄道",
+      "n02Operator": "南海電気鉄道",
+      "areaPrefectures": [
+        "大阪府",
+        "和歌山県"
+      ]
+    },
+    {
+      "id": "nankai-koya",
+      "name": "南海高野線",
+      "kind": "local",
+      "lineIds": [
+        "nankai-koya"
+      ],
+      "color": "#11823C",
+      "circular": false,
+      "directionLabels": {
+        "forward": "極楽橋方面",
+        "backward": "難波方面"
+      },
+      "endpoints": {
+        "first": "terminus",
+        "last": "terminus"
+      },
+      "expectedStopCount": 42,
+      "lengthRef": {
+        "km": 63.8,
+        "toleranceKm": 1.5,
+        "source": "Operating distance 南海高野線 63.8 km (https://ja.wikipedia.org/wiki/南海高野線)."
+      },
+      "stationNumberRules": {
+        "sequence": [
+          "NK01",
+          "NK02",
+          "NK03",
+          "NK04",
+          "NK05",
+          "NK06",
+          "NK51",
+          "NK52",
+          "NK53",
+          "NK54",
+          "NK55",
+          "NK56",
+          "NK57",
+          "NK58",
+          "NK59",
+          "NK60",
+          "NK61",
+          "NK62",
+          "NK63",
+          "NK64",
+          "NK65",
+          "NK66",
+          "NK67",
+          "NK68",
+          "NK69",
+          "NK70",
+          "NK71",
+          "NK72",
+          "NK73",
+          "NK74",
+          "NK75",
+          "NK76",
+          "NK77",
+          "NK78",
+          "NK79",
+          "NK80",
+          "NK81",
+          "NK82",
+          "NK83",
+          "NK84",
+          "NK85",
+          "NK86"
+        ],
+        "reason": "Official station numbers in stop order."
+      },
+      "scopeSource": "難波–極楽橋; all trains start at 難波 and use the 南海本線 as far as 岸里玉出; 3.9 km and 59.9 km (Issue #238).",
+      "operator": "南海電気鉄道",
+      "n02Operator": "南海電気鉄道",
+      "areaPrefectures": [
+        "大阪府",
+        "和歌山県"
+      ]
+    },
+    {
+      "id": "nankai-shiomibashi",
+      "name": "南海汐見橋線",
+      "kind": "local",
+      "lineIds": [
+        "nankai-shiomibashi"
+      ],
+      "color": "#11823C",
+      "circular": false,
+      "directionLabels": {
+        "forward": "汐見橋方面",
+        "backward": "岸里玉出方面"
+      },
+      "endpoints": {
+        "first": "terminus",
+        "last": "terminus"
+      },
+      "expectedStopCount": 6,
+      "lengthRef": {
+        "km": 4.6,
+        "toleranceKm": 1.5,
+        "source": "Operating distance 南海汐見橋線 4.6 km (https://ja.wikipedia.org/wiki/南海汐見橋線)."
+      },
+      "stationNumberRules": {
+        "sequence": [
+          "NK06",
+          "NK06-1",
+          "NK06-2",
+          "NK06-3",
+          "NK06-4",
+          "NK06-5"
+        ],
+        "reason": "Official station numbers in stop order."
+      },
+      "scopeSource": "The part of the 高野線 between 汐見橋 and 岸里玉出, which its own shuttle serves (Issue #238).",
+      "operator": "南海電気鉄道",
+      "n02Operator": "南海電気鉄道",
+      "areaPrefectures": [
+        "大阪府"
+      ]
+    },
+    {
+      "id": "nankai-senboku",
+      "name": "南海泉北線",
+      "kind": "local",
+      "lineIds": [
+        "nankai-senboku"
+      ],
+      "color": "#B1BC3A",
+      "circular": false,
+      "directionLabels": {
+        "forward": "和泉中央方面",
+        "backward": "中百舌鳥方面"
+      },
+      "endpoints": {
+        "first": "terminus",
+        "last": "terminus"
+      },
+      "expectedStopCount": 6,
+      "lengthRef": {
+        "km": 14.3,
+        "toleranceKm": 1.5,
+        "source": "Operating distance 南海泉北線 14.3 km (https://ja.wikipedia.org/wiki/南海泉北線)."
+      },
+      "stationNumberRules": {
+        "sequence": [
+          "NK59",
+          "NK88",
+          "NK89",
+          "NK90",
+          "NK91",
+          "NK92"
+        ],
+        "reason": "Official station numbers in stop order."
+      },
+      "scopeSource": "Real termini of the line (Issue #238); scope.csv lists every stop.",
+      "operator": "南海電気鉄道",
+      "n02Operator": "南海電気鉄道",
+      "areaPrefectures": [
+        "大阪府"
+      ]
+    },
+    {
+      "id": "nankai-airport",
+      "name": "南海空港線",
+      "kind": "local",
+      "lineIds": [
+        "nankai-airport"
+      ],
+      "color": "#594BAC",
+      "circular": false,
+      "directionLabels": {
+        "forward": "関西空港方面",
+        "backward": "泉佐野方面"
+      },
+      "endpoints": {
+        "first": "terminus",
+        "last": "terminus"
+      },
+      "expectedStopCount": 3,
+      "lengthRef": {
+        "km": 8.8,
+        "toleranceKm": 1.5,
+        "source": "Operating distance 南海空港線 8.8 km (https://ja.wikipedia.org/wiki/南海空港線)."
+      },
+      "stationNumberRules": {
+        "sequence": [
+          "NK30",
+          "NK31",
+          "NK32"
+        ],
+        "reason": "Official station numbers in stop order."
+      },
+      "scopeSource": "Real termini of the line (Issue #238); scope.csv lists every stop.",
+      "operator": "南海電気鉄道",
+      "n02Operator": "南海電気鉄道",
+      "areaPrefectures": [
+        "大阪府"
+      ]
+    },
+    {
+      "id": "nankai-takashinohama",
+      "name": "南海高師浜線",
+      "kind": "local",
+      "lineIds": [
+        "nankai-takashinohama"
+      ],
+      "color": "#727878",
+      "circular": false,
+      "directionLabels": {
+        "forward": "高師浜方面",
+        "backward": "羽衣方面"
+      },
+      "endpoints": {
+        "first": "terminus",
+        "last": "terminus"
+      },
+      "expectedStopCount": 3,
+      "lengthRef": {
+        "km": 1.4,
+        "toleranceKm": 1.5,
+        "source": "Operating distance 南海高師浜線 1.4 km (https://ja.wikipedia.org/wiki/南海高師浜線)."
+      },
+      "stationNumberRules": {
+        "sequence": [
+          "NK16",
+          "NK16-1",
+          "NK16-2"
+        ],
+        "reason": "Official station numbers in stop order."
+      },
+      "scopeSource": "Real termini of the line (Issue #238); scope.csv lists every stop.",
+      "operator": "南海電気鉄道",
+      "n02Operator": "南海電気鉄道",
+      "areaPrefectures": [
+        "大阪府"
+      ]
+    },
+    {
+      "id": "nankai-tanagawa",
+      "name": "南海多奈川線",
+      "kind": "local",
+      "lineIds": [
+        "nankai-tanagawa"
+      ],
+      "color": "#727878",
+      "circular": false,
+      "directionLabels": {
+        "forward": "多奈川方面",
+        "backward": "みさき公園方面"
+      },
+      "endpoints": {
+        "first": "terminus",
+        "last": "terminus"
+      },
+      "expectedStopCount": 4,
+      "lengthRef": {
+        "km": 2.6,
+        "toleranceKm": 1.5,
+        "source": "Operating distance 南海多奈川線 2.6 km (https://ja.wikipedia.org/wiki/南海多奈川線)."
+      },
+      "stationNumberRules": {
+        "sequence": [
+          "NK41",
+          "NK41-1",
+          "NK41-2",
+          "NK41-3"
+        ],
+        "reason": "Official station numbers in stop order."
+      },
+      "scopeSource": "Real termini of the line (Issue #238); scope.csv lists every stop.",
+      "operator": "南海電気鉄道",
+      "n02Operator": "南海電気鉄道",
+      "areaPrefectures": [
+        "大阪府"
+      ]
+    },
+    {
+      "id": "nankai-kada",
+      "name": "南海加太線",
+      "kind": "local",
+      "lineIds": [
+        "nankai-kada"
+      ],
+      "color": "#727878",
+      "circular": false,
+      "directionLabels": {
+        "forward": "加太方面",
+        "backward": "和歌山市方面"
+      },
+      "endpoints": {
+        "first": "terminus",
+        "last": "terminus"
+      },
+      "expectedStopCount": 9,
+      "lengthRef": {
+        "km": 12.2,
+        "toleranceKm": 1.5,
+        "source": "Operating distance 南海加太線 12.2 km (https://ja.wikipedia.org/wiki/南海加太線)."
+      },
+      "stationNumberRules": {
+        "sequence": [
+          "NK45",
+          "NK44",
+          "NK44-1",
+          "NK44-2",
+          "NK44-3",
+          "NK44-4",
+          "NK44-5",
+          "NK44-6",
+          "NK44-7"
+        ],
+        "reason": "Official station numbers in stop order."
+      },
+      "scopeSource": "和歌山市–加太; all trains start at 和歌山市 and use the 南海本線 as far as 紀ノ川; 2.6 km and 9.6 km (Issue #238).",
+      "operator": "南海電気鉄道",
+      "n02Operator": "南海電気鉄道",
+      "areaPrefectures": [
+        "和歌山県"
+      ]
+    },
+    {
+      "id": "nankai-wakayamako",
+      "name": "南海和歌山港線",
+      "kind": "local",
+      "lineIds": [
+        "nankai-wakayamako"
+      ],
+      "color": "#727878",
+      "circular": false,
+      "directionLabels": {
+        "forward": "和歌山港方面",
+        "backward": "和歌山市方面"
+      },
+      "endpoints": {
+        "first": "terminus",
+        "last": "terminus"
+      },
+      "expectedStopCount": 2,
+      "lengthRef": {
+        "km": 2.8,
+        "toleranceKm": 1.5,
+        "source": "Operating distance 南海和歌山港線 2.8 km (https://ja.wikipedia.org/wiki/南海和歌山港線)."
+      },
+      "stationNumberRules": {
+        "sequence": [
+          "NK45",
+          "NK45-1"
+        ],
+        "reason": "Official station numbers in stop order."
+      },
+      "scopeSource": "Real termini of the line (Issue #238); scope.csv lists every stop.",
+      "operator": "南海電気鉄道",
+      "n02Operator": "南海電気鉄道",
+      "areaPrefectures": [
+        "和歌山県"
+      ]
+    },
+    {
+      "id": "nankai-cable",
+      "name": "高野山ケーブル",
+      "kind": "local",
+      "lineIds": [
+        "nankai-cable"
+      ],
+      "color": "#11823C",
+      "circular": false,
+      "directionLabels": {
+        "forward": "高野山方面",
+        "backward": "極楽橋方面"
+      },
+      "endpoints": {
+        "first": "terminus",
+        "last": "terminus"
+      },
+      "expectedStopCount": 2,
+      "lengthRef": {
+        "km": 0.8,
+        "toleranceKm": 1.5,
+        "source": "Operating distance 高野山ケーブル 0.8 km (https://ja.wikipedia.org/wiki/南海鋼索線)."
+      },
+      "stationNumberRules": {
+        "sequence": [
+          "NK86",
+          "NK87"
+        ],
+        "reason": "Official station numbers in stop order."
+      },
+      "scopeSource": "Real termini of the line (Issue #238); scope.csv lists every stop.",
+      "operator": "南海電気鉄道",
+      "n02Operator": "南海電気鉄道",
+      "areaPrefectures": [
+        "和歌山県"
+      ]
+    },
+    {
+      "id": "sanyo-main",
+      "name": "山陽電鉄本線",
+      "kind": "local",
+      "lineIds": [
+        "sanyo-main"
+      ],
+      "color": "#E60012",
+      "circular": false,
+      "directionLabels": {
+        "forward": "山陽姫路方面",
+        "backward": "西代方面"
+      },
+      "endpoints": {
+        "first": "terminus",
+        "last": "terminus"
+      },
+      "expectedStopCount": 43,
+      "lengthRef": {
+        "km": 54.7,
+        "toleranceKm": 1.5,
+        "source": "Operating distance 山陽電鉄本線 54.7 km (https://ja.wikipedia.org/wiki/山陽電気鉄道本線)."
+      },
+      "stationNumberRules": {
+        "sequence": [
+          "SY01",
+          "SY02",
+          "SY03",
+          "SY04",
+          "SY05",
+          "SY06",
+          "SY07",
+          "SY08",
+          "SY09",
+          "SY10",
+          "SY11",
+          "SY12",
+          "SY13",
+          "SY14",
+          "SY15",
+          "SY16",
+          "SY17",
+          "SY18",
+          "SY19",
+          "SY20",
+          "SY21",
+          "SY22",
+          "SY23",
+          "SY24",
+          "SY25",
+          "SY26",
+          "SY27",
+          "SY28",
+          "SY29",
+          "SY30",
+          "SY31",
+          "SY32",
+          "SY33",
+          "SY34",
+          "SY35",
+          "SY36",
+          "SY37",
+          "SY38",
+          "SY39",
+          "SY40",
+          "SY41",
+          "SY42",
+          "SY43"
+        ],
+        "reason": "Official station numbers in stop order."
+      },
+      "scopeSource": "Real termini of the line (Issue #238); scope.csv lists every stop.",
+      "operator": "山陽電気鉄道",
+      "n02Operator": "山陽電気鉄道",
+      "areaPrefectures": [
+        "兵庫県"
+      ]
+    },
+    {
+      "id": "sanyo-aboshi",
+      "name": "山陽電鉄網干線",
+      "kind": "local",
+      "lineIds": [
+        "sanyo-aboshi"
+      ],
+      "color": "#E60012",
+      "circular": false,
+      "directionLabels": {
+        "forward": "山陽網干方面",
+        "backward": "飾磨方面"
+      },
+      "endpoints": {
+        "first": "terminus",
+        "last": "terminus"
+      },
+      "expectedStopCount": 7,
+      "lengthRef": {
+        "km": 8.5,
+        "toleranceKm": 1.5,
+        "source": "Operating distance 山陽電鉄網干線 8.5 km (https://ja.wikipedia.org/wiki/山陽電気鉄道網干線)."
+      },
+      "stationNumberRules": {
+        "sequence": [
+          "SY40",
+          "SY51",
+          "SY52",
+          "SY53",
+          "SY54",
+          "SY55",
+          "SY56"
+        ],
+        "reason": "Official station numbers in stop order."
+      },
+      "scopeSource": "Real termini of the line (Issue #238); scope.csv lists every stop.",
+      "operator": "山陽電気鉄道",
+      "n02Operator": "山陽電気鉄道",
+      "areaPrefectures": [
+        "兵庫県"
+      ]
+    },
+    {
+      "id": "shintetsu-arima",
+      "name": "神鉄有馬線",
+      "kind": "local",
+      "lineIds": [
+        "shintetsu-arima"
+      ],
+      "color": "#DD0033",
+      "circular": false,
+      "directionLabels": {
+        "forward": "有馬温泉方面",
+        "backward": "新開地方面"
+      },
+      "endpoints": {
+        "first": "terminus",
+        "last": "terminus"
+      },
+      "expectedStopCount": 16,
+      "lengthRef": {
+        "km": 22.9,
+        "toleranceKm": 1.5,
+        "source": "Operating distance 神鉄有馬線 22.9 km (https://ja.wikipedia.org/wiki/神戸電鉄有馬線)."
+      },
+      "stationNumberRules": {
+        "sequence": [
+          "KB01",
+          "KB02",
+          "KB03",
+          "KB04",
+          "KB05",
+          "KB06",
+          "KB07",
+          "KB08",
+          "KB09",
+          "KB10",
+          "KB11",
+          "KB12",
+          "KB13",
+          "KB14",
+          "KB15",
+          "KB16"
+        ],
+        "reason": "Official station numbers in stop order."
+      },
+      "scopeSource": "神戸高速線 and 有馬線 as one line with their through trains, 新開地–有馬温泉 (Issue #238).",
+      "operator": "神戸電鉄",
+      "n02Operator": "神戸電鉄",
+      "areaPrefectures": [
+        "兵庫県"
+      ]
+    },
+    {
+      "id": "shintetsu-sanda",
+      "name": "神鉄三田線",
+      "kind": "local",
+      "lineIds": [
+        "shintetsu-sanda"
+      ],
+      "color": "#DD0033",
+      "circular": false,
+      "directionLabels": {
+        "forward": "三田方面",
+        "backward": "有馬口方面"
+      },
+      "endpoints": {
+        "first": "terminus",
+        "last": "terminus"
+      },
+      "expectedStopCount": 10,
+      "lengthRef": {
+        "km": 12.0,
+        "toleranceKm": 1.5,
+        "source": "Operating distance 神鉄三田線 12.0 km (https://ja.wikipedia.org/wiki/神戸電鉄三田線)."
+      },
+      "stationNumberRules": {
+        "sequence": [
+          "KB15",
+          "KB21",
+          "KB22",
+          "KB23",
+          "KB24",
+          "KB25",
+          "KB26",
+          "KB27",
+          "KB28",
+          "KB29"
+        ],
+        "reason": "Official station numbers in stop order."
+      },
+      "scopeSource": "Real termini of the line (Issue #238); scope.csv lists every stop.",
+      "operator": "神戸電鉄",
+      "n02Operator": "神戸電鉄",
+      "areaPrefectures": [
+        "兵庫県"
+      ]
+    },
+    {
+      "id": "shintetsu-koentoshi",
+      "name": "神鉄公園都市線",
+      "kind": "local",
+      "lineIds": [
+        "shintetsu-koentoshi"
+      ],
+      "color": "#DD0033",
+      "circular": false,
+      "directionLabels": {
+        "forward": "ウッディタウン中央方面",
+        "backward": "三田方面"
+      },
+      "endpoints": {
+        "first": "terminus",
+        "last": "terminus"
+      },
+      "expectedStopCount": 6,
+      "lengthRef": {
+        "km": 7.5,
+        "toleranceKm": 1.5,
+        "source": "Operating distance 神鉄公園都市線 7.5 km (https://ja.wikipedia.org/wiki/神戸電鉄公園都市線)."
+      },
+      "stationNumberRules": {
+        "sequence": [
+          "KB29",
+          "KB28",
+          "KB27",
+          "KB31",
+          "KB32",
+          "KB33"
+        ],
+        "reason": "Official station numbers in stop order."
+      },
+      "scopeSource": "三田–ウッディタウン中央; all trains start at 三田 and use the 三田線 as far as 横山; 2.0 km and 5.5 km (Issue #238).",
+      "operator": "神戸電鉄",
+      "n02Operator": "神戸電鉄",
+      "areaPrefectures": [
+        "兵庫県"
+      ]
+    },
+    {
+      "id": "shintetsu-ao",
+      "name": "神鉄粟生線",
+      "kind": "local",
+      "lineIds": [
+        "shintetsu-ao"
+      ],
+      "color": "#DD0033",
+      "circular": false,
+      "directionLabels": {
+        "forward": "粟生方面",
+        "backward": "鈴蘭台方面"
+      },
+      "endpoints": {
+        "first": "terminus",
+        "last": "terminus"
+      },
+      "expectedStopCount": 20,
+      "lengthRef": {
+        "km": 29.2,
+        "toleranceKm": 1.5,
+        "source": "Operating distance 神鉄粟生線 29.2 km (https://ja.wikipedia.org/wiki/神戸電鉄粟生線)."
+      },
+      "stationNumberRules": {
+        "sequence": [
+          "KB06",
+          "KB41",
+          "KB42",
+          "KB43",
+          "KB44",
+          "KB45",
+          "KB46",
+          "KB47",
+          "KB48",
+          "KB49",
+          "KB50",
+          "KB51",
+          "KB52",
+          "KB53",
+          "KB54",
+          "KB55",
+          "KB56",
+          "KB57",
+          "KB58",
+          "KB59"
+        ],
+        "reason": "Official station numbers in stop order."
+      },
+      "scopeSource": "Real termini of the line (Issue #238); scope.csv lists every stop.",
+      "operator": "神戸電鉄",
+      "n02Operator": "神戸電鉄",
+      "areaPrefectures": [
+        "兵庫県"
+      ]
+    },
+    {
+      "id": "kobe-seishin",
+      "name": "神戸市営地下鉄西神・山手線",
+      "kind": "local",
+      "lineIds": [
+        "kobe-seishin"
+      ],
+      "color": "#00AE8E",
+      "circular": false,
+      "directionLabels": {
+        "forward": "西神中央方面",
+        "backward": "谷上方面"
+      },
+      "endpoints": {
+        "first": "terminus",
+        "last": "terminus"
+      },
+      "expectedStopCount": 17,
+      "lengthRef": {
+        "km": 30.2,
+        "toleranceKm": 1.5,
+        "source": "Operating distance 神戸市営地下鉄西神・山手線 30.2 km (https://ja.wikipedia.org/wiki/神戸市営地下鉄西神・山手線)."
+      },
+      "stationNumberRules": {
+        "sequence": [
+          "S01",
+          "S02",
+          "S03",
+          "S04",
+          "S05",
+          "S06",
+          "S07",
+          "S08",
+          "S09",
+          "S10",
+          "S11",
+          "S12",
+          "S13",
+          "S14",
+          "S15",
+          "S16",
+          "S17"
+        ],
+        "reason": "Official station numbers in stop order."
+      },
+      "scopeSource": "北神線 and 西神・山手線 as one line with their through trains, 谷上–西神中央 (Issue #238).",
+      "operator": "神戸市交通局",
+      "n02Operator": "神戸市",
+      "areaPrefectures": [
+        "兵庫県"
+      ]
+    },
+    {
+      "id": "kobe-kaigan",
+      "name": "神戸市営地下鉄海岸線",
+      "kind": "local",
+      "lineIds": [
+        "kobe-kaigan"
+      ],
+      "color": "#267DCE",
+      "circular": false,
+      "directionLabels": {
+        "forward": "新長田方面",
+        "backward": "三宮・花時計前方面"
+      },
+      "endpoints": {
+        "first": "terminus",
+        "last": "terminus"
+      },
+      "expectedStopCount": 10,
+      "lengthRef": {
+        "km": 7.9,
+        "toleranceKm": 1.5,
+        "source": "Operating distance 神戸市営地下鉄海岸線 7.9 km (https://ja.wikipedia.org/wiki/神戸市営地下鉄海岸線)."
+      },
+      "stationNumberRules": {
+        "sequence": [
+          "K01",
+          "K02",
+          "K03",
+          "K04",
+          "K05",
+          "K06",
+          "K07",
+          "K08",
+          "K09",
+          "K10"
+        ],
+        "reason": "Official station numbers in stop order."
+      },
+      "scopeSource": "Real termini of the line (Issue #238); scope.csv lists every stop.",
+      "operator": "神戸市交通局",
+      "n02Operator": "神戸市",
+      "areaPrefectures": [
+        "兵庫県"
+      ]
+    },
+    {
+      "id": "kobe-portliner",
+      "name": "ポートライナー",
+      "kind": "local",
+      "lineIds": [
+        "kobe-portliner"
+      ],
+      "color": "#056637",
+      "circular": false,
+      "directionLabels": {
+        "forward": "神戸空港方面",
+        "backward": "三宮方面"
+      },
+      "endpoints": {
+        "first": "terminus",
+        "last": "terminus"
+      },
+      "expectedStopCount": 9,
+      "lengthRef": {
+        "km": 8.2,
+        "toleranceKm": 1.5,
+        "source": "Operating distance ポートライナー 8.2 km (https://ja.wikipedia.org/wiki/神戸新交通ポートアイランド線)."
+      },
+      "stationNumberRules": {
+        "sequence": [
+          "P01",
+          "P02",
+          "P03",
+          "P04",
+          "P05",
+          "P06",
+          "P07",
+          "P08",
+          "P09"
+        ],
+        "reason": "Official station numbers in stop order."
+      },
+      "scopeSource": "Real termini of the line (Issue #238); scope.csv lists every stop.",
+      "operator": "神戸新交通",
+      "n02Operator": "神戸新交通",
+      "areaPrefectures": [
+        "兵庫県"
+      ]
+    },
+    {
+      "id": "kobe-portliner-loop",
+      "name": "ポートライナー (北埠頭方面)",
+      "kind": "local",
+      "lineIds": [
+        "kobe-portliner-loop"
+      ],
+      "color": "#056637",
+      "circular": false,
+      "directionLabels": {
+        "forward": "中公園方面",
+        "backward": "市民広場方面"
+      },
+      "endpoints": {
+        "first": "terminus",
+        "last": "terminus"
+      },
+      "expectedStopCount": 5,
+      "lengthRef": {
+        "km": 2.6,
+        "toleranceKm": 1.5,
+        "source": "Operating distance ポートライナー (北埠頭方面) 2.6 km (https://ja.wikipedia.org/wiki/神戸新交通ポートアイランド線)."
+      },
+      "stationNumberRules": {
+        "sequence": [
+          "P06",
+          "PL07",
+          "PL08",
+          "PL09",
+          "P04"
+        ],
+        "reason": "Official station numbers in stop order."
+      },
+      "scopeSource": "The single-track loop behind 市民広場; trains run one way, 市民広場–北埠頭–中公園 (Issue #238).",
+      "operator": "神戸新交通",
+      "n02Operator": "神戸新交通",
+      "areaPrefectures": [
+        "兵庫県"
+      ]
+    },
+    {
+      "id": "kobe-rokkoliner",
+      "name": "六甲ライナー",
+      "kind": "local",
+      "lineIds": [
+        "kobe-rokkoliner"
+      ],
+      "color": "#9686BD",
+      "circular": false,
+      "directionLabels": {
+        "forward": "マリンパーク方面",
+        "backward": "住吉方面"
+      },
+      "endpoints": {
+        "first": "terminus",
+        "last": "terminus"
+      },
+      "expectedStopCount": 6,
+      "lengthRef": {
+        "km": 4.5,
+        "toleranceKm": 1.5,
+        "source": "Operating distance 六甲ライナー 4.5 km (https://ja.wikipedia.org/wiki/神戸新交通六甲アイランド線)."
+      },
+      "stationNumberRules": {
+        "sequence": [
+          "R01",
+          "R02",
+          "R03",
+          "R04",
+          "R05",
+          "R06"
+        ],
+        "reason": "Official station numbers in stop order."
+      },
+      "scopeSource": "Real termini of the line (Issue #238); scope.csv lists every stop.",
+      "operator": "神戸新交通",
+      "n02Operator": "神戸新交通",
+      "areaPrefectures": [
+        "兵庫県"
+      ]
+    },
+    {
+      "id": "nose-myoken",
+      "name": "能勢電鉄妙見線",
+      "kind": "local",
+      "lineIds": [
+        "nose-myoken"
+      ],
+      "color": "#008000",
+      "circular": false,
+      "directionLabels": {
+        "forward": "妙見口方面",
+        "backward": "川西能勢口方面"
+      },
+      "endpoints": {
+        "first": "terminus",
+        "last": "terminus"
+      },
+      "expectedStopCount": 14,
+      "lengthRef": {
+        "km": 12.2,
+        "toleranceKm": 1.5,
+        "source": "Operating distance 能勢電鉄妙見線 12.2 km (https://ja.wikipedia.org/wiki/能勢電鉄妙見線)."
+      },
+      "stationNumberRules": {
+        "sequence": [
+          "NS01",
+          "NS02",
+          "NS03",
+          "NS04",
+          "NS05",
+          "NS06",
+          "NS07",
+          "NS08",
+          "NS09",
+          "NS10",
+          "NS11",
+          "NS12",
+          "NS13",
+          "NS14"
+        ],
+        "reason": "Official station numbers in stop order."
+      },
+      "scopeSource": "Real termini of the line (Issue #238); scope.csv lists every stop.",
+      "operator": "能勢電鉄",
+      "n02Operator": "能勢電鉄",
+      "areaPrefectures": [
+        "兵庫県",
+        "大阪府"
+      ]
+    },
+    {
+      "id": "nose-nissei",
+      "name": "能勢電鉄日生線",
+      "kind": "local",
+      "lineIds": [
+        "nose-nissei"
+      ],
+      "color": "#008000",
+      "circular": false,
+      "directionLabels": {
+        "forward": "日生中央方面",
+        "backward": "山下方面"
+      },
+      "endpoints": {
+        "first": "terminus",
+        "last": "terminus"
+      },
+      "expectedStopCount": 2,
+      "lengthRef": {
+        "km": 2.6,
+        "toleranceKm": 1.5,
+        "source": "Operating distance 能勢電鉄日生線 2.6 km (https://ja.wikipedia.org/wiki/能勢電鉄日生線)."
+      },
+      "stationNumberRules": {
+        "sequence": [
+          "NS10",
+          "NS21"
+        ],
+        "reason": "Official station numbers in stop order."
+      },
+      "scopeSource": "Real termini of the line (Issue #238); scope.csv lists every stop.",
+      "operator": "能勢電鉄",
+      "n02Operator": "能勢電鉄",
+      "areaPrefectures": [
+        "兵庫県"
+      ]
+    },
+    {
+      "id": "kita-osaka",
+      "name": "北大阪急行線",
+      "kind": "local",
+      "lineIds": [
+        "kita-osaka"
+      ],
+      "color": "#ED1A3D",
+      "circular": false,
+      "directionLabels": {
+        "forward": "江坂方面",
+        "backward": "箕面萱野方面"
+      },
+      "endpoints": {
+        "first": "terminus",
+        "last": "terminus"
+      },
+      "expectedStopCount": 6,
+      "lengthRef": {
+        "km": 8.4,
+        "toleranceKm": 1.5,
+        "source": "Operating distance 北大阪急行線 8.4 km (https://ja.wikipedia.org/wiki/北大阪急行電鉄南北線)."
+      },
+      "stationNumberRules": {
+        "sequence": [
+          "M06",
+          "M07",
+          "M08",
+          "M09",
+          "M10",
+          "M11"
+        ],
+        "reason": "Official station numbers in stop order."
+      },
+      "scopeSource": "Real termini of the line (Issue #238); scope.csv lists every stop.",
+      "operator": "北大阪急行電鉄",
+      "n02Operator": "北大阪急行電鉄",
+      "areaPrefectures": [
+        "大阪府"
+      ]
+    },
+    {
+      "id": "osaka-monorail",
+      "name": "大阪モノレール線",
+      "kind": "local",
+      "lineIds": [
+        "osaka-monorail"
+      ],
+      "color": "#111986",
+      "circular": false,
+      "directionLabels": {
+        "forward": "門真市方面",
+        "backward": "大阪空港方面"
+      },
+      "endpoints": {
+        "first": "terminus",
+        "last": "terminus"
+      },
+      "expectedStopCount": 14,
+      "lengthRef": {
+        "km": 21.2,
+        "toleranceKm": 1.5,
+        "source": "Operating distance 大阪モノレール線 21.2 km (https://ja.wikipedia.org/wiki/大阪モノレール本線)."
+      },
+      "stationNumberRules": {
+        "sequence": [
+          "11",
+          "12",
+          "13",
+          "14",
+          "15",
+          "16",
+          "17",
+          "18",
+          "19",
+          "20",
+          "21",
+          "22",
+          "23",
+          "24"
+        ],
+        "reason": "Official station numbers in stop order."
+      },
+      "scopeSource": "Real termini of the line (Issue #238); scope.csv lists every stop.",
+      "operator": "大阪モノレール",
+      "n02Operator": "大阪モノレール",
+      "areaPrefectures": [
+        "兵庫県",
+        "大阪府"
+      ]
+    },
+    {
+      "id": "osaka-monorail-saito",
+      "name": "大阪モノレール彩都線",
+      "kind": "local",
+      "lineIds": [
+        "osaka-monorail-saito"
+      ],
+      "color": "#111986",
+      "circular": false,
+      "directionLabels": {
+        "forward": "彩都西方面",
+        "backward": "万博記念公園方面"
+      },
+      "endpoints": {
+        "first": "terminus",
+        "last": "terminus"
+      },
+      "expectedStopCount": 5,
+      "lengthRef": {
+        "km": 6.8,
+        "toleranceKm": 1.5,
+        "source": "Operating distance 大阪モノレール彩都線 6.8 km (https://ja.wikipedia.org/wiki/大阪モノレール彩都線)."
+      },
+      "stationNumberRules": {
+        "sequence": [
+          "17",
+          "51",
+          "52",
+          "53",
+          "54"
+        ],
+        "reason": "Official station numbers in stop order."
+      },
+      "scopeSource": "Real termini of the line (Issue #238); scope.csv lists every stop.",
+      "operator": "大阪モノレール",
+      "n02Operator": "大阪モノレール",
+      "areaPrefectures": [
+        "大阪府"
+      ]
+    },
+    {
+      "id": "osaka-newtram",
+      "name": "ニュートラム (南港ポートタウン線)",
+      "kind": "local",
+      "lineIds": [
+        "osaka-newtram"
+      ],
+      "color": "#00A0DE",
+      "circular": false,
+      "directionLabels": {
+        "forward": "住之江公園方面",
+        "backward": "コスモスクエア方面"
+      },
+      "endpoints": {
+        "first": "terminus",
+        "last": "terminus"
+      },
+      "expectedStopCount": 10,
+      "lengthRef": {
+        "km": 7.9,
+        "toleranceKm": 1.5,
+        "source": "Operating distance ニュートラム (南港ポートタウン線) 7.9 km (https://ja.wikipedia.org/wiki/Osaka Metro南港ポートタウン線)."
+      },
+      "stationNumberRules": {
+        "sequence": [
+          "P09",
+          "P10",
+          "P11",
+          "P12",
+          "P13",
+          "P14",
+          "P15",
+          "P16",
+          "P17",
+          "P18"
+        ],
+        "reason": "Official station numbers in stop order."
+      },
+      "scopeSource": "Real termini of the line (Issue #238); scope.csv lists every stop.",
+      "operator": "大阪市高速電気軌道",
+      "n02Operator": "大阪市高速電気軌道",
+      "areaPrefectures": [
+        "大阪府"
+      ]
+    },
+    {
+      "id": "hankai-hankai",
+      "name": "阪堺線",
+      "kind": "local",
+      "lineIds": [
+        "hankai-hankai"
+      ],
+      "color": "#008000",
+      "circular": false,
+      "directionLabels": {
+        "forward": "浜寺駅前方面",
+        "backward": "恵美須町方面"
+      },
+      "endpoints": {
+        "first": "terminus",
+        "last": "terminus"
+      },
+      "expectedStopCount": 31,
+      "lengthRef": {
+        "km": 14.0,
+        "toleranceKm": 1.5,
+        "source": "Operating distance 阪堺線 14.0 km (https://ja.wikipedia.org/wiki/阪堺電気軌道阪堺線)."
+      },
+      "stationNumberRules": {
+        "sequence": [
+          "HN51",
+          "HN52",
+          "HN53",
+          "HN54",
+          "HN55",
+          "HN56",
+          "HN57",
+          "HN58",
+          "HN59",
+          "HN60",
+          "HN61",
+          "HN10",
+          "HN12",
+          "HN13",
+          "HN14",
+          "HN15",
+          "HN16",
+          "HN17",
+          "HN18",
+          "HN19",
+          "HN20",
+          "HN21",
+          "HN22",
+          "HN23",
+          "HN24",
+          "HN25",
+          "HN26",
+          "HN27",
+          "HN28",
+          "HN29",
+          "HN31"
+        ],
+        "reason": "Official station numbers in stop order."
+      },
+      "scopeSource": "Real termini of the line (Issue #238); scope.csv lists every stop.",
+      "operator": "阪堺電気軌道",
+      "n02Operator": "阪堺電気軌道",
+      "areaPrefectures": [
+        "大阪府"
+      ]
+    },
+    {
+      "id": "hankai-uemachi",
+      "name": "上町線",
+      "kind": "local",
+      "lineIds": [
+        "hankai-uemachi"
+      ],
+      "color": "#FFA500",
+      "circular": false,
+      "directionLabels": {
+        "forward": "住吉方面",
+        "backward": "天王寺駅前方面"
+      },
+      "endpoints": {
+        "first": "terminus",
+        "last": "terminus"
+      },
+      "expectedStopCount": 10,
+      "lengthRef": {
+        "km": 4.3,
+        "toleranceKm": 1.5,
+        "source": "Operating distance 上町線 4.3 km (https://ja.wikipedia.org/wiki/阪堺電気軌道上町線)."
+      },
+      "stationNumberRules": {
+        "sequence": [
+          "HN01",
+          "HN02",
+          "HN03",
+          "HN04",
+          "HN05",
+          "HN06",
+          "HN07",
+          "HN08",
+          "HN09",
+          "HN10"
+        ],
+        "reason": "Official station numbers in stop order."
+      },
+      "scopeSource": "Real termini of the line (Issue #238); scope.csv lists every stop.",
+      "operator": "阪堺電気軌道",
+      "n02Operator": "阪堺電気軌道",
+      "areaPrefectures": [
+        "大阪府"
+      ]
+    },
+    {
+      "id": "mizuma",
+      "name": "水間鉄道水間線",
+      "kind": "local",
+      "lineIds": [
+        "mizuma"
+      ],
+      "color": "#87CEEB",
+      "circular": false,
+      "directionLabels": {
+        "forward": "水間観音方面",
+        "backward": "貝塚方面"
+      },
+      "endpoints": {
+        "first": "terminus",
+        "last": "terminus"
+      },
+      "expectedStopCount": 10,
+      "lengthRef": {
+        "km": 5.5,
+        "toleranceKm": 1.5,
+        "source": "Operating distance 水間鉄道水間線 5.5 km (https://ja.wikipedia.org/wiki/水間鉄道水間線)."
+      },
+      "stationNumberRules": {
+        "sequence": [
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        "reason": "The operator publishes no station numbers for these stops."
+      },
+      "scopeSource": "Real termini of the line (Issue #238); scope.csv lists every stop.",
+      "operator": "水間鉄道",
+      "n02Operator": "水間鉄道",
+      "areaPrefectures": [
+        "大阪府"
+      ]
+    },
+    {
+      "id": "kyoto-karasuma",
+      "name": "京都市営地下鉄烏丸線",
+      "kind": "local",
+      "lineIds": [
+        "kyoto-karasuma"
+      ],
+      "color": "#3CB371",
+      "circular": false,
+      "directionLabels": {
+        "forward": "竹田方面",
+        "backward": "国際会館方面"
+      },
+      "endpoints": {
+        "first": "terminus",
+        "last": "terminus"
+      },
+      "expectedStopCount": 15,
+      "lengthRef": {
+        "km": 13.7,
+        "toleranceKm": 1.5,
+        "source": "Operating distance 京都市営地下鉄烏丸線 13.7 km (https://ja.wikipedia.org/wiki/京都市営地下鉄烏丸線)."
+      },
+      "stationNumberRules": {
+        "sequence": [
+          "K01",
+          "K02",
+          "K03",
+          "K04",
+          "K05",
+          "K06",
+          "K07",
+          "K08",
+          "K09",
+          "K10",
+          "K11",
+          "K12",
+          "K13",
+          "K14",
+          "K15"
+        ],
+        "reason": "Official station numbers in stop order."
+      },
+      "scopeSource": "Real termini of the line (Issue #238); scope.csv lists every stop.",
+      "operator": "京都市交通局",
+      "n02Operator": "京都市",
+      "areaPrefectures": [
+        "京都府"
+      ]
+    },
+    {
+      "id": "kyoto-tozai",
+      "name": "京都市営地下鉄東西線",
+      "kind": "local",
+      "lineIds": [
+        "kyoto-tozai"
+      ],
+      "color": "#FF4500",
+      "circular": false,
+      "directionLabels": {
+        "forward": "太秦天神川方面",
+        "backward": "六地蔵方面"
+      },
+      "endpoints": {
+        "first": "terminus",
+        "last": "terminus"
+      },
+      "expectedStopCount": 17,
+      "lengthRef": {
+        "km": 17.5,
+        "toleranceKm": 1.5,
+        "source": "Operating distance 京都市営地下鉄東西線 17.5 km (https://ja.wikipedia.org/wiki/京都市営地下鉄東西線)."
+      },
+      "stationNumberRules": {
+        "sequence": [
+          "T01",
+          "T02",
+          "T03",
+          "T04",
+          "T05",
+          "T06",
+          "T07",
+          "T08",
+          "T09",
+          "T10",
+          "T11",
+          "T12",
+          "T13",
+          "T14",
+          "T15",
+          "T16",
+          "T17"
+        ],
+        "reason": "Official station numbers in stop order."
+      },
+      "scopeSource": "Real termini of the line (Issue #238); scope.csv lists every stop.",
+      "operator": "京都市交通局",
+      "n02Operator": "京都市",
+      "areaPrefectures": [
+        "京都府"
+      ]
+    },
+    {
+      "id": "randen-arashiyama",
+      "name": "嵐電嵐山本線",
+      "kind": "local",
+      "lineIds": [
+        "randen-arashiyama"
+      ],
+      "color": "#D7003A",
+      "circular": false,
+      "directionLabels": {
+        "forward": "嵐山方面",
+        "backward": "四条大宮方面"
+      },
+      "endpoints": {
+        "first": "terminus",
+        "last": "terminus"
+      },
+      "expectedStopCount": 13,
+      "lengthRef": {
+        "km": 7.2,
+        "toleranceKm": 1.5,
+        "source": "Operating distance 嵐電嵐山本線 7.2 km (https://ja.wikipedia.org/wiki/京福電気鉄道嵐山本線)."
+      },
+      "stationNumberRules": {
+        "sequence": [
+          "A1",
+          "A2",
+          "A3",
+          "A4",
+          "A5",
+          "A6",
+          "A7",
+          "A8",
+          "A9",
+          "A10",
+          "A11",
+          "A12",
+          "A13"
+        ],
+        "reason": "Official station numbers in stop order."
+      },
+      "scopeSource": "Real termini of the line (Issue #238); scope.csv lists every stop.",
+      "operator": "京福電気鉄道",
+      "n02Operator": "京福電気鉄道",
+      "areaPrefectures": [
+        "京都府"
+      ]
+    },
+    {
+      "id": "randen-kitano",
+      "name": "嵐電北野線",
+      "kind": "local",
+      "lineIds": [
+        "randen-kitano"
+      ],
+      "color": "#5654A2",
+      "circular": false,
+      "directionLabels": {
+        "forward": "北野白梅町方面",
+        "backward": "帷子ノ辻方面"
+      },
+      "endpoints": {
+        "first": "terminus",
+        "last": "terminus"
+      },
+      "expectedStopCount": 10,
+      "lengthRef": {
+        "km": 3.8,
+        "toleranceKm": 1.5,
+        "source": "Operating distance 嵐電北野線 3.8 km (https://ja.wikipedia.org/wiki/京福電気鉄道北野線)."
+      },
+      "stationNumberRules": {
+        "sequence": [
+          "A8",
+          "B1",
+          "B2",
+          "B3",
+          "B4",
+          "B5",
+          "B6",
+          "B7",
+          "B8",
+          "B9"
+        ],
+        "reason": "Official station numbers in stop order."
+      },
+      "scopeSource": "Real termini of the line (Issue #238); scope.csv lists every stop.",
+      "operator": "京福電気鉄道",
+      "n02Operator": "京福電気鉄道",
+      "areaPrefectures": [
+        "京都府"
+      ]
+    },
+    {
+      "id": "eiden-main",
+      "name": "叡山電鉄叡山本線",
+      "kind": "local",
+      "lineIds": [
+        "eiden-main"
+      ],
+      "color": "#007F00",
+      "circular": false,
+      "directionLabels": {
+        "forward": "八瀬比叡山口方面",
+        "backward": "出町柳方面"
+      },
+      "endpoints": {
+        "first": "terminus",
+        "last": "terminus"
+      },
+      "expectedStopCount": 8,
+      "lengthRef": {
+        "km": 5.6,
+        "toleranceKm": 1.5,
+        "source": "Operating distance 叡山電鉄叡山本線 5.6 km (https://ja.wikipedia.org/wiki/叡山電鉄叡山本線)."
+      },
+      "stationNumberRules": {
+        "sequence": [
+          "E01",
+          "E02",
+          "E03",
+          "E04",
+          "E05",
+          "E06",
+          "E07",
+          "E08"
+        ],
+        "reason": "Official station numbers in stop order."
+      },
+      "scopeSource": "Real termini of the line (Issue #238); scope.csv lists every stop.",
+      "operator": "叡山電鉄",
+      "n02Operator": "叡山電鉄",
+      "areaPrefectures": [
+        "京都府"
+      ]
+    },
+    {
+      "id": "eiden-kurama",
+      "name": "叡山電鉄鞍馬線",
+      "kind": "local",
+      "lineIds": [
+        "eiden-kurama"
+      ],
+      "color": "#FF0000",
+      "circular": false,
+      "directionLabels": {
+        "forward": "鞍馬方面",
+        "backward": "出町柳方面"
+      },
+      "endpoints": {
+        "first": "terminus",
+        "last": "terminus"
+      },
+      "expectedStopCount": 15,
+      "lengthRef": {
+        "km": 12.6,
+        "toleranceKm": 1.5,
+        "source": "Operating distance 叡山電鉄鞍馬線 12.6 km (https://ja.wikipedia.org/wiki/叡山電鉄鞍馬線)."
+      },
+      "stationNumberRules": {
+        "sequence": [
+          "E01",
+          "E02",
+          "E03",
+          "E04",
+          "E05",
+          "E06",
+          "E09",
+          "E10",
+          "E11",
+          "E12",
+          "E13",
+          "E14",
+          "E15",
+          "E16",
+          "E17"
+        ],
+        "reason": "Official station numbers in stop order."
+      },
+      "scopeSource": "出町柳–鞍馬; all trains start at 出町柳 and use the 叡山本線 as far as 宝ヶ池; 3.8 km and 8.8 km (Issue #238).",
+      "operator": "叡山電鉄",
+      "n02Operator": "叡山電鉄",
+      "areaPrefectures": [
+        "京都府"
+      ]
+    },
+    {
+      "id": "eizan-cable",
+      "name": "叡山ケーブル",
+      "kind": "local",
+      "lineIds": [
+        "eizan-cable"
+      ],
+      "color": "#FF0000",
+      "circular": false,
+      "directionLabels": {
+        "forward": "ケーブル比叡方面",
+        "backward": "ケーブル八瀬方面"
+      },
+      "endpoints": {
+        "first": "terminus",
+        "last": "terminus"
+      },
+      "expectedStopCount": 2,
+      "lengthRef": {
+        "km": 1.3,
+        "toleranceKm": 1.5,
+        "source": "Operating distance 叡山ケーブル 1.3 km (https://ja.wikipedia.org/wiki/京福電気鉄道鋼索線)."
+      },
+      "stationNumberRules": {
+        "sequence": [
+          "",
+          ""
+        ],
+        "reason": "The operator publishes no station numbers for these stops."
+      },
+      "scopeSource": "Real termini of the line (Issue #238); scope.csv lists every stop.",
+      "operator": "京福電気鉄道",
+      "n02Operator": "京福電気鉄道",
+      "areaPrefectures": [
+        "京都府"
+      ]
     }
   ],
   "lines": [
@@ -11649,6 +15064,361 @@
       "id": "tokaido-shinkansen",
       "name": "東海道新幹線",
       "color": "#0067C0"
+    },
+    {
+      "id": "hankyu-kobe",
+      "name": "阪急神戸線",
+      "color": "#007AC4"
+    },
+    {
+      "id": "hankyu-takarazuka",
+      "name": "阪急宝塚線",
+      "color": "#F26627"
+    },
+    {
+      "id": "hankyu-kyoto",
+      "name": "阪急京都線",
+      "color": "#2A9B50"
+    },
+    {
+      "id": "hankyu-senri",
+      "name": "阪急千里線",
+      "color": "#2A9B50"
+    },
+    {
+      "id": "hankyu-imazu-north",
+      "name": "阪急今津線 (宝塚–西宮北口)",
+      "color": "#007AC4"
+    },
+    {
+      "id": "hankyu-imazu-south",
+      "name": "阪急今津線 (西宮北口–今津)",
+      "color": "#007AC4"
+    },
+    {
+      "id": "hankyu-itami",
+      "name": "阪急伊丹線",
+      "color": "#007AC4"
+    },
+    {
+      "id": "hankyu-koyo",
+      "name": "阪急甲陽線",
+      "color": "#007AC4"
+    },
+    {
+      "id": "hankyu-minoo",
+      "name": "阪急箕面線",
+      "color": "#F26627"
+    },
+    {
+      "id": "hankyu-arashiyama",
+      "name": "阪急嵐山線",
+      "color": "#2A9B50"
+    },
+    {
+      "id": "hanshin-main",
+      "name": "阪神本線",
+      "color": "#1F64B1"
+    },
+    {
+      "id": "hanshin-namba",
+      "name": "阪神なんば線",
+      "color": "#1F64B1"
+    },
+    {
+      "id": "hanshin-mukogawa",
+      "name": "阪神武庫川線",
+      "color": "#1F64B1"
+    },
+    {
+      "id": "keihan-main",
+      "name": "京阪本線・鴨東線",
+      "color": "#1D2088"
+    },
+    {
+      "id": "keihan-nakanoshima",
+      "name": "京阪中之島線",
+      "color": "#1D2088"
+    },
+    {
+      "id": "keihan-katano",
+      "name": "京阪交野線",
+      "color": "#1D2088"
+    },
+    {
+      "id": "keihan-uji",
+      "name": "京阪宇治線",
+      "color": "#1D2088"
+    },
+    {
+      "id": "keihan-keishin",
+      "name": "京阪京津線",
+      "color": "#AACE24"
+    },
+    {
+      "id": "keihan-ishiyama",
+      "name": "京阪石山坂本線",
+      "color": "#70C8E0"
+    },
+    {
+      "id": "keihan-cable",
+      "name": "石清水八幡宮参道ケーブル",
+      "color": "#1D2088"
+    },
+    {
+      "id": "kintetsu-osaka",
+      "name": "近鉄大阪線",
+      "color": "#4694D1"
+    },
+    {
+      "id": "kintetsu-nara",
+      "name": "近鉄奈良線・難波線",
+      "color": "#D21644"
+    },
+    {
+      "id": "kintetsu-kyoto",
+      "name": "近鉄京都線・橿原線",
+      "color": "#FAB202"
+    },
+    {
+      "id": "kintetsu-minami-osaka",
+      "name": "近鉄南大阪線・吉野線",
+      "color": "#028E46"
+    },
+    {
+      "id": "kintetsu-keihanna",
+      "name": "近鉄けいはんな線",
+      "color": "#65C03A"
+    },
+    {
+      "id": "kintetsu-ikoma",
+      "name": "近鉄生駒線",
+      "color": "#D21644"
+    },
+    {
+      "id": "kintetsu-tenri",
+      "name": "近鉄天理線",
+      "color": "#FAB202"
+    },
+    {
+      "id": "kintetsu-tawaramoto",
+      "name": "近鉄田原本線",
+      "color": "#FAB202"
+    },
+    {
+      "id": "kintetsu-shigi",
+      "name": "近鉄信貴線",
+      "color": "#4694D1"
+    },
+    {
+      "id": "kintetsu-domyoji",
+      "name": "近鉄道明寺線",
+      "color": "#028E46"
+    },
+    {
+      "id": "kintetsu-nagano",
+      "name": "近鉄長野線",
+      "color": "#028E46"
+    },
+    {
+      "id": "kintetsu-gose",
+      "name": "近鉄御所線",
+      "color": "#028E46"
+    },
+    {
+      "id": "kintetsu-ikoma-cable",
+      "name": "生駒ケーブル",
+      "color": "#DD9966"
+    },
+    {
+      "id": "kintetsu-nishishigi-cable",
+      "name": "西信貴ケーブル",
+      "color": "#DD9966"
+    },
+    {
+      "id": "nankai-main",
+      "name": "南海本線",
+      "color": "#0077CE"
+    },
+    {
+      "id": "nankai-koya",
+      "name": "南海高野線",
+      "color": "#11823C"
+    },
+    {
+      "id": "nankai-shiomibashi",
+      "name": "南海汐見橋線",
+      "color": "#11823C"
+    },
+    {
+      "id": "nankai-senboku",
+      "name": "南海泉北線",
+      "color": "#B1BC3A"
+    },
+    {
+      "id": "nankai-airport",
+      "name": "南海空港線",
+      "color": "#594BAC"
+    },
+    {
+      "id": "nankai-takashinohama",
+      "name": "南海高師浜線",
+      "color": "#727878"
+    },
+    {
+      "id": "nankai-tanagawa",
+      "name": "南海多奈川線",
+      "color": "#727878"
+    },
+    {
+      "id": "nankai-kada",
+      "name": "南海加太線",
+      "color": "#727878"
+    },
+    {
+      "id": "nankai-wakayamako",
+      "name": "南海和歌山港線",
+      "color": "#727878"
+    },
+    {
+      "id": "nankai-cable",
+      "name": "高野山ケーブル",
+      "color": "#11823C"
+    },
+    {
+      "id": "sanyo-main",
+      "name": "山陽電鉄本線",
+      "color": "#E60012"
+    },
+    {
+      "id": "sanyo-aboshi",
+      "name": "山陽電鉄網干線",
+      "color": "#E60012"
+    },
+    {
+      "id": "shintetsu-arima",
+      "name": "神鉄有馬線",
+      "color": "#DD0033"
+    },
+    {
+      "id": "shintetsu-sanda",
+      "name": "神鉄三田線",
+      "color": "#DD0033"
+    },
+    {
+      "id": "shintetsu-koentoshi",
+      "name": "神鉄公園都市線",
+      "color": "#DD0033"
+    },
+    {
+      "id": "shintetsu-ao",
+      "name": "神鉄粟生線",
+      "color": "#DD0033"
+    },
+    {
+      "id": "kobe-seishin",
+      "name": "神戸市営地下鉄西神・山手線",
+      "color": "#00AE8E"
+    },
+    {
+      "id": "kobe-kaigan",
+      "name": "神戸市営地下鉄海岸線",
+      "color": "#267DCE"
+    },
+    {
+      "id": "kobe-portliner",
+      "name": "ポートライナー",
+      "color": "#056637"
+    },
+    {
+      "id": "kobe-portliner-loop",
+      "name": "ポートライナー (北埠頭方面)",
+      "color": "#056637"
+    },
+    {
+      "id": "kobe-rokkoliner",
+      "name": "六甲ライナー",
+      "color": "#9686BD"
+    },
+    {
+      "id": "nose-myoken",
+      "name": "能勢電鉄妙見線",
+      "color": "#008000"
+    },
+    {
+      "id": "nose-nissei",
+      "name": "能勢電鉄日生線",
+      "color": "#008000"
+    },
+    {
+      "id": "kita-osaka",
+      "name": "北大阪急行線",
+      "color": "#ED1A3D"
+    },
+    {
+      "id": "osaka-monorail",
+      "name": "大阪モノレール線",
+      "color": "#111986"
+    },
+    {
+      "id": "osaka-monorail-saito",
+      "name": "大阪モノレール彩都線",
+      "color": "#111986"
+    },
+    {
+      "id": "osaka-newtram",
+      "name": "ニュートラム (南港ポートタウン線)",
+      "color": "#00A0DE"
+    },
+    {
+      "id": "hankai-hankai",
+      "name": "阪堺線",
+      "color": "#008000"
+    },
+    {
+      "id": "hankai-uemachi",
+      "name": "上町線",
+      "color": "#FFA500"
+    },
+    {
+      "id": "mizuma",
+      "name": "水間鉄道水間線",
+      "color": "#87CEEB"
+    },
+    {
+      "id": "kyoto-karasuma",
+      "name": "京都市営地下鉄烏丸線",
+      "color": "#3CB371"
+    },
+    {
+      "id": "kyoto-tozai",
+      "name": "京都市営地下鉄東西線",
+      "color": "#FF4500"
+    },
+    {
+      "id": "randen-arashiyama",
+      "name": "嵐電嵐山本線",
+      "color": "#D7003A"
+    },
+    {
+      "id": "randen-kitano",
+      "name": "嵐電北野線",
+      "color": "#5654A2"
+    },
+    {
+      "id": "eiden-main",
+      "name": "叡山電鉄叡山本線",
+      "color": "#007F00"
+    },
+    {
+      "id": "eiden-kurama",
+      "name": "叡山電鉄鞍馬線",
+      "color": "#FF0000"
+    },
+    {
+      "id": "eizan-cable",
+      "name": "叡山ケーブル",
+      "color": "#FF0000"
     }
   ]
 }

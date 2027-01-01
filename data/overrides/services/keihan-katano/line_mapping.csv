@@ -1,0 +1,8 @@
+from_id,to_id,n02_line,via,route,compose
+hirakatashi,miyanosaka,交野線,,,
+miyanosaka,hoshigaoka,交野線,,,
+hoshigaoka,murano,交野線,,,
+murano,kozu-osaka,交野線,,,
+kozu-osaka,katanoshi,交野線,,,
+katanoshi,kawachi-iwafune,交野線,,,
+kawachi-iwafune,kisaichi,交野線,,,

@@ -1,0 +1,11 @@
+from_id,to_id,n02_line,via,route,compose
+amagasaki-hyogo,daimotsu,阪神なんば線,,,
+daimotsu,dekijima,阪神なんば線,,,
+dekijima,fuku,阪神なんば線,,,
+fuku,dempo,阪神なんば線,,,
+dempo,chidoribashi,阪神なんば線,,,
+chidoribashi,nishikujo,阪神なんば線,,,
+nishikujo,kujo,阪神なんば線,,,
+kujo,dome-mae-chiyozaki,阪神なんば線,,,
+dome-mae-chiyozaki,sakuragawa,阪神なんば線,,,
+sakuragawa,osaka-namba,阪神なんば線,,,

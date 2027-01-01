@@ -1,0 +1,10 @@
+from_id,to_id,n02_line,via,route,compose
+kaizuka,kaizuka-shiyakushomae,水間線,,,
+kaizuka-shiyakushomae,koginosato,水間線,,,
+koginosato,ishizai,水間線,,,
+ishizai,sechigo,水間線,,,
+sechigo,nagose,水間線,,,
+nagose,mori,水間線,,,
+mori,mitsumatsu,水間線,,,
+mitsumatsu,mikayamaguchi,水間線,,,
+mikayamaguchi,mizuma-kannon,水間線,,,

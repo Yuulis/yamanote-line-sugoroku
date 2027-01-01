@@ -1,0 +1,7 @@
+order,station_id,station_number,platform_selector,original_name,n02_name,n02_operator,source_reason
+0,kishinosato-tamade,NK06,line=高野線;group=007517;code=007517,岸里玉出,岸里玉出,南海電気鉄道,"Added for v3.0.0 (Issue #238); order from N02, number and operating distance from https://ja.wikipedia.org/wiki/南海汐見橋線, municipality from the GSI reverse geocoder."
+1,nishi-tengachaya,NK06-1,line=高野線;group=007476;code=007476,西天下茶屋,西天下茶屋,南海電気鉄道,"Added for v3.0.0 (Issue #238); order from N02, number and operating distance from https://ja.wikipedia.org/wiki/南海汐見橋線, municipality from the GSI reverse geocoder."
+2,tsumori,NK06-2,line=高野線;group=007442;code=007442,津守,津守,南海電気鉄道,"Added for v3.0.0 (Issue #238); order from N02, number and operating distance from https://ja.wikipedia.org/wiki/南海汐見橋線, municipality from the GSI reverse geocoder."
+3,kizugawa,NK06-3,line=高野線;group=007406;code=007406,木津川,木津川,南海電気鉄道,"Added for v3.0.0 (Issue #238); order from N02, number and operating distance from https://ja.wikipedia.org/wiki/南海汐見橋線, municipality from the GSI reverse geocoder."
+4,ashiharabashi,NK06-4,line=高野線;group=007371;code=007371,芦原町,芦原町,南海電気鉄道,"Added for v3.0.0 (Issue #238); order from N02, number and operating distance from https://ja.wikipedia.org/wiki/南海汐見橋線, municipality from the GSI reverse geocoder."
+5,sakuragawa,NK06-5,line=高野線;group=007303;code=007303,汐見橋,汐見橋,南海電気鉄道,"Added for v3.0.0 (Issue #238); order from N02, number and operating distance from https://ja.wikipedia.org/wiki/南海汐見橋線, municipality from the GSI reverse geocoder."

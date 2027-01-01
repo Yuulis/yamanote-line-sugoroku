@@ -1,0 +1,8 @@
+order,station_id,station_number,platform_selector,original_name,n02_name,n02_operator,source_reason
+0,misasagi,T08,line=京津線;group=006026;code=006027,御陵,御陵,京阪電気鉄道,"Added for v3.0.0 (Issue #238); order from N02, number and operating distance from https://ja.wikipedia.org/wiki/京阪京津線, municipality from the GSI reverse geocoder."
+1,yamashina,OT31,line=京津線;group=006046;code=006046,京阪山科,京阪山科,京阪電気鉄道,"Added for v3.0.0 (Issue #238); order from N02, number and operating distance from https://ja.wikipedia.org/wiki/京阪京津線, municipality from the GSI reverse geocoder."
+2,shinomiya,OT32,line=京津線;group=006047;code=006047,四宮,四宮,京阪電気鉄道,"Added for v3.0.0 (Issue #238); order from N02, number and operating distance from https://ja.wikipedia.org/wiki/京阪京津線, municipality from the GSI reverse geocoder."
+3,oiwake,OT33,line=京津線;group=006048;code=006048,追分,追分,京阪電気鉄道,"Added for v3.0.0 (Issue #238); order from N02, number and operating distance from https://ja.wikipedia.org/wiki/京阪京津線, municipality from the GSI reverse geocoder."
+4,otani-shiga,OT34,line=京津線;group=006037;code=006037,大谷,大谷,京阪電気鉄道,"Added for v3.0.0 (Issue #238); order from N02, number and operating distance from https://ja.wikipedia.org/wiki/京阪京津線, municipality from the GSI reverse geocoder."
+5,kamisakaemachi,OT35,line=京津線;group=005987;code=005987,上栄町,上栄町,京阪電気鉄道,"Added for v3.0.0 (Issue #238); order from N02, number and operating distance from https://ja.wikipedia.org/wiki/京阪京津線, municipality from the GSI reverse geocoder."
+6,biwako-hamaotsu,OT12,line=京津線;group=005954;code=005954,びわ湖浜大津,びわ湖浜大津,京阪電気鉄道,"Added for v3.0.0 (Issue #238); order from N02, number and operating distance from https://ja.wikipedia.org/wiki/京阪京津線, municipality from the GSI reverse geocoder."

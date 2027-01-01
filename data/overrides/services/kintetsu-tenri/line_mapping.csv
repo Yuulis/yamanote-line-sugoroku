@@ -1,0 +1,4 @@
+from_id,to_id,n02_line,via,route,compose
+hirahata,nikaido,天理線,,,
+nikaido,senzai,天理線,,,
+senzai,tenri,天理線,,,

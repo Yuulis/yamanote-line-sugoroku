@@ -1,0 +1,9 @@
+order,station_id,station_number,platform_selector,original_name,n02_name,n02_operator,source_reason
+0,takarazuka,HK56,line=今津線;group=006585;code=006585,宝塚,宝塚,阪急電鉄,"Added for v3.0.0 (Issue #238); order from N02, number and operating distance from https://ja.wikipedia.org/wiki/阪急今津線, municipality from the GSI reverse geocoder."
+1,takarazuka-minamiguchi,HK28,line=今津線;group=006611;code=006611,宝塚南口,宝塚南口,阪急電鉄,"Added for v3.0.0 (Issue #238); order from N02, number and operating distance from https://ja.wikipedia.org/wiki/阪急今津線, municipality from the GSI reverse geocoder."
+2,sakasegawa,HK27,line=今津線;group=006648;code=006648,逆瀬川,逆瀬川,阪急電鉄,"Added for v3.0.0 (Issue #238); order from N02, number and operating distance from https://ja.wikipedia.org/wiki/阪急今津線, municipality from the GSI reverse geocoder."
+3,obayashi,HK26,line=今津線;group=006682;code=006682,小林,小林,阪急電鉄,"Added for v3.0.0 (Issue #238); order from N02, number and operating distance from https://ja.wikipedia.org/wiki/阪急今津線, municipality from the GSI reverse geocoder."
+4,nigawa,HK25,line=今津線;group=006727;code=006727,仁川,仁川,阪急電鉄,"Added for v3.0.0 (Issue #238); order from N02, number and operating distance from https://ja.wikipedia.org/wiki/阪急今津線, municipality from the GSI reverse geocoder."
+5,kotoen,HK24,line=今津線;group=006761;code=006761,甲東園,甲東園,阪急電鉄,"Added for v3.0.0 (Issue #238); order from N02, number and operating distance from https://ja.wikipedia.org/wiki/阪急今津線, municipality from the GSI reverse geocoder."
+6,mondo-yakujin,HK23,line=今津線;group=006809;code=006809,門戸厄神,門戸厄神,阪急電鉄,"Added for v3.0.0 (Issue #238); order from N02, number and operating distance from https://ja.wikipedia.org/wiki/阪急今津線, municipality from the GSI reverse geocoder."
+7,nishinomiya-kitaguchi,HK08,line=今津線;group=006852;code=006852,西宮北口,西宮北口,阪急電鉄,"Added for v3.0.0 (Issue #238); order from N02, number and operating distance from https://ja.wikipedia.org/wiki/阪急今津線, municipality from the GSI reverse geocoder."

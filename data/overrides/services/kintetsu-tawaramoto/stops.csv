@@ -1,0 +1,9 @@
+order,station_id,station_number,platform_selector,original_name,n02_name,n02_operator,source_reason
+0,tawaramoto,I36,line=田原本線;group=007722;code=007722,西田原本,西田原本,近畿日本鉄道,"Added for v3.0.0 (Issue #238); order from N02, number and operating distance from https://ja.wikipedia.org/wiki/近鉄田原本線, municipality from the GSI reverse geocoder."
+1,kuroda,I37,line=田原本線;group=007687;code=007687,黒田,黒田,近畿日本鉄道,"Added for v3.0.0 (Issue #238); order from N02, number and operating distance from https://ja.wikipedia.org/wiki/近鉄田原本線, municipality from the GSI reverse geocoder."
+2,tajima,I38,line=田原本線;group=007686;code=007686,但馬,但馬,近畿日本鉄道,"Added for v3.0.0 (Issue #238); order from N02, number and operating distance from https://ja.wikipedia.org/wiki/近鉄田原本線, municipality from the GSI reverse geocoder."
+3,hashio,I39,line=田原本線;group=007684;code=007684,箸尾,箸尾,近畿日本鉄道,"Added for v3.0.0 (Issue #238); order from N02, number and operating distance from https://ja.wikipedia.org/wiki/近鉄田原本線, municipality from the GSI reverse geocoder."
+4,ikebe,I40,line=田原本線;group=007655;code=007655,池部,池部,近畿日本鉄道,"Added for v3.0.0 (Issue #238); order from N02, number and operating distance from https://ja.wikipedia.org/wiki/近鉄田原本線, municipality from the GSI reverse geocoder."
+5,samitagawa,I41,line=田原本線;group=007642;code=007642,佐味田川,佐味田川,近畿日本鉄道,"Added for v3.0.0 (Issue #238); order from N02, number and operating distance from https://ja.wikipedia.org/wiki/近鉄田原本線, municipality from the GSI reverse geocoder."
+6,owada-nara,I42,line=田原本線;group=007631;code=007631,大輪田,大輪田,近畿日本鉄道,"Added for v3.0.0 (Issue #238); order from N02, number and operating distance from https://ja.wikipedia.org/wiki/近鉄田原本線, municipality from the GSI reverse geocoder."
+7,oji-nara,I43,line=田原本線;group=007615;code=007615,新王寺,新王寺,近畿日本鉄道,"Added for v3.0.0 (Issue #238); order from N02, number and operating distance from https://ja.wikipedia.org/wiki/近鉄田原本線, municipality from the GSI reverse geocoder."

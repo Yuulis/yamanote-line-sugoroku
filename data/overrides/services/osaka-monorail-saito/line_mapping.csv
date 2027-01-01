@@ -1,0 +1,5 @@
+from_id,to_id,n02_line,via,route,compose
+bampaku-kinen-koen,koen-higashiguchi,国際文化公園都市モノレール線(彩都線),,,
+koen-higashiguchi,handai-byoin-mae,国際文化公園都市モノレール線(彩都線),,,
+handai-byoin-mae,toyokawa,国際文化公園都市モノレール線(彩都線),,,
+toyokawa,saito-nishi,国際文化公園都市モノレール線(彩都線),,,

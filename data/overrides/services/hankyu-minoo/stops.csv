@@ -1,0 +1,5 @@
+order,station_id,station_number,platform_selector,original_name,n02_name,n02_operator,source_reason
+0,ishibashi-handai-mae,HK48,line=箕面線;group=006594;code=006595,石橋阪大前,石橋阪大前,阪急電鉄,"Added for v3.0.0 (Issue #238); order from N02, number and operating distance from https://ja.wikipedia.org/wiki/阪急箕面線, municipality from the GSI reverse geocoder."
+1,sakurai-osaka,HK57,line=箕面線;group=006560;code=006560,桜井,桜井,阪急電鉄,"Added for v3.0.0 (Issue #238); order from N02, number and operating distance from https://ja.wikipedia.org/wiki/阪急箕面線, municipality from the GSI reverse geocoder."
+2,makiochi,HK58,line=箕面線;group=006527;code=006527,牧落,牧落,阪急電鉄,"Added for v3.0.0 (Issue #238); order from N02, number and operating distance from https://ja.wikipedia.org/wiki/阪急箕面線, municipality from the GSI reverse geocoder."
+3,minoo,HK59,line=箕面線;group=006481;code=006481,箕面,箕面,阪急電鉄,"Added for v3.0.0 (Issue #238); order from N02, number and operating distance from https://ja.wikipedia.org/wiki/阪急箕面線, municipality from the GSI reverse geocoder."

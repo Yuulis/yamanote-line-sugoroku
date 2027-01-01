@@ -31,3 +31,18 @@ n02_operator,n02_line,station,reason
 十国峠,十国鋼索線,,Outside the seven prefectures.
 岳南電車,岳南鉄道線,,Outside the seven prefectures.
 静岡鉄道,静岡清水線,,Outside the seven prefectures.
+西日本旅客鉄道,山陽新幹線,,"Of the Shinkansen only the Tokaido Shinkansen is in the game (Issue #238)."
+西日本旅客鉄道,山陽線,英賀保,"Beyond 姫路, where JR神戸線 ends."
+西日本旅客鉄道,関西線,笠置,"Beyond 加茂, where 大和路線 ends."
+西日本旅客鉄道,関西線,大河原,"Beyond 加茂, where 大和路線 ends."
+西日本旅客鉄道,播但線,,Does not run through 京阪神 (Issue #238).
+西日本旅客鉄道,姫新線,,Does not run through 京阪神 (Issue #238).
+西日本旅客鉄道,草津線,,Does not run through 京阪神 (Issue #238).
+西日本旅客鉄道,紀勢線,,Does not run through 京阪神 (Issue #238).
+北条鉄道,北条線,,Does not run through 京阪神 (Issue #238).
+和歌山電鐵,貴志川線,,Does not run through 京阪神 (Issue #238).
+嵯峨野観光鉄道,嵯峨野観光線,,Seasonal sightseeing railway with reserved seats (Issue #238).
+こうべ未来都市機構,摩耶ケーブル線,,Cable car without a railway station to change at.
+神戸六甲鉄道,六甲ケーブル線,,Cable car without a railway station to change at.
+比叡山鉄道,比叡山鉄道線,,Cable car without a railway station to change at.
+鞍馬寺,鞍馬山鋼索鉄道,,Cable car without a railway station to change at.

@@ -1,0 +1,4 @@
+from_id,to_id,n02_line,via,route,compose
+misaki-koen,fukecho,多奈川線,,,
+fukecho,fukeko,多奈川線,,,
+fukeko,tanagawa,多奈川線,,,

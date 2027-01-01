@@ -1,0 +1,4 @@
+from_id,to_id,n02_line,via,route,compose
+katsura,kami-katsura,嵐山線,,,
+kami-katsura,matsuo-taisha,嵐山線,,,
+matsuo-taisha,arashiyama,嵐山線,,,

@@ -1,0 +1,6 @@
+from_id,to_id,n02_line,via,route,compose
+sanda,sanda-honmachi,三田線,,,
+sanda-honmachi,yokoyama,三田線,,,
+yokoyama,flower-town,公園都市線,,,
+flower-town,minami-woody-town,公園都市線,,,
+minami-woody-town,woody-town-chuo,公園都市線,,,

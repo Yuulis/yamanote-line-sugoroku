@@ -1,0 +1,6 @@
+order,station_id,station_number,platform_selector,original_name,n02_name,n02_operator,source_reason
+0,ikoma,Y17,line=生駒鋼索線;group=007135;code=007135,鳥居前,鳥居前,近畿日本鉄道,"Added for v3.0.0 (Issue #238); order from N02, number and operating distance from https://ja.wikipedia.org/wiki/近鉄生駒鋼索線, municipality from the GSI reverse geocoder."
+1,hozanji,Y18,line=生駒鋼索線;group=007168;code=007168,宝山寺,宝山寺,近畿日本鉄道,"Added for v3.0.0 (Issue #238); order from N02, number and operating distance from https://ja.wikipedia.org/wiki/近鉄生駒鋼索線, municipality from the GSI reverse geocoder."
+2,umeyashiki,Y19,line=生駒鋼索線;group=007185;code=007185,梅屋敷,梅屋敷,近畿日本鉄道,"Added for v3.0.0 (Issue #238); order from N02, number and operating distance from https://ja.wikipedia.org/wiki/近鉄生駒鋼索線, municipality from the GSI reverse geocoder."
+3,kasumigaoka,Y20,line=生駒鋼索線;group=007207;code=007207,霞ケ丘,霞ヶ丘,近畿日本鉄道,"Added for v3.0.0 (Issue #238); order from N02, number and operating distance from https://ja.wikipedia.org/wiki/近鉄生駒鋼索線, municipality from the GSI reverse geocoder."
+4,ikoma-sanjo,Y21,line=生駒鋼索線;group=007219;code=007219,生駒山上,生駒山上,近畿日本鉄道,"Added for v3.0.0 (Issue #238); order from N02, number and operating distance from https://ja.wikipedia.org/wiki/近鉄生駒鋼索線, municipality from the GSI reverse geocoder."
